@@ -1,0 +1,77 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+
+const root=__dirname;
+const dist=path.join(root,'dist');
+const read=name=>fs.readFileSync(path.join(root,name),'utf8');
+const originals=[
+ 'manifest.webmanifest','favicon-48.png','apple-touch-icon.png',
+ 'icon-192.png','icon-512.png','vc-logo-mark.png'
+];
+
+test('V20.7.24 preserves six canonical PWA paths without publishing hashed copies',()=>{
+ const built=read('dist/index.html');
+ const source=read('index.html');
+ const plugin=read('vite.config.mjs');
+ const hashed=fs.readdirSync(path.join(dist,'assets'));
+ assert.equal(hashed.length,1,'only the compiled application JS belongs in Vite assets');
+ assert.match(hashed[0],/^index-[A-Za-z0-9_-]+\.js$/);
+ let duplicatedBytes=0;
+ for(const name of originals){
+  assert.ok(fs.existsSync(path.join(root,name)),name+' source kept');
+  assert.ok(fs.existsSync(path.join(dist,name)),name+' canonical copy published');
+  assert.deepEqual(fs.readFileSync(path.join(dist,name)),fs.readFileSync(path.join(root,name)));
+  assert.ok(plugin.includes("'"+name+"'"),name+' is protected by the explicit whitelist');
+  assert.ok(source.includes('./'+name),name+' used in original HTML');
+  assert.ok(built.includes('./'+name),name+' still used in compiled HTML');
+  assert.ok(!hashed.some(file=>file.startsWith(name.replace(/\.(?:png|webmanifest)$/,'')+'-')),
+   name+' is not emitted as a fingerprinted duplicate');
+  duplicatedBytes+=fs.statSync(path.join(root,name)).size;
+ }
+ assert.ok(duplicatedBytes>300000,'six redundant built copies account for substantial bytes');
+ assert.ok(!built.includes('./assets/manifest-'),'manifest must live at app root');
+});
+
+test('PWA manifest paths resolve within a subfolder, including startup and icons',()=>{
+ const source=read('index.html');
+ const built=read('dist/index.html');
+ const pwaTags=html=>html.match(/<link\b[^>]*rel="(?:manifest|icon|apple-touch-icon)"[^>]*>/gi)||[];
+ assert.deepEqual(pwaTags(built),pwaTags(source),
+  'production HTML preserves original icon and manifest URLs byte for byte');
+ const startup=html=>html.match(/<img\b[^>]*src="\.\/vc-logo-mark\.png[^"]*"[^>]*>/i)?.[0];
+ assert.ok(startup(source),'startup logo exists in classic source');
+ assert.equal(startup(built),startup(source),'startup logo remains at canonical root path');
+
+ const base=new URL('https://example.org/volley-coach/');
+ const manifestURL=new URL('./manifest.webmanifest',base);
+ assert.equal(new URL('./manifest.webmanifest?v=17.4.1',base).pathname,manifestURL.pathname);
+ const manifest=JSON.parse(read('dist/manifest.webmanifest'));
+ assert.equal(new URL(manifest.start_url,manifestURL).href,base.href);
+ assert.equal(new URL(manifest.scope,manifestURL).href,base.href);
+ assert.ok(manifest.icons.some(icon=>icon.purpose==='maskable'));
+ for(const icon of manifest.icons){
+  const target=new URL(icon.src,manifestURL);
+  assert.ok(target.href.startsWith(base.href),icon.src+' stays in deployed scope');
+  assert.ok(fs.existsSync(path.join(dist,target.pathname.slice(base.pathname.length))),
+   icon.src+' exists where the manifest resolves it');
+ }
+});
+
+test('compiled and classic SW both precache the stable root manifest',()=>{
+ const generated=read('dist/service-worker.js');
+ const original=read('service-worker.js');
+ const sandbox={self:{addEventListener(){}},URL};
+ vm.runInNewContext(generated+'\nglobalThis.__shell=SHELL;',sandbox,{timeout:1500});
+ const shell=Array.from(sandbox.__shell);
+ assert.equal(shell.filter(item=>item==='./manifest.webmanifest').length,1);
+ assert.ok(!shell.some(item=>/\.\/assets\/(?:icon|manifest|favicon|apple-touch|vc-logo)/.test(item)));
+ assert.ok(shell.some(item=>/^\.\/assets\/index-[\w-]+\.js$/.test(item)));
+ assert.ok(original.includes("'./manifest.webmanifest'"));
+ assert.ok(original.includes('pwa-root-assets-20.7.24'));
+ assert.equal(require('./package.json').version,'20.7.24');
+ assert.equal(require('./scripts/retained-legacy-assets.json').updatedIn,'20.7.24');
+});

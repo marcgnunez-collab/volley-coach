@@ -16,6 +16,13 @@ const COMPILED_ESM=new Set([
  'vc2052-match-contract.mjs','vc2053-match-reader.mjs',
  'vc2053-modular-core.mjs','vc2055-domain-core.mjs'
 ]);
+// The application already publishes these stable paths at its root. Vite's
+// default HTML rewriting would emit a second hashed copy of each binary;
+// hashing the manifest also breaks its relative start_url/scope/icon paths.
+const ROOT_PWA_ASSETS=new Set([
+ 'manifest.webmanifest','favicon-48.png','apple-touch-icon.png',
+ 'icon-192.png','icon-512.png','vc-logo-mark.png'
+]);
 
 function preserveLegacyRuntime(){
  return {
@@ -77,6 +84,12 @@ function buildIdentity(){
     .replace(/<link\b[^>]*rel="stylesheet"[^>]*>/gi,tag=>{
      if(!/href="\.\/[^\"]+\.css(?:\?[^\"]*)?"/.test(tag))return tag;
      return `<!--vc2054-legacy-style:${Buffer.from(tag).toString('base64')}-->`;
+    })
+    .replace(/<(?:link|img)\b[^>]*>/gi,tag=>{
+     const ref=tag.match(/\b(?:href|src)="\.\/([^"?]+)(?:\?[^"]*)?"/i);
+     if(!ref||!ROOT_PWA_ASSETS.has(ref[1]))return tag;
+     // Restore the unchanged tag after Vite has finished asset resolution.
+     return `<!--vc20724-root-pwa:${Buffer.from(tag).toString('base64')}-->`;
     });
    return preserved.replace('</head>','<script type="module" src="./src/vc2054-entry.ts"></script>\n</head>');
   }}
@@ -90,6 +103,8 @@ function restoreLegacyPreloads(){
    return html.replace(/<!--vc2054-legacy-preload:([^>]+)-->/g,
     (_,href)=>`<link rel="preload" as="script" href="${href}">`)
     .replace(/<!--vc2054-legacy-style:([A-Za-z0-9+/=]+)-->/g,
+     (_,encoded)=>Buffer.from(encoded,'base64').toString('utf8'))
+    .replace(/<!--vc20724-root-pwa:([A-Za-z0-9+/=]+)-->/g,
      (_,encoded)=>Buffer.from(encoded,'base64').toString('utf8'));
   }}
  };
