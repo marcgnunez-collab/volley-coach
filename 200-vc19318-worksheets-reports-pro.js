@@ -50,7 +50,7 @@
  function compile(expression){
   const engine=typeof window!=='undefined'?window.VC_ANALYSIS_SCREENS_19311:null;
   // En Node, no se necesita window: la dependencia canónica es inyectable.
-  const source=engine||((typeof module==='object'&&module.exports)?require('./192-vc19311-professional-analysis-screens.js'):null);
+  const source=engine||((typeof module==='object'&&module.exports)?require('./193-vc19312-video-scoreboard.js').VC_ANALYSIS_SCREENS_19311:null);
   if(!source?.compileFormula)throw Error('Motor seguro de fórmulas no disponible');
   return source.compileFormula(expression);
  }

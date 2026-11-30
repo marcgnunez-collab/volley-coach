@@ -48,7 +48,7 @@ const hashes={
   "185-vc1934-setter-attack-intelligence.js": "00e856c59cdc9273316d18f03e82034f63ec478447f48fc161e200780a893e11",
   "186-vc1935-analysis-workspace.js": "835273380903666389c5bc1546d29435ca91ae8513c8896dc7c174cfb04e8f43",
   "187-vc1936-analysis-three-pane.js": "08135e3ec7c839521a8d48fd17abc42bdee3795d4e2a27f1e72c5bed51c4d1cf",
-  "183-vc1930-tactical-rival-desk.js": "51bb323e135b6abfd0626f2b1306787e117d66117154f2b05ba28e364e7e4e15",
+  "183-vc1930-tactical-rival-desk.js": "6569ec9d0e2774420023338579ba48c4b01c30128893b2c5e39e2bf59d50cd7c",
   "189-vc1938-professional-data-engine.js": "e7817c935df3e86e11697dde2b722196bc61e2021f7cf4ea6f855eb39b90aa08",
   "190-vc1939-rally-search-pro.js": "b8d3166d14e46b857d7013a163132b399b951c3a0fc2e357a693fafa9c934ced",
   "188-vc1937-analysis-main-rebuild.js": "92835f84154d1292bde1fef175e98d305df44028e650140b3a77716f9c6eb060",
@@ -94,7 +94,7 @@ test('HTML has only three deferred bundles in their former positions, 15 fewer r
   const found=external.filter(m=>m[1].split('?')[0]===target);
   assert.equal(found.length,1,target+' loaded exactly once');
   assert.match(found[0][0],/\bdefer\b/);
-  assert.match(found[0][0],/rev=20\.7\.17/);
+  assert.match(found[0][0],/rev=20\.7\.(?:17|26)/);
   const at=html.indexOf(found[0][0]);assert.ok(at>last,'bundle order '+target);last=at;
  }
  for(const candidate of retired)assert.ok(!external.some(m=>m[1].split('?')[0]===candidate),'old script not active: '+candidate);

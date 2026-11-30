@@ -6,7 +6,7 @@
  */
 (function(root,factory){'use strict';const api=factory();if(typeof module!=='undefined'&&module.exports)module.exports=api;if(root)root.VC_REPORTS_1657=api;})(typeof window!=='undefined'?window:null,function(){
 'use strict';
-const C=()=>typeof window!=='undefined'?window.VC_COMPARISONS_1656:require('./139-vc1656-comparisons.js');
+const C=()=>typeof window!=='undefined'?window.VC_COMPARISONS_1656:require('./138-vc1655-tactical-video.js');
 const str=v=>String(v??'').trim(),num=v=>Number.isFinite(Number(v))?Number(v):0;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pct=v=>v==null?'Sin muestra':`${Number(v).toLocaleString('es-ES',{maximumFractionDigits:1})} %`;
@@ -358,6 +358,7 @@ return Object.freeze({loadPrefs,savePrefs,version:'16.5.7',sanitize,optionsFor,m
  * Explicit clip saves use the existing Video Engine only on a user click. */
 (()=>{
  'use strict';
+ if(typeof window==='undefined')return; // Node consumes the read-only exports above.
  if(window.VC_TACTICAL_VIDEO_1655)return;
  const $=id=>document.getElementById(id);
  let dock=null,rail=null,studio=null,analysis=null,videoHub=null,frame=null,homeMarker=null,homeParent=null;

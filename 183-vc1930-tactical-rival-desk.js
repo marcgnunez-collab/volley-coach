@@ -307,7 +307,7 @@
      attacker:$('vc1934-attacker').value,sequenceReception:$('vc1934-sequence-reception').value,combo:$('vc1934-combo').value});
     $('vc1930-notice').textContent=engine?.analyze?
      `Periodo: el seleccionado en Temporada · ${ms.length} scoutings accesibles · ${filtered.eligible.length} partidos seleccionados. Solo rallies con ganador conocido.`:
-     'No se ha cargado el motor Analysis Engine Pro (184-vc1933-analysis-engine.js). Los filtros avanzados no estarán activos hasta actualizar ese archivo. El análisis clásico sigue disponible.';
+     'No se ha cargado el motor Analysis Engine Pro. Revisa la inicialización del módulo de análisis. El análisis clásico sigue disponible.';
     $('vc1930-results').innerHTML=render(filtered);
     root.VC_ANALYSIS_WORKSPACE_1935?.afterRender?.(panel,filtered);
     root.VC_ANALYSIS_WORKSPACE_1936?.afterRender?.(panel,filtered);

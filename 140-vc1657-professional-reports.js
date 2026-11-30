@@ -4,7 +4,7 @@
  */
 (function(root,factory){'use strict';const api=factory();if(typeof module!=='undefined'&&module.exports)module.exports=api;if(root)root.VC_REPORTS_1657=api;})(typeof window!=='undefined'?window:null,function(){
 'use strict';
-const C=()=>typeof window!=='undefined'?window.VC_COMPARISONS_1656:require('./139-vc1656-comparisons.js');
+const C=()=>typeof window!=='undefined'?window.VC_COMPARISONS_1656:require('./138-vc1655-tactical-video.js');
 const str=v=>String(v??'').trim(),num=v=>Number.isFinite(Number(v))?Number(v):0;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pct=v=>v==null?'Sin muestra':`${Number(v).toLocaleString('es-ES',{maximumFractionDigits:1})} %`;

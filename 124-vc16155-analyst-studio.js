@@ -859,7 +859,7 @@ function pageDeep(data,surface){
 }
 function pageCustomWorksheet(data){
  const api=window.VC_CUSTOM_WORKSHEETS_1650;
- if(!api?.render)return '<div class="vc157-panel"><h3>Hojas configurables</h3><p>El módulo de hojas no se ha cargado. Comprueba el archivo 135-vc1650-custom-worksheets.js.</p></div>';
+ if(!api?.render)return '<div class="vc157-panel"><h3>Hojas configurables</h3><p>El módulo de hojas no se ha cargado. Revisa la inicialización de Hojas configurables.</p></div>';
  state.worksheet=api.sanitize(state.worksheet);
  return api.render(data,state.worksheet,{pickButton,savedName:state.worksheetSavedName});
 }

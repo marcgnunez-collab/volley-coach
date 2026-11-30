@@ -12,9 +12,9 @@ const sha=data=>crypto.createHash('sha256').update(data).digest('hex');
 const html=read('index.html'),sw=read('service-worker.js');
 const groups={
  '138-vc1655-tactical-video.js':[
- ['140-vc1657-professional-reports.js','de5698ab7c0be7efc47cb2e5e7d1e5e99c954c03a3779e2d8f3d247c2d4d2fe1'],
+ ['140-vc1657-professional-reports.js','fefe1471e76cf36b8ba697b5d993594545760f715035b05829b995b0fcbea081'],
  ['139-vc1656-comparisons.js','04d8e5cdc2720c566e9921dc994c3df64cb5bd49ff569a1fe3aabf7b720e7629'],
- ['138-vc1655-tactical-video.js','0f2bff06608fe3468786a6639db19a08105faec3f3b84fa0fe1b685499367b51']
+ ['138-vc1655-tactical-video.js','9cfbf73a1e7fb8460c1394a747d386c0d3795134f01d27e3b1d8cbb49b15497e']
  ],
  '162-vc1830-video-workspaces.js':[
  ['155-vc17100-unified-video.js','cbf540b93e60db2ce865a98d50a6f2aebc03619c81fe88c1809999ba40c6e329'],
@@ -45,7 +45,7 @@ test('all 11 deferred scripts preserve their exact original bytes and relative o
    assert.ok(start>last,'original execution order '+name);
    last=start;
    const code=original(bundled,name);
-   assert.equal(sha(code),hash,'SHA-256 from V20.7.14: '+name);
+   assert.equal(sha(code),hash,'approved V20.7.26 canonical-compatibility SHA-256: '+name);
    if(name!==target)assert.equal(sha(read(name)),hash,'old script retained without edits: '+name);
    const ast=ts.createSourceFile(name,code,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS);
    assert.equal(ast.parseDiagnostics.length,0,'valid syntax: '+name);
@@ -61,7 +61,7 @@ test('all 11 deferred scripts preserve their exact original bytes and relative o
 test('HTML replaces 11 deferred requests with only two deferred bundles',()=>{
  const first=html.indexOf('id="vc1655-tactical-video"'),last=html.indexOf('id="vc1830-video-workspaces"');
  assert.ok(first>0&&last>first,'maintains group positions');
- assert.match(html,/138-vc1655-tactical-video\.js\?v=16\.5\.5&amp;rev=20\.7\.15" defer/);
+ assert.match(html,/138-vc1655-tactical-video\.js\?v=16\.5\.5&amp;rev=20\.7\.26" defer/);
  assert.match(html,/162-vc1830-video-workspaces\.js\?v=18\.4\.3&amp;rev=20\.7\.15" defer/);
  assert.equal(html.split('id="vc1655-tactical-video"').length-1,1);
  assert.equal(html.split('id="vc1830-video-workspaces"').length-1,1);

@@ -17,7 +17,7 @@ test('V20.7.25 classifies all 101 candidates without deleting or hiding a source
  assert.equal(preview.summary.present,78);
  assert.equal(preview.summary.absent,23);
  assert.deepEqual(preview.summary.counts,{
-  'static-clean':74,'node-fallback':2,'diagnostic-text':2,
+  'static-clean':78,'node-fallback':0,'diagnostic-text':0,
   'needs-review':0,'already-absent':23
  });
  assert.equal(preview.summary.readyToDeleteNow,false);
@@ -25,20 +25,18 @@ test('V20.7.25 classifies all 101 candidates without deleting or hiding a source
  assert.equal(preview.summary.needsRealValidation.length,4);
 });
 
-test('real Node fallback dependencies remain blocked and two old UI diagnostics flagged',async()=>{
+test('V20.7.26 replaces the two Node-only fallbacks and two old UI diagnostics',async()=>{
  const {createCleanupPreview}=await build();
  const preview=createCleanupPreview();
  const where=status=>preview.files.filter(row=>row.status===status);
- assert.deepEqual(where('node-fallback').map(row=>row.name).sort(),[
-  '139-vc1656-comparisons.js','192-vc19311-professional-analysis-screens.js'
- ]);
- assert.deepEqual(where('diagnostic-text').map(row=>row.name).sort(),[
-  '135-vc1650-custom-worksheets.js','184-vc1933-analysis-engine.js'
- ]);
- for(const row of where('node-fallback'))
-  assert.ok(row.observations.some(hit=>hit.kind==='node-require'),row.name);
- for(const row of where('diagnostic-text'))
-  assert.ok(row.observations.some(hit=>hit.kind==='diagnostic-text'),row.name);
+ assert.deepEqual(where('node-fallback'),[]);
+ assert.deepEqual(where('diagnostic-text'),[]);
+ for(const name of ['139-vc1656-comparisons.js','192-vc19311-professional-analysis-screens.js',
+  '135-vc1650-custom-worksheets.js','184-vc1933-analysis-engine.js']){
+  const row=preview.files.find(x=>x.name===name);
+  assert.equal(row.status,'static-clean');
+  assert.ok(row.observations.every(x=>x.kind==='provenance-comment'));
+ }
  assert.equal(preview.files.find(row=>row.name==='182-vc1925-library-health.js').status,
   'static-clean','fully migrated video health remains unreferenced in live assets');
 });
