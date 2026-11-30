@@ -3,12 +3,13 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
+const {readSource,requireFrozenSource}=require('./test-audit/canonical-analysis-fixture.cjs');
 
 const root=__dirname;
 const read=name=>fs.readFileSync(path.join(root,name),'utf8');
 
 test('V20.7.26 comparison API is available from the canonical bundled script in Node',()=>{
- const old=require('./139-vc1656-comparisons.js');
+ const old=requireFrozenSource(root,'139-vc1656-comparisons.js');
  const canonical=require('./138-vc1655-tactical-video.js');
  for(const name of ['metrics','buildPlayers','buildRivals','summarizeMatches']){
   assert.equal(typeof canonical[name],'function',name+' exposed by active bundle');
@@ -20,13 +21,13 @@ test('V20.7.26 comparison API is available from the canonical bundled script in 
  const entries=[{id:'m-1',date:'2026-11-30',opponent:'Rival de prueba',own,
   opp:{rallies:9,won:4,attackN:3,attackK:2},players:[]}];
  assert.deepEqual(canonical.buildRivals(entries),old.buildRivals(entries));
- const report=require('./140-vc1657-professional-reports.js').make(entries,{kind:'match'});
+ const report=requireFrozenSource(root,'140-vc1657-professional-reports.js').make(entries,{kind:'match'});
  assert.equal(report.error,undefined,'report uses the bundled comparative engine without a retired file');
  assert.ok(report.sections?.length>0);
 });
 
 test('read-only analysis screens are captured from the canonical dashboard bundle',()=>{
- const original=require('./192-vc19311-professional-analysis-screens.js');
+ const original=requireFrozenSource(root,'192-vc19311-professional-analysis-screens.js');
  const bundled=require('./193-vc19312-video-scoreboard.js');
  const canonical=bundled.VC_ANALYSIS_SCREENS_19311;
  assert.ok(canonical);
@@ -45,7 +46,7 @@ test('read-only analysis screens are captured from the canonical dashboard bundl
 });
 
 test('worksheet formula from its original Node entry uses the bundled compiler',()=>{
- const ws=require('./200-vc19318-worksheets-reports-pro.js');
+ const ws=requireFrozenSource(root,'200-vc19318-worksheets-reports-pro.js');
  const cfg={...ws.defaultConfig(),group:'total',skill:'A',
   columns:['N','EVAL','FORMULA'],formula:'100*(POINT-ERROR-BLOCKED)/EVAL'};
  const projection={base:{contacts:[
@@ -64,13 +65,14 @@ test('worksheet formula from its original Node entry uses the bundled compiler',
 test('retired files survive for rollback while no active JS uses their names outside comments',async()=>{
  const {createCleanupPreview}=await import('./scripts/preview-retired-cleanup.mjs');
  const preview=createCleanupPreview(root);
- assert.equal(preview.summary.present,78);
- assert.equal(preview.summary.counts['static-clean'],78);
+ const sim=process.env.VC_RETIREMENT_SIMULATION==='1';
+ assert.equal(preview.summary.present,sim?0:78);
+ assert.equal(preview.summary.counts['static-clean'],sim?0:78);
  assert.equal(preview.summary.counts['node-fallback'],0);
  assert.equal(preview.summary.counts['diagnostic-text'],0);
  assert.equal(preview.summary.readyToDeleteNow,false);
- assert.ok(!read('140-vc1657-professional-reports.js').includes("require('./139-vc1656-comparisons.js')"));
- assert.ok(!read('200-vc19318-worksheets-reports-pro.js').includes("require('./192-vc19311-professional-analysis-screens.js')"));
+ assert.ok(!readSource(root,'140-vc1657-professional-reports.js').includes("require('./139-vc1656-comparisons.js')"));
+ assert.ok(!readSource(root,'200-vc19318-worksheets-reports-pro.js').includes("require('./192-vc19311-professional-analysis-screens.js')"));
  assert.ok(!read('124-vc16155-analyst-studio.js').includes('Comprueba el archivo 135-vc1650-custom-worksheets.js'));
  assert.ok(!read('193-vc19312-video-scoreboard.js').includes('No se ha cargado el motor Analysis Engine Pro (184-vc1933-analysis-engine.js)'));
  assert.ok(read('138-vc1655-tactical-video.js').includes("if(typeof window==='undefined')return;"));
@@ -84,5 +86,5 @@ test('retired files survive for rollback while no active JS uses their names out
  assert.ok(html.includes('193-vc19312-video-scoreboard.js?v=19.3.14&amp;rev=20.7.27'));
  assert.ok(html.includes('vc2075-review-tools-unified.js?v=20.7.5&amp;rev=20.7.26'));
  assert.ok(html.includes("124-vc16155-analyst-studio.js?v=18.9.0&rev=20.7.26"));
- assert.ok(read('service-worker.js').includes('source-fixture-bridge-20.7.30'));
+ assert.ok(read('service-worker.js').includes('retirement-simulation-20.7.31'));
 });

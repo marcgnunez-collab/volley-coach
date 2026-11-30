@@ -1,11 +1,12 @@
 {
   "name": "volley-coach",
-  "version": "20.7.30",
+  "version": "20.7.31",
   "private": true,
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "audit:assets": "node scripts/audit-runtime-assets.mjs",
     "audit:retirement": "node scripts/preview-retired-cleanup.mjs",
+    "audit:retirement:simulate": "node scripts/retirement-rehearsal.mjs",
     "prebuild": "npm run audit:assets",
     "build": "npm run build:domain && vite build",
     "build:domain": "vite build --config vite.domain.config.mjs --logLevel error && node scripts/publish-domain.mjs",

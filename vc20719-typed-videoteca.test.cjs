@@ -1,15 +1,22 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
+const {createHash}=require('node:crypto');
 const read=name=>fs.readFileSync(path.join(__dirname,name),'utf8');
-const legacy=require('./182-vc1925-library-health.js');
+// Vite's typed module must retain a frozen independent contract even when the
+// historical JS is absent in a disposable retirement rehearsal.
+const legacy=fs.existsSync(path.join(__dirname,'182-vc1925-library-health.js'))?
+ require('./182-vc1925-library-health.js'):null;
+const fingerprint=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const typed=()=>import('./vc2055-domain-core.mjs');
 
 test('TypeScript videoteca retains the original formatting, recording labels and quota rules',async()=>{
  const mod=await typed();
- assert.equal(mod.LIBRARY_HEALTH_VERSION,legacy.VERSION);
+ const contract=[mod.LIBRARY_HEALTH_VERSION];
+ if(legacy)assert.equal(mod.LIBRARY_HEALTH_VERSION,legacy.VERSION);
  for(const value of [null,-1,0,1,1e6,1048576,1073741824,5e9,Infinity,NaN,'12']){
-  assert.equal(mod.formatLibraryBytes(value),legacy.fmt(value),'format '+value);
+  const actual=mod.formatLibraryBytes(value);contract.push(actual);
+  if(legacy)assert.equal(actual,legacy.fmt(value),'format '+value);
  }
  const samples=[
   {id:'one',training:{team:'A'},completed:true},
@@ -18,33 +25,42 @@ test('TypeScript videoteca retains the original formatting, recording labels and
   {id:'four'}
  ];
  for(const item of samples){
-  assert.equal(mod.recordingKind(item),legacy.kind(item));
-  assert.equal(mod.recordingLabel(item),legacy.label(item));
+  const kind=mod.recordingKind(item),label=mod.recordingLabel(item);
+  contract.push(kind,label);
+  if(legacy){assert.equal(kind,legacy.kind(item));assert.equal(label,legacy.label(item));}
  }
  for(const quota of [null,{}, {quota:1000,usage:-1},
   {quota:1024*1024*1024,usage:0},{quota:1024*1024*1024,usage:900*1024*1024},
   {quota:1024*1024*1024,usage:1024*1024*1024}]){
-  for(const bitrate of [undefined,0,1000000,4000000])
-   assert.deepEqual(mod.inspectLibraryQuota(quota,bitrate),legacy.quotaInfo(quota,bitrate));
+  for(const bitrate of [undefined,0,1000000,4000000]){
+   const actual=mod.inspectLibraryQuota(quota,bitrate);contract.push(actual);
+   if(legacy)assert.deepEqual(actual,legacy.quotaInfo(quota,bitrate));
+  }
  }
+ assert.equal(fingerprint(contract),'0e1c7043c8e5ee483e3f3926c843d2f9f59a76710b86afa8db28f6325f283526');
 });
 test('TypeScript archive diagnostics match v19.2.5 for missing, damaged and recoverable recordings',async()=>{
  const mod=await typed();
+ const contract=[];
  for(const keys of [[],[0],[0,1,2],[0,2,3],[-1],[2],[0,1,4,5]]){
   for(const count of [undefined,0,2,4,100]){
    const record={id:'record',chunkCount:count};
-   const newCheck=mod.auditLibraryIndices(keys,record),oldCheck=legacy.auditIndices(keys,record);
-   assert.deepEqual(newCheck,oldCheck);
+   const newCheck=mod.auditLibraryIndices(keys,record),oldCheck=legacy?.auditIndices(keys,record);
+   contract.push(newCheck);
+   if(legacy)assert.deepEqual(newCheck,oldCheck);
    for(const activeId of [null,'record','other']){
     for(const fixture of [null,record,{...record,mode:'disk'},{...record,completed:true}]){
-     assert.deepEqual(mod.classifyLibraryRecording(fixture,newCheck,activeId),
-      legacy.classify(fixture,oldCheck,activeId));
+     const actual=mod.classifyLibraryRecording(fixture,newCheck,activeId);
+     contract.push(actual);
+     if(legacy)assert.deepEqual(actual,legacy.classify(fixture,oldCheck,activeId));
     }
    }
   }
  }
- assert.deepEqual(mod.classifyLibraryRecording({id:'one'},null,null),
-  legacy.classify({id:'one'},null,null));
+ const missingCheck=mod.classifyLibraryRecording({id:'one'},null,null);
+ contract.push(missingCheck);
+ if(legacy)assert.deepEqual(missingCheck,legacy.classify({id:'one'},null,null));
+ assert.equal(fingerprint(contract),'d88b9558b1d8d2da90b77d6a7df5ec00dd66acba2a056f5a76a2ec2094ac5341');
 });
 test('compiled videoteca installs only a read-only mount and no second video/IndexedDB writer',async()=>{
  const mod=await typed();
@@ -98,21 +114,28 @@ test('new and historic videoteca mounts keep the same visible controls, messages
    }},setTimeout:()=>{throw Error('boot should not retry when elements exist');}};
   return {window,nodes,calls,recorder};
  }
- const old=fakeBrowser(),modern=fakeBrowser();
- assert.equal(legacy.mount(old.window),true);
+ const old=legacy?fakeBrowser():null,modern=fakeBrowser();
+ if(legacy)assert.equal(legacy.mount(old.window),true);
  assert.equal(mod.mountVideoLibraryHealth(modern.window),true);
- assert.equal(old.window.VC_RECORDING_PRO,old.recorder,'old native recorder unchanged');
+ if(legacy)assert.equal(old.window.VC_RECORDING_PRO,old.recorder,'old native recorder unchanged');
  assert.equal(modern.window.VC_RECORDING_PRO,modern.recorder,'new native recorder unchanged');
- assert.equal(old.nodes.get('vc1925-health').html,modern.nodes.get('vc1925-health').html);
- assert.equal(await old.window.VC_LIBRARY_HEALTH_1925.refresh(),true);
+ if(legacy)assert.equal(old.nodes.get('vc1925-health').html,modern.nodes.get('vc1925-health').html);
+ if(legacy)assert.equal(await old.window.VC_LIBRARY_HEALTH_1925.refresh(),true);
  assert.equal(await modern.window.VC_LIBRARY_HEALTH_1925.refresh(),true);
  for(const id of ['vc1925-storage','vc1925-help','vc1925-result']){
-  assert.equal(modern.nodes.get(id).textContent,old.nodes.get(id).textContent,id+' visible content');
+  if(legacy)assert.equal(modern.nodes.get(id).textContent,old.nodes.get(id).textContent,id+' visible content');
  }
- assert.deepEqual(modern.window.VC_LIBRARY_HEALTH_1925.diagnostics(),
+ if(legacy)assert.deepEqual(modern.window.VC_LIBRARY_HEALTH_1925.diagnostics(),
   old.window.VC_LIBRARY_HEALTH_1925.diagnostics());
- assert.equal(old.calls.persist,0);assert.equal(modern.calls.persist,0);
- assert.equal(old.calls.list,1);assert.equal(modern.calls.list,1);
+ if(legacy)assert.equal(old.calls.persist,0);
+ assert.equal(modern.calls.persist,0);
+ if(legacy)assert.equal(old.calls.list,1);
+ assert.equal(modern.calls.list,1);
+ assert.equal(fingerprint({html:modern.nodes.get('vc1925-health').html,
+  storage:modern.nodes.get('vc1925-storage').textContent,
+  help:modern.nodes.get('vc1925-help').textContent,
+  result:modern.nodes.get('vc1925-result').textContent,
+  diagnostics:modern.window.VC_LIBRARY_HEALTH_1925.diagnostics()}),'d76f90889ac733f4686063d429a84d02848e3a580f66fe4e6dbf795a2ad22595');
 });
 test('root videoteca source is historical only; live boot loads the typed Vite module',()=>{
  const html=read('index.html'),sw=read('service-worker.js');

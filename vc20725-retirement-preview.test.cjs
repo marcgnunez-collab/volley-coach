@@ -8,17 +8,20 @@ const {execFileSync}=require('node:child_process');
 
 const root=__dirname;
 const build=async()=>await import('./scripts/preview-retired-cleanup.mjs');
+// Only an explicit disposable-copy test may run without the original 78 files.
+// Production remains strict: no file retirement is authorized by these tests.
+const simulated=process.env.VC_RETIREMENT_SIMULATION==='1';
 
 test('V20.7.25 classifies all 101 candidates without deleting or hiding a source',async()=>{
  const {createCleanupPreview}=await build();
  const preview=createCleanupPreview();
  assert.equal(preview.schema,'vc-retirement-preview/1');
  assert.equal(preview.files.length,101);
- assert.equal(preview.summary.present,78);
- assert.equal(preview.summary.absent,23);
+ assert.equal(preview.summary.present,simulated?0:78);
+ assert.equal(preview.summary.absent,simulated?101:23);
  assert.deepEqual(preview.summary.counts,{
-  'static-clean':78,'node-fallback':0,'diagnostic-text':0,
-  'needs-review':0,'already-absent':23
+  'static-clean':simulated?0:78,'node-fallback':0,'diagnostic-text':0,
+  'needs-review':0,'already-absent':simulated?101:23
  });
  assert.equal(preview.summary.readyToDeleteNow,false);
  assert.equal(preview.summary.version,require('./package.json').version);
@@ -34,16 +37,20 @@ test('V20.7.26 replaces the two Node-only fallbacks and two old UI diagnostics',
  for(const name of ['139-vc1656-comparisons.js','192-vc19311-professional-analysis-screens.js',
   '135-vc1650-custom-worksheets.js','184-vc1933-analysis-engine.js']){
   const row=preview.files.find(x=>x.name===name);
-  assert.equal(row.status,'static-clean');
-  assert.ok(row.observations.every(x=>x.kind==='provenance-comment'));
+  assert.equal(row.status,simulated?'already-absent':'static-clean');
+  if(!simulated)assert.ok(row.observations.every(x=>x.kind==='provenance-comment'));
  }
  assert.equal(preview.files.find(row=>row.name==='182-vc1925-library-health.js').status,
-  'static-clean','fully migrated video health remains unreferenced in live assets');
+  simulated?'already-absent':'static-clean','fully migrated video health remains unreferenced in live assets');
 });
 
 test('every still-present candidate has a verifiable original and is omitted by Vite',async()=>{
  const {createCleanupPreview}=await build();
  const preview=createCleanupPreview();
+ if(simulated){
+  assert.equal(preview.summary.present,0,'all 78 retirement candidates must be absent in the sandbox');
+  assert.equal(preview.summary.absent,101);
+ }
  for(const row of preview.files.filter(row=>row.status!=='already-absent')){
   const file=path.join(root,row.name);
   assert.ok(fs.existsSync(file),row.name+' remains in the source tree');
@@ -53,7 +60,7 @@ test('every still-present candidate has a verifiable original and is omitted by 
   assert.ok(row.observations.every(hit=>hit.kind!=='active-reference'),
    row.name+' has no unexplained executable reference');
  }
- assert.equal(preview.files.filter(row=>row.replacementBundles?.length>0).length,77);
+ assert.equal(preview.files.filter(row=>row.replacementBundles?.length>0).length,simulated?0:77);
 });
 
 test('CLI JSON inventory is deterministic and reports no immediate delete permission',()=>{

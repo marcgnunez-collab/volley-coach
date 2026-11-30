@@ -5,6 +5,7 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const {createHash}=require('node:crypto');
+const Module=require('node:module');
 
 const DIGESTS=Object.freeze({
  '189-vc1938-professional-data-engine.js':'e7817c935df3e86e11697dde2b722196bc61e2021f7cf4ea6f855eb39b90aa08',
@@ -22,7 +23,11 @@ const DIGESTS=Object.freeze({
  '224-vc20321-competition-sync-diagnostics.js':'8ce766c90a35ea2ff303edf26e679d720bbcd037a538a3d803ba4b8f08c0cd8f',
  '133-vc1643-training-pro.js':'c7eaff52d7a0d3a3f07a00393d1110f48e5bc2b1a76868d38149544098119d94',
  '176-vc1920-video-connection-hub.js':'5fa94bcc9b75844ee9ad9fc5404f1f2d40d80e1f4d4ac30ad579ef16e63726a2',
- '180-vc1923-video-scout-links.js':'57bad72242a1f005bc2defeb60b9d7c34a38e00b10032ccf91b5bbfca7b15fe6'
+ '180-vc1923-video-scout-links.js':'57bad72242a1f005bc2defeb60b9d7c34a38e00b10032ccf91b5bbfca7b15fe6',
+ '139-vc1656-comparisons.js':'04d8e5cdc2720c566e9921dc994c3df64cb5bd49ff569a1fe3aabf7b720e7629',
+ '140-vc1657-professional-reports.js':'fefe1471e76cf36b8ba697b5d993594545760f715035b05829b995b0fcbea081',
+ '192-vc19311-professional-analysis-screens.js':'7232d4b27f69ebe9c3430a19d2114bc45e2201558bf706974b78367501018674',
+ '200-vc19318-worksheets-reports-pro.js':'3828b5ea58e47a49a30edbdd538e0a61d69ca935a2273a364c83912a900a4840'
 });
 const SOURCES=Object.freeze({
  '189-vc1938-professional-data-engine.js':{bundle:'193-vc19312-video-scoreboard.js',prefix:'VC20717',newline:false},
@@ -40,7 +45,11 @@ const SOURCES=Object.freeze({
  '224-vc20321-competition-sync-diagnostics.js':{bundle:'vc20722-sync-bridge-unified.js',prefix:'VC20722',newline:false},
  '133-vc1643-training-pro.js':{bundle:'134-vc1644-training-planning.js',prefix:'VC20719',newline:false},
  '176-vc1920-video-connection-hub.js':{bundle:'181-vc1924-clip-studio-workbench.js',prefix:'VC20719',newline:false},
- '180-vc1923-video-scout-links.js':{bundle:'181-vc1924-clip-studio-workbench.js',prefix:'VC20719',newline:false}
+ '180-vc1923-video-scout-links.js':{bundle:'181-vc1924-clip-studio-workbench.js',prefix:'VC20719',newline:false},
+ '139-vc1656-comparisons.js':{bundle:'138-vc1655-tactical-video.js',prefix:'VC20715',newline:false},
+ '140-vc1657-professional-reports.js':{bundle:'138-vc1655-tactical-video.js',prefix:'VC20715',newline:false},
+ '192-vc19311-professional-analysis-screens.js':{bundle:'193-vc19312-video-scoreboard.js',prefix:'VC20717',newline:false},
+ '200-vc19318-worksheets-reports-pro.js':{bundle:'vc2075-review-tools-unified.js',prefix:'VC2075',newline:true}
 });
 /* Additional test suites may pass their own frozen bundle metadata. This keeps
  * every historical SHA beside its original parity test instead of copying
@@ -67,4 +76,16 @@ function readSource(root,name,additionalSource){
  if(digest!==expected)throw Error('Bundled source checksum changed: '+name);
  return body;
 }
-module.exports={readSource,DIGESTS};
+/* Execute the immutable bundled original as an isolated CommonJS module. This
+ * is a test adapter only: no file is restored or emitted into Vite's dist. */
+function requireFrozenSource(root,name){
+ if(!Object.hasOwn(SOURCES,name))throw Error('Unregistered legacy Node fixture '+name);
+ const filename=path.resolve(root,name);
+ const source=readSource(root,name);
+ const original=new Module(filename,module);
+ original.filename=filename;
+ original.paths=Module._nodeModulePaths(path.dirname(filename));
+ original._compile(source,filename);
+ return original.exports;
+}
+module.exports={readSource,requireFrozenSource,DIGESTS};
