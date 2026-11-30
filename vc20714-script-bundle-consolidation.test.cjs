@@ -62,7 +62,8 @@ test('HTML requests only two consolidated scripts with the same sync/defer seman
  assert.equal(html.split(delayed).length-1,1);
  assert.match(html,/132-vc1642-video-studio-pro\.js\?v=18\.4\.5&amp;rev=20\.7\.14/);
  assert.match(html,/168-vc1881-setter-pro\.js\?v=18\.9\.1&amp;rev=20\.7\.14" defer/);
- const normalAt=html.indexOf(normal),deferAt=html.indexOf(delayed),videoAfter=html.indexOf('id="vc1643-training-pro"');
+ // V20.7.19 keeps both training modules in the later deferred 134 bundle.
+ const normalAt=html.indexOf(normal),deferAt=html.indexOf(delayed),videoAfter=html.indexOf('id="vc1644-training-planning"');
  assert.ok(normalAt>0&&videoAfter>normalAt&&deferAt>videoAfter);
  assert.ok(html.indexOf('id="vc1890-rotation-matchup-pro"')>deferAt);
  const removed=['vc1611-video-sync-assistant','vc1612-video-analytics','vc1613-zone-board','vc1640-scouting-pro-cockpit','vc1641-code-assistant','vc16131-clip-studio-pro','vc1650-custom-worksheets','vc1651-tactical-laboratory','vc1880-analysis-pro'];

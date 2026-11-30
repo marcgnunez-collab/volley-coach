@@ -68,6 +68,10 @@ import {installTrainingPlanningBridge} from './training/planning-runtime';
 import {readCanonicalMatch,readCanonicalLiveActions,canonicalReaders} from './state/match-state-contract';
 import {mountRallyShadowPanel} from './domain/rally-shadow-runtime';
 import {installMultiDeviceAPI,mountMultiDevicePanel} from './domain/multi-device-runtime';
+import {mountVideoLibraryHealth} from './video/library-health';
+export {LIBRARY_HEALTH_VERSION,formatLibraryBytes,recordingKind,recordingLabel,
+ inspectLibraryQuota,auditLibraryIndices,classifyLibraryRecording,inspectLibraryChunks,
+ mountVideoLibraryHealth} from './video/library-health';
 export {inspectCodeShape,compareNativeCode} from './domain/code-grammar';
 export {verifyRallyScore,auditMatchScores} from './domain/scoring';
 export {nextRotation,projectPoint} from './domain/rotation';
@@ -289,6 +293,7 @@ if(typeof window!=='undefined'&&window.document){
  installAnalysisNormalizeBridge(window);
  installAnalysisOperationsBridge(window);
  installAnalysisExportBridge(window);
+ mountVideoLibraryHealth(window);
  },
  mountUi:()=>{
   mountObservablePanel(window);

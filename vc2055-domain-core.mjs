@@ -684,7 +684,7 @@ function ne(t, r) {
 	}, r), f = L(d.score, d.serving, d.rotationUs, d.rotationOpponent);
 	return f ? R("award-point", "ready", u, f, F(a, f.score)) : R("award-point", "invalid-data", u);
 }
-function z(n) {
+function re(n) {
 	let r = e(n);
 	if (!r) return R("undo-last-rally", "no-match");
 	if (r.status === "finished") return R("undo-last-rally", "finished");
@@ -700,7 +700,7 @@ function z(n) {
 	let d = i(c.scoreAfter);
 	return !d || !te(d, l.score) ? R("undo-last-rally", "stale-score", l) : R("undo-last-rally", "ready", l, u, null, I(c));
 }
-function re(t, o = null) {
+function ie(t, o = null) {
 	let s = e(t), l = e(o), u = a(s), d = "unknown", f = "unknown", p = i(l?.scoreBefore);
 	u.after && p && (d = te(u.after, p) ? "match" : "mismatch");
 	let m = L(s?.scoreBefore, s?.servingBefore, s?.rotationBefore, s?.opponentRotationBefore);
@@ -721,7 +721,7 @@ function re(t, o = null) {
 	});
 }
 // src/domain/committed-audit.ts
-var B = 2e4, ie = 6e4, V = 80, ae = /* @__PURE__ */ new Set([
+var z = 2e4, B = 6e4, V = 80, ae = /* @__PURE__ */ new Set([
 	"S",
 	"R",
 	"E",
@@ -730,7 +730,7 @@ var B = 2e4, ie = 6e4, V = 80, ae = /* @__PURE__ */ new Set([
 	"D",
 	"F",
 	"C"
-]), oe = (e) => typeof e == "string" && ae.has(e) ? e : "—", se = {
+]), H = (e) => typeof e == "string" && ae.has(e) ? e : "—", oe = {
 	difference: "El código guardado y los campos de la acción no coinciden.",
 	"coverage-gap": "El código guardado utiliza sintaxis todavía no cubierta por TypeScript.",
 	unverified: "Faltan campos del registro para comprobarlo con seguridad.",
@@ -739,8 +739,8 @@ var B = 2e4, ie = 6e4, V = 80, ae = /* @__PURE__ */ new Set([
 	"score-sequence": "El tanteo final y el inicial del siguiente rally no coinciden.",
 	rotation: "La siguiente rotación o el turno de saque no concuerdan con la proyección básica."
 };
-function ce(t) {
-	let r = e(t), i = oe(r?.skill);
+function se(t) {
+	let r = e(t), i = H(r?.skill);
 	if (!r) return Object.freeze({
 		kind: "unverified",
 		skill: i
@@ -753,7 +753,7 @@ function ce(t) {
 	let o = v(a);
 	if (o.state !== "candidate") return Object.freeze({
 		kind: "coverage-gap",
-		skill: oe(o.skill) || i
+		skill: H(o.skill) || i
 	});
 	if (!n(r.team) || !ae.has(String(r.skill)) || ![
 		"#",
@@ -764,15 +764,15 @@ function ce(t) {
 		"="
 	].includes(String(r.evaluation)) || r.playerNumberSnapshot === null || r.playerNumberSnapshot === void 0 || String(r.playerNumberSnapshot).trim() === "") return Object.freeze({
 		kind: "unverified",
-		skill: oe(o.skill)
+		skill: H(o.skill)
 	});
 	let s = y(a, { action: r });
 	return Object.freeze({
 		kind: s.state === "agree" ? "agree" : s.state === "disagree" ? "difference" : "unverified",
-		skill: oe(o.skill)
+		skill: H(o.skill)
 	});
 }
-function le(n) {
+function ce(n) {
 	let r = e(n), i = {
 		actions: 0,
 		agree: 0,
@@ -792,13 +792,13 @@ function le(n) {
 		a.push(Object.freeze({
 			kind: e,
 			location: t,
-			skill: oe(n),
-			reason: se[e]
+			skill: H(n),
+			reason: oe[e]
 		})), a.length > V && a.shift();
 	}, c = (e, t) => {
-		if (i.actions >= ie) return o = !0, !1;
+		if (i.actions >= B) return o = !0, !1;
 		i.actions++;
-		let n = ce(e);
+		let n = se(e);
 		return n.kind === "agree" ? i.agree++ : n.kind === "difference" ? i.difference++ : n.kind === "coverage-gap" ? i.coverageGap++ : n.kind === "no-code" ? i.noCode++ : i.unverified++, n.kind !== "agree" && s(n.kind, t, n.skill), !0;
 	}, l = t(r?.sets);
 	main: for (let n = 0; n < l.length; n++) {
@@ -806,14 +806,14 @@ function le(n) {
 		if (!r) continue;
 		let a = t(r.rallies);
 		for (let r = 0; r < a.length; r++) {
-			if (i.rallies >= B) {
+			if (i.rallies >= z) {
 				o = !0;
 				break main;
 			}
 			let l = e(a[r]);
 			if (!l) continue;
 			i.rallies++;
-			let u = `S${n + 1} · R${r + 1}`, d = e(a[r + 1]), f = re(l, d);
+			let u = `S${n + 1} · R${r + 1}`, d = e(a[r + 1]), f = ie(l, d);
 			f.score.state === "verified" ? i.scoreVerified++ : f.score.state === "inconsistent" ? (i.scoreInconsistent++, s("score", u)) : i.scoreUnknown++;
 			for (let [e, n] of t(l.actions).entries()) if (!c(n, `${u} · A${e + 1}`)) break main;
 			d && (f.scoreLink !== "unknown" && (i.scoreLinksChecked++, f.scoreLink === "mismatch" && (i.scoreLinksMismatch++, s("score-sequence", `${u} → R${r + 2}`))), f.rotationLink !== "unknown" && (i.rotationsChecked++, f.rotationLink === "mismatch" && (i.rotationsMismatch++, s("rotation", `${u} → R${r + 2}`))));
@@ -839,7 +839,7 @@ function le(n) {
 	});
 }
 // src/domain/committed-runtime.ts
-function ue(e) {
+function le(e) {
 	let t = e.document, n = t.getElementById("v11-management");
 	if (!n) return null;
 	if (e.VC_COMMITTED_2057) return e.VC_COMMITTED_2057;
@@ -893,7 +893,7 @@ function ue(e) {
 			e.append(r("strong", "", t.location), r("span", "", t.reason)), h.append(e);
 		}
 	}, C = () => {
-		let e = le(x());
+		let e = ce(x());
 		return _ = e, v = !1, S(), e;
 	}, T = () => {
 		y || (b++, _ && !v && (v = !0, c.textContent = "El partido ha cambiado. Repite la comprobación para actualizar el informe.", i.dataset.state = "stale", p.disabled = !0));
@@ -944,7 +944,7 @@ function ue(e) {
 	return e.VC_COMMITTED_2057 = k, k;
 }
 // src/domain/grammar-runtime.ts
-function de(e) {
+function ue(e) {
 	let t = e.document, n = t.getElementById("v11-management");
 	if (!n) return null;
 	if (e.VC_CODE_GRAMMAR_2058) return e.VC_CODE_GRAMMAR_2058;
@@ -1010,14 +1010,14 @@ function de(e) {
 	return e.VC_CODE_GRAMMAR_2058 = y, y;
 }
 // src/state/match-observable.ts
-var fe = (e) => typeof e == "number" && Number.isSafeInteger(e) && e >= 0 ? e : null, pe = (e) => typeof e == "number" && Number.isSafeInteger(e) && e > 0 ? e : null, me = (e, t) => Object.keys(e).every((n) => Object.is(e[n], t[n]));
-function he(i, a) {
-	let o = e(i), s = pe(o?.currentSet), c = t(o?.sets), l = e(a) || e(c.find((t) => e(t)?.number === s)), u = o?.status === "live" || o?.status === "finished" ? o.status : null;
+var de = (e) => typeof e == "number" && Number.isSafeInteger(e) && e >= 0 ? e : null, fe = (e) => typeof e == "number" && Number.isSafeInteger(e) && e > 0 ? e : null, pe = (e, t) => Object.keys(e).every((n) => Object.is(e[n], t[n]));
+function me(i, a) {
+	let o = e(i), s = fe(o?.currentSet), c = t(o?.sets), l = e(a) || e(c.find((t) => e(t)?.number === s)), u = o?.status === "live" || o?.status === "finished" ? o.status : null;
 	return Object.freeze({
 		score: Object.freeze({
 			set: s,
-			us: fe(l?.scoreUs),
-			opponent: fe(l?.scoreOpponent)
+			us: de(l?.scoreUs),
+			opponent: de(l?.scoreOpponent)
 		}),
 		court: Object.freeze({
 			serving: n(o?.servingTeam) ? o.servingTeam : null,
@@ -1034,7 +1034,7 @@ function he(i, a) {
 		})
 	});
 }
-function ge(t) {
+function he(t) {
 	let n = [
 		"score",
 		"court",
@@ -1048,12 +1048,12 @@ function ge(t) {
 			try {
 				r = n?.getSet?.(t);
 			} catch {}
-			return he(t, r);
+			return me(t, r);
 		} catch {}
-		return he(null);
+		return me(null);
 	}, o = a(), s = !1, c = !1, l = !1, u = 0, d = 0, f = 0, p = (e = !1) => {
 		if (s) return;
-		let t = a(), r = n.filter((e) => !me(o[e], t[e]));
+		let t = a(), r = n.filter((e) => !pe(o[e], t[e]));
 		r.length && (o = t, d++), (e || r.length) && r.push("change");
 		for (let e of r) for (let t of i.get(e) || []) {
 			f++;
@@ -1100,11 +1100,11 @@ function ge(t) {
 	});
 }
 // src/state/runtime.ts
-function _e(e) {
+function ge(e) {
 	let t = e.document, n = t.getElementById("v11-management");
 	if (!n) return null;
 	if (e.VC_STATE_2059) return e.VC_STATE_2059;
-	let r = ge(e), i = (e, n = "", r = "") => {
+	let r = he(e), i = (e, n = "", r = "") => {
 		let i = t.createElement(e);
 		return i.className = n, i.textContent = r, i;
 	}, a = i("section", "vc2059-observable");
@@ -1171,7 +1171,7 @@ function _e(e) {
 	return e.VC_STATE_2059 = S, S;
 }
 // src/state/live-statistics.ts
-var ve = 3e3, ye = 25e3, be = (e, t) => t ? Math.round(e / t * 100) : null, xe = () => ({
+var _e = 3e3, ve = 25e3, ye = (e, t) => t ? Math.round(e / t * 100) : null, be = () => ({
 	receptions: 0,
 	perfect: 0,
 	positive: 0,
@@ -1179,7 +1179,7 @@ var ve = 3e3, ye = 25e3, be = (e, t) => t ? Math.round(e / t * 100) : null, xe =
 	kills: 0,
 	errors: 0,
 	blocked: 0
-}), Se = (t, n) => {
+}), xe = (t, n) => {
 	let r = e(n);
 	if (r?.team === "ours") {
 		if (r.skill === "R") {
@@ -1204,27 +1204,27 @@ var ve = 3e3, ye = 25e3, be = (e, t) => t ? Math.round(e / t * 100) : null, xe =
 			t.attacks++, r.evaluation === "#" && t.kills++, r.evaluation === "=" && t.errors++, r.evaluation === "/" && t.blocked++;
 		}
 	}
-}, Ce = (e) => Object.freeze({
+}, Se = (e) => Object.freeze({
 	attempts: e.receptions,
 	perfect: e.perfect,
 	positive: e.positive,
-	positivePct: be(e.positive, e.receptions),
-	perfectPct: be(e.perfect, e.receptions)
-}), we = (e) => Object.freeze({
+	positivePct: ye(e.positive, e.receptions),
+	perfectPct: ye(e.perfect, e.receptions)
+}), Ce = (e) => Object.freeze({
 	attempts: e.attacks,
 	kills: e.kills,
 	errors: e.errors,
 	blocked: e.blocked,
-	efficiencyPct: be(e.kills - e.errors - e.blocked, e.attacks)
-}), Te = (e, t) => Object.freeze({
+	efficiencyPct: ye(e.kills - e.errors - e.blocked, e.attacks)
+}), we = (e, t) => Object.freeze({
 	attempts: e,
 	successes: t,
-	percent: be(t, e)
+	percent: ye(t, e)
 });
-function Ee(r) {
-	let i = e(r), a = Number.isSafeInteger(i?.currentSet) && Number(i?.currentSet) > 0 ? Number(i?.currentSet) : null, o = e(t(i?.sets).find((t) => a !== null && e(t)?.number === a)), s = t(o?.rallies), c = xe(), l = xe(), u = 0, d = 0, f = 0, p = 0, m = 0, h = 0, g = !1;
+function Te(r) {
+	let i = e(r), a = Number.isSafeInteger(i?.currentSet) && Number(i?.currentSet) > 0 ? Number(i?.currentSet) : null, o = e(t(i?.sets).find((t) => a !== null && e(t)?.number === a)), s = t(o?.rallies), c = be(), l = be(), u = 0, d = 0, f = 0, p = 0, m = 0, h = 0, g = !1;
 	if (o) for (let r of s) {
-		if (m >= ve) {
+		if (m >= _e) {
 			g = !0;
 			break;
 		}
@@ -1233,17 +1233,17 @@ function Ee(r) {
 		let a = i.winner, o = i.servingBefore;
 		n(a) && n(o) && (o === "opponent" ? (u++, a === "ours" && d++) : (f++, a === "ours" && p++));
 		for (let e of t(i.actions)) {
-			if (h >= ye) {
+			if (h >= ve) {
 				g = !0;
 				break;
 			}
-			h++, Se(c, e);
+			h++, xe(c, e);
 		}
 		if (g) break;
 	}
 	let _ = t(e(i?.liveRally)?.actions);
-	for (let e of _.slice(0, ye)) Se(l, e);
-	_.length > ye && (g = !0);
+	for (let e of _.slice(0, ve)) xe(l, e);
+	_.length > ve && (g = !0);
 	let v = {
 		receptions: c.receptions + l.receptions,
 		perfect: c.perfect + l.perfect,
@@ -1260,23 +1260,23 @@ function Ee(r) {
 		examinedRallies: m,
 		examinedActions: h,
 		truncated: g,
-		sideOut: Te(u, d),
-		breakPoint: Te(f, p),
-		reception: Ce(c),
-		attack: we(c),
+		sideOut: we(u, d),
+		breakPoint: we(f, p),
+		reception: Se(c),
+		attack: Ce(c),
 		provisional: Object.freeze({
 			actions: _.length,
 			receptions: l.receptions,
 			attacks: l.attacks,
-			reception: Ce(v),
-			attack: we(v)
+			reception: Se(v),
+			attack: Ce(v)
 		})
 	});
 }
 // src/state/shared-match-context.ts
-var De = Object.freeze([]);
-function Oe(n, r) {
-	let i = e(n), a = e(r) || e(t(i?.sets).find((t) => e(t) && Number(e(t)?.number) === Number(i?.currentSet))), o = e(i?.liveRally), s = Array.isArray(o?.actions) ? o.actions : De, c = t(a?.rallies);
+var Ee = Object.freeze([]);
+function De(n, r) {
+	let i = e(n), a = e(r) || e(t(i?.sets).find((t) => e(t) && Number(e(t)?.number) === Number(i?.currentSet))), o = e(i?.liveRally), s = Array.isArray(o?.actions) ? o.actions : Ee, c = t(a?.rallies);
 	return Object.freeze({
 		readOnly: !0,
 		match: i,
@@ -1295,17 +1295,17 @@ function Oe(n, r) {
 		lastAction: s[s.length - 1] ?? null
 	});
 }
-function ke(e, t) {
+function Oe(e, t) {
 	return e.match === t.match && e.set === t.set && e.liveActions === t.liveActions && Object.is(e.currentSet, t.currentSet) && Object.is(e.phase, t.phase) && Object.is(e.serving, t.serving) && Object.is(e.rotationUs, t.rotationUs) && Object.is(e.rotationOpponent, t.rotationOpponent) && Object.is(e.scoreUs, t.scoreUs) && Object.is(e.scoreOpponent, t.scoreOpponent) && e.closedRallies === t.closedRallies && e.liveActionCount === t.liveActionCount && e.lastRally === t.lastRally && e.lastAction === t.lastAction;
 }
-function Ae(t, n, r, i) {
+function ke(t, n, r, i) {
 	let a = Number(n) || Number(r);
 	return e(t.find((t) => e(t) && Number(e(t)?.id) === a)) || e(i) || e(t[0]) || null;
 }
 // src/state/shared-match-context-runtime.ts
-var je = /* @__PURE__ */ new WeakMap();
-function Me(n) {
-	let r = je.get(n);
+var Ae = /* @__PURE__ */ new WeakMap();
+function je(n) {
+	let r = Ae.get(n);
 	if (r) return r;
 	let i = Object.freeze({
 		VERSION: "20.6.1",
@@ -1322,13 +1322,13 @@ function Me(n) {
 			} catch {}
 			return e(a.find((t) => e(t) && Number(e(t)?.number) === Number(i.currentSet)));
 		},
-		capture: Oe,
-		current: ke,
-		selectAnalysisMatch: Ae
+		capture: De,
+		current: Oe,
+		selectAnalysisMatch: ke
 	});
-	return je.set(n, i), n.VC_MATCH_CONTEXT_2061 ||= i, i;
+	return Ae.set(n, i), n.VC_MATCH_CONTEXT_2061 ||= i, i;
 }
-function Ne(e) {
+function Me(e) {
 	let t = w(e), n = e.VC_MATCH_CONTEXT_2061;
 	if (n?.VERSION === "20.6.1" && n.readOnly === !0 && n.singleNativeSource === !0) try {
 		let e = n.getActive();
@@ -1337,12 +1337,12 @@ function Ne(e) {
 	return t;
 }
 // src/state/render-performance.ts
-var Pe = [
+var Ne = [
 	"scouting-live",
 	"scouting-boxscore",
 	"data-engine",
 	"rally-search"
-], Fe = /* @__PURE__ */ new WeakMap(), Ie = () => ({
+], Pe = /* @__PURE__ */ new WeakMap(), Fe = () => ({
 	requests: 0,
 	rendered: 0,
 	skipped: 0,
@@ -1350,20 +1350,20 @@ var Pe = [
 	lastMs: 0,
 	maxMs: 0,
 	averageMs: 0
-}), Le = (e) => Number.isFinite(e) && e >= 0 ? Math.round(e * 100) / 100 : 0;
-function Re(e) {
-	let t = Fe.get(e);
+}), Ie = (e) => Number.isFinite(e) && e >= 0 ? Math.round(e * 100) / 100 : 0;
+function Le(e) {
+	let t = Pe.get(e);
 	if (t) return t;
-	let n = new Map(Pe.map((e) => [e, Ie()])), r = Object.freeze({
+	let n = new Map(Ne.map((e) => [e, Fe()])), r = Object.freeze({
 		VERSION: "20.5.28",
 		readOnly: !0,
 		observe(e, t, r = 0) {
 			let i = n.get(e);
-			i && (i.requests++, t === "skip" ? i.skipped++ : t === "error" ? i.failures++ : (i.rendered++, i.lastMs = Le(r), i.averageMs += (i.lastMs - i.averageMs) / i.rendered, i.maxMs = Math.max(i.maxMs, i.lastMs)));
+			i && (i.requests++, t === "skip" ? i.skipped++ : t === "error" ? i.failures++ : (i.rendered++, i.lastMs = Ie(r), i.averageMs += (i.lastMs - i.averageMs) / i.rendered, i.maxMs = Math.max(i.maxMs, i.lastMs)));
 		},
 		diagnostics: () => {
 			let e = {};
-			for (let t of Pe) {
+			for (let t of Ne) {
 				let r = n.get(t);
 				e[t] = Object.freeze({
 					...r,
@@ -1376,10 +1376,10 @@ function Re(e) {
 			});
 		}
 	});
-	return Fe.set(e, r), e.VC_RENDER_METRICS_20528 = r, r;
+	return Pe.set(e, r), e.VC_RENDER_METRICS_20528 = r, r;
 }
-function ze(e) {
-	let t = null, n = -Infinity, r = Ie(), i = e.staleAfterMs ?? 5e3, a = () => {
+function Re(e) {
+	let t = null, n = -Infinity, r = Fe(), i = e.staleAfterMs ?? 5e3, a = () => {
 		let t = e.now();
 		return Number.isFinite(t) ? t : Date.now();
 	};
@@ -1388,7 +1388,7 @@ function ze(e) {
 			let l = a();
 			if (r.requests++, !c && t === o && l - n < i) return r.skipped++, e.report?.("skip", 0), !1;
 			try {
-				return s(), t = o, n = a(), r.rendered++, r.lastMs = Le(n - l), r.maxMs = Math.max(r.maxMs, r.lastMs), r.averageMs += (r.lastMs - r.averageMs) / r.rendered, e.report?.("render", r.lastMs), !0;
+				return s(), t = o, n = a(), r.rendered++, r.lastMs = Ie(n - l), r.maxMs = Math.max(r.maxMs, r.lastMs), r.averageMs += (r.lastMs - r.averageMs) / r.rendered, e.report?.("render", r.lastMs), !0;
 			} catch (n) {
 				throw t = null, r.failures++, e.report?.("error", 0), n;
 			}
@@ -1403,7 +1403,7 @@ function ze(e) {
 	});
 }
 // src/state/live-statistics-runtime.ts
-function Be(e) {
+function ze(e) {
 	let t = e.document, n = t.getElementById("vc20510-live-stats"), r = t.getElementById("scout-workspace-v900"), i = t.getElementById("v900-phase-scout"), a = e.VC_STATE_2059;
 	if (!n || !r || !i || !a) return null;
 	if (e.VC_LIVE_STATS_20510) return e.VC_LIVE_STATS_20510;
@@ -1427,7 +1427,7 @@ function Be(e) {
 	}
 	let u = o("div", "vc20510-open", "Rally abierto: sin acciones"), d = o("p", "vc20510-note", "SO y BP solo incluyen rallies cerrados. La recepción y el ataque muestran una vista provisional si hay acciones del rally abierto.");
 	n.append(s, c, u, d);
-	let f = !1, p = !1, m = null, h = Re(e), g = ze({
+	let f = !1, p = !1, m = null, h = Le(e), g = Re({
 		now: () => e.performance?.now?.() ?? Date.now(),
 		report: (e, t) => h.observe("scouting-live", e, t)
 	}), _ = () => r.classList.contains("active") && !i.classList.contains("hidden"), v = (e, t, n) => {
@@ -1444,7 +1444,7 @@ function Be(e) {
 	}, x = (t = !1) => {
 		let n = e.VC_SCOUT_PROJECTIONS_20522;
 		t && n?.invalidate();
-		let r = n ? n.getLiveStatistics() : Ee(Ne(e));
+		let r = n ? n.getLiveStatistics() : Te(Me(e));
 		return m = r, _() && b(r, t), r;
 	}, S = () => x(!0), C = a.subscribe("change", () => {
 		f || p || !_() || (p = !0, Promise.resolve().then(() => {
@@ -1472,14 +1472,14 @@ function Be(e) {
 	return e.VC_LIVE_STATS_20510 = T, T;
 }
 // src/state/player-boxscore.ts
-var Ve = 2e4, He = 6e4, Ue = 80, We = /* @__PURE__ */ new Set([
+var Be = 2e4, Ve = 6e4, He = 80, Ue = /* @__PURE__ */ new Set([
 	"#",
 	"+",
 	"!",
 	"-",
 	"/",
 	"="
-]), Ge = () => ({
+]), We = () => ({
 	actions: 0,
 	s: 0,
 	aces: 0,
@@ -1495,19 +1495,19 @@ var Ve = 2e4, He = 6e4, Ue = 80, We = /* @__PURE__ */ new Set([
 	bPoints: 0,
 	d: 0,
 	e: 0
-}), Ke = (e, t) => t ? Math.round(e / t * 100) : null, qe = (e) => {
+}), Ge = (e, t) => t ? Math.round(e / t * 100) : null, Ke = (e) => {
 	if (typeof e == "number" && Number.isSafeInteger(e) && e > 0) return e;
 	if (typeof e == "string" && /^\d{1,15}$/.test(e)) {
 		let t = Number(e);
 		return Number.isSafeInteger(t) && t > 0 ? t : null;
 	}
 	return null;
-}, Je = (e) => {
+}, qe = (e) => {
 	let t = typeof e == "number" && Number.isSafeInteger(e) ? String(e) : typeof e == "string" ? e.trim() : "";
 	return /^\d{1,3}$/.test(t) ? t : null;
-}, Ye = (e) => typeof e == "string" ? e.trim().slice(0, 50) : "";
-function Xe(e, t) {
-	let n = qe(e.playerId), r = Ye(e.opponentPlayerUid), i = Je(e.playerNumberSnapshot), a = Ye(e.playerLabel), o = Je((a.match(/^#?\s*(\d{1,3})(?:\D|$)/) || [])[1]), s = i || (t === "opponent" ? o : null), c = Ye(e.playerNameSnapshot) || a.replace(/^#?\s*\d{1,3}\s*[·-]?\s*/, "") || "", l = t === "ours" && n !== null ? `id:${n}` : t === "opponent" && r ? `uid:${r}` : s === null ? "unidentified" : `num:${s}`;
+}, Je = (e) => typeof e == "string" ? e.trim().slice(0, 50) : "";
+function Ye(e, t) {
+	let n = Ke(e.playerId), r = Je(e.opponentPlayerUid), i = qe(e.playerNumberSnapshot), a = Je(e.playerLabel), o = qe((a.match(/^#?\s*(\d{1,3})(?:\D|$)/) || [])[1]), s = i || (t === "opponent" ? o : null), c = Je(e.playerNameSnapshot) || a.replace(/^#?\s*\d{1,3}\s*[·-]?\s*/, "") || "", l = t === "ours" && n !== null ? `id:${n}` : t === "opponent" && r ? `uid:${r}` : s === null ? "unidentified" : `num:${s}`;
 	return {
 		key: l,
 		number: s,
@@ -1515,9 +1515,9 @@ function Xe(e, t) {
 		identified: l !== "unidentified"
 	};
 }
-var Ze = (e, t) => {
+var Xe = (e, t) => {
 	let n = t.skill, r = t.evaluation;
-	return !We.has(String(r)) || ![
+	return !Ue.has(String(r)) || ![
 		"S",
 		"R",
 		"A",
@@ -1525,23 +1525,23 @@ var Ze = (e, t) => {
 		"D",
 		"E"
 	].includes(String(n)) ? !1 : (e.actions++, n === "S" ? (e.s++, r === "#" && e.aces++, r === "=" && e.sErrors++) : n === "R" ? (e.r++, r === "#" && e.rPerfect++, (r === "#" || r === "+") && e.rPositive++) : n === "A" ? (e.a++, r === "#" && e.kills++, r === "=" && e.aErrors++, r === "/" && e.blocked++) : n === "B" ? (e.b++, r === "#" && e.bPoints++) : n === "D" ? e.d++ : n === "E" && e.e++, !0);
-}, Qe = (e) => Object.freeze({
+}, Ze = (e) => Object.freeze({
 	attempts: e.a,
 	kills: e.kills,
 	errors: e.aErrors,
 	blocked: e.blocked,
-	efficiencyPct: Ke(e.kills - e.aErrors - e.blocked, e.a)
-}), $e = (e, t) => Object.freeze({
+	efficiencyPct: Ge(e.kills - e.aErrors - e.blocked, e.a)
+}), Qe = (e, t) => Object.freeze({
 	attempts: e,
 	won: t,
-	percent: Ke(t, e)
+	percent: Ge(t, e)
 });
-function et(i, a) {
+function $e(i, a) {
 	let o = e(i), s = a.team === "opponent" ? "opponent" : "ours", c = a.scope === "match" ? "match" : "current", l = r(a.rotation) ? a.rotation : null, u = Object.freeze({
 		team: s,
 		scope: c,
 		rotation: l
-	}), d = qe(o?.currentSet), f = t(o?.sets), p = c === "match" ? f : f.filter((t) => d !== null && qe(e(t)?.number) === d), m = !!o && p.some((t) => !!e(t)), h = /* @__PURE__ */ new Map(), g = /* @__PURE__ */ new Map(), _ = Ge();
+	}), d = Ke(o?.currentSet), f = t(o?.sets), p = c === "match" ? f : f.filter((t) => d !== null && Ke(e(t)?.number) === d), m = !!o && p.some((t) => !!e(t)), h = /* @__PURE__ */ new Map(), g = /* @__PURE__ */ new Map(), _ = We();
 	for (let e of [
 		1,
 		2,
@@ -1550,7 +1550,7 @@ function et(i, a) {
 		5,
 		6
 	]) g.set(e, {
-		...Ge(),
+		...We(),
 		rotation: e,
 		rallies: 0,
 		so: 0,
@@ -1562,7 +1562,7 @@ function et(i, a) {
 	main: for (let i of p) {
 		let a = e(i);
 		if (a) for (let i of t(a.rallies)) {
-			if (v >= Ve) {
+			if (v >= Be) {
 				C = !0;
 				break main;
 			}
@@ -1575,22 +1575,22 @@ function et(i, a) {
 				e.rallies++, n(a.servingBefore) && n(a.winner) && (a.servingBefore === s ? (e.bp++, a.winner === s && e.bpWon++) : (e.so++, a.winner === s && e.soWon++));
 			}
 			for (let n of t(a.actions)) {
-				if (y >= He) {
+				if (y >= Ve) {
 					C = !0;
 					break main;
 				}
 				y++;
 				let t = e(n);
-				if (!t || t.team !== s || (c === null && S++, c !== null && Ze(g.get(c), t), l !== null && c !== l)) continue;
-				let r = Xe(t, s), i = r.key, a = h.get(i);
-				!a && h.size >= Ue ? (w = !0, Ze(_, t) && (b++, r.identified || x++)) : (a || (a = {
-					...Ge(),
+				if (!t || t.team !== s || (c === null && S++, c !== null && Xe(g.get(c), t), l !== null && c !== l)) continue;
+				let r = Ye(t, s), i = r.key, a = h.get(i);
+				!a && h.size >= He ? (w = !0, Xe(_, t) && (b++, r.identified || x++)) : (a || (a = {
+					...We(),
 					...r
-				}, h.set(i, a)), !a.number && r.number && (a.number = r.number), !a.name && r.name && (a.name = r.name), Ze(a, t) && (b++, a.identified || x++));
+				}, h.set(i, a)), !a.number && r.number && (a.number = r.number), !a.name && r.name && (a.name = r.name), Xe(a, t) && (b++, a.identified || x++));
 			}
 		}
 	}
-	let T = [...h.values()].filter((e) => e.actions > 0).sort((e, t) => e.identified === t.identified ? (e.number === null ? Infinity : Number(e.number)) - (t.number === null ? Infinity : Number(t.number)) || e.name.localeCompare(t.name, "es") || e.key.localeCompare(t.key) : e.identified ? -1 : 1).slice(0, Ue).map((e) => Object.freeze({
+	let T = [...h.values()].filter((e) => e.actions > 0).sort((e, t) => e.identified === t.identified ? (e.number === null ? Infinity : Number(e.number)) - (t.number === null ? Infinity : Number(t.number)) || e.name.localeCompare(t.name, "es") || e.key.localeCompare(t.key) : e.identified ? -1 : 1).slice(0, He).map((e) => Object.freeze({
 		key: e.key,
 		number: e.number,
 		name: e.name || "Jugador sin nombre",
@@ -1605,10 +1605,10 @@ function et(i, a) {
 			attempts: e.r,
 			perfect: e.rPerfect,
 			positive: e.rPositive,
-			positivePct: Ke(e.rPositive, e.r),
-			perfectPct: Ke(e.rPerfect, e.r)
+			positivePct: Ge(e.rPositive, e.r),
+			perfectPct: Ge(e.rPerfect, e.r)
 		}),
-		attack: Qe(e),
+		attack: Ze(e),
 		block: Object.freeze({
 			attempts: e.b,
 			points: e.bPoints
@@ -1618,9 +1618,9 @@ function et(i, a) {
 	})), E = [...g.values()].map((e) => Object.freeze({
 		rotation: e.rotation,
 		rallies: e.rallies,
-		sideOut: $e(e.so, e.soWon),
-		breakPoint: $e(e.bp, e.bpWon),
-		attack: Qe(e)
+		sideOut: Qe(e.so, e.soWon),
+		breakPoint: Qe(e.bp, e.bpWon),
+		attack: Ze(e)
 	})), D = t(e(o?.liveRally)?.actions).filter((t) => e(t)?.team === s).length;
 	return Object.freeze({
 		available: m,
@@ -1638,7 +1638,7 @@ function et(i, a) {
 	});
 }
 // src/state/player-boxscore-runtime.ts
-function tt(e) {
+function et(e) {
 	let t = e.document, n = t.getElementById("vc20511-boxscore"), r = t.getElementById("scout-workspace-v900"), i = t.getElementById("v900-phase-analyze"), a = e.VC_STATE_2059;
 	if (!n || !r || !i || !a) return null;
 	if (e.VC_PLAYER_BOXSCORE_20511) return e.VC_PLAYER_BOXSCORE_20511;
@@ -1671,7 +1671,7 @@ function tt(e) {
 	m.setAttribute("role", "status");
 	let h = o("div", "vc20511-scroll"), g = o("h4", "", "Rendimiento por rotación"), _ = o("div", "vc20511-scroll vc20511-rotation-scroll"), v = o("p", "vc20511-note", "Datos del scouting confirmado; no se infieren puntos a partir de códigos #. P1–P6 corresponde a la rotación del equipo seleccionado al inicio de cada rally.");
 	n.append(s, l, m, h, g, _, v);
-	let y = !1, b = !1, x = null, S = Re(e), C = ze({
+	let y = !1, b = !1, x = null, S = Le(e), C = Re({
 		now: () => e.performance?.now?.() ?? Date.now(),
 		report: (e, t) => S.observe("scouting-boxscore", e, t)
 	}), w = () => r.classList.contains("active") && !i.classList.contains("hidden"), T = (e) => e === null ? "—" : `${e}%`, E = (e, t, n = "td") => e.append(o(n, "", t)), D = (e) => {
@@ -1724,7 +1724,7 @@ function tt(e) {
 			rotation: /^[1-6]$/.test(p.value) ? Number(p.value) : null
 		}, r = e.VC_SCOUT_PROJECTIONS_20522;
 		t && r?.invalidate();
-		let i = r ? r.getPlayerBoxscore(n) : et(Ne(e), n);
+		let i = r ? r.getPlayerBoxscore(n) : $e(Me(e), n);
 		return x = i, w() && O(i, t), i;
 	}, A = () => k(!0), j = a.subscribe("change", () => {
 		y || b || !w() || (b = !0, Promise.resolve().then(() => {
@@ -1766,8 +1766,8 @@ function tt(e) {
 	return e.VC_PLAYER_BOXSCORE_20511 = P, P;
 }
 // src/state/scouting-projections.ts
-var nt = 8;
-function rt(e, t) {
+var tt = 8;
+function nt(e, t) {
 	let n = null, i = /* @__PURE__ */ new Map(), a = /* @__PURE__ */ new Set(), o = 0, s = 0, c = 0, l = 0, u = !1, d = () => {
 		u || (o++, l++, n = null, i.clear());
 	}, f = t.subscribe("change", d), p = Object.freeze({
@@ -1783,18 +1783,18 @@ function rt(e, t) {
 		},
 		getLiveStatistics() {
 			if (u) throw Error("La vista de scouting está cerrada.");
-			return n ? (c++, n) : (n = Ee(Ne(e)), s++, n);
+			return n ? (c++, n) : (n = Te(Me(e)), s++, n);
 		},
 		getPlayerBoxscore(t) {
 			if (u) throw Error("La vista de scouting está cerrada.");
 			let n = t.team === "opponent" ? "opponent" : "ours", a = t.scope === "match" ? "match" : "current", o = r(t.rotation) ? t.rotation : null, l = `${n}:${a}:${o ?? 0}`, d = i.get(l);
 			if (d) return c++, d;
-			let f = et(Ne(e), {
+			let f = $e(Me(e), {
 				team: n,
 				scope: a,
 				rotation: o
 			});
-			if (s++, i.size >= nt) {
+			if (s++, i.size >= tt) {
 				let e = i.keys().next().value;
 				e !== void 0 && i.delete(e);
 			}
@@ -1820,15 +1820,15 @@ function rt(e, t) {
 	});
 	return p;
 }
-function it(e) {
+function rt(e) {
 	if (e.VC_SCOUT_PROJECTIONS_20522) return e.VC_SCOUT_PROJECTIONS_20522;
 	let t = e.VC_STATE_2059;
 	if (!t) return null;
-	let n = rt(e, t);
+	let n = nt(e, t);
 	return e.VC_SCOUT_PROJECTIONS_20522 = n, n;
 }
 // src/state/analysis-query.ts
-var at = Object.freeze([
+var it = Object.freeze([
 	"code",
 	"skill",
 	"player",
@@ -1845,15 +1845,15 @@ var at = Object.freeze([
 	"outcome",
 	"video",
 	"status"
-]), ot = (e) => String(e ?? "").trim(), st = (e) => Array.isArray(e) ? e : [], H = (e) => ot(e).toLocaleLowerCase("es"), ct = (e) => e === "ours" || e === "opponent" ? e : null;
-function lt(e) {
+]), at = (e) => String(e ?? "").trim(), ot = (e) => Array.isArray(e) ? e : [], U = (e) => at(e).toLocaleLowerCase("es"), st = (e) => e === "ours" || e === "opponent" ? e : null;
+function ct(e) {
 	let t = e || {};
-	return Object.fromEntries(at.map((e) => [e, ot(t[e]).slice(0, e === "code" ? 100 : 80)]));
+	return Object.fromEntries(it.map((e) => [e, at(t[e]).slice(0, e === "code" ? 100 : 80)]));
 }
-function ut(e, t = {}) {
-	let n = lt(t), r = ct(t.team), i = ot(t.set), a = ot(t.rotation), o = ot(t.phase).toUpperCase(), s = H(n.code), c = !!(s || n.skill || n.player || n.evaluation || n.startZone || n.endZone || n.video), l = !!(n.setter || n.attacker || n.tempo || n.combo), u = l || !!n.reception, d = [], f = /* @__PURE__ */ new Map(), p = /* @__PURE__ */ new Map(), m = /* @__PURE__ */ new Map();
-	for (let t of st(e?.chains)) m.has(t.rallyKey) || m.set(t.rallyKey, []), m.get(t.rallyKey).push(t);
-	let h = (e) => e && (!r || e.team === r) && (!n.skill || e.skill === n.skill) && (!n.evaluation || e.evaluation === n.evaluation) && (!n.player || H(e.player) === H(n.player)) && (!s || [
+function lt(e, t = {}) {
+	let n = ct(t), r = st(t.team), i = at(t.set), a = at(t.rotation), o = at(t.phase).toUpperCase(), s = U(n.code), c = !!(s || n.skill || n.player || n.evaluation || n.startZone || n.endZone || n.video), l = !!(n.setter || n.attacker || n.tempo || n.combo), u = l || !!n.reception, d = [], f = /* @__PURE__ */ new Map(), p = /* @__PURE__ */ new Map(), m = /* @__PURE__ */ new Map();
+	for (let t of ot(e?.chains)) m.has(t.rallyKey) || m.set(t.rallyKey, []), m.get(t.rallyKey).push(t);
+	let h = (e) => e && (!r || e.team === r) && (!n.skill || e.skill === n.skill) && (!n.evaluation || e.evaluation === n.evaluation) && (!n.player || U(e.player) === U(n.player)) && (!s || [
 		e.code,
 		e.skillRaw,
 		e.fields?.attackCode,
@@ -1864,8 +1864,8 @@ function ut(e, t = {}) {
 		e.fields?.contactZone?.code,
 		e.fields?.combo,
 		e.fields?.direction
-	].some((e) => H(e).includes(s))) && (!n.startZone || e.fields?.startZone?.code === n.startZone.toUpperCase().replace(/^([^Z])/, "Z$1")) && (!n.endZone || e.fields?.endZone?.code === n.endZone.toUpperCase().replace(/^([^Z])/, "Z$1")) && (!n.video || (n.video === "yes" ? !!e.video : !e.video)), g = (e) => e && (!r || e.team === r) && (!n.setter || H(e.setter?.player) === H(n.setter)) && (!n.attacker || H(e.attack?.player) === H(n.attacker)) && (!n.tempo || H(e.tempo || e.attack?.fields?.attackTempo) === H(n.tempo)) && (!n.combo || H(e.combo) === H(n.combo)) && (!n.reception || e.reception?.evaluation === n.reception);
-	for (let t of st(e?.rallies)) {
+	].some((e) => U(e).includes(s))) && (!n.startZone || e.fields?.startZone?.code === n.startZone.toUpperCase().replace(/^([^Z])/, "Z$1")) && (!n.endZone || e.fields?.endZone?.code === n.endZone.toUpperCase().replace(/^([^Z])/, "Z$1")) && (!n.video || (n.video === "yes" ? !!e.video : !e.video)), g = (e) => e && (!r || e.team === r) && (!n.setter || U(e.setter?.player) === U(n.setter)) && (!n.attacker || U(e.attack?.player) === U(n.attacker)) && (!n.tempo || U(e.tempo || e.attack?.fields?.attackTempo) === U(n.tempo)) && (!n.combo || U(e.combo) === U(n.combo)) && (!n.reception || e.reception?.evaluation === n.reception);
+	for (let t of ot(e?.rallies)) {
 		if (n.status !== "all" && n.status === "open" != !t.closed || i && String(t.set) !== i || n.ownRotation && String(t.ownRotation || "") !== n.ownRotation || n.rivalRotation && String(t.rivalRotation || "") !== n.rivalRotation || a && String((r === "opponent" ? t.rivalRotation : t.ownRotation) || "") !== a || o && (!r || !t.serving || (t.serving === r ? "K2" : "K1") !== o) || n.outcome && t.winner !== n.outcome) continue;
 		let e = t.contacts.filter((e) => !r || e.team === r), s = (m.get(t.key) || []).filter(g), _;
 		if (u) {
@@ -1888,7 +1888,7 @@ function ut(e, t = {}) {
 	}
 	let _ = [...f.values()], v = [...p.values()], y = /* @__PURE__ */ new Map(), b = /* @__PURE__ */ new Map();
 	for (let e of _) {
-		let t = ot(e.skill) || "?", n = ot(e.player) || "Sin identificar";
+		let t = at(e.skill) || "?", n = at(e.player) || "Sin identificar";
 		y.set(t, (y.get(t) || 0) + 1), b.set(n, (b.get(n) || 0) + 1);
 	}
 	let x = _.filter((e) => e.skill === "A" && e.evaluation), S = x.filter((e) => e.evaluation === "#").length, C = x.filter((e) => e.evaluation === "=").length, w = x.filter((e) => e.evaluation === "/").length, T = x.length ? Math.round((S - C - w) / x.length * 1e3) / 10 : null;
@@ -1912,13 +1912,13 @@ function ut(e, t = {}) {
 		},
 		filters: n,
 		target: r,
-		matchId: ot(e?.matchId)
+		matchId: at(e?.matchId)
 	};
 }
 // src/state/analysis-query-runtime.ts
-var dt = /* @__PURE__ */ new WeakMap(), ft = /* @__PURE__ */ new WeakMap();
-function pt(e) {
-	let t = dt.get(e);
+var ut = /* @__PURE__ */ new WeakMap(), dt = /* @__PURE__ */ new WeakMap();
+function ft(e) {
+	let t = ut.get(e);
 	if (t) return t;
 	let n = 0, r = 0, i = 0, a = 0, o = 0, s = 0, c = () => {
 		try {
@@ -1933,7 +1933,7 @@ function pt(e) {
 		query(e, t = {}) {
 			let l = c();
 			try {
-				return ut(e, t);
+				return lt(e, t);
 			} catch (e) {
 				throw r++, e;
 			} finally {
@@ -1952,14 +1952,14 @@ function pt(e) {
 			budgetMs: 16
 		})
 	});
-	return dt.set(e, l), e.VC_ANALYSIS_QUERY_20523 = l, l;
+	return ut.set(e, l), e.VC_ANALYSIS_QUERY_20523 = l, l;
 }
-function mt(e) {
-	let t = ft.get(e);
+function pt(e) {
+	let t = dt.get(e);
 	if (t) return t;
 	let n = e.document, r = n.getElementById("v11-management");
 	if (!r) return null;
-	let i = n.getElementById("vc60-diagnostics"), a = i || r, o = e.VC_ANALYSIS_QUERY_20523 || pt(e), s = (e, t = "", r = "") => {
+	let i = n.getElementById("vc60-diagnostics"), a = i || r, o = e.VC_ANALYSIS_QUERY_20523 || ft(e), s = (e, t = "", r = "") => {
 		let i = n.createElement(e);
 		return i.className = t, i.textContent = r, i;
 	}, c = s("section", "vc20523-query-metrics");
@@ -2087,15 +2087,15 @@ function mt(e) {
 	te.type = "button";
 	let ne = s("p", "vc20523-note", "El umbral de 16 ms es orientativo. La memoria del índice es una estimación mínima de referencias, NO memoria real atribuible al módulo. El heap JS, cuando exista, corresponde al navegador completo. No se guardan códigos, nombres ni partidos en este diagnóstico.");
 	c.append(l, d, s("h4", "vc20524-subheading", "Búsqueda táctica"), f, m, h, _, v, b, x, C, w, T, O, k, A, M, N, P, I, L, R, te, ne);
-	let z = n.getElementById(i ? "vc60-stat-grid" : "vc2059-observable");
-	z?.parentNode === a ? z.insertAdjacentElement("afterend", c) : a.append(c);
-	let re = !1, B = (e) => `${e.toFixed(2)} ms`, ie = () => {
-		if (re) return;
+	let re = n.getElementById(i ? "vc60-stat-grid" : "vc2059-observable");
+	re?.parentNode === a ? re.insertAdjacentElement("afterend", c) : a.append(c);
+	let ie = !1, z = (e) => `${e.toFixed(2)} ms`, B = () => {
+		if (ie) return;
 		let t = o.diagnostics(), n = {
 			queries: String(t.queries),
-			last: B(t.lastMs),
-			average: B(t.averageMs),
-			max: B(t.maxMs),
+			last: z(t.lastMs),
+			average: z(t.averageMs),
+			max: z(t.maxMs),
 			slow: String(t.slowQueries),
 			failures: String(t.failures)
 		};
@@ -2105,9 +2105,9 @@ function mt(e) {
 		}
 		let r = e.VC_ANALYSIS_NORMALIZE_20524?.diagnostics?.(), i = {
 			normalizations: String(r?.normalizations ?? 0),
-			last: B(r?.lastMs ?? 0),
-			average: B(r?.averageMs ?? 0),
-			max: B(r?.maxMs ?? 0),
+			last: z(r?.lastMs ?? 0),
+			average: z(r?.averageMs ?? 0),
+			max: z(r?.maxMs ?? 0),
 			slow: String(r?.slowNormalizations ?? 0),
 			failures: String(r?.failures ?? 0)
 		};
@@ -2122,7 +2122,7 @@ function mt(e) {
 			points: String(a?.points ?? 0),
 			coverage: String(a?.coverage ?? 0),
 			reconciliations: String(a?.reconciliations ?? 0),
-			average: B(a?.averageMs ?? 0),
+			average: z(a?.averageMs ?? 0),
 			slow: String(a?.slowOperations ?? 0),
 			failures: String(a?.failures ?? 0)
 		};
@@ -2132,8 +2132,8 @@ function mt(e) {
 		}
 		let c = e.VC_ANALYSIS_CSV_20526?.diagnostics?.(), l = e.VC_ANALYSIS_CSV_20526?.indexDiagnostics?.(), u = e.performance?.memory?.usedJSHeapSize, d = typeof u == "number" && Number.isFinite(u) && u >= 0 ? `${(u / 1048576).toFixed(1)} MiB` : "No disponible", f = {
 			exports: String(c?.exports ?? 0),
-			last: B(c?.lastMs ?? 0),
-			average: B(c?.averageMs ?? 0),
+			last: z(c?.lastMs ?? 0),
+			average: z(c?.averageMs ?? 0),
 			failures: String(c?.failures ?? 0),
 			builds: String(l?.builds ?? 0),
 			hits: String(l?.hits ?? 0),
@@ -2151,12 +2151,12 @@ function mt(e) {
 		}
 		let m = e.VC_RENDER_METRICS_20528?.diagnostics?.();
 		for (let [e] of E) {
-			let t = m?.areas[e], n = t ? `${t.rendered} dibujadas · ${t.skipped} evitadas · media ${B(t.averageMs)} · ${t.failures} errores` : "Sin mediciones todavía", r = D.get(e);
+			let t = m?.areas[e], n = t ? `${t.rendered} dibujadas · ${t.skipped} evitadas · media ${z(t.averageMs)} · ${t.failures} errores` : "Sin mediciones todavía", r = D.get(e);
 			r && r.textContent !== n && (r.textContent = n);
 		}
 		let h = e.VC_ANALYSIS_VIEW_20529?.diagnostics?.(), _ = {
 			renders: String(h?.renders ?? 0),
-			average: B(h?.averageMs ?? 0),
+			average: z(h?.averageMs ?? 0),
 			slow: String(h?.slowRenders ?? 0),
 			failures: String(h?.failures ?? 0)
 		};
@@ -2166,7 +2166,7 @@ function mt(e) {
 		}
 		let v = e.VC_RALLY_VIEW_20530?.diagnostics?.(), b = {
 			renders: String(v?.renders ?? 0),
-			average: B(v?.averageMs ?? 0),
+			average: z(v?.averageMs ?? 0),
 			slow: String(v?.slowRenders ?? 0),
 			failures: String(v?.failures ?? 0)
 		};
@@ -2188,18 +2188,18 @@ function mt(e) {
 			n && n.textContent !== t && (n.textContent = t);
 		}
 	};
-	te.addEventListener("click", ie), ie();
+	te.addEventListener("click", B), B();
 	let V = Object.freeze({
 		readOnly: !0,
-		refresh: ie,
+		refresh: B,
 		dispose() {
-			re || (re = !0, te.removeEventListener("click", ie), c.remove(), ft.delete(e));
+			ie || (ie = !0, te.removeEventListener("click", B), c.remove(), dt.delete(e));
 		}
 	});
-	return ft.set(e, V), V;
+	return dt.set(e, V), V;
 }
 // src/state/analysis-normalizer.ts
-var ht = /* @__PURE__ */ new Set([
+var mt = /* @__PURE__ */ new Set([
 	"S",
 	"R",
 	"E",
@@ -2208,25 +2208,25 @@ var ht = /* @__PURE__ */ new Set([
 	"D",
 	"F",
 	"C"
-]), gt = /* @__PURE__ */ new Set([
+]), ht = /* @__PURE__ */ new Set([
 	"#",
 	"+",
 	"!",
 	"-",
 	"/",
 	"="
-]), U = (e) => String(e ?? "").trim(), _t = (e) => e != null && U(e) !== "", vt = (e) => encodeURIComponent(U(e));
-function yt(e) {
-	let t = U(e).toUpperCase().match(/^Z?([1-9])([ABCD])?$/);
+]), W = (e) => String(e ?? "").trim(), gt = (e) => e != null && W(e) !== "", _t = (e) => encodeURIComponent(W(e));
+function vt(e) {
+	let t = W(e).toUpperCase().match(/^Z?([1-9])([ABCD])?$/);
 	return t ? {
 		zone: Number(t[1]),
 		quadrant: t[2] || null,
 		code: "Z" + t[1] + (t[2] || "")
 	} : null;
 }
-var bt = (e) => U(e.playerNameSnapshot || e.playerLabel || e.playerNumberSnapshot || e.playerId || e.playerNumber);
-function xt(r) {
-	let i = [], a = [], o = [], s = [], c = [], l = e(r), u = U(l?.id), d = /* @__PURE__ */ new Set();
+var yt = (e) => W(e.playerNameSnapshot || e.playerLabel || e.playerNumberSnapshot || e.playerId || e.playerNumber);
+function bt(r) {
+	let i = [], a = [], o = [], s = [], c = [], l = e(r), u = W(l?.id), d = /* @__PURE__ */ new Set();
 	for (let [r, f] of t(l?.sets).entries()) {
 		let l = e(f), p = Number(l?.number), m = Number.isInteger(p) && p > 0 ? p : r + 1;
 		d.has(m) && i.push({
@@ -2237,7 +2237,7 @@ function xt(r) {
 		let h = /* @__PURE__ */ new Set();
 		for (let [d, f] of t(l?.rallies).entries()) {
 			if (!f) continue;
-			let l = e(f) || {}, p = _t(l.id) ? U(l.id) : null;
+			let l = e(f) || {}, p = gt(l.id) ? W(l.id) : null;
 			p && h.has(p) && i.push({
 				type: "duplicate-rally",
 				set: m,
@@ -2245,9 +2245,9 @@ function xt(r) {
 				message: "Identificador de rally repetido"
 			}), p && h.add(p);
 			let g = [
-				vt(u),
+				_t(u),
 				m,
-				p ? "id:" + vt(p) : "pos:" + d
+				p ? "id:" + _t(p) : "pos:" + d
 			].join("|"), _ = n(l.servingBefore) ? l.servingBefore : null, v = n(l.winner) ? l.winner : null, y = Number(l.rotationBefore), b = Number(l.opponentRotationBefore), x = {
 				key: g,
 				matchId: u,
@@ -2281,7 +2281,7 @@ function xt(r) {
 			let S = /* @__PURE__ */ new Set();
 			for (let [a, s] of t(l.actions).entries()) {
 				if (!s) continue;
-				let t = e(s) || {}, c = n(t.team) ? t.team : null, l = U(t.skill).toUpperCase(), f = U(t.evaluation), p = _t(t.id) ? U(t.id) : null;
+				let t = e(s) || {}, c = n(t.team) ? t.team : null, l = W(t.skill).toUpperCase(), f = W(t.evaluation), p = gt(t.id) ? W(t.id) : null;
 				p && S.has(p) && i.push({
 					type: "duplicate-action",
 					key: g,
@@ -2289,34 +2289,34 @@ function xt(r) {
 					message: "Acción duplicada dentro del rally"
 				}), p && S.add(p);
 				let h = {
-					startZone: yt(t.startZone),
-					endZone: yt(t.endZone),
-					contactZone: yt(t.contactZone),
-					setTarget: yt(t.setTarget),
-					tempo: U(t.setTempo),
-					attackTempo: U(t.attackTempo),
-					combo: U(t.attackCombo),
-					setterCall: U(t.setterCall),
-					direction: U(t.attackDirection),
-					blockers: _t(t.blockers) ? U(t.blockers) : "",
-					serveType: U(t.serveType),
-					subtype: U(t.skillSubtype),
-					receivedServeType: U(t.receivedServeType),
-					dvSetType: U(t.dvSetType),
-					attackCode: U(t.attackCode),
-					endCone: U(t.endCone),
-					specialCode: U(t.specialCode),
-					blockTargetNumber: U(t.blockTargetNumber),
-					startCoordinate: _t(t.startCoordinate) ? t.startCoordinate : null,
-					endCoordinate: _t(t.endCoordinate) ? t.endCoordinate : null,
-					contactCoordinate: _t(t.contactCoordinate) ? t.contactCoordinate : null
+					startZone: vt(t.startZone),
+					endZone: vt(t.endZone),
+					contactZone: vt(t.contactZone),
+					setTarget: vt(t.setTarget),
+					tempo: W(t.setTempo),
+					attackTempo: W(t.attackTempo),
+					combo: W(t.attackCombo),
+					setterCall: W(t.setterCall),
+					direction: W(t.attackDirection),
+					blockers: gt(t.blockers) ? W(t.blockers) : "",
+					serveType: W(t.serveType),
+					subtype: W(t.skillSubtype),
+					receivedServeType: W(t.receivedServeType),
+					dvSetType: W(t.dvSetType),
+					attackCode: W(t.attackCode),
+					endCone: W(t.endCone),
+					specialCode: W(t.specialCode),
+					blockTargetNumber: W(t.blockTargetNumber),
+					startCoordinate: gt(t.startCoordinate) ? t.startCoordinate : null,
+					endCoordinate: gt(t.endCoordinate) ? t.endCoordinate : null,
+					contactCoordinate: gt(t.contactCoordinate) ? t.contactCoordinate : null
 				}, _ = [
 					"videoTime",
 					"videoTimestamp",
 					"liveVideoTime",
 					"videoAction"
-				].some((e) => _t(t[e]) && Number.isFinite(Number(t[e])) && Number(t[e]) >= 0), v = {
-					key: g + "|" + (p ? "id:" + vt(p) : "pos:" + a),
+				].some((e) => gt(t[e]) && Number.isFinite(Number(t[e])) && Number(t[e]) >= 0), v = {
+					key: g + "|" + (p ? "id:" + _t(p) : "pos:" + a),
 					rallyKey: g,
 					matchId: u,
 					set: m,
@@ -2324,15 +2324,15 @@ function xt(r) {
 					actionIndex: a,
 					nativeId: p,
 					team: c,
-					code: U(t.code),
-					skill: ht.has(l) ? l : null,
+					code: W(t.code),
+					skill: mt.has(l) ? l : null,
 					skillRaw: l,
-					evaluation: gt.has(f) ? f : null,
+					evaluation: ht.has(f) ? f : null,
 					evaluationRaw: f,
-					player: bt(t) || null,
+					player: yt(t) || null,
 					fields: h,
 					video: _,
-					scoutMs: Number.isFinite(Number(t.scoutMs)) && _t(t.scoutMs) ? Number(t.scoutMs) : null,
+					scoutMs: Number.isFinite(Number(t.scoutMs)) && gt(t.scoutMs) ? Number(t.scoutMs) : null,
 					source: {
 						matchId: u,
 						setIndex: r,
@@ -2359,7 +2359,7 @@ function xt(r) {
 					"endZone",
 					"contactZone",
 					"setTarget"
-				]) _t(t[e]) && !h[e] && i.push({
+				]) gt(t[e]) && !h[e] && i.push({
 					type: "invalid-zone",
 					key: v.key,
 					field: e,
@@ -2438,9 +2438,9 @@ function xt(r) {
 	};
 }
 // src/state/analysis-normalize-runtime.ts
-var St = /* @__PURE__ */ new WeakMap();
-function Ct(e) {
-	let t = St.get(e);
+var xt = /* @__PURE__ */ new WeakMap();
+function St(e) {
+	let t = xt.get(e);
 	if (t) return t;
 	let n = 0, r = 0, i = 0, a = 0, o = 0, s = 0, c = () => {
 		try {
@@ -2455,7 +2455,7 @@ function Ct(e) {
 		normalize(e) {
 			let t = c();
 			try {
-				return xt(e);
+				return bt(e);
 			} catch (e) {
 				throw r++, e;
 			} finally {
@@ -2474,11 +2474,11 @@ function Ct(e) {
 			budgetMs: 16
 		})
 	});
-	return St.set(e, l), e.VC_ANALYSIS_NORMALIZE_20524 = l, l;
+	return xt.set(e, l), e.VC_ANALYSIS_NORMALIZE_20524 = l, l;
 }
 // src/state/analysis-index.ts
-var wt = /* @__PURE__ */ new WeakMap(), Tt = 0, Et = 0, Dt = 0, Ot = 0, kt = 0, At = 0, jt = 0, Mt = 0, Nt = 0, Pt = 4e4;
-function Ft(e) {
+var Ct = /* @__PURE__ */ new WeakMap(), wt = 0, Tt = 0, Et = 0, Dt = 0, Ot = 0, kt = 0, At = 0, jt = 0, Mt = 0, Nt = 4e4;
+function Pt(e) {
 	let t = /* @__PURE__ */ new Map(), n = !0;
 	for (let [r, i] of e.rallies.entries()) t.has(i.key) && (n = !1), t.set(i.key, r);
 	let r = /* @__PURE__ */ new Map(), i = /* @__PURE__ */ new Map(), a = /* @__PURE__ */ new Map(), o = /* @__PURE__ */ new Map(), s = /* @__PURE__ */ new Map(), c = /* @__PURE__ */ new Map(), l = /* @__PURE__ */ new Map(), u = /* @__PURE__ */ new Map(), d = /* @__PURE__ */ new Map(), f = /* @__PURE__ */ new Map(), p = [], m = 0, h = (e, t, n) => {
@@ -2498,7 +2498,7 @@ function Ft(e) {
 	for (let t of e.contacts) h(o, t.possessionKey, t), h(s, t.team, t), h(c, t.skill, t), h(l, t.evaluation, t), h(u, t.player?.toLocaleLowerCase("es"), t), h(d, t.fields.startZone?.code, t), h(f, t.fields.endZone?.code, t), t.video && (p.push(t), m++);
 	m += e.contacts.length + e.possessions.length + e.chains.length;
 	let _ = m * 8;
-	return jt = _, Mt = Math.max(Mt, _), Tt++, n || Ot++, {
+	return At = _, jt = Math.max(jt, _), wt++, n || Dt++, {
 		contactsRef: e.contacts,
 		ralliesRef: e.rallies,
 		possessionsRef: e.possessions,
@@ -2524,14 +2524,14 @@ function Ft(e) {
 		estimatedReferenceBytes: _
 	};
 }
-function It(e) {
-	let t = wt.get(e);
-	if (t && t.contactsRef === e.contacts && t.ralliesRef === e.rallies && t.possessionsRef === e.possessions && t.chainsRef === e.chains && t.lengths[0] === e.rallies.length && t.lengths[1] === e.contacts.length && t.lengths[2] === e.possessions.length && t.lengths[3] === e.chains.length) return Et++, t;
-	t && (Dt++, wt.delete(e));
-	let n = Ft(e);
-	return wt.set(e, n), n;
+function Ft(e) {
+	let t = Ct.get(e);
+	if (t && t.contactsRef === e.contacts && t.ralliesRef === e.rallies && t.possessionsRef === e.possessions && t.chainsRef === e.chains && t.lengths[0] === e.rallies.length && t.lengths[1] === e.contacts.length && t.lengths[2] === e.possessions.length && t.lengths[3] === e.chains.length) return Tt++, t;
+	t && (Et++, Ct.delete(e));
+	let n = Pt(e);
+	return Ct.set(e, n), n;
 }
-function Lt(e, t) {
+function It(e, t) {
 	let n = [];
 	for (let r of e) {
 		let e = t.get(r.key);
@@ -2539,20 +2539,20 @@ function Lt(e, t) {
 	}
 	return n;
 }
-function Rt(e, t) {
+function Lt(e, t) {
 	if (e.rallies.length < 40 || t.length * 2 > e.rallies.length) return null;
-	if (e.contacts.length > 4e4) return Nt++, null;
-	let n = It(e);
+	if (e.contacts.length > 4e4) return Mt++, null;
+	let n = Ft(e);
 	return n.canonical ? {
-		contacts: Lt(t, n.contacts),
-		possessions: Lt(t, n.possessions),
-		chains: Lt(t, n.chains)
+		contacts: It(t, n.contacts),
+		possessions: It(t, n.possessions),
+		chains: It(t, n.chains)
 	} : null;
 }
-function zt(e, t, n) {
-	if (e.contacts.length < 80 || e.contacts.length > 4e4) return e.contacts.length > 4e4 && Nt++, null;
+function Rt(e, t, n) {
+	if (e.contacts.length < 80 || e.contacts.length > 4e4) return e.contacts.length > 4e4 && Mt++, null;
 	if (!t.team && !t.skill && !t.evaluation && !t.player && !t.startZone && !t.endZone && !t.video) return null;
-	let r = It(e);
+	let r = Ft(e);
 	if (!r.canonical) return null;
 	let i = [
 		...t.team ? [r.byTeam.get(t.team) || []] : [],
@@ -2564,30 +2564,30 @@ function zt(e, t, n) {
 		...t.video ? [r.videoContacts] : []
 	], a = null;
 	for (let e of i) e.length < n && (!a || e.length < a.length) && (a = e);
-	return a && (kt++, At += n - a.length), a;
+	return a && (Ot++, kt += n - a.length), a;
 }
-function Bt(e) {
-	wt.delete(e) && Dt++;
+function zt(e) {
+	Ct.delete(e) && Et++;
 }
-function Vt() {
+function Bt() {
 	return Object.freeze({
 		readOnly: !0,
-		builds: Tt,
-		hits: Et,
-		invalidations: Dt,
-		unsupported: Ot,
-		dimensionUses: kt,
-		avoidedContactScans: At,
-		lastEstimatedReferenceBytes: jt,
-		peakEstimatedReferenceBytes: Mt,
-		maxIndexedContacts: Pt,
-		skippedMemoryLimit: Nt
+		builds: wt,
+		hits: Tt,
+		invalidations: Et,
+		unsupported: Dt,
+		dimensionUses: Ot,
+		avoidedContactScans: kt,
+		lastEstimatedReferenceBytes: At,
+		peakEstimatedReferenceBytes: jt,
+		maxIndexedContacts: Nt,
+		skippedMemoryLimit: Mt
 	});
 }
 // src/state/analysis-operations.ts
-var Ht = (e) => String(e ?? "").trim(), Ut = (e) => e != null && Ht(e) !== "", Wt = (e) => e === "ours" || e === "opponent" ? e : null, Gt = (e) => Array.isArray(e) ? e : [], Kt = (e, t) => t ? Math.round(1e3 * e / t) / 10 : null;
-function qt(e, t = {}) {
-	let n = Wt(t.team), r = Ut(t.set) ? Number(t.set) : null, i = Ut(t.rotation) ? Number(t.rotation) : null, a = Ht(t.phase).toUpperCase(), o = Ht(t.skill).toUpperCase(), s = Ht(t.evaluation), c = Ht(t.player).toLocaleLowerCase("es"), l = yt(t.startZone), u = yt(t.endZone), d = Ht(t.setter).toLocaleLowerCase("es"), f = e.rallies.filter((e) => e.closed && (!r || e.set === r) && (!i || (n ? (n === "ours" ? e.ownRotation : e.rivalRotation) === i : !1)) && (!a || !!e.serving && (n ? a === "K1" ? e.serving !== n : a === "K2" && e.serving === n : !1))), p = Rt(e, f), m = new Set(f.map((e) => e.key)), h = !!(o || s || c || l || u || t.video === !0), g = (zt(e, {
+var Vt = (e) => String(e ?? "").trim(), Ht = (e) => e != null && Vt(e) !== "", Ut = (e) => e === "ours" || e === "opponent" ? e : null, Wt = (e) => Array.isArray(e) ? e : [], Gt = (e, t) => t ? Math.round(1e3 * e / t) / 10 : null;
+function Kt(e, t = {}) {
+	let n = Ut(t.team), r = Ht(t.set) ? Number(t.set) : null, i = Ht(t.rotation) ? Number(t.rotation) : null, a = Vt(t.phase).toUpperCase(), o = Vt(t.skill).toUpperCase(), s = Vt(t.evaluation), c = Vt(t.player).toLocaleLowerCase("es"), l = vt(t.startZone), u = vt(t.endZone), d = Vt(t.setter).toLocaleLowerCase("es"), f = e.rallies.filter((e) => e.closed && (!r || e.set === r) && (!i || (n ? (n === "ours" ? e.ownRotation : e.rivalRotation) === i : !1)) && (!a || !!e.serving && (n ? a === "K1" ? e.serving !== n : a === "K2" && e.serving === n : !1))), p = Lt(e, f), m = new Set(f.map((e) => e.key)), h = !!(o || s || c || l || u || t.video === !0), g = (Rt(e, {
 		team: n,
 		skill: o,
 		evaluation: s,
@@ -2605,8 +2605,8 @@ function qt(e, t = {}) {
 		filters: t
 	};
 }
-function Jt(e, t = "A") {
-	let n = Gt(e).filter((e) => e.skill === t), r = n.filter((e) => e.evaluation), i = r.filter((e) => e.evaluation === "#").length, a = r.filter((e) => e.evaluation === "=").length, o = r.filter((e) => e.evaluation === "/").length;
+function qt(e, t = "A") {
+	let n = Wt(e).filter((e) => e.skill === t), r = n.filter((e) => e.evaluation), i = r.filter((e) => e.evaluation === "#").length, a = r.filter((e) => e.evaluation === "=").length, o = r.filter((e) => e.evaluation === "/").length;
 	return {
 		recorded: n.length,
 		rated: r.length,
@@ -2614,19 +2614,19 @@ function Jt(e, t = "A") {
 		kills: i,
 		errors: a,
 		blocked: o,
-		killPct: Kt(i, r.length),
-		efficiency: t === "A" ? Kt(i - a - o, r.length) : null
+		killPct: Gt(i, r.length),
+		efficiency: t === "A" ? Gt(i - a - o, r.length) : null
 	};
 }
-function Yt(e, t) {
-	let n = Wt(t);
+function Jt(e, t) {
+	let n = Ut(t);
 	if (!n) return null;
-	let r = Gt(e).filter((e) => e.closed), i = r.filter((e) => e.serving && e.serving !== n), a = r.filter((e) => e.serving === n), o = (e) => {
+	let r = Wt(e).filter((e) => e.closed), i = r.filter((e) => e.serving && e.serving !== n), a = r.filter((e) => e.serving === n), o = (e) => {
 		let t = e.filter((e) => e.winner === n).length;
 		return {
 			n: e.length,
 			won: t,
-			pct: Kt(t, e.length)
+			pct: Gt(t, e.length)
 		};
 	};
 	return {
@@ -2636,7 +2636,7 @@ function Yt(e, t) {
 		k2: o(a)
 	};
 }
-function Xt(e) {
+function Yt(e) {
 	let t = e.contacts, n = [];
 	for (let e of [
 		"S",
@@ -2673,8 +2673,8 @@ function Xt(e) {
 		].includes(e.type)).length
 	};
 }
-function Zt(e, t, n) {
-	let r = Wt(n), i = Yt(e.rallies, r), a = t && typeof t == "object" && "points" in t ? t.points : void 0;
+function Xt(e, t, n) {
+	let r = Ut(n), i = Jt(e.rallies, r), a = t && typeof t == "object" && "points" in t ? t.points : void 0;
 	if (!i || !a) return null;
 	let o = a.k1?.n, s = a.k2?.n;
 	return {
@@ -2687,9 +2687,9 @@ function Zt(e, t, n) {
 	};
 }
 // src/state/analysis-operations-runtime.ts
-var Qt = /* @__PURE__ */ new WeakMap();
-function $t(e) {
-	let t = Qt.get(e);
+var Zt = /* @__PURE__ */ new WeakMap();
+function Qt(e) {
+	let t = Zt.get(e);
 	if (t) return t;
 	let n = 0, r = 0, i = 0, a = 0, o = 0, s = 0, c = 0, l = 0, u = 0, d = 0, f = 0, p = () => {
 		try {
@@ -2711,11 +2711,11 @@ function $t(e) {
 	}, h = Object.freeze({
 		VERSION: "20.5.25",
 		readOnly: !0,
-		filter: (e, t = {}) => m("filter", () => qt(e, t)),
-		evaluate: (e, t = "A") => m("evaluate", () => Jt(e, t)),
-		points: (e, t) => m("points", () => Yt(e, t)),
-		coverage: (e) => m("coverage", () => Xt(e)),
-		reconcile: (e, t, n) => m("reconcile", () => Zt(e, t, n)),
+		filter: (e, t = {}) => m("filter", () => Kt(e, t)),
+		evaluate: (e, t = "A") => m("evaluate", () => qt(e, t)),
+		points: (e, t) => m("points", () => Jt(e, t)),
+		coverage: (e) => m("coverage", () => Yt(e)),
+		reconcile: (e, t, n) => m("reconcile", () => Xt(e, t, n)),
 		diagnostics: () => Object.freeze({
 			readOnly: !0,
 			operations: n,
@@ -2732,15 +2732,15 @@ function $t(e) {
 			budgetMs: 16
 		})
 	});
-	return Qt.set(e, h), e.VC_ANALYSIS_OPERATIONS_20525 = h, h;
+	return Zt.set(e, h), e.VC_ANALYSIS_OPERATIONS_20525 = h, h;
 }
 // src/state/analysis-export.ts
-var en = (e) => String(e ?? "").trim();
-function tn(e) {
-	let t = en(e);
+var $t = (e) => String(e ?? "").trim();
+function en(e) {
+	let t = $t(e);
 	return /^[\s\u0000-\u001f]*[=+\-@]/.test(t) && !/^[-+]?\d+(?:[.,]\d+)?$/.test(t.trim()) && (t = "'" + t), "\"" + t.replace(/"/g, "\"\"") + "\"";
 }
-function nn(e) {
+function tn(e) {
 	let t = [
 		"Partido",
 		"Set",
@@ -2783,12 +2783,12 @@ function nn(e) {
 			t.fields.combo,
 			t.video ? "Sí" : "No"
 		];
-	})].map((e) => e.map(tn).join(";")).join("\r\n");
+	})].map((e) => e.map(en).join(";")).join("\r\n");
 }
 // src/state/analysis-export-runtime.ts
-var rn = /* @__PURE__ */ new WeakMap();
-function an(e) {
-	let t = rn.get(e);
+var nn = /* @__PURE__ */ new WeakMap();
+function rn(e) {
+	let t = nn.get(e);
 	if (t) return t;
 	let n = 0, r = 0, i = 0, a = 0, o = 0, s = 0, c = () => {
 		try {
@@ -2803,7 +2803,7 @@ function an(e) {
 		toCSV(e) {
 			let t = c();
 			try {
-				return nn(e);
+				return tn(e);
 			} catch (e) {
 				throw r++, e;
 			} finally {
@@ -2821,20 +2821,20 @@ function an(e) {
 			slowExports: s,
 			budgetMs: 16
 		}),
-		indexDiagnostics: Vt
+		indexDiagnostics: Bt
 	});
-	return rn.set(e, l), e.VC_ANALYSIS_CSV_20526 = l, l;
+	return nn.set(e, l), e.VC_ANALYSIS_CSV_20526 = l, l;
 }
 // src/state/analysis-view.ts
-var on = (e) => String(e ?? "").trim(), W = (e) => on(e).replace(/[&<>"']/g, (e) => ({
+var an = (e) => String(e ?? "").trim(), G = (e) => an(e).replace(/[&<>"']/g, (e) => ({
 	"&": "&amp;",
 	"<": "&lt;",
 	">": "&gt;",
 	"\"": "&quot;",
 	"'": "&#39;"
 })[e]);
-function sn(e) {
-	let { data: t, selection: n, coverage: r, attack: i, comparison: a } = e, o = r.bySkill.map((e) => `<tr><td><b>${W(e.skill)}</b></td><td>${e.n}</td><td>${e.properties.team}/${e.n}</td><td>${e.properties.player}/${e.n}</td><td>${e.properties.evaluation}/${e.n}</td><td>${e.properties.zone}/${e.n}</td><td>${e.properties.video}/${e.n}</td></tr>`).join(""), s = n.chains.slice(-45).reverse().map((e) => `<tr><td>${W(e.setter.set)} · ${W(e.setter.rallyIndex)}</td><td>${W(e.setter.player || "—")}</td><td>${W(e.reception?.evaluation || "—")}</td><td>${W(e.target?.code || "—")}</td><td>${W(e.tempo || "—")}</td><td>${W(e.attack?.player || "Sin ataque")}</td><td>${W(e.attack?.evaluation || "—")}</td></tr>`).join("");
+function on(e) {
+	let { data: t, selection: n, coverage: r, attack: i, comparison: a } = e, o = r.bySkill.map((e) => `<tr><td><b>${G(e.skill)}</b></td><td>${e.n}</td><td>${e.properties.team}/${e.n}</td><td>${e.properties.player}/${e.n}</td><td>${e.properties.evaluation}/${e.n}</td><td>${e.properties.zone}/${e.n}</td><td>${e.properties.video}/${e.n}</td></tr>`).join(""), s = n.chains.slice(-45).reverse().map((e) => `<tr><td>${G(e.setter.set)} · ${G(e.setter.rallyIndex)}</td><td>${G(e.setter.player || "—")}</td><td>${G(e.reception?.evaluation || "—")}</td><td>${G(e.target?.code || "—")}</td><td>${G(e.tempo || "—")}</td><td>${G(e.attack?.player || "Sin ataque")}</td><td>${G(e.attack?.evaluation || "—")}</td></tr>`).join("");
 	return {
 		left: `<div class="vc1938-audit"><h3>Professional Data Engine · Contactos</h3><p>Modelo común de solo lectura. Los contactos sin equipo o valoración se mantienen como desconocidos, sin asignaciones automáticas.</p><div class="vc1938-filters"><label>Fundamento<select data-vc1938-filter="skill"><option value="">Todos</option>${[
 			"S",
@@ -2852,7 +2852,7 @@ function sn(e) {
 			"-",
 			"/",
 			"="
-		].map((e) => `<option>${W(e)}</option>`).join("")}</select></label><button type="button" data-vc1938-export>Exportar selección CSV</button></div><div class="vc1938-metrics"><span><strong>${n.rallies.length}</strong>rallies filtrados</span><span><strong>${n.contacts.length}</strong>contactos filtrados</span><span><strong>${n.possessions.length}</strong>posesiones</span><span><strong>${n.chains.length}</strong>colocaciones</span></div><div class="vc1938-scroll"><table><thead><tr><th>Fund.</th><th>Total</th><th>Equipo</th><th>Jugador</th><th>Eval.</th><th>Zona</th><th>Vídeo</th></tr></thead><tbody>${o}</tbody></table></div><small>Los denominadores de cobertura son los contactos de cada fundamento en todo el scouting, antes de filtros.</small></div>`,
+		].map((e) => `<option>${G(e)}</option>`).join("")}</select></label><button type="button" data-vc1938-export>Exportar selección CSV</button></div><div class="vc1938-metrics"><span><strong>${n.rallies.length}</strong>rallies filtrados</span><span><strong>${n.contacts.length}</strong>contactos filtrados</span><span><strong>${n.possessions.length}</strong>posesiones</span><span><strong>${n.chains.length}</strong>colocaciones</span></div><div class="vc1938-scroll"><table><thead><tr><th>Fund.</th><th>Total</th><th>Equipo</th><th>Jugador</th><th>Eval.</th><th>Zona</th><th>Vídeo</th></tr></thead><tbody>${o}</tbody></table></div><small>Los denominadores de cobertura son los contactos de cada fundamento en todo el scouting, antes de filtros.</small></div>`,
 		center: `<div class="vc1938-audit"><h3>Posesión → colocación → ataque</h3><p>Solo se emparejan contactos consecutivos del mismo equipo; un contacto rival o sin equipo separa posesiones.</p><div class="vc1938-scroll"><table><thead><tr><th>Set / rally</th><th>Colocador</th><th>Recep.</th><th>Destino</th><th>Tempo</th><th>Atacante</th><th>Eval. A</th></tr></thead><tbody>${s || "<tr><td colspan=\"7\">No hay colocaciones en esta selección.</td></tr>"}</tbody></table></div><div class="vc1938-note">Ataques evaluados: ${i.rated}/${i.recorded}; EFF ataque: ${i.efficiency == null ? "sin muestra" : i.efficiency + " %"}. ${a ? a.agrees ? "K1/K2 coincide en número de oportunidades." : "Revisar diferencias de denominadores K1/K2 con el motor anterior." : "Sin comparación disponible."}</div></div>`,
 		notice: `${t.count.rallies} rallies totales · ${t.count.closed} cerrados · ${r.unknownTeams} contactos sin equipo · ${r.missingIDs} contactos sin ID · ${r.invalidValues} incidencias de integridad · ${t.issues.length} observaciones`,
 		badges: [
@@ -2865,9 +2865,9 @@ function sn(e) {
 	};
 }
 // src/state/analysis-view-runtime.ts
-var cn = /* @__PURE__ */ new WeakMap();
-function ln(e) {
-	let t = cn.get(e);
+var sn = /* @__PURE__ */ new WeakMap();
+function cn(e) {
+	let t = sn.get(e);
 	if (t) return t;
 	let n = 0, r = 0, i = 0, a = 0, o = 0, s = 0, c = () => {
 		let t = e.performance?.now?.();
@@ -2878,7 +2878,7 @@ function ln(e) {
 		renderDataEngine(e) {
 			let t = c();
 			try {
-				return sn(e);
+				return on(e);
 			} catch (e) {
 				throw r++, e;
 			} finally {
@@ -2897,16 +2897,16 @@ function ln(e) {
 			budgetMs: 16
 		})
 	});
-	return cn.set(e, l), e.VC_ANALYSIS_VIEW_20529 = l, l;
+	return sn.set(e, l), e.VC_ANALYSIS_VIEW_20529 = l, l;
 }
 // src/state/rally-search-view.ts
-var un = (e) => String(e ?? "").trim(), G = (e) => un(e).replace(/[&<>"']/g, (e) => ({
+var ln = (e) => String(e ?? "").trim(), K = (e) => ln(e).replace(/[&<>"']/g, (e) => ({
 	"&": "&amp;",
 	"<": "&lt;",
 	">": "&gt;",
 	"\"": "&quot;",
 	"'": "&#39;"
-})[e]), dn = (e, t = e) => `<option value="${G(e)}">${G(t)}</option>`, fn = {
+})[e]), un = (e, t = e) => `<option value="${K(e)}">${K(t)}</option>`, dn = {
 	S: "Saque",
 	R: "Recepción",
 	E: "Colocación",
@@ -2915,8 +2915,8 @@ var un = (e) => String(e ?? "").trim(), G = (e) => un(e).replace(/[&<>"']/g, (e)
 	D: "Defensa",
 	F: "Freeball",
 	C: "Control"
-}, pn = {
-	skill: [["", "Todos los fundamentos"], ...Object.entries(fn)],
+}, fn = {
+	skill: [["", "Todos los fundamentos"], ...Object.entries(dn)],
 	evaluation: [["", "Todas las valoraciones"], ...[
 		"#",
 		"+",
@@ -2965,8 +2965,8 @@ var un = (e) => String(e ?? "").trim(), G = (e) => un(e).replace(/[&<>"']/g, (e)
 		["open", "Solo abiertos"]
 	]
 };
-function mn(e) {
-	let t = (e) => [...new Set(e.map(un).filter(Boolean))].sort((e, t) => e.localeCompare(t, "es", { numeric: !0 })).slice(0, 250), n = Array.isArray(e?.contacts) ? e.contacts : [], r = Array.isArray(e?.chains) ? e.chains : [];
+function pn(e) {
+	let t = (e) => [...new Set(e.map(ln).filter(Boolean))].sort((e, t) => e.localeCompare(t, "es", { numeric: !0 })).slice(0, 250), n = Array.isArray(e?.contacts) ? e.contacts : [], r = Array.isArray(e?.chains) ? e.chains : [];
 	return {
 		players: t(n.map((e) => e.player)),
 		setters: t(r.map((e) => e.setter?.player)),
@@ -2977,30 +2977,30 @@ function mn(e) {
 		endZones: t(n.map((e) => e.fields?.endZone?.code))
 	};
 }
-var K = (e, t, n) => `<label>${G(e)}<select data-vc1939-filter="${t}">${n.map(([e, t]) => dn(e, t)).join("")}</select></label>`;
-function hn(e, t, n = {}) {
-	let r = mn(e), i = (e) => [["", "Todos"], ...e.map((e) => [e, e])], a = `<div class="vc1939-search" aria-label="Buscar rallies con filtros cruzados"><div class="vc1939-intro"><strong>RALLY SEARCH PRO</strong><small>Todos los criterios se combinan · un contacto no hereda la valoración de otro</small></div>
+var q = (e, t, n) => `<label>${K(e)}<select data-vc1939-filter="${t}">${n.map(([e, t]) => un(e, t)).join("")}</select></label>`;
+function mn(e, t, n = {}) {
+	let r = pn(e), i = (e) => [["", "Todos"], ...e.map((e) => [e, e])], a = `<div class="vc1939-search" aria-label="Buscar rallies con filtros cruzados"><div class="vc1939-intro"><strong>RALLY SEARCH PRO</strong><small>Todos los criterios se combinan · un contacto no hereda la valoración de otro</small></div>
   <div class="vc1939-grid vc1939-basic"><label>Código / texto<input data-vc1939-filter="code" maxlength="100" placeholder="Ej.: A4#, Z4 o código de scouting"></label>
-  ${K("Fundamento", "skill", pn.skill)}${K("Jugador", "player", i(r.players))}${K("Valoración", "evaluation", pn.evaluation)}</div>
+  ${q("Fundamento", "skill", fn.skill)}${q("Jugador", "player", i(r.players))}${q("Valoración", "evaluation", fn.evaluation)}</div>
   <details class="vc1939-advanced"><summary>Más criterios · rotaciones, colocador y secuencias</summary><div class="vc1939-grid">
-  ${K("Rotación propia", "ownRotation", pn.ownRotation)}${K("Rotación rival", "rivalRotation", pn.rivalRotation)}
-  ${K("Recepción anterior", "reception", pn.reception)}${K("Colocador", "setter", i(r.setters))}
-  ${K("Atacante tras colocación", "attacker", i(r.attackers))}${K("Tempo", "tempo", i(r.tempos))}
-  ${K("Combinación", "combo", i(r.combos))}${K("Origen", "startZone", i(r.startZones))}
-  ${K("Destino", "endZone", i(r.endZones))}${K("Ganador del rally", "outcome", pn.outcome)}
-  ${K("Marca temporal", "video", pn.video)}${K("Estado del rally", "status", pn.status)}</div></details>
+  ${q("Rotación propia", "ownRotation", fn.ownRotation)}${q("Rotación rival", "rivalRotation", fn.rivalRotation)}
+  ${q("Recepción anterior", "reception", fn.reception)}${q("Colocador", "setter", i(r.setters))}
+  ${q("Atacante tras colocación", "attacker", i(r.attackers))}${q("Tempo", "tempo", i(r.tempos))}
+  ${q("Combinación", "combo", i(r.combos))}${q("Origen", "startZone", i(r.startZones))}
+  ${q("Destino", "endZone", i(r.endZones))}${q("Ganador del rally", "outcome", fn.outcome)}
+  ${q("Marca temporal", "video", fn.video)}${q("Estado del rally", "status", fn.status)}</div></details>
   <div class="vc1939-actions"><button type="button" data-vc1939-clear>Limpiar búsqueda</button><button type="button" data-vc1939-export>Exportar CSV</button></div>
   <div class="vc1939-presets"><select data-vc1939-preset aria-label="Búsquedas guardadas"><option value="">Búsquedas guardadas</option></select><button type="button" data-vc1939-save>Guardar</button><button type="button" data-vc1939-load>Aplicar</button><button type="button" data-vc1939-delete>Eliminar</button></div>
-  <p class="vc1939-context-note">Se aplican también los filtros superiores de scouting, equipo, set, rotación y K1/K2. Para búsquedas por secuencia, colocador, recepción y ataque deben pertenecer a una misma posesión.</p></div>`, o = t.statistics, s = `<div class="vc1939-metrics"><div><strong>${o.rallies}</strong><span>Rallies</span></div><div><strong>${o.contacts}</strong><span>Contactos</span></div><div><strong>${o.chains}</strong><span>Colocaciones</span></div><div><strong>${o.videoContacts}</strong><span>Marcas vídeo</span></div></div>`, c = o.bySkill.map(([e, t]) => `<tr><td>${G(fn[e] || e)}</td><td>${t}</td><td>${o.contacts ? Math.round(t / o.contacts * 1e3) / 10 : 0} %</td></tr>`).join(""), l = o.byPlayer.slice(0, 10).map(([e, t]) => `<tr><td>${G(e)}</td><td>${t}</td></tr>`).join(""), u = `<div class="vc1939-left"><h3>Buscador de rallies</h3>${a}${s}<div class="vc1939-scroll"><table><thead><tr><th>Fundamento</th><th>Contactos</th><th>Uso</th></tr></thead><tbody>${c || "<tr><td colspan=\"3\">Sin acciones con esta selección.</td></tr>"}</tbody></table></div></div>`, d = t.chains.slice(0, 50).map((e) => `<tr><td>S${e.setter?.set} · R${e.setter?.rallyIndex}</td><td>${G(e.reception?.evaluation || "—")}</td><td>${G(e.setter?.player || "—")}</td><td>${G(e.tempo || "—")}</td><td>${G(e.attack?.player || "—")}</td><td>${G(e.attack?.evaluation || "—")}</td></tr>`).join("");
+  <p class="vc1939-context-note">Se aplican también los filtros superiores de scouting, equipo, set, rotación y K1/K2. Para búsquedas por secuencia, colocador, recepción y ataque deben pertenecer a una misma posesión.</p></div>`, o = t.statistics, s = `<div class="vc1939-metrics"><div><strong>${o.rallies}</strong><span>Rallies</span></div><div><strong>${o.contacts}</strong><span>Contactos</span></div><div><strong>${o.chains}</strong><span>Colocaciones</span></div><div><strong>${o.videoContacts}</strong><span>Marcas vídeo</span></div></div>`, c = o.bySkill.map(([e, t]) => `<tr><td>${K(dn[e] || e)}</td><td>${t}</td><td>${o.contacts ? Math.round(t / o.contacts * 1e3) / 10 : 0} %</td></tr>`).join(""), l = o.byPlayer.slice(0, 10).map(([e, t]) => `<tr><td>${K(e)}</td><td>${t}</td></tr>`).join(""), u = `<div class="vc1939-left"><h3>Buscador de rallies</h3>${a}${s}<div class="vc1939-scroll"><table><thead><tr><th>Fundamento</th><th>Contactos</th><th>Uso</th></tr></thead><tbody>${c || "<tr><td colspan=\"3\">Sin acciones con esta selección.</td></tr>"}</tbody></table></div></div>`, d = t.chains.slice(0, 50).map((e) => `<tr><td>S${e.setter?.set} · R${e.setter?.rallyIndex}</td><td>${K(e.reception?.evaluation || "—")}</td><td>${K(e.setter?.player || "—")}</td><td>${K(e.tempo || "—")}</td><td>${K(e.attack?.player || "—")}</td><td>${K(e.attack?.evaluation || "—")}</td></tr>`).join("");
 	return {
 		left: u,
 		center: `<div class="vc1939-center-body"><h3>Resultados y secuencias</h3><p class="vc1939-summary">Ataques valorados: ${o.attackRated} · Eficiencia: ${o.efficiency == null ? "Sin muestra" : o.efficiency.toLocaleString("es-ES") + " %"} · Sin valoración: ${o.missingEvaluation} contactos.</p><div class="vc1939-scroll"><table><thead><tr><th>Jugador</th><th>Acciones</th></tr></thead><tbody>${l || "<tr><td colspan=\"2\">Sin jugadores codificados.</td></tr>"}</tbody></table></div><h4>Recepción → Colocación → Ataque</h4><div class="vc1939-scroll"><table><thead><tr><th>Set/rally</th><th>Recep.</th><th>Colocador</th><th>Tempo</th><th>Atacante</th><th>Eval. A</th></tr></thead><tbody>${d || "<tr><td colspan=\"6\">No hay secuencias completas con estos filtros.</td></tr>"}</tbody></table></div></div>`
 	};
 }
 // src/state/rally-search-view-runtime.ts
-var gn = /* @__PURE__ */ new WeakMap();
-function _n(e) {
-	let t = gn.get(e);
+var hn = /* @__PURE__ */ new WeakMap();
+function gn(e) {
+	let t = hn.get(e);
 	if (t) return t;
 	let n = 0, r = 0, i = 0, a = 0, o = 0, s = 0, c = () => {
 		try {
@@ -3015,7 +3015,7 @@ function _n(e) {
 		render(e, t, l = {}) {
 			let u = c();
 			try {
-				return hn(e, t, l);
+				return mn(e, t, l);
 			} catch (e) {
 				throw r++, e;
 			} finally {
@@ -3034,29 +3034,29 @@ function _n(e) {
 			budgetMs: 16
 		})
 	});
-	return gn.set(e, l), e.VC_RALLY_VIEW_20530 = l, l;
+	return hn.set(e, l), e.VC_RALLY_VIEW_20530 = l, l;
 }
 // src/state/rally-search-controls.ts
-var vn = "vc1939:search-presets:1", yn = (e) => String(e ?? "").trim();
-function bn(e) {
+var _n = "vc1939:search-presets:1", vn = (e) => String(e ?? "").trim();
+function yn(e) {
 	try {
 		let t = JSON.parse(e?.getItem("vc1939:search-presets:1") || "[]");
 		return Array.isArray(t) ? t.filter((e) => e && typeof e.name == "string" && e.name.length <= 40 && e.filters && typeof e.filters == "object").slice(-15).map((e) => ({
 			name: e.name,
-			filters: lt(e.filters)
+			filters: ct(e.filters)
 		})) : [];
 	} catch {
 		return [];
 	}
 }
-var xn = /* @__PURE__ */ new WeakMap();
-function Sn(e) {
-	let t = xn.get(e);
+var bn = /* @__PURE__ */ new WeakMap();
+function xn(e) {
+	let t = bn.get(e);
 	if (t) return t;
 	let n = e, r = /* @__PURE__ */ new WeakSet(), i = 0, a = 0, o = 0, s = 0, c = 0, l = 0, u = 0, d = Object.freeze({
 		VERSION: "20.5.31",
 		nativeReadOnly: !0,
-		readPresets: bn,
+		readPresets: yn,
 		bind(t, d) {
 			if (!t || typeof t.addEventListener != "function" || typeof t.removeEventListener != "function" || typeof d?.refresh != "function" || typeof d?.toCSV != "function") return !1;
 			if (r.has(t)) return t.dataset.vc1939Bound = "yes", !0;
@@ -3099,21 +3099,21 @@ function Sn(e) {
 						}
 						else if (i.hasAttribute("data-vc1939-save")) {
 							let t = e.prompt?.("Nombre de la búsqueda (máximo 40 caracteres)");
-							if (!yn(t)) return;
+							if (!vn(t)) return;
 							try {
-								let n = e.localStorage, r = yn(t).slice(0, 40), i = bn(n).filter((e) => e.name !== r);
+								let n = e.localStorage, r = vn(t).slice(0, 40), i = yn(n).filter((e) => e.name !== r);
 								i.push({
 									name: r,
-									filters: lt(f.filters)
-								}), n?.setItem(vn, JSON.stringify(i.slice(-15))), f.preset = r, s++, d.refresh();
+									filters: ct(f.filters)
+								}), n?.setItem(_n, JSON.stringify(i.slice(-15))), f.preset = r, s++, d.refresh();
 							} catch {
 								u++;
 							}
 						} else if (i.hasAttribute("data-vc1939-load")) {
-							let t = bn(e.localStorage).find((e) => e.name === f.preset);
+							let t = yn(e.localStorage).find((e) => e.name === f.preset);
 							t && (f.filters = { ...t.filters }, c++, d.refresh());
 						} else if (i.hasAttribute("data-vc1939-delete")) try {
-							e.localStorage?.setItem(vn, JSON.stringify(bn(e.localStorage).filter((e) => e.name !== f.preset))), f.preset = "", l++, d.refresh();
+							e.localStorage?.setItem(_n, JSON.stringify(yn(e.localStorage).filter((e) => e.name !== f.preset))), f.preset = "", l++, d.refresh();
 						} catch {
 							u++;
 						}
@@ -3139,10 +3139,10 @@ function Sn(e) {
 			failures: u
 		})
 	});
-	return xn.set(e, d), e.VC_RALLY_CONTROLS_20531 = d, d;
+	return bn.set(e, d), e.VC_RALLY_CONTROLS_20531 = d, d;
 }
 // src/state/scouting-speed-draft.ts
-var Cn = [
+var Sn = [
 	"S",
 	"R",
 	"E",
@@ -3151,17 +3151,17 @@ var Cn = [
 	"D",
 	"F",
 	"C"
-], wn = [
+], Cn = [
 	"#",
 	"+",
 	"!",
 	"-",
 	"/",
 	"="
-], Tn = /^(R?)(\d{1,3})([SREABDFC])?([#+!\-/=])?(.*)$/, En = /^[.:~^@|*%&?$]/, Dn = (e) => String(e ?? ""), On = (e) => Dn(e).trim().toUpperCase().replace(/\s+/g, "");
-function kn(e) {
-	let t = On(e), n = t.match(Tn);
-	return !n || n[5] && !En.test(n[5]) ? null : {
+], wn = /^(R?)(\d{1,3})([SREABDFC])?([#+!\-/=])?(.*)$/, Tn = /^[.:~^@|*%&?$]/, En = (e) => String(e ?? ""), Dn = (e) => En(e).trim().toUpperCase().replace(/\s+/g, "");
+function On(e) {
+	let t = Dn(e), n = t.match(wn);
+	return !n || n[5] && !Tn.test(n[5]) ? null : {
 		code: t,
 		side: n[1],
 		number: n[2],
@@ -3170,37 +3170,37 @@ function kn(e) {
 		tail: n[5]
 	};
 }
-function An(e) {
-	let t = Dn(e?.number || "").trim();
+function kn(e) {
+	let t = En(e?.number || "").trim();
 	return !/^\d{1,3}$/.test(t) || e?.team !== "ours" && e?.team !== "opponent" ? null : (e.team === "opponent" ? "R" : "") + t;
 }
-function jn(e, t, n) {
-	if (!Cn.some((e) => e === t)) return null;
-	let r = On(e);
+function An(e, t, n) {
+	if (!Sn.some((e) => e === t)) return null;
+	let r = Dn(e);
 	if (!r) {
-		let e = An(n);
+		let e = kn(n);
 		return e ? e + t : null;
 	}
-	let i = kn(r);
+	let i = On(r);
 	return i ? i.side + i.number + t + (i.rating || "") + i.tail : null;
 }
-function Mn(e, t) {
-	if (!wn.some((e) => e === t)) return null;
-	let n = kn(e);
+function jn(e, t) {
+	if (!Cn.some((e) => e === t)) return null;
+	let n = On(e);
 	return !n || !n.skill ? null : n.side + n.number + n.skill + t + n.tail;
 }
-function Nn(e, t = 1) {
-	let n = kn(e);
+function Mn(e, t = 1) {
+	let n = On(e);
 	if (!n || !n.skill) return null;
-	let r = wn[(wn.findIndex((e) => e === n.rating) + (t > 0 ? 1 : wn.length - 1) + wn.length) % wn.length];
-	return Mn(e, r);
+	let r = Cn[(Cn.findIndex((e) => e === n.rating) + (t > 0 ? 1 : Cn.length - 1) + Cn.length) % Cn.length];
+	return jn(e, r);
 }
-function Pn(e, t = 8) {
+function Nn(e, t = 8) {
 	if (!e) return [];
 	let n = [], r = (e) => {
 		for (let r = (Array.isArray(e) ? e.length : 0) - 1; r >= 0 && n.length < t; r--) {
-			let t = On(e?.[r]?.code);
-			t.length <= 140 && kn(t)?.skill && !n.includes(t) && n.push(t);
+			let t = Dn(e?.[r]?.code);
+			t.length <= 140 && On(t)?.skill && !n.includes(t) && n.push(t);
 		}
 	};
 	r(e.liveRally?.actions);
@@ -3212,15 +3212,15 @@ function Pn(e, t = 8) {
 	return n;
 }
 // src/state/scouting-sequence-check.ts
-var Fn = 512, In = 32, Ln = /* @__PURE__ */ new Set([
+var Pn = 512, Fn = 32, In = /* @__PURE__ */ new Set([
 	"S",
 	"A",
 	"B"
 ]);
-function Rn(e, t) {
-	return Ln.has(e) && t === "#" || (e === "S" || e === "A") && t === "=";
+function Ln(e, t) {
+	return In.has(e) && t === "#" || (e === "S" || e === "A") && t === "=";
 }
-function zn(e, t, n, r) {
+function Rn(e, t, n, r) {
 	return Object.freeze({
 		status: e,
 		contacts: Object.freeze(t.map((e) => Object.freeze({ ...e }))),
@@ -3233,16 +3233,16 @@ function zn(e, t, n, r) {
 		advice: r
 	});
 }
-function Bn(e) {
+function zn(e) {
 	let t = String(e ?? "").trim().toUpperCase();
-	if (!t) return zn("empty", [], [], "Escribe una secuencia para comprobar su estructura.");
-	if (t.length > 512) return zn("invalid", [], [{
+	if (!t) return Rn("empty", [], [], "Escribe una secuencia para comprobar su estructura.");
+	if (t.length > 512) return Rn("invalid", [], [{
 		position: 0,
 		severity: "error",
 		reason: "Secuencia demasiado larga (máximo 512 caracteres)."
 	}], "Reduce la secuencia; no se ha registrado ninguna acción.");
 	let n = t.split(/\s+/);
-	if (n.length > 32) return zn("invalid", [], [{
+	if (n.length > 32) return Rn("invalid", [], [{
 		position: 0,
 		severity: "error",
 		reason: "Demasiados contactos (máximo 32)."
@@ -3257,7 +3257,7 @@ function Bn(e) {
 		reason: t
 	}), s = null;
 	for (let [e, t] of n.entries()) {
-		let n = e + 1, i = t[0], c = i === "." || i === "R" ? "opponent" : "ours", l = i === "*" ? t.slice(1) : i === "." ? "R" + t.slice(1) : t, u = kn(l);
+		let n = e + 1, i = t[0], c = i === "." || i === "R" ? "opponent" : "ours", l = i === "*" ? t.slice(1) : i === "." ? "R" + t.slice(1) : t, u = On(l);
 		if (!u || !u.skill) {
 			o(n, `Código ${n}: falta dorsal/fundamento o el prefijo no es válido.`);
 			continue;
@@ -3271,30 +3271,30 @@ function Bn(e) {
 			nativePreview: l,
 			status: p
 		};
-		r.push(m), d.state !== "candidate" && a(n, `Código ${n}: el sufijo necesita confirmación en el editor original.`), f || a(n, `Código ${n}: falta valoración explícita.`), s && (Rn(s.skill, s.rating) && a(n, `Código ${n}: hay un contacto después de una valoración que parece cerrar el punto.`), s.team === m.team && s.number === m.number && s.skill !== "B" && a(n, `Código ${n}: posible doble contacto del mismo dorsal; revisa la jugada.`), s.skill === "S" && m.skill === "R" && s.team === m.team && a(n, `Código ${n}: el saque y la recepción se atribuyen al mismo equipo.`)), s = m;
+		r.push(m), d.state !== "candidate" && a(n, `Código ${n}: el sufijo necesita confirmación en el editor original.`), f || a(n, `Código ${n}: falta valoración explícita.`), s && (Ln(s.skill, s.rating) && a(n, `Código ${n}: hay un contacto después de una valoración que parece cerrar el punto.`), s.team === m.team && s.number === m.number && s.skill !== "B" && a(n, `Código ${n}: posible doble contacto del mismo dorsal; revisa la jugada.`), s.skill === "S" && m.skill === "R" && s.team === m.team && a(n, `Código ${n}: el saque y la recepción se atribuyen al mismo equipo.`)), s = m;
 	}
 	let c = i.some((e) => e.severity === "error") ? "invalid" : i.length ? "review" : "ready";
-	return zn(c, r, i, c === "ready" ? "Estructura reconocida. Sin comprobar alineaciones, legalidad ni aceptación del registrador." : c === "review" ? "Hay avisos orientativos. Revisa los códigos antes de registrar el rally." : "Hay errores de sintaxis. Corrige la secuencia; no se ha registrado ninguna acción.");
+	return Rn(c, r, i, c === "ready" ? "Estructura reconocida. Sin comprobar alineaciones, legalidad ni aceptación del registrador." : c === "review" ? "Hay avisos orientativos. Revisa los códigos antes de registrar el rally." : "Hay errores de sintaxis. Corrige la secuencia; no se ha registrado ninguna acción.");
 }
 // src/state/scouting-speed-draft-runtime.ts
-var Vn = /* @__PURE__ */ new WeakMap();
-function Hn(e) {
-	let t = Vn.get(e);
+var Bn = /* @__PURE__ */ new WeakMap();
+function Vn(e) {
+	let t = Bn.get(e);
 	if (t) return t;
 	let n = Object.freeze({
 		VERSION: "20.5.32",
 		inputOnly: !0,
-		parseHead: kn,
-		applySkill: jn,
-		applyRating: Mn,
-		cycleRating: Nn,
-		recentCodes: Pn,
-		inspectSequence: Bn
+		parseHead: On,
+		applySkill: An,
+		applyRating: jn,
+		cycleRating: Mn,
+		recentCodes: Nn,
+		inspectSequence: zn
 	});
-	return Vn.set(e, n), e.VC_SCOUT_DRAFT_20532 ||= n, n;
+	return Bn.set(e, n), e.VC_SCOUT_DRAFT_20532 ||= n, n;
 }
 // src/state/scouting-preflight.ts
-var Un = {
+var Hn = {
 	S: "Saque",
 	R: "Recepción",
 	E: "Colocación",
@@ -3303,16 +3303,16 @@ var Un = {
 	D: "Defensa",
 	F: "Freeball",
 	C: "Cobertura"
-}, Wn = /* @__PURE__ */ new Set([
+}, Un = /* @__PURE__ */ new Set([
 	"#",
 	"+",
 	"!",
 	"-",
 	"/",
 	"="
-]), Gn = /^(R?)(\d{1,3})([SREABDFC])?([#+!\-/=])?(.*)$/, Kn = (e) => String(e ?? "").trim().toUpperCase().replace(/\s+/g, ""), qn = (e) => String(e ?? "").slice(0, 180);
-function Jn(e, t, n, r, i, a = !1) {
-	let o = Kn(e);
+]), Wn = /^(R?)(\d{1,3})([SREABDFC])?([#+!\-/=])?(.*)$/, Gn = (e) => String(e ?? "").trim().toUpperCase().replace(/\s+/g, ""), Kn = (e) => String(e ?? "").slice(0, 180);
+function qn(e, t, n, r, i, a = !1) {
+	let o = Gn(e);
 	if (!o) return {
 		state: "idle",
 		message: "Escribe un código: 7A# · 3R+ · R12S=.",
@@ -3333,7 +3333,7 @@ function Jn(e, t, n, r, i, a = !1) {
 		message: "El scouting está finalizado. Reábrelo para editar.",
 		code: o
 	};
-	let s = o.match(Gn);
+	let s = o.match(Wn);
 	if (!s) return {
 		state: "error",
 		message: "Empieza por el dorsal (7A#) o R+dorsal rival (R7A#).",
@@ -3344,7 +3344,7 @@ function Jn(e, t, n, r, i, a = !1) {
 		message: `Dorsal ${s[2]} reconocido · falta fundamento (S/R/E/A/B/D/F/C).`,
 		code: o
 	};
-	let c = s[1] ? "Rival" : "Nuestro", l = Un[s[3]], u = s[4], d = `${c} · #${s[2]} · ${l}${u ? " · " + u : ""}`;
+	let c = s[1] ? "Rival" : "Nuestro", l = Hn[s[3]], u = s[4], d = `${c} · #${s[2]} · ${l}${u ? " · " + u : ""}`;
 	if (!r) return {
 		state: "warning",
 		message: `${d} · motor de validación no disponible.`,
@@ -3359,13 +3359,13 @@ function Jn(e, t, n, r, i, a = !1) {
 	let f = i;
 	if (!f || f.error || !f.action) return {
 		state: "error",
-		message: qn(f?.error || "Código no reconocido por el motor de scouting."),
+		message: Kn(f?.error || "Código no reconocido por el motor de scouting."),
 		code: o,
 		summary: d
 	};
 	let p = f.action, m = [];
 	p.startZone && m.push(`origen ${p.startZone}`), p.endZone && m.push(`destino ${p.endZone}`), p.tempo && m.push(`tempo ${p.tempo}`);
-	let h = Wn.has(String(p.evaluation)) ? p.evaluation : u || "—";
+	let h = Un.has(String(p.evaluation)) ? p.evaluation : u || "—";
 	return {
 		state: u ? "ok" : "caution",
 		code: o,
@@ -3384,35 +3384,35 @@ function Jn(e, t, n, r, i, a = !1) {
 	};
 }
 // src/state/scouting-preflight-runtime.ts
-var Yn = /* @__PURE__ */ new WeakMap();
-function Xn(e) {
-	let t = Yn.get(e);
+var Jn = /* @__PURE__ */ new WeakMap();
+function Yn(e) {
+	let t = Jn.get(e);
 	if (t) return t;
 	let n = Object.freeze({
 		VERSION: "20.5.34",
 		previewOnly: !0,
-		classify: Jn
+		classify: qn
 	});
-	return Yn.set(e, n), e.VC_SCOUT_PREFLIGHT_20534 ||= n, n;
+	return Jn.set(e, n), e.VC_SCOUT_PREFLIGHT_20534 ||= n, n;
 }
 // src/domain/scout-registration-guard.ts
-function Zn(e) {
+function Xn(e) {
 	return e.hasCode ? !e.hasMatch || e.matchFinished ? "No hay un scouting activo." : !e.hasSet || e.setFinished ? "El set está cerrado." : null : "Código vacío.";
 }
 // src/domain/scout-registration-guard-runtime.ts
-var Qn = /* @__PURE__ */ new WeakMap();
-function $n(e) {
-	let t = Qn.get(e);
+var Zn = /* @__PURE__ */ new WeakMap();
+function Qn(e) {
+	let t = Zn.get(e);
 	if (t) return t;
 	let n = Object.freeze({
 		VERSION: "20.5.35",
 		preconditionsOnly: !0,
-		inspect: Zn
+		inspect: Xn
 	});
-	return Qn.set(e, n), e.VC_SCOUT_REG_GUARD_20535 ||= n, n;
+	return Zn.set(e, n), e.VC_SCOUT_REG_GUARD_20535 ||= n, n;
 }
 // src/domain/scout-action-preparation.ts
-var er = () => ({
+var $n = () => ({
 	parserReturnedAction: !1,
 	parserReturnedError: !1,
 	propertyCount: 0,
@@ -3423,12 +3423,12 @@ var er = () => ({
 	hasZones: !1,
 	hasTacticalMetadata: !1,
 	hasVideoEvidence: !1
-}), tr = (e) => e && typeof e == "object" ? e : null;
-function nr(e) {
+}), er = (e) => e && typeof e == "object" ? e : null;
+function tr(e) {
 	try {
-		let t = tr(e), n = tr(t?.action);
+		let t = er(e), n = er(t?.action);
 		if (!n) return Object.freeze({
-			...er(),
+			...$n(),
 			parserReturnedError: !!t?.error
 		});
 		let r = (e) => e != null && e !== "";
@@ -3465,46 +3465,46 @@ function nr(e) {
 			].some((e) => r(n[e]))
 		});
 	} catch {
-		return Object.freeze(er());
+		return Object.freeze($n());
 	}
 }
-function rr(e, t, n) {
+function nr(e, t, n) {
 	let r = n(e, t, null);
 	return Object.freeze({
 		mode: "native-once",
 		nativeResult: r,
-		facts: nr(r)
+		facts: tr(r)
 	});
 }
 // src/domain/scout-action-preparation-runtime.ts
-var ir = /* @__PURE__ */ new WeakMap();
-function ar(e) {
-	let t = ir.get(e);
+var rr = /* @__PURE__ */ new WeakMap();
+function ir(e) {
+	let t = rr.get(e);
 	if (t) return t;
 	let n = Object.freeze({
 		VERSION: "20.5.36",
 		nativeOnly: !0,
-		prepare: rr,
-		inspect: nr
+		prepare: nr,
+		inspect: tr
 	});
-	return ir.set(e, n), e.VC_SCOUT_PREPARE_20536 ||= n, n;
+	return rr.set(e, n), e.VC_SCOUT_PREPARE_20536 ||= n, n;
 }
 // src/domain/scout-code-lexer.ts
-var or = /^(R)?(\d+)(S|R|E|A|B|D|F|C)([#\+!\-\/=])?(?:\.([1-9])(?:>([1-9]))?)?(.*)$/, sr = /~(JF|JP|F|U)/, cr = /:(Z4|Z2|Z1|Z6|1T|31|BACK|PIPE|2T|OTR)/, lr = /\^(K1|K2|FB|TR)/, ur = /@([0-3])/;
-function dr(e) {
-	let t = String(e || "").trim().toUpperCase().replace(/\s+/g, "").match(or);
+var ar = /^(R)?(\d+)(S|R|E|A|B|D|F|C)([#\+!\-\/=])?(?:\.([1-9])(?:>([1-9]))?)?(.*)$/, or = /~(JF|JP|F|U)/, sr = /:(Z4|Z2|Z1|Z6|1T|31|BACK|PIPE|2T|OTR)/, cr = /\^(K1|K2|FB|TR)/, lr = /@([0-3])/;
+function ur(e) {
+	let t = String(e || "").trim().toUpperCase().replace(/\s+/g, "").match(ar);
 	if (!t) return {
 		kind: "error",
 		error: "Código no reconocido."
 	};
-	let n = t[7] || "", r = n.match(sr)?.[1] || "";
+	let n = t[7] || "", r = n.match(or)?.[1] || "";
+	n = n.replace(or, "");
+	let i = n.match(sr)?.[1] || "";
 	n = n.replace(sr, "");
-	let i = n.match(cr)?.[1] || "";
+	let a = n.match(cr)?.[1] || "";
 	n = n.replace(cr, "");
-	let a = n.match(lr)?.[1] || "";
-	n = n.replace(lr, "");
-	let o = n.match(ur)?.[1] || "";
-	return n = n.replace(ur, ""), n ? {
+	let o = n.match(lr)?.[1] || "";
+	return n = n.replace(lr, ""), n ? {
 		kind: "error",
 		error: "Parte avanzada no reconocida: " + n
 	} : {
@@ -3522,19 +3522,19 @@ function dr(e) {
 	};
 }
 // src/domain/scout-code-lexer-runtime.ts
-var fr = /* @__PURE__ */ new WeakMap();
-function pr(e) {
-	let t = fr.get(e);
+var dr = /* @__PURE__ */ new WeakMap();
+function fr(e) {
+	let t = dr.get(e);
 	if (t) return t;
 	let n = Object.freeze({
 		VERSION: "20.5.37",
 		syntaxOnly: !0,
-		lex: dr
+		lex: ur
 	});
-	return fr.set(e, n), e.VC_SCOUT_LEXER_20537 ||= n, n;
+	return dr.set(e, n), e.VC_SCOUT_LEXER_20537 ||= n, n;
 }
 // src/domain/scout-grammar-extensions.ts
-var mr = (e) => String(e || "").trim().toUpperCase().replace(/\s+/g, ""), hr = /^((?:R)?\d+(?:S|R|E|A|B|D|F|C)(?:[#\+!\-\/=])?)\.([1-9])([A-D]?)(?:>([1-9])([A-D]?))?(.*)$/, gr = /^((?:R)?\d+A[#\+!\-\/=]?)\.([1-9][A-D]?)>C([1-8])(.*)$/, _r = [
+var pr = (e) => String(e || "").trim().toUpperCase().replace(/\s+/g, ""), mr = /^((?:R)?\d+(?:S|R|E|A|B|D|F|C)(?:[#\+!\-\/=])?)\.([1-9])([A-D]?)(?:>([1-9])([A-D]?))?(.*)$/, hr = /^((?:R)?\d+A[#\+!\-\/=]?)\.([1-9][A-D]?)>C([1-8])(.*)$/, gr = [
 	"Z4",
 	"Z2",
 	"Z1",
@@ -3546,8 +3546,8 @@ var mr = (e) => String(e || "").trim().toUpperCase().replace(/\s+/g, ""), hr = /
 	"2T",
 	"OTR"
 ];
-function vr(e) {
-	let t = mr(e).match(hr);
+function _r(e) {
+	let t = pr(e).match(mr);
 	if (!t || !t[3] && !t[5]) return { kind: "pass" };
 	let n = t[1], r = t[2], i = t[3] || "", a = t[4] || "", o = t[5] || "", s = t[6] || "";
 	return {
@@ -3557,8 +3557,8 @@ function vr(e) {
 		endZone: a ? a + o : ""
 	};
 }
-function yr(e) {
-	let t = mr(e).match(gr);
+function vr(e) {
+	let t = pr(e).match(hr);
 	return t ? {
 		kind: "cone",
 		cleaned: t[1] + t[4],
@@ -3566,11 +3566,11 @@ function yr(e) {
 		endCone: Number(t[3])
 	} : { kind: "pass" };
 }
-function br(e) {
-	let t = mr(e), n = t.match(/^(?:R)?\d+(S|R|E|A|B|D|F|C)/)?.[1] || "", r = t, i = r.match(/::([A-Z0-9]{1,6})/)?.[1] || "";
+function yr(e) {
+	let t = pr(e), n = t.match(/^(?:R)?\d+(S|R|E|A|B|D|F|C)/)?.[1] || "", r = t, i = r.match(/::([A-Z0-9]{1,6})/)?.[1] || "";
 	if (r = r.replace(/::[A-Z0-9]{1,6}/, ""), !i && (n === "A" || n === "E")) {
 		let e = r.match(/:([A-Z0-9]{1,6})/)?.[1] || "";
-		e && !_r.includes(e) && (i = e, r = r.replace(":" + e, ""));
+		e && !gr.includes(e) && (i = e, r = r.replace(":" + e, ""));
 	}
 	let a = "";
 	(n === "A" || n === "E") && (a = r.match(/~([QUTMHO])/)?.[1] || "", a && (r = r.replace(/~[QUTMHO]/, "")));
@@ -3594,21 +3594,21 @@ function br(e) {
 	};
 }
 // src/domain/scout-grammar-extensions-runtime.ts
-var xr = /* @__PURE__ */ new WeakMap();
-function Sr(e) {
-	let t = xr.get(e);
+var br = /* @__PURE__ */ new WeakMap();
+function xr(e) {
+	let t = br.get(e);
 	if (t) return t;
 	let n = Object.freeze({
 		VERSION: "20.5.38",
 		grammarOnly: !0,
-		subzone: vr,
-		advanced: br,
-		cone: yr
+		subzone: _r,
+		advanced: yr,
+		cone: vr
 	});
-	return xr.set(e, n), e.VC_SCOUT_EXTENSIONS_20538 ||= n, n;
+	return br.set(e, n), e.VC_SCOUT_EXTENSIONS_20538 ||= n, n;
 }
 // src/domain/scout-player-resolution.ts
-function Cr(e, t, n) {
+function Sr(e, t, n) {
 	if (t) return {
 		found: !0,
 		fromPreviousAction: !1,
@@ -3633,19 +3633,19 @@ function Cr(e, t, n) {
 	};
 }
 // src/domain/scout-player-resolution-runtime.ts
-var wr = /* @__PURE__ */ new WeakMap();
-function Tr(e) {
-	let t = wr.get(e);
+var Cr = /* @__PURE__ */ new WeakMap();
+function wr(e) {
+	let t = Cr.get(e);
 	if (t) return t;
 	let n = Object.freeze({
 		VERSION: "20.5.40",
 		pureOnly: !0,
-		resolveOwn: Cr
+		resolveOwn: Sr
 	});
-	return wr.set(e, n), e.VC_SCOUT_PLAYER_RESOLVER_20540 ||= n, n;
+	return Cr.set(e, n), e.VC_SCOUT_PLAYER_RESOLVER_20540 ||= n, n;
 }
 // src/domain/scout-action-builder.ts
-function Er(e, t) {
+function Tr(e, t) {
 	return {
 		...e || {},
 		team: t.rival ? "opponent" : "ours",
@@ -3660,7 +3660,7 @@ function Er(e, t) {
 		validationWarnings: []
 	};
 }
-function Dr(e, t, n) {
+function Er(e, t, n) {
 	let r = e;
 	return {
 		playerId: r.id,
@@ -3669,7 +3669,7 @@ function Dr(e, t, n) {
 		playerNumberSnapshot: r.number ?? n
 	};
 }
-function Or(e, t, n) {
+function Dr(e, t, n) {
 	return {
 		playerId: null,
 		playerLabel: e,
@@ -3678,21 +3678,21 @@ function Or(e, t, n) {
 	};
 }
 // src/domain/scout-action-builder-runtime.ts
-var kr = /* @__PURE__ */ new WeakMap();
-function Ar(e) {
-	let t = kr.get(e);
+var Or = /* @__PURE__ */ new WeakMap();
+function kr(e) {
+	let t = Or.get(e);
 	if (t) return t;
 	let n = Object.freeze({
 		VERSION: "20.5.41",
 		pureOnly: !0,
-		buildBase: Er,
-		ownFields: Dr,
-		opponentFields: Or
+		buildBase: Tr,
+		ownFields: Er,
+		opponentFields: Dr
 	});
-	return kr.set(e, n), e.VC_SCOUT_ACTION_BUILDER_20541 ||= n, n;
+	return Or.set(e, n), e.VC_SCOUT_ACTION_BUILDER_20541 ||= n, n;
 }
 // src/domain/scout-code-format.ts
-function jr(e, t) {
+function Ar(e, t) {
 	let n = e || {}, r = t || {}, i = r.skill === "R" || r.skill === "D", a = String(n.contactZone || i && (r.endZone || r.startZone) || ""), o = String(n.sourceZone || (i && r.startZone && r.endZone ? r.startZone : "") || ""), s = i && !!a && !r.endZone && !r.startZone;
 	return {
 		contactZone: a,
@@ -3702,7 +3702,7 @@ function jr(e, t) {
 		migratedEndZone: s ? a : null
 	};
 }
-function Mr(e, t) {
+function jr(e, t) {
 	let n = e, r = "";
 	if (n.team === "opponent") r = "R" + (String(n.playerLabel || "").match(/\d+/)?.[0] || String(n.playerNumberSnapshot || "").match(/\d+/)?.[0] || String(n.playerLabel || "").replace(/\s+/g, "").slice(0, 4) || "?");
 	else {
@@ -3720,37 +3720,37 @@ function Mr(e, t) {
 	return a && (r += `:${a}`), n.skill === "A" && n.attackDirection && (r += `*${n.attackDirection}`), n.phase && (r += `^${n.phase}`), n.blockers !== "" && n.blockers != null && (r += `@${n.blockers}`), r;
 }
 // src/domain/scout-code-format-runtime.ts
-var Nr = /* @__PURE__ */ new WeakMap();
-function Pr(e) {
-	let t = Nr.get(e);
+var Mr = /* @__PURE__ */ new WeakMap();
+function Nr(e) {
+	let t = Mr.get(e);
 	if (t) return t;
 	let n = Object.freeze({
 		VERSION: "20.5.42",
 		pureOnly: !0,
-		contact: jr,
-		buildCode: Mr
+		contact: Ar,
+		buildCode: jr
 	});
-	return Nr.set(e, n), e.VC_SCOUT_CODE_FORMAT_20542 ||= n, n;
+	return Mr.set(e, n), e.VC_SCOUT_CODE_FORMAT_20542 ||= n, n;
 }
 // src/domain/scout-code-builder.ts
-var Fr = {
+var Pr = {
 	Q: "Quick",
 	U: "Super",
 	T: "Fast",
 	M: "Medium",
 	H: "High",
 	O: "Other"
-}, Ir = {
+}, Fr = {
 	F: "Front",
 	C: "Centre",
 	B: "Back",
 	P: "Pipe",
 	S: "Setter dump"
 };
-function Lr(e, t = 10) {
+function Ir(e, t = 10) {
 	return String(e || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, t);
 }
-function Rr(e) {
+function Lr(e) {
 	let t = e;
 	if (t?.skill !== "B") return t;
 	let n = String(t.startZone || t.contactZone || "");
@@ -3760,34 +3760,34 @@ function Rr(e) {
 		endZone: n || ""
 	};
 }
-function zr(e, t) {
+function Rr(e, t) {
 	let n = t, r = e;
 	if (n?.skill === "B") {
 		let e = String(n.startZone || n.contactZone || "");
 		e && (r = r.replace(`.${e}>${e}`, `.${e}`)), n.blockTargetNumber && (r += `&${String(n.blockTargetNumber).replace(/\D/g, "").slice(0, 3)}`);
 	}
 	let i = n?.skill === "A" ? n.attackCode : n?.skill === "E" ? n.setterCall : "", a = n?.skill === "A" ? n.attackTempo : n?.skill === "E" ? n.setTempo : "";
-	if (i && (r += `::${Lr(i, 6)}`), a && Fr[a] && (r += `~${a}`), n?.skillSubtype && (r += `%${Lr(n.skillSubtype, 8)}`), n?.dvSetType && Ir[n.dvSetType] && (r += `|${n.dvSetType}`), n?.specialCode && (r += `?${Lr(n.specialCode, 10)}`), n?.customCode && (r += `$${Lr(n.customCode, 5)}`), n?.skill === "A" && n?.endCone && n?.startZone) {
+	if (i && (r += `::${Ir(i, 6)}`), a && Pr[a] && (r += `~${a}`), n?.skillSubtype && (r += `%${Ir(n.skillSubtype, 8)}`), n?.dvSetType && Fr[n.dvSetType] && (r += `|${n.dvSetType}`), n?.specialCode && (r += `?${Ir(n.specialCode, 10)}`), n?.customCode && (r += `$${Ir(n.customCode, 5)}`), n?.skill === "A" && n?.endCone && n?.startZone) {
 		let e = `.${n.startZone}>C${n.endCone}`;
 		r.includes(">C" + n.endCone) || (r = r.replace(/^((?:R)?(?:\d+|P)(?:S|R|E|A|B|D|F|C)[#\+!\-\/=])/, `$1${e}`));
 	}
 	return r;
 }
 // src/domain/scout-code-builder-runtime.ts
-var Br = /* @__PURE__ */ new WeakMap();
-function Vr(e) {
-	let t = Br.get(e);
+var zr = /* @__PURE__ */ new WeakMap();
+function Br(e) {
+	let t = zr.get(e);
 	if (t) return t;
 	let n = Object.freeze({
 		VERSION: "20.5.43",
 		pureOnly: !0,
-		prepare: Rr,
-		finish: zr
+		prepare: Lr,
+		finish: Rr
 	});
-	return Br.set(e, n), e.VC_SCOUT_CODE_BUILDER_20543 ||= n, n;
+	return zr.set(e, n), e.VC_SCOUT_CODE_BUILDER_20543 ||= n, n;
 }
 // src/domain/scout-action-registration.ts
-function Hr(e) {
+function Vr(e) {
 	let t = e, n = String(t.startZone || ""), r = String(t.endZone || t.contactZone || ""), i;
 	if (n && r) i = {
 		startZone: n,
@@ -3813,19 +3813,19 @@ function Hr(e) {
 	};
 }
 // src/domain/scout-action-registration-runtime.ts
-var Ur = /* @__PURE__ */ new WeakMap();
-function Wr(e) {
-	let t = Ur.get(e);
+var Hr = /* @__PURE__ */ new WeakMap();
+function Ur(e) {
+	let t = Hr.get(e);
 	if (t) return t;
 	let n = Object.freeze({
 		VERSION: "20.5.44",
 		pureOnly: !0,
-		prepareContact: Hr
+		prepareContact: Vr
 	});
-	return Ur.set(e, n), e.VC_SCOUT_REGISTRATION_20544 ||= n, n;
+	return Hr.set(e, n), e.VC_SCOUT_REGISTRATION_20544 ||= n, n;
 }
 // src/domain/scout-registration-lane.ts
-function Gr(e) {
+function Wr(e) {
 	let { raw: t, match: n, before: r, port: i } = e, a = i.parse();
 	if (a?.error || !a?.action) return {
 		ok: !1,
@@ -3855,38 +3855,38 @@ function Gr(e) {
 	};
 }
 // src/domain/scout-registration-lane-runtime.ts
-var Kr = /* @__PURE__ */ new WeakMap();
-function qr(e) {
-	let t = Kr.get(e);
+var Gr = /* @__PURE__ */ new WeakMap();
+function Kr(e) {
+	let t = Gr.get(e);
 	if (t) return t;
 	let n = Object.freeze({
 		VERSION: "20.5.75",
 		nativeOnly: !0,
 		singleNativeWriter: !0,
-		register: Gr
+		register: Wr
 	});
-	return Kr.set(e, n), e.VC_SCOUT_REG_LANE_20575 ||= n, n;
+	return Gr.set(e, n), e.VC_SCOUT_REG_LANE_20575 ||= n, n;
 }
 // src/domain/scout-direct-action-lane.ts
-function Jr(e) {
+function qr(e) {
 	let { action: t, expectedMatch: n, expectedSet: r, port: i } = e, a = i.current();
 	return !a.open || !n || !r || a.match !== n || a.set !== r ? !1 : i.push(t);
 }
 // src/domain/scout-direct-action-runtime.ts
-var Yr = /* @__PURE__ */ new WeakMap();
-function Xr(e) {
-	let t = Yr.get(e);
+var Jr = /* @__PURE__ */ new WeakMap();
+function Yr(e) {
+	let t = Jr.get(e);
 	if (t) return t;
 	let n = Object.freeze({
 		VERSION: "20.5.76",
 		nativeOnly: !0,
 		singleNativeWriter: !0,
-		dispatch: Jr
+		dispatch: qr
 	});
-	return Yr.set(e, n), e.VC_SCOUT_DIRECT_LANE_20576 ||= n, n;
+	return Jr.set(e, n), e.VC_SCOUT_DIRECT_LANE_20576 ||= n, n;
 }
 // src/domain/rally-editor-lane.ts
-function Zr(e) {
+function Xr(e) {
 	try {
 		let t = JSON.stringify(e);
 		return typeof t == "string" ? t : null;
@@ -3894,9 +3894,9 @@ function Zr(e) {
 		return null;
 	}
 }
-function Qr(e) {
+function Zr(e) {
 	if (!e.match || !e.set || !e.rally || !Array.isArray(e.actions)) return null;
-	let t = Zr(e.actions);
+	let t = Xr(e.actions);
 	return t === null ? null : Object.freeze({
 		match: e.match,
 		set: e.set,
@@ -3905,10 +3905,10 @@ function Qr(e) {
 		signature: t
 	});
 }
-function $r(e, t) {
-	return !!e && t.match === e.match && t.set === e.set && t.rally === e.rally && t.actions === e.sourceActions && t.actions !== null && Zr(t.actions) === e.signature;
+function Qr(e, t) {
+	return !!e && t.match === e.match && t.set === e.set && t.rally === e.rally && t.actions === e.sourceActions && t.actions !== null && Xr(t.actions) === e.signature;
 }
-function ei(e) {
+function $r(e) {
 	return e.actions.map((t, n) => {
 		let r = e.codes[n];
 		return typeof r == "string" && r !== t.code ? {
@@ -3917,7 +3917,7 @@ function ei(e) {
 		} : t;
 	});
 }
-function ti(e) {
+function ei(e) {
 	let { actions: t, command: n } = e;
 	if (!Array.isArray(t) || !Number.isInteger(n.index)) return {
 		changed: !1,
@@ -3953,16 +3953,16 @@ function ti(e) {
 		actions: r
 	};
 }
-function ni(e) {
+function ti(e) {
 	let t = () => ({
 		ok: !1,
 		kind: "stale",
 		error: "El partido o rally se ha modificado. Vuelve a abrir el editor."
 	});
-	if (!$r(e.scope, e.current())) return t();
+	if (!Qr(e.scope, e.current())) return t();
 	let n = [];
 	for (let r = 0; r < e.codes.length; r++) {
-		if (!$r(e.scope, e.current())) return t();
+		if (!Qr(e.scope, e.current())) return t();
 		let { raw: i, oldAction: a } = e.codes[r], o = e.parse(i, a);
 		if (o?.error || !o?.action) return {
 			ok: !1,
@@ -3972,30 +3972,30 @@ function ni(e) {
 		};
 		o.action.seq = r + 1, n.push(o.action);
 	}
-	return $r(e.scope, e.current()) ? {
+	return Qr(e.scope, e.current()) ? {
 		ok: !0,
 		actions: n
 	} : t();
 }
 // src/domain/rally-editor-lane-runtime.ts
-var ri = /* @__PURE__ */ new WeakMap();
-function ii(e) {
-	let t = ri.get(e);
+var ni = /* @__PURE__ */ new WeakMap();
+function ri(e) {
+	let t = ni.get(e);
 	if (t) return t;
 	let n = Object.freeze({
 		VERSION: "20.5.77",
 		nativeOnly: !0,
 		singleNativeWriter: !0,
-		capture: Qr,
-		current: $r,
-		syncCodes: ei,
-		draft: ti,
-		prepare: ni
+		capture: Zr,
+		current: Qr,
+		syncCodes: $r,
+		draft: ei,
+		prepare: ti
 	});
-	return ri.set(e, n), e.VC_RALLY_EDITOR_LANE_20577 ||= n, n;
+	return ni.set(e, n), e.VC_RALLY_EDITOR_LANE_20577 ||= n, n;
 }
 // src/domain/scout-historical-restore-gate.ts
-function ai(e) {
+function ii(e) {
 	if (!Array.isArray(e)) return null;
 	try {
 		let t = JSON.stringify(e);
@@ -4004,12 +4004,12 @@ function ai(e) {
 		return null;
 	}
 }
-function oi(e) {
+function ai(e) {
 	return !e || typeof e == "object" && e.status === "finished";
 }
-function si(e) {
-	if (!oi(e.activeMatch)) return null;
-	let t = ai(e.matches);
+function oi(e) {
+	if (!ai(e.activeMatch)) return null;
+	let t = ii(e.matches);
 	return t === null ? null : Object.freeze({
 		teamKey: e.teamKey,
 		activeId: e.activeId,
@@ -4018,34 +4018,34 @@ function si(e) {
 		signature: t
 	});
 }
-function ci(e, t) {
-	return !!e && oi(t.activeMatch) && t.teamKey === e.teamKey && t.activeId === e.activeId && t.activeMatch === e.activeMatch && t.matches === e.matches && ai(t.matches) === e.signature;
+function si(e, t) {
+	return !!e && ai(t.activeMatch) && t.teamKey === e.teamKey && t.activeId === e.activeId && t.activeMatch === e.activeMatch && t.matches === e.matches && ii(t.matches) === e.signature;
 }
 // src/domain/scout-historical-restore-runtime.ts
-var li = /* @__PURE__ */ new WeakMap();
-function ui(e) {
-	let t = li.get(e);
+var ci = /* @__PURE__ */ new WeakMap();
+function li(e) {
+	let t = ci.get(e);
 	if (t) return t;
 	let n = Object.freeze({
 		VERSION: "20.5.78",
 		nativeOnly: !0,
 		singleNativeWriter: !0,
-		capture: si,
-		current: ci
+		capture: oi,
+		current: si
 	});
-	return li.set(e, n), e.VC_HISTORICAL_RESTORE_LANE_20578 ||= n, n;
+	return ci.set(e, n), e.VC_HISTORICAL_RESTORE_LANE_20578 ||= n, n;
 }
 // src/domain/scout-rally-command-lane.ts
-function di(e) {
+function ui(e) {
 	return !!e && Number.isSafeInteger(e.rallies) && e.rallies >= 0 && Number.isSafeInteger(e.score?.us) && e.score.us >= 0 && Number.isSafeInteger(e.score?.op) && e.score.op >= 0;
 }
-function fi(e, t) {
+function di(e, t) {
 	return !!e && e.match === t.expectedMatch;
 }
-function pi(e, t, n, r) {
-	return di(t) ? n === "undo" ? t.rallies === e.rallies - 1 : t.rallies === e.rallies + 1 && t.score.us === e.score.us + +(r === "ours") && t.score.op === e.score.op + +(r === "opponent") : !1;
+function fi(e, t, n, r) {
+	return ui(t) ? n === "undo" ? t.rallies === e.rallies - 1 : t.rallies === e.rallies + 1 && t.score.us === e.score.us + +(r === "ours") && t.score.op === e.score.op + +(r === "opponent") : !1;
 }
-function mi(e) {
+function pi(e) {
 	let { before: t, kind: n, winner: r, port: i } = e, a = (e, n = !1, r = t, i) => Object.freeze({
 		ok: e === "committed",
 		dispatched: n,
@@ -4054,14 +4054,14 @@ function mi(e) {
 		after: r,
 		...i === void 0 ? {} : { error: i }
 	});
-	if (!di(t) || n !== "point" && n !== "undo" || n === "point" && r !== "ours" && r !== "opponent" || n === "undo" && t.rallies === 0) return a("invalid");
+	if (!ui(t) || n !== "point" && n !== "undo" || n === "point" && r !== "ours" && r !== "opponent" || n === "undo" && t.rallies === 0) return a("invalid");
 	let o;
 	try {
 		o = i.current();
 	} catch (e) {
 		return a("stale-before", !1, t, e);
 	}
-	if (!fi(o, e) || o.set !== e.expectedSet) return a("stale-before");
+	if (!di(o, e) || o.set !== e.expectedSet) return a("stale-before");
 	let s;
 	try {
 		i.dispatch();
@@ -4080,23 +4080,23 @@ function mi(e) {
 	} catch (e) {
 		return a("stale-after", !0, c, e);
 	}
-	return fi(l, e) ? pi(t, c, n, r) ? a("committed", !0, c, s) : a(s === void 0 ? "unverified" : "native-error", !0, c, s) : a("stale-after", !0, c, s);
+	return di(l, e) ? fi(t, c, n, r) ? a("committed", !0, c, s) : a(s === void 0 ? "unverified" : "native-error", !0, c, s) : a("stale-after", !0, c, s);
 }
 // src/domain/scout-rally-command-runtime.ts
-var hi = /* @__PURE__ */ new WeakMap();
-function gi(e) {
-	let t = hi.get(e);
+var mi = /* @__PURE__ */ new WeakMap();
+function hi(e) {
+	let t = mi.get(e);
 	if (t) return t;
 	let n = Object.freeze({
 		VERSION: "20.5.79",
 		nativeOnly: !0,
 		singleNativeWriter: !0,
-		run: mi
+		run: pi
 	});
-	return hi.set(e, n), e.VC_RALLY_COMMAND_LANE_20579 ||= n, n;
+	return mi.set(e, n), e.VC_RALLY_COMMAND_LANE_20579 ||= n, n;
 }
 // src/domain/scout-rally-controller.ts
-function _i(e) {
+function gi(e) {
 	let t = !1, n = !1, r = 0, i = 0, a = 0, o = 0, s = 0, c = 0, l = "idle";
 	function u(t, n) {
 		try {
@@ -4127,7 +4127,7 @@ function _i(e) {
 				rallies: e.rallies(n)
 			};
 			if (p === "undo" && r.rallies === 0) return f("nothing-to-undo", "No hay rallies cerrados para deshacer.", "warn");
-			let i = mi({
+			let i = pi({
 				kind: p,
 				winner: m,
 				expectedMatch: t,
@@ -4186,58 +4186,58 @@ function _i(e) {
 	});
 }
 // src/domain/scout-rally-controller-runtime.ts
-var vi = /* @__PURE__ */ new WeakMap();
-function yi(e) {
-	let t = vi.get(e);
+var _i = /* @__PURE__ */ new WeakMap();
+function vi(e) {
+	let t = _i.get(e);
 	if (t) return t;
 	let n = Object.freeze({
 		VERSION: "20.5.80",
 		nativeOnly: !0,
 		singleNativeWriter: !0,
-		create: _i
+		create: gi
 	});
-	return vi.set(e, n), e.VC_RALLY_CONTROLLER_20580 ||= n, n;
+	return _i.set(e, n), e.VC_RALLY_CONTROLLER_20580 ||= n, n;
 }
 // src/domain/scout-native-score-rules.ts
-function bi(e) {
+function yi(e) {
 	return Number(e) === 5 ? 15 : 25;
 }
-function xi(e) {
-	let t = bi(e.number), n = Number(e.scoreUs), r = Number(e.scoreOpponent);
+function bi(e) {
+	let t = yi(e.number), n = Number(e.scoreUs), r = Number(e.scoreOpponent);
 	return (n >= t || r >= t) && Math.abs(n - r) >= 2;
 }
-function Si(e) {
+function xi(e) {
 	let t = Array.isArray(e?.sets) ? e.sets.filter((e) => e?.finished) : [];
 	return Object.freeze({
 		us: t.filter((e) => e.winner === "ours").length,
 		opponent: t.filter((e) => e.winner === "opponent").length
 	});
 }
-function Ci(e, t = 1) {
+function Si(e, t = 1) {
 	let n = Number(t) >= 0 ? e.slice(1).concat(e[0]) : [e[5], ...e.slice(0, 5)];
 	return Object.freeze(n);
 }
 // src/domain/scout-native-score-rules-runtime.ts
-var wi = /* @__PURE__ */ new WeakMap();
-function Ti(e) {
-	let t = wi.get(e);
+var Ci = /* @__PURE__ */ new WeakMap();
+function wi(e) {
+	let t = Ci.get(e);
 	if (t) return t;
 	let n = Object.freeze({
 		VERSION: "20.5.81",
 		nativeOnly: !0,
 		singleNativeWriter: !0,
-		target: bi,
-		hasWinner: xi,
-		countWonSets: Si,
-		rotateValues: Ci
+		target: yi,
+		hasWinner: bi,
+		countWonSets: xi,
+		rotateValues: Si
 	});
-	return wi.set(e, n), e.VC_NATIVE_SCORE_RULES_20581 ||= n, n;
+	return Ci.set(e, n), e.VC_NATIVE_SCORE_RULES_20581 ||= n, n;
 }
 // src/domain/scout-native-rally-plan.ts
-function Ei(e, t = 1) {
+function Ti(e, t = 1) {
 	return (Math.min(6, Math.max(1, Number(e) || 1)) - 1 + (Number(t) >= 0 ? -1 : 1) + 6) % 6 + 1;
 }
-function Di(e) {
+function Ei(e) {
 	let t = e.winner === "ours", n = t && e.servingBefore === "opponent", r = !t && e.servingBefore === "ours";
 	return Object.freeze({
 		scoreUs: t ? Number(e.scoreUs) + 1 : e.scoreUs,
@@ -4246,11 +4246,11 @@ function Di(e) {
 		servingTeam: t ? "ours" : "opponent",
 		rotateOurs: n,
 		rotateOpponent: r,
-		rotationNo: n ? Ei(e.rotationNo, 1) : e.rotationNo,
-		opponentRotationNo: r ? Ei(e.opponentRotationNo, 1) : e.opponentRotationNo
+		rotationNo: n ? Ti(e.rotationNo, 1) : e.rotationNo,
+		opponentRotationNo: r ? Ti(e.opponentRotationNo, 1) : e.opponentRotationNo
 	});
 }
-function Oi(e) {
+function Di(e) {
 	let t = e.scoreBefore;
 	return Object.freeze({
 		scoreUs: Number(t?.us) || 0,
@@ -4261,27 +4261,27 @@ function Oi(e) {
 	});
 }
 // src/domain/scout-native-rally-plan-runtime.ts
-var ki = /* @__PURE__ */ new WeakMap();
-function Ai(e) {
-	let t = ki.get(e);
+var Oi = /* @__PURE__ */ new WeakMap();
+function ki(e) {
+	let t = Oi.get(e);
 	if (t) return t;
 	let n = Object.freeze({
 		VERSION: "20.6.0",
 		nativeOnly: !0,
 		singleNativeWriter: !0,
-		nextRotation: Ei,
-		point: Di,
-		undo: Oi
+		nextRotation: Ti,
+		point: Ei,
+		undo: Di
 	});
-	return ki.set(e, n), e.VC_NATIVE_RALLY_PLAN_2060 ||= n, n;
+	return Oi.set(e, n), e.VC_NATIVE_RALLY_PLAN_2060 ||= n, n;
 }
 // src/state/shared-rally-timeline.ts
-var ji = (e) => t(e), Mi = (e) => String(e ?? "").trim(), Ni = (e) => e !== "" && e != null && Number.isInteger(Number(e)) && Number(e) > 0;
-function Pi(t) {
-	let n = ji(e(t)?.sets), r = [];
+var Ai = (e) => t(e), ji = (e) => String(e ?? "").trim(), Mi = (e) => e !== "" && e != null && Number.isInteger(Number(e)) && Number(e) > 0;
+function Ni(t) {
+	let n = Ai(e(t)?.sets), r = [];
 	for (let t = 0; t < n.length; t++) {
 		if (!(t in n)) continue;
-		let i = n[t], a = ji(e(i)?.rallies);
+		let i = n[t], a = Ai(e(i)?.rallies);
 		for (let e = 0; e < a.length; e++) e in a && r.push({
 			set: i,
 			rally: a[e],
@@ -4291,11 +4291,11 @@ function Pi(t) {
 	}
 	return r;
 }
-function Fi(t) {
-	let n = ji(e(t)?.sets);
+function Pi(t) {
+	let n = Ai(e(t)?.sets);
 	for (let t = n.length - 1; t >= 0; t--) {
 		if (!(t in n)) continue;
-		let r = n[t], i = ji(e(r)?.rallies);
+		let r = n[t], i = Ai(e(r)?.rallies);
 		for (let e = i.length - 1; e >= 0; e--) if (e in i) return {
 			set: r,
 			rally: i[e],
@@ -4305,21 +4305,21 @@ function Fi(t) {
 	}
 	return null;
 }
-function Ii(e) {
-	return Pi(e).map((e) => e.rally);
+function Fi(e) {
+	return Ni(e).map((e) => e.rally);
 }
-function Li(t) {
-	return Pi(t).map((t) => {
+function Ii(t) {
+	return Ni(t).map((t) => {
 		let n = e(t.set), r = e(t.rally), { setIndex: i, rallyIndex: a } = t;
 		return {
-			key: `${i}:${a}:${Mi(r?.id ?? "")}`,
+			key: `${i}:${a}:${ji(r?.id ?? "")}`,
 			setIndex: i,
 			rallyIndex: a,
 			setNo: n?.number ?? i + 1,
 			rallyNo: a + 1,
 			id: r?.id,
 			rally: t.rally,
-			actions: ji(r?.actions),
+			actions: Ai(r?.actions),
 			winner: r?.winner || null,
 			rotation: r?.rotationBefore ?? null,
 			before: r?.scoreBefore,
@@ -4327,20 +4327,20 @@ function Li(t) {
 		};
 	});
 }
-function Ri(t, n = 5) {
-	let r = ji(e(t)?.sets), i = [], a = Number.isInteger(n) && n >= 0 ? Math.min(n, 50) : 5;
+function Li(t, n = 5) {
+	let r = Ai(e(t)?.sets), i = [], a = Number.isInteger(n) && n >= 0 ? Math.min(n, 50) : 5;
 	for (let t = r.length - 1; t >= 0 && i.length < a; t--) {
-		let n = e(r[t]), o = ji(n?.rallies);
+		let n = e(r[t]), o = Ai(n?.rallies);
 		for (let r = o.length - 1; r >= 0 && i.length < a; r--) {
 			let a = e(o[r]);
 			if (!o[r]) continue;
-			let s = a?.winner === "ours" ? "Punto propio" : a?.winner === "opponent" ? "Punto rival" : "Sin resultado", c = ji(a?.actions), l = e(c[c.length - 1]);
+			let s = a?.winner === "ours" ? "Punto propio" : a?.winner === "opponent" ? "Punto rival" : "Sin resultado", c = Ai(a?.actions), l = e(c[c.length - 1]);
 			i.push({
-				set: Ni(n?.number) ? Number(n?.number) : t + 1,
+				set: Mi(n?.number) ? Number(n?.number) : t + 1,
 				index: r + 1,
 				winner: s,
-				skill: Mi(l?.skill) || "",
-				code: Mi(l?.code) || "",
+				skill: ji(l?.skill) || "",
+				code: ji(l?.code) || "",
 				actions: c.length
 			});
 		}
@@ -4348,28 +4348,28 @@ function Ri(t, n = 5) {
 	return i;
 }
 // src/state/shared-rally-timeline-runtime.ts
-var zi = /* @__PURE__ */ new WeakMap();
-function Bi(e) {
-	let t = zi.get(e);
+var Ri = /* @__PURE__ */ new WeakMap();
+function zi(e) {
+	let t = Ri.get(e);
 	if (t) return t;
 	let n = Object.freeze({
 		VERSION: "20.6.2",
 		readOnly: !0,
 		canonicalReferences: !0,
-		entries: Pi,
-		last: Fi,
-		rallies: Ii,
-		review: Li,
-		recent: Ri
+		entries: Ni,
+		last: Pi,
+		rallies: Fi,
+		review: Ii,
+		recent: Li
 	});
-	return zi.set(e, n), e.VC_RALLY_TIMELINE_2062 ||= n, n;
+	return Ri.set(e, n), e.VC_RALLY_TIMELINE_2062 ||= n, n;
 }
 // src/state/bootstrap-coordinator.ts
-var Vi = /* @__PURE__ */ new WeakMap(), Hi = (e) => !!e && e.VERSION === "20.6.3" && e.singleInstance === !0 && e.nativeWritersPreserved === !0 && Object.isFrozen(e) && typeof e.start == "function" && typeof e.diagnostics == "function";
-function Ui(e, t) {
+var Bi = /* @__PURE__ */ new WeakMap(), Vi = (e) => !!e && e.VERSION === "20.6.3" && e.singleInstance === !0 && e.nativeWritersPreserved === !0 && Object.isFrozen(e) && typeof e.start == "function" && typeof e.diagnostics == "function";
+function Hi(e, t) {
 	let n = e.VC_APP_BOOTSTRAP_2063;
-	if (Hi(n)) return n;
-	let r = Vi.get(e);
+	if (Vi(n)) return n;
+	let r = Bi.get(e);
 	if (r) return r;
 	let i = "created", a = 0, o = 0, s = 0, c = !1, l = null, u = (e) => {
 		s++, i = "failed", c = !1, l = e instanceof Error ? e.message : String(e);
@@ -4405,10 +4405,10 @@ function Ui(e, t) {
 			lastError: l
 		})
 	});
-	return Vi.set(e, f), e.VC_APP_BOOTSTRAP_2063 = f, f;
+	return Bi.set(e, f), e.VC_APP_BOOTSTRAP_2063 = f, f;
 }
 // src/state/runtime-health.ts
-var Wi = (e) => {
+var Ui = (e) => {
 	try {
 		return {
 			ok: !0,
@@ -4417,9 +4417,9 @@ var Wi = (e) => {
 	} catch {
 		return { ok: !1 };
 	}
-}, Gi = (e) => typeof e == "function";
-function Ki(t) {
-	let n = Wi(() => t.VC_APP_BOOTSTRAP_2063?.diagnostics?.().phase), r = n.ok && n.value === "ready" ? "ready" : n.ok && n.value === "failed" ? "failed" : n.ok && n.value ? "waiting" : "unavailable", i = w(t), a = t.VC_SCOUT_VIDEO_BRIDGE, o = a ? Wi(() => Gi(a.getActive) ? e(a.getActive?.()) : null) : null, s = i && o?.ok && o.value ? i === o.value : null, c = t.VC_MATCH_CONTEXT_2061, l = i && c?.VERSION === "20.6.1" && c.readOnly === !0 ? Wi(() => Gi(c.getSet) ? c.getSet(i) : null) : null, u = i && a ? Wi(() => Gi(a.getCurrentSet) ? e(a.getCurrentSet?.(i)) : null) : null, d = l?.ok && u?.ok && l.value && u.value ? l.value === u.value : null, f = Wi(() => t.liveDelayDiagnostics?.()), p = f.ok ? e(f.value) : null, m = typeof p?.running == "boolean" ? p.running : null, h = t.VC_DEVICE_SYNC, g = h ? Wi(() => Gi(h.diagnostics) ? h.diagnostics?.() : null) : null, _ = g?.ok ? e(g.value) : null, v = typeof _?.cloudConnected == "boolean" ? _.cloudConnected : null, y = typeof _?.realtimeState == "string" ? _.realtimeState === "SUBSCRIBED" : null, b = _?.liveOtherDeviceCount, x = v === !0 && y === !0 && typeof b == "number" && Number.isSafeInteger(b) && b >= 0 ? b : null, S = Wi(() => Gi(t.VC_SYNC_2011_JOURNAL?.inspect)), C = [];
+}, Wi = (e) => typeof e == "function";
+function Gi(t) {
+	let n = Ui(() => t.VC_APP_BOOTSTRAP_2063?.diagnostics?.().phase), r = n.ok && n.value === "ready" ? "ready" : n.ok && n.value === "failed" ? "failed" : n.ok && n.value ? "waiting" : "unavailable", i = w(t), a = t.VC_SCOUT_VIDEO_BRIDGE, o = a ? Ui(() => Wi(a.getActive) ? e(a.getActive?.()) : null) : null, s = i && o?.ok && o.value ? i === o.value : null, c = t.VC_MATCH_CONTEXT_2061, l = i && c?.VERSION === "20.6.1" && c.readOnly === !0 ? Ui(() => Wi(c.getSet) ? c.getSet(i) : null) : null, u = i && a ? Ui(() => Wi(a.getCurrentSet) ? e(a.getCurrentSet?.(i)) : null) : null, d = l?.ok && u?.ok && l.value && u.value ? l.value === u.value : null, f = Ui(() => t.liveDelayDiagnostics?.()), p = f.ok ? e(f.value) : null, m = typeof p?.running == "boolean" ? p.running : null, h = t.VC_DEVICE_SYNC, g = h ? Ui(() => Wi(h.diagnostics) ? h.diagnostics?.() : null) : null, _ = g?.ok ? e(g.value) : null, v = typeof _?.cloudConnected == "boolean" ? _.cloudConnected : null, y = typeof _?.realtimeState == "string" ? _.realtimeState === "SUBSCRIBED" : null, b = _?.liveOtherDeviceCount, x = v === !0 && y === !0 && typeof b == "number" && Number.isSafeInteger(b) && b >= 0 ? b : null, S = Ui(() => Wi(t.VC_SYNC_2011_JOURNAL?.inspect)), C = [];
 	r === "failed" && C.push("El arranque del módulo TypeScript no ha finalizado."), s === !1 && C.push("Los lectores de Scouting señalan partidos diferentes."), d === !1 && C.push("Los lectores de vídeo y Scouting señalan sets diferentes."), o && !o.ok && C.push("No ha sido posible consultar el lector nativo de vídeo."), u && !u.ok && C.push("No ha sido posible consultar el set del vídeo."), g && !g.ok && C.push("No ha sido posible consultar el estado de sincronización."), S.ok || C.push("No ha sido posible comprobar la disponibilidad del diario local."), r === "ready" && !a && C.push("El módulo nativo de vídeo no está disponible."), r === "ready" && !h && C.push("El módulo de sincronización no está disponible.");
 	let T = r === "failed" ? "blocked" : r === "ready" ? C.length ? "attention" : "ready" : "waiting";
 	return Object.freeze({
@@ -4447,40 +4447,40 @@ function Ki(t) {
 	});
 }
 // src/state/runtime-health-runtime.ts
-var qi = /* @__PURE__ */ new WeakMap(), Ji = /* @__PURE__ */ new WeakSet();
-function Yi(e) {
-	let t = qi.get(e);
+var Ki = /* @__PURE__ */ new WeakMap(), qi = /* @__PURE__ */ new WeakSet();
+function Ji(e) {
+	let t = Ki.get(e);
 	if (t) return t;
 	let n = Object.freeze({
 		VERSION: "20.6.4",
 		readOnly: !0,
-		inspect: () => Ki(e)
+		inspect: () => Gi(e)
 	});
-	qi.set(e, n);
+	Ki.set(e, n);
 	let r = e.VC_RUNTIME_HEALTH_2064;
 	return r && r.VERSION === "20.6.4" && r.readOnly === !0 && typeof r.inspect == "function" || (e.VC_RUNTIME_HEALTH_2064 = n), n;
 }
-function Xi(e) {
+function Yi(e) {
 	let t = e.document.getElementById("vc2064-check"), n = e.document.getElementById("vc2064-status");
 	if (!t || !n) return null;
-	let r = Yi(e);
-	return Ji.has(t) || (Ji.add(t), t.addEventListener("click", () => {
+	let r = Ji(e);
+	return qi.has(t) || (qi.add(t), t.addEventListener("click", () => {
 		let e = r.inspect(), t = e.bootstrap === "ready" ? "Listo" : e.bootstrap === "failed" ? "Falló" : e.bootstrap === "waiting" ? "Iniciando" : "No disponible", i = e.scouting.active ? "Partido activo" : "Sin partido activo", a = e.video.moduleAvailable ? "Módulo disponible" : "Módulo no detectado", o = e.sync.cloudConnected === !0 && e.sync.realtimeSubscribed === !0 ? "Conectada a Realtime" : e.sync.cloudConnected === !1 || e.sync.realtimeSubscribed === !1 ? "Desconectada" : "Estado no verificado", s = e.sync.otherDevices === null ? "—" : String(e.sync.otherDevices);
 		n.textContent = `Arranque: ${t} · Scouting: ${i} · Vídeo: ${a} · Nube: ${o} · Otros dispositivos: ${s}` + (e.warnings.length ? ` · Avisos: ${e.warnings.join(" ")}` : ""), n.dataset.state = e.overall;
 	})), r;
 }
 // src/domain/scout-action-metadata.ts
-function Zi(e) {
+function Xi(e) {
 	return String(e || "").match(/[1-9]/)?.[0] || "";
 }
-function Qi(e) {
+function Zi(e) {
 	return String(e || "").toUpperCase().match(/[A-D]/)?.[0] || "";
 }
-function $i(e, t) {
-	let n = e, r = t, i = n?.skill || "", a = String(n?.startZone || ""), o = String(n?.endZone || ""), s = String(n?.contactZone || (i === "R" || i === "D" ? o || a : "") || ""), c = Zi(n?.dvStartZone || a), l = Zi(n?.dvEndZone || o), u = Qi(n?.dvEndSubzone || o), d = n?.dvSourceActionId == null ? null : Number(n.dvSourceActionId);
+function Qi(e, t) {
+	let n = e, r = t, i = n?.skill || "", a = String(n?.startZone || ""), o = String(n?.endZone || ""), s = String(n?.contactZone || (i === "R" || i === "D" ? o || a : "") || ""), c = Xi(n?.dvStartZone || a), l = Xi(n?.dvEndZone || o), u = Zi(n?.dvEndSubzone || o), d = n?.dvSourceActionId == null ? null : Number(n.dvSourceActionId);
 	if (i === "R" || i === "D") {
 		let e = i === "R" ? "S" : "A", t = n?.team === "ours" ? "opponent" : "ours", a = [...Array.isArray(r?.liveRally?.actions) ? r.liveRally.actions : []].reverse().find((n) => n.team === t && n.skill === e);
-		a && (c = Zi(a.startZone), l = Zi(a.endZone), u = Qi(a.endZone), d = Number(a.id) || null);
+		a && (c = Xi(a.startZone), l = Xi(a.endZone), u = Zi(a.endZone), d = Number(a.id) || null);
 	}
 	let f = r?.servingTeam === "opponent" ? "opponent" : "ours", p = n?.team === f ? "Breakpoint" : "Sideout", m = i === "S" ? "Serve" : n?.phase === "K1" ? "Reception" : "Transition", h = "";
 	return i === "A" && (h = n?.phase === "K1" ? "Reception" : p === "Breakpoint" ? "Transition breakpoint" : "Transition sideout"), {
@@ -4495,7 +4495,7 @@ function $i(e, t) {
 		dvAttackPhase: h
 	};
 }
-function ea(e) {
+function $i(e) {
 	let t = e;
 	for (let e of [
 		"videoTimestamp",
@@ -4510,7 +4510,7 @@ function ea(e) {
 	}
 	return null;
 }
-function ta(e, t) {
+function ea(e, t) {
 	let n = e || {}, r = t, i = [
 		n.videoTimestamp,
 		n.liveVideoTime,
@@ -4522,21 +4522,21 @@ function ta(e, t) {
 	return Number.isFinite(i) ? Math.max(0, i) : null;
 }
 // src/domain/scout-action-metadata-runtime.ts
-var na = /* @__PURE__ */ new WeakMap();
-function ra(e) {
-	let t = na.get(e);
+var ta = /* @__PURE__ */ new WeakMap();
+function na(e) {
+	let t = ta.get(e);
 	if (t) return t;
 	let n = Object.freeze({
 		VERSION: "20.5.45",
 		pureOnly: !0,
-		dvFields: $i,
-		actionTime: ea,
-		normalizeTime: ta
+		dvFields: Qi,
+		actionTime: $i,
+		normalizeTime: ea
 	});
-	return na.set(e, n), e.VC_SCOUT_ACTION_METADATA_20545 ||= n, n;
+	return ta.set(e, n), e.VC_SCOUT_ACTION_METADATA_20545 ||= n, n;
 }
 // src/domain/scout-action-normalizer.ts
-var ia = {
+var ra = {
 	S: "Saque",
 	R: "Recepción",
 	E: "Colocación",
@@ -4545,24 +4545,24 @@ var ia = {
 	D: "Defensa",
 	F: "Freeball",
 	C: "Cobertura"
-}, aa = [
+}, ia = [
 	"#",
 	"+",
 	"!",
 	"-",
 	"/",
 	"="
-], oa = [
+], aa = [
 	"F",
 	"JF",
 	"JP",
 	"U"
-], sa = [
+], oa = [
 	"K1",
 	"K2",
 	"FB",
 	"TR"
-], ca = [
+], sa = [
 	"Z4",
 	"Z2",
 	"Z1",
@@ -4574,7 +4574,7 @@ var ia = {
 	"2T",
 	"OTR"
 ];
-function la(e, t, n) {
+function ca(e, t, n) {
 	let r = e || {};
 	return {
 		...e && typeof e == "object" && !Array.isArray(e) ? e : {},
@@ -4585,14 +4585,14 @@ function la(e, t, n) {
 		playerLabel: String(r?.playerLabel || ""),
 		playerNameSnapshot: String(r?.playerNameSnapshot || ""),
 		playerNumberSnapshot: r?.playerNumberSnapshot ?? "",
-		skill: ia[r?.skill] ? r.skill : "S",
-		evaluation: aa.includes(r?.evaluation) ? r.evaluation : "!",
+		skill: ra[r?.skill] ? r.skill : "S",
+		evaluation: ia.includes(r?.evaluation) ? r.evaluation : "!",
 		startZone: String(r?.startZone || ""),
 		endZone: String(r?.endZone || ""),
-		serveType: oa.includes(r?.serveType) ? r.serveType : "",
-		phase: sa.includes(r?.phase) ? r.phase : "",
-		setTarget: ca.includes(r?.setTarget) ? r.setTarget : "",
-		attackCombo: ca.includes(r?.attackCombo) ? r.attackCombo : "",
+		serveType: aa.includes(r?.serveType) ? r.serveType : "",
+		phase: oa.includes(r?.phase) ? r.phase : "",
+		setTarget: sa.includes(r?.setTarget) ? r.setTarget : "",
+		attackCombo: sa.includes(r?.attackCombo) ? r.attackCombo : "",
 		attackTempo: [
 			"RAP",
 			"MED",
@@ -4613,19 +4613,19 @@ function la(e, t, n) {
 	};
 }
 // src/domain/scout-action-normalizer-runtime.ts
-var ua = /* @__PURE__ */ new WeakMap();
-function da(e) {
-	let t = ua.get(e);
+var la = /* @__PURE__ */ new WeakMap();
+function ua(e) {
+	let t = la.get(e);
 	if (t) return t;
 	let n = Object.freeze({
 		VERSION: "20.5.46",
 		pureOnly: !0,
-		normalizeBase: la
+		normalizeBase: ca
 	});
-	return ua.set(e, n), e.VC_SCOUT_ACTION_NORMALIZER_20546 ||= n, n;
+	return la.set(e, n), e.VC_SCOUT_ACTION_NORMALIZER_20546 ||= n, n;
 }
 // src/domain/scout-action-tactical-fields.ts
-function fa(e, t) {
+function da(e, t) {
 	let n = e || {}, r = t, i = [
 		"LIN",
 		"DC",
@@ -4652,32 +4652,32 @@ function fa(e, t) {
 	};
 }
 // src/domain/scout-action-tactical-fields-runtime.ts
-var pa = /* @__PURE__ */ new WeakMap();
-function ma(e) {
-	let t = pa.get(e);
+var fa = /* @__PURE__ */ new WeakMap();
+function pa(e) {
+	let t = fa.get(e);
 	if (t) return t;
 	let n = Object.freeze({
 		VERSION: "20.5.47",
 		pureOnly: !0,
-		normalize: fa
+		normalize: da
 	});
-	return pa.set(e, n), e.VC_SCOUT_TACTICAL_FIELDS_20547 ||= n, n;
+	return fa.set(e, n), e.VC_SCOUT_TACTICAL_FIELDS_20547 ||= n, n;
 }
 // src/domain/scout-action-advanced-fields.ts
-var ha = {
+var ma = {
 	Q: "Quick",
 	U: "Super",
 	T: "Fast",
 	M: "Medium",
 	H: "High",
 	O: "Other"
-}, ga = {
+}, ha = {
 	F: "Front",
 	C: "Centre",
 	B: "Back",
 	P: "Pipe",
 	S: "Setter dump"
-}, _a = {
+}, ga = {
 	A: {
 		HSP: "Hard spike",
 		SSP: "Soft spike/topspin",
@@ -4709,30 +4709,30 @@ var ha = {
 		TIP: "Tip",
 		SOFT: "Soft spike"
 	}
-}, va = {
+}, _a = {
 	RAP: "T",
 	MED: "M",
 	ALT: "H"
-}, ya = (e, t = 10) => String(e || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, t), ba = (e) => e && Number.isFinite(Number(e.x)) && Number.isFinite(Number(e.y)) ? {
+}, va = (e, t = 10) => String(e || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, t), ya = (e) => e && Number.isFinite(Number(e.x)) && Number.isFinite(Number(e.y)) ? {
 	x: Number(e.x),
 	y: Number(e.y)
 } : null;
-function xa(e, t) {
-	let n = e, r = t, i = ya(n?.attackTempo || n?.setTempo || r.attackTempo || "", 3), a = ha[i] ? i : va[i] || "", o = r.skill === "A" ? a : "", s = r.skill === "E" ? a : "", c = r.skill === "A" ? ya(n?.attackCode || "", 6) : "", l = r.skill === "E" ? ya(n?.setterCall || "", 6) : "", u = (r.skill === "A" || r.skill === "E") && ga[String(n?.dvSetType || "").toUpperCase()] ? String(n?.dvSetType).toUpperCase() : "", d = ya(n?.skillSubtype || "", 8);
+function ba(e, t) {
+	let n = e, r = t, i = va(n?.attackTempo || n?.setTempo || r.attackTempo || "", 3), a = ma[i] ? i : _a[i] || "", o = r.skill === "A" ? a : "", s = r.skill === "E" ? a : "", c = r.skill === "A" ? va(n?.attackCode || "", 6) : "", l = r.skill === "E" ? va(n?.setterCall || "", 6) : "", u = (r.skill === "A" || r.skill === "E") && ha[String(n?.dvSetType || "").toUpperCase()] ? String(n?.dvSetType).toUpperCase() : "", d = va(n?.skillSubtype || "", 8);
 	return {
 		attackTempo: o,
 		setTempo: s,
 		attackCode: c,
 		setterCall: l,
 		dvSetType: u,
-		skillSubtype: _a[r.skill]?.[d] ? d : "",
-		specialCode: ya(n?.specialCode || "", 10),
-		customCode: ya(n?.customCode || "", 5),
+		skillSubtype: ga[r.skill]?.[d] ? d : "",
+		specialCode: va(n?.specialCode || "", 10),
+		customCode: va(n?.customCode || "", 5),
 		locationMode: n?.locationMode === "cones" ? "cones" : "zones",
 		endCone: n?.endCone != null && /^[1-8]$/.test(String(n.endCone)) ? Number(n.endCone) : null,
-		startCoordinate: ba(n?.startCoordinate),
-		endCoordinate: ba(n?.endCoordinate),
-		contactCoordinate: ba(n?.contactCoordinate),
+		startCoordinate: ya(n?.startCoordinate),
+		endCoordinate: ya(n?.endCoordinate),
+		contactCoordinate: ya(n?.contactCoordinate),
 		contactZone: String(n?.contactZone || r.contactZone || ""),
 		dvStartZone: String(n?.dvStartZone || ""),
 		dvEndZone: String(n?.dvEndZone || ""),
@@ -4745,19 +4745,19 @@ function xa(e, t) {
 	};
 }
 // src/domain/scout-action-advanced-fields-runtime.ts
-var Sa = /* @__PURE__ */ new WeakMap();
-function Ca(e) {
-	let t = Sa.get(e);
+var xa = /* @__PURE__ */ new WeakMap();
+function Sa(e) {
+	let t = xa.get(e);
 	if (t) return t;
 	let n = Object.freeze({
 		VERSION: "20.5.48",
 		pureOnly: !0,
-		normalize: xa
+		normalize: ba
 	});
-	return Sa.set(e, n), e.VC_SCOUT_ADVANCED_FIELDS_20548 ||= n, n;
+	return xa.set(e, n), e.VC_SCOUT_ADVANCED_FIELDS_20548 ||= n, n;
 }
 // src/domain/scout-action-identity-fields.ts
-function wa(e, t, n) {
+function Ca(e, t, n) {
 	let r = e, i = t, a = {
 		uid: String(r?.uid || `act_${i.id}`),
 		videoStart: r?.videoStart == null ? null : Number(r.videoStart),
@@ -4768,19 +4768,19 @@ function wa(e, t, n) {
 	return n && (a.opponentPlayerUid = String(r?.opponentPlayerUid || "")), a;
 }
 // src/domain/scout-action-identity-fields-runtime.ts
-var Ta = /* @__PURE__ */ new WeakMap();
-function Ea(e) {
-	let t = Ta.get(e);
+var wa = /* @__PURE__ */ new WeakMap();
+function Ta(e) {
+	let t = wa.get(e);
 	if (t) return t;
 	let n = Object.freeze({
 		VERSION: "20.5.49",
 		pureOnly: !0,
-		normalize: wa
+		normalize: Ca
 	});
-	return Ta.set(e, n), e.VC_SCOUT_IDENTITY_FIELDS_20549 ||= n, n;
+	return wa.set(e, n), e.VC_SCOUT_IDENTITY_FIELDS_20549 ||= n, n;
 }
 // src/domain/scout-match-video-container.ts
-function Da(e) {
+function Ea(e) {
 	let t = e?.video;
 	return {
 		syncOffset: t?.syncOffset == null ? null : Number(t.syncOffset),
@@ -4789,19 +4789,19 @@ function Da(e) {
 	};
 }
 // src/domain/scout-match-video-container-runtime.ts
-var Oa = /* @__PURE__ */ new WeakMap();
-function ka(e) {
-	let t = Oa.get(e);
+var Da = /* @__PURE__ */ new WeakMap();
+function Oa(e) {
+	let t = Da.get(e);
 	if (t) return t;
 	let n = Object.freeze({
 		VERSION: "20.5.50",
 		pureOnly: !0,
-		normalize: Da
+		normalize: Ea
 	});
-	return Oa.set(e, n), e.VC_SCOUT_MATCH_VIDEO_20550 ||= n, n;
+	return Da.set(e, n), e.VC_SCOUT_MATCH_VIDEO_20550 ||= n, n;
 }
 // src/domain/scout-match-video-overlay.ts
-function Aa(e, t) {
+function ka(e, t) {
 	let n = e, r = t, i = n?.video && typeof n.video == "object" ? n.video : {}, a = r?.video, o = i.clips || a?.clips;
 	return {
 		syncOffset: i.syncOffset == null ? a?.syncOffset ?? null : Number(i.syncOffset),
@@ -4818,23 +4818,23 @@ function Aa(e, t) {
 	};
 }
 // src/domain/scout-match-video-overlay-runtime.ts
-var ja = /* @__PURE__ */ new WeakMap();
-function Ma(e) {
-	let t = ja.get(e);
+var Aa = /* @__PURE__ */ new WeakMap();
+function ja(e) {
+	let t = Aa.get(e);
 	if (t) return t;
 	let n = Object.freeze({
 		VERSION: "20.5.51",
 		pureOnly: !0,
-		normalize: Aa
+		normalize: ka
 	});
-	return ja.set(e, n), e.VC_SCOUT_VIDEO_OVERLAY_20551 ||= n, n;
+	return Aa.set(e, n), e.VC_SCOUT_VIDEO_OVERLAY_20551 ||= n, n;
 }
 // src/domain/scout-match-manual-result.ts
-var Na = (e) => Array.isArray(e) ? e : [];
-function Pa(e, t) {
-	let n = e, r = t, i = Na(n?.sets);
+var Ma = (e) => Array.isArray(e) ? e : [];
+function Na(e, t) {
+	let n = e, r = t, i = Ma(n?.sets);
 	return {
-		sets: Na(r?.sets).map((e, t) => {
+		sets: Ma(r?.sets).map((e, t) => {
 			let n = i.find((t) => Number(t?.number) === Number(e.number)) || i[t] || {};
 			return {
 				manualFinished: !!n?.manualFinished,
@@ -4856,19 +4856,19 @@ function Pa(e, t) {
 	};
 }
 // src/domain/scout-match-manual-result-runtime.ts
-var Fa = /* @__PURE__ */ new WeakMap();
-function Ia(e) {
-	let t = Fa.get(e);
+var Pa = /* @__PURE__ */ new WeakMap();
+function Fa(e) {
+	let t = Pa.get(e);
 	if (t) return t;
 	let n = Object.freeze({
 		VERSION: "20.5.52",
 		pureOnly: !0,
-		normalize: Pa
+		normalize: Na
 	});
-	return Fa.set(e, n), e.VC_SCOUT_MANUAL_RESULT_20552 ||= n, n;
+	return Pa.set(e, n), e.VC_SCOUT_MANUAL_RESULT_20552 ||= n, n;
 }
 // src/domain/scout-rally-video-bounds.ts
-function La(e) {
+function Ia(e) {
 	let t = e;
 	return {
 		videoStart: t?.videoStart == null ? null : Number(t.videoStart),
@@ -4876,19 +4876,19 @@ function La(e) {
 	};
 }
 // src/domain/scout-rally-video-bounds-runtime.ts
-var Ra = /* @__PURE__ */ new WeakMap();
-function za(e) {
-	let t = Ra.get(e);
+var La = /* @__PURE__ */ new WeakMap();
+function Ra(e) {
+	let t = La.get(e);
 	if (t) return t;
 	let n = Object.freeze({
 		VERSION: "20.5.53",
 		pureOnly: !0,
-		normalize: La
+		normalize: Ia
 	});
-	return Ra.set(e, n), e.VC_SCOUT_RALLY_VIDEO_20553 ||= n, n;
+	return La.set(e, n), e.VC_SCOUT_RALLY_VIDEO_20553 ||= n, n;
 }
 // src/domain/scout-match-finalization-fields.ts
-function Ba(e) {
+function za(e) {
 	let t = e;
 	return {
 		manualSavedAt: t?.manualSavedAt ? String(t.manualSavedAt) : null,
@@ -4899,68 +4899,68 @@ function Ba(e) {
 	};
 }
 // src/domain/scout-match-finalization-runtime.ts
-var Va = /* @__PURE__ */ new WeakMap();
-function Ha(e) {
-	let t = Va.get(e);
+var Ba = /* @__PURE__ */ new WeakMap();
+function Va(e) {
+	let t = Ba.get(e);
 	if (t) return t;
 	let n = Object.freeze({
 		VERSION: "20.5.54",
 		pureOnly: !0,
-		normalize: Ba
+		normalize: za
 	});
-	return Va.set(e, n), e.VC_SCOUT_MATCH_FINALIZATION_20554 ||= n, n;
+	return Ba.set(e, n), e.VC_SCOUT_MATCH_FINALIZATION_20554 ||= n, n;
 }
 // src/domain/rally-shadow.ts
-var Ua = 40, Wa = [
+var Ha = 40, Ua = [
 	"p1",
 	"p2",
 	"p3",
 	"p4",
 	"p5",
 	"p6"
-], Ga = [
+], Wa = [
 	"liveVideoSessionId",
 	"liveVideoStart",
 	"liveVideoEnd",
 	"liveVideoLinkedAt"
-], Ka = (e, t) => e.us === t.us && e.opponent === t.opponent, qa = (e, t, n = !1) => Object.freeze({
+], Ga = (e, t) => e.us === t.us && e.opponent === t.opponent, Ka = (e, t, n = !1) => Object.freeze({
 	operation: e,
 	verdict: t.length ? "difference" : n ? "unverified" : "agree",
 	areas: Object.freeze(t.length ? [...t] : n ? ["missing-data"] : [])
-}), Ja = (n) => t(n.sets).map(e).find((e) => e && Number(e.number) === Number(n.currentSet) && Number.isInteger(Number(n.currentSet))) || null, Ya = (t) => {
+}), qa = (n) => t(n.sets).map(e).find((e) => e && Number(e.number) === Number(n.currentSet) && Number.isInteger(Number(n.currentSet))) || null, Ja = (t) => {
 	let n = e(t), r = e(n?.ours), i = e(n?.opponent);
-	return !!r && !!i && Wa.every((e) => Object.hasOwn(r, e) && Object.hasOwn(i, e));
-}, Xa = (t, n) => {
+	return !!r && !!i && Ua.every((e) => Object.hasOwn(r, e) && Object.hasOwn(i, e));
+}, Ya = (t, n) => {
 	let r = e(t), i = e(n), a = e(r?.ours), o = e(i?.ours), s = e(r?.opponent), c = e(i?.opponent);
-	return !!a && !!o && !!s && !!c && Wa.every((e) => Object.is(a[e], o[e]) && Object.is(s[e], c[e]));
+	return !!a && !!o && !!s && !!c && Ua.every((e) => Object.is(a[e], o[e]) && Object.is(s[e], c[e]));
 };
-function Za(o, s, l) {
+function Xa(o, s, l) {
 	let u = e(o), d = e(s), f = e(l), p = [];
-	if (!u || !d || !f) return qa("point", p, !0);
+	if (!u || !d || !f) return Ka("point", p, !0);
 	let m = a(f);
-	if (!m.before || !m.after || !n(f.winner) || !n(f.servingBefore) || !r(f.rotationBefore) || !r(f.opponentRotationBefore)) return qa("point", p, !0);
+	if (!m.before || !m.after || !n(f.winner) || !n(f.servingBefore) || !r(f.rotationBefore) || !r(f.opponentRotationBefore)) return Ka("point", p, !0);
 	let h = c({
 		score: m.before,
 		serving: f.servingBefore,
 		rotationUs: f.rotationBefore,
 		rotationOpponent: f.opponentRotationBefore
 	}, f.winner);
-	if (h.state !== "projected" || !h.score) return qa("point", p, !0);
-	m.state !== "inconsistent" && Ka(h.score, m.after) || p.push("score");
+	if (h.state !== "projected" || !h.score) return Ka("point", p, !0);
+	m.state !== "inconsistent" && Ga(h.score, m.after) || p.push("score");
 	let g = i({
 		us: d.scoreUs,
 		opponent: d.scoreOpponent
 	}), _ = !g;
-	g && !Ka(g, m.after) && !p.includes("score") && p.push("score");
+	g && !Ga(g, m.after) && !p.includes("score") && p.push("score");
 	let v = e(u.liveRally);
 	v && t(v.actions).length === 0 && !e(v.startSnapshot) && (n(u.servingTeam) && u.servingTeam !== h.serving ? p.push("service") : n(u.servingTeam) || (_ = !0), r(u.rotationNo) && r(u.opponentRotationNo) ? (u.rotationNo !== h.rotationUs || u.opponentRotationNo !== h.rotationOpponent) && p.push("rotation") : _ = !0);
 	let y = F(u, m.after);
 	y.state === "projected" ? (typeof d.finished == "boolean" && d.finished !== y.setFinished ? p.push("set") : typeof d.finished != "boolean" && (_ = !0), y.setFinished && n(d.winner) && d.winner !== y.setWinner ? p.push("set") : y.setFinished && !n(d.winner) && (_ = !0), y.matchFinished === !0 && u.status !== "finished" && p.push("match")) : _ = !0;
 	let b = I(f);
-	return (b.lineup === "missing" || b.actionsCaptured === !1) && (_ = !0), qa("point", [...new Set(p)], _);
+	return (b.lineup === "missing" || b.actionsCaptured === !1) && (_ = !0), Ka("point", [...new Set(p)], _);
 }
-var Qa = (n, r) => {
-	let i = t(r.rallies), a = e(i.at(-1)), o = z(n);
+var Za = (n, r) => {
+	let i = t(r.rallies), a = e(i.at(-1)), o = re(n);
 	return {
 		match: n,
 		set: r,
@@ -4970,26 +4970,26 @@ var Qa = (n, r) => {
 		expectedUndo: o.state === "projected" ? o.after : null
 	};
 };
-function $a(t, a, o) {
+function Qa(t, a, o) {
 	let s = [], c = e(a.liveRally), l = t.lastRally, u = t.expectedUndo;
-	if (!l || !c || !u || l.id === void 0 || c.id !== l.id) return qa("undo", s, !0);
+	if (!l || !c || !u || l.id === void 0 || c.id !== l.id) return Ka("undo", s, !0);
 	let d = i({
 		us: o.scoreUs,
 		opponent: o.scoreOpponent
 	}), f = !d;
-	d && !Ka(d, u.score) && s.push("score"), n(a.servingTeam) ? a.servingTeam !== u.serving && s.push("service") : f = !0, r(a.rotationNo) && r(a.opponentRotationNo) ? (a.rotationNo !== u.rotationUs || a.opponentRotationNo !== u.rotationOpponent) && s.push("rotation") : f = !0, Array.isArray(l.actions) && Array.isArray(c.actions) ? l.actions.length !== c.actions.length && s.push("actions") : f = !0, Ya(l.lineupBefore) && Ya(a.lineup) ? Xa(l.lineupBefore, a.lineup) || s.push("lineup") : f = !0;
-	let p = Ga.filter((e) => l[e] !== void 0 && l[e] !== null);
-	return p.length && p.some((e) => !Object.is(l[e], c[e])) && s.push("video"), qa("undo", [...new Set(s)], f);
+	d && !Ga(d, u.score) && s.push("score"), n(a.servingTeam) ? a.servingTeam !== u.serving && s.push("service") : f = !0, r(a.rotationNo) && r(a.opponentRotationNo) ? (a.rotationNo !== u.rotationUs || a.opponentRotationNo !== u.rotationOpponent) && s.push("rotation") : f = !0, Array.isArray(l.actions) && Array.isArray(c.actions) ? l.actions.length !== c.actions.length && s.push("actions") : f = !0, Ja(l.lineupBefore) && Ja(a.lineup) ? Ya(l.lineupBefore, a.lineup) || s.push("lineup") : f = !0;
+	let p = Wa.filter((e) => l[e] !== void 0 && l[e] !== null);
+	return p.length && p.some((e) => !Object.is(l[e], c[e])) && s.push("video"), Ka("undo", [...new Set(s)], f);
 }
-function eo() {
-	let t = null, n = !1, r = 0, i = 0, a = 0, o = 0, s = 0, c = 0, l = 0, u = [], d = (e) => (r++, e.operation === "point" ? i++ : a++, e.verdict === "agree" ? o++ : e.verdict === "difference" ? s++ : c++, e.verdict !== "agree" && (u.push(e), u.length > Ua && u.shift()), e);
+function $a() {
+	let t = null, n = !1, r = 0, i = 0, a = 0, o = 0, s = 0, c = 0, l = 0, u = [], d = (e) => (r++, e.operation === "point" ? i++ : a++, e.verdict === "agree" ? o++ : e.verdict === "difference" ? s++ : c++, e.verdict !== "agree" && (u.push(e), u.length > Ha && u.shift()), e);
 	return Object.freeze({
 		observe(r) {
 			if (n) return null;
-			let i = e(r), a = i && Ja(i);
+			let i = e(r), a = i && qa(i);
 			if (!i || !a) return t = null, null;
-			let o = Qa(i, a), s = t;
-			return t = o, s ? s.match !== i || s.set !== a ? (l++, null) : o.count === s.count ? null : o.count === s.count + 1 ? d(Za(i, a, o.lastRally)) : o.count === s.count - 1 ? s.lastId === void 0 || e(i.liveRally)?.id !== s.lastId ? (l++, null) : d($a(s, i, a)) : (l++, null) : null;
+			let o = Za(i, a), s = t;
+			return t = o, s ? s.match !== i || s.set !== a ? (l++, null) : o.count === s.count ? null : o.count === s.count + 1 ? d(Xa(i, a, o.lastRally)) : o.count === s.count - 1 ? s.lastId === void 0 || e(i.liveRally)?.id !== s.lastId ? (l++, null) : d(Qa(s, i, a)) : (l++, null) : null;
 		},
 		snapshot: () => Object.freeze({
 			version: "20.5.15",
@@ -5022,7 +5022,7 @@ function eo() {
 	});
 }
 // src/domain/rally-recovery-evidence.ts
-var to = Object.freeze([
+var eo = Object.freeze([
 	"score",
 	"service",
 	"rotation",
@@ -5031,7 +5031,7 @@ var to = Object.freeze([
 	"actions",
 	"lineup",
 	"video"
-]), q = (e) => {
+]), to = (e) => {
 	try {
 		return JSON.stringify(e);
 	} catch {
@@ -5042,11 +5042,11 @@ function ro(n) {
 	try {
 		let r = e(n);
 		if (!r) return null;
-		let i = no(r), a = i && Array.isArray(i.rallies) ? i.rallies : null, o = e(a?.at(-1)), s = e(r.liveRally), c = typeof r.id == "string" && r.id.length > 0 || typeof r.id == "number" && Number.isFinite(r.id) ? q([r.id, r.currentSet]) : void 0, l = {
-			score: i ? q([i.scoreUs, i.scoreOpponent]) : void 0,
-			service: q(r.servingTeam),
-			rotation: q([r.rotationNo, r.opponentRotationNo]),
-			set: i ? q([r.currentSet, t(r.sets).map((t) => {
+		let i = no(r), a = i && Array.isArray(i.rallies) ? i.rallies : null, o = e(a?.at(-1)), s = e(r.liveRally), c = typeof r.id == "string" && r.id.length > 0 || typeof r.id == "number" && Number.isFinite(r.id) ? to([r.id, r.currentSet]) : void 0, l = {
+			score: i ? to([i.scoreUs, i.scoreOpponent]) : void 0,
+			service: to(r.servingTeam),
+			rotation: to([r.rotationNo, r.opponentRotationNo]),
+			set: i ? to([r.currentSet, t(r.sets).map((t) => {
 				let n = e(t);
 				return n ? [
 					n.number,
@@ -5056,21 +5056,21 @@ function ro(n) {
 					n.winner
 				] : null;
 			})]) : void 0,
-			match: q(r.status),
-			actions: a ? q([
+			match: to(r.status),
+			actions: a ? to([
 				a.length,
 				o?.id,
 				o?.actions,
 				s?.id,
 				s?.actions
 			]) : void 0,
-			lineup: q([
+			lineup: to([
 				r.lineup,
 				r.baseLineup,
 				r.lineupRoles,
 				r.libero
 			]),
-			video: q([
+			video: to([
 				o?.liveVideoSessionId,
 				o?.liveVideoStart,
 				o?.liveVideoEnd,
@@ -5091,14 +5091,14 @@ function ro(n) {
 function io(e, t) {
 	if (!e || !t) return Object.freeze(["missing-data"]);
 	let n = [], r = !1;
-	for (let i of to) e.fields[i] === void 0 || t.fields[i] === void 0 ? r = !0 : e.fields[i] !== t.fields[i] && n.push(i);
+	for (let i of eo) e.fields[i] === void 0 || t.fields[i] === void 0 ? r = !0 : e.fields[i] !== t.fields[i] && n.push(i);
 	return r && n.push("missing-data"), Object.freeze(n);
 }
 function ao(e, t) {
-	return !!e && !!t && !!e.identity && e.identity === t.identity && to.every((n) => e.fields[n] !== void 0 && t.fields[n] !== void 0 && e.fields[n] === t.fields[n]);
+	return !!e && !!t && !!e.identity && e.identity === t.identity && eo.every((n) => e.fields[n] !== void 0 && t.fields[n] !== void 0 && e.fields[n] === t.fields[n]);
 }
 function oo(e, t, n) {
-	return !e || !t || !n || !e.identity || !t.identity || !n.identity || e.identity !== t.identity || e.identity !== n.identity || [...to].some((r) => e.fields[r] === void 0 || t.fields[r] === void 0 || n.fields[r] === void 0) ? "unreadable" : ao(e, t) ? ao(e, n) ? "unchanged-observed" : "divergent" : ao(n, t) ? "durable-after" : ao(n, e) ? "durable-before" : "divergent";
+	return !e || !t || !n || !e.identity || !t.identity || !n.identity || e.identity !== t.identity || e.identity !== n.identity || [...eo].some((r) => e.fields[r] === void 0 || t.fields[r] === void 0 || n.fields[r] === void 0) ? "unreadable" : ao(e, t) ? ao(e, n) ? "unchanged-observed" : "divergent" : ao(n, t) ? "durable-after" : ao(n, e) ? "durable-before" : "divergent";
 }
 // src/domain/rally-transaction-pilot.ts
 var so = 40, co = (e, t) => e.us === t.us && e.opponent === t.opponent, lo = (n) => {
@@ -5115,7 +5115,7 @@ var so = 40, co = (e, t) => e.us === t.us && e.opponent === t.opponent, lo = (n)
 	let m = t(p.rallies).length;
 	if (a === "point") {
 		if (m !== d + 1) return J(a, "unverified", ["missing-data"]);
-		let e = Za(f, p, t(p.rallies).at(-1)), n = [...e.areas], r = i({
+		let e = Xa(f, p, t(p.rallies).at(-1)), n = [...e.areas], r = i({
 			us: p.scoreUs,
 			opponent: p.scoreOpponent
 		});
@@ -5150,7 +5150,7 @@ function fo(n, r = {}) {
 		if (d) throw E(J(r, "recovery-blocked")), Error("Recuperación pendiente: comprueba el partido y el guardado local antes de continuar.");
 		let f = D(), p = lo(f), m = t(p?.rallies), h = ro(f), g = m.length, _ = e(m.at(-1)), v = null;
 		try {
-			v = r === "point" ? ne(f, i) : z(f);
+			v = r === "point" ? ne(f, i) : re(f);
 		} catch {}
 		let y;
 		try {
@@ -7214,7 +7214,7 @@ function Kc(e) {
 			} catch {
 				x = !1, j = null, N("Copia paralela detenida por una incompatibilidad o fallo local. El guardado principal no se ha modificado. Revisa los IDs y la copia JSON.");
 			} finally {
-				w = !1, M = null, L(), x || re();
+				w = !1, M = null, L(), x || ie();
 			}
 		}
 	}, te = () => {
@@ -7223,15 +7223,15 @@ function Kc(e) {
 		}, 0));
 	}, ne = (e) => {
 		x && !C && (typeof e != "string" || !e || e.length > 12e6 ? (V(), N("Copia paralela pausada: el estado confirmado supera los límites de prueba.")) : (j = e, te()));
-	}, z = async () => {
+	}, re = async () => {
 		for (; T || w || M;) M ? await M : await new Promise((e) => setTimeout(e, 0));
-	}, re = () => A || (A = (async () => {
-		await z();
+	}, ie = () => A || (A = (async () => {
+		await re();
 		let e = k;
 		k = null, e?.release(), e && await e.released, A = null, L();
-	})(), A), B = async () => {
-		await z(), A && await A;
-	}, ie = async () => {
+	})(), A), z = async () => {
+		await re(), A && await A;
+	}, B = async () => {
 		if (!_ || C || x || S || k || A || O) throw Error("No se puede activar: copia ocupada o bloqueo no disponible");
 		let e = R(), t = mc(e, Wc());
 		if (!t.complete) throw Error(`Hay ${t.pendingIds} identidades pendientes`);
@@ -7248,7 +7248,7 @@ function Kc(e) {
 			S = !1, L();
 		}
 	}, V = () => {
-		x = !1, S = !1, j = null, L(), re(), N(w ? "Copia paralela pausada. La transacción ya iniciada finalizará antes de liberar el bloqueo." : "Copia paralela desactivada. El bloqueo de esta sesión se ha liberado y el guardado principal sigue activo.");
+		x = !1, S = !1, j = null, L(), ie(), N(w ? "Copia paralela pausada. La transacción ya iniciada finalizará antes de liberar el bloqueo." : "Copia paralela desactivada. El bloqueo de esta sesión se ha liberado y el guardado principal sigue activo.");
 	}, ae = async () => {
 		if (!h || C) throw Error("Inspección de jugadores no disponible");
 		let t = R(), n = mc(t, Wc()), r = await Sc({
@@ -7266,9 +7266,9 @@ function Kc(e) {
 			incomplete: `Hay ${r.pendingIds} identidades incompletas o duplicadas; no se puede certificar la copia.`
 		};
 		return N(i[r.status]), r;
-	}, oe = async () => {
+	}, H = async () => {
 		if (!_ || C) throw Error("Borrado protegido no disponible");
-		V(), await B();
+		V(), await z();
 		let t = await Q(g);
 		if (!t) throw Error("Otra pestaña está usando la copia; no se elimina");
 		try {
@@ -7277,9 +7277,9 @@ function Kc(e) {
 		} finally {
 			t.release(), await t.released;
 		}
-	}, se = async () => {
+	}, oe = async () => {
 		if (!_ || C) throw Error("Exportación protegida no disponible");
-		V(), await B();
+		V(), await z();
 		let t = await Q(g);
 		if (!t) throw Error("Otra pestaña tiene activa la copia de jugadores");
 		try {
@@ -7302,11 +7302,11 @@ function Kc(e) {
 		} finally {
 			t.release(), await t.released;
 		}
-	}, ce = async () => {
+	}, se = async () => {
 		if (!y || C || E || D || O) throw Error("Prueba de reapertura no disponible");
 		E = !0, L();
 		try {
-			V(), await B();
+			V(), await z();
 			let t = await Q(g);
 			if (!t) throw Error("Hay otra pestaña con la copia activa");
 			try {
@@ -7330,7 +7330,7 @@ function Kc(e) {
 		} finally {
 			E = !1, L();
 		}
-	}, le = async (t) => {
+	}, ce = async (t) => {
 		D = !0, L(), P("Volviendo a abrir la copia de jugadores desde IndexedDB…");
 		try {
 			if (!y) throw Error("El navegador no permite verificar esta reapertura");
@@ -7362,11 +7362,11 @@ function Kc(e) {
 		} finally {
 			D = !1, L();
 		}
-	}, ue = async (e) => {
+	}, le = async (e) => {
 		if (!b || C || O || E || D) throw Error("Comprobación de cierre no disponible");
 		O = !0, L();
 		try {
-			V(), await B();
+			V(), await z();
 			let t = await Q(g);
 			if (!t) throw Error("Otra pestaña está utilizando la réplica");
 			try {
@@ -7377,7 +7377,7 @@ function Kc(e) {
 		} finally {
 			O = !1, L();
 		}
-	}, de = () => ue(async () => {
+	}, ue = () => le(async () => {
 		if (I() !== null) throw Error("Ya existe una prueba pendiente");
 		let t = R(), n = await Bc({
 			raw: t,
@@ -7388,7 +7388,7 @@ function Kc(e) {
 		if (R() !== t) throw Error("El club cambió antes de guardar la comprobación");
 		if (e.localStorage.setItem(zc, n), e.localStorage.getItem("vc20571-player-cold-check-once") !== n) throw Error("El navegador no confirmó el comprobante local");
 		F("Prueba preparada. Cierra COMPLETAMENTE el navegador y vuelve después a Gestión para pulsar «Verificar tras el cierre». El club no se ha modificado.");
-	}), fe = () => ue(async () => {
+	}), de = () => le(async () => {
 		let t = I();
 		if (!t) throw Error("No hay una prueba de cierre preparada");
 		let n = R(), r = await Vc({
@@ -7409,16 +7409,16 @@ function Kc(e) {
 			invalid: "Prueba rechazada: el comprobante local es inválido."
 		};
 		return F(i[r.status]), r;
-	}), pe = () => ue(async () => {
+	}), fe = () => le(async () => {
 		e.localStorage.removeItem(zc), F("Prueba cancelada. Solo se eliminó el comprobante de esta prueba; no se tocaron jugadores, scouting, vídeo ni nube.");
-	}), me = () => {
-		e.confirm("La réplica opcional guardará datos de jugadores en este dispositivo. ¿Tienes copia JSON de seguridad y deseas activarla solo para esta sesión?") && ie().catch(() => N("No se pudo activar: otra pestaña puede estar usando la copia, o hay IDs de jugadores pendientes."));
-	}, he = () => V(), ge = () => {
+	}), pe = () => {
+		e.confirm("La réplica opcional guardará datos de jugadores en este dispositivo. ¿Tienes copia JSON de seguridad y deseas activarla solo para esta sesión?") && B().catch(() => N("No se pudo activar: otra pestaña puede estar usando la copia, o hay IDs de jugadores pendientes."));
+	}, me = () => V(), he = () => {
 		ae().catch(() => N("No se pudo comprobar la copia de jugadores."));
+	}, ge = () => {
+		e.confirm("¿Eliminar solo la réplica de jugadores V20.5.67? No se borrará el club principal.") && H().catch(() => N("No se ha eliminado la copia. Otra pestaña puede estar utilizándola."));
 	}, _e = () => {
-		e.confirm("¿Eliminar solo la réplica de jugadores V20.5.67? No se borrará el club principal.") && oe().catch(() => N("No se ha eliminado la copia. Otra pestaña puede estar utilizándola."));
-	}, ve = () => {
-		e.confirm("Esta descarga contiene datos personales de jugadores. ¿Quieres crear una copia JSON solo de plantilla, verificada y para guardar en un lugar protegido?") && se().then((e) => {
+		e.confirm("Esta descarga contiene datos personales de jugadores. ¿Quieres crear una copia JSON solo de plantilla, verificada y para guardar en un lugar protegido?") && oe().then((e) => {
 			if (e.status !== "ready" || !e.json) return;
 			let n = new Blob([e.json], { type: "application/json;charset=utf-8" }), r = URL.createObjectURL(n);
 			try {
@@ -7428,49 +7428,49 @@ function Kc(e) {
 				setTimeout(() => URL.revokeObjectURL(r), 1e3);
 			}
 		}).catch(() => N("No se pudo preparar la descarga segura de jugadores. No se modificaron los datos."));
+	}, ve = () => {
+		e.confirm("La página se recargará una vez. Se comparará la réplica de jugadores con el último guardado confirmado antes y después; no se tocarán tus datos. ¿Continuar?") && se().catch(() => P("No se pudo iniciar la prueba: comprueba primero que las plantillas estén verificadas y no haya otra pestaña activa."));
 	}, ye = () => {
-		e.confirm("La página se recargará una vez. Se comparará la réplica de jugadores con el último guardado confirmado antes y después; no se tocarán tus datos. ¿Continuar?") && ce().catch(() => P("No se pudo iniciar la prueba: comprueba primero que las plantillas estén verificadas y no haya otra pestaña activa."));
+		e.confirm("¿Preparar una comprobación opcional para cerrar el navegador y verificar luego la copia de jugadores? Se guardará SOLO una huella y fecha, sin datos personales.") && ue().catch(() => F("No se preparó la prueba de cierre. Comprueba que los jugadores coinciden, que no hay otra pestaña activa y que queda espacio local."));
 	}, be = () => {
-		e.confirm("¿Preparar una comprobación opcional para cerrar el navegador y verificar luego la copia de jugadores? Se guardará SOLO una huella y fecha, sin datos personales.") && de().catch(() => F("No se preparó la prueba de cierre. Comprueba que los jugadores coinciden, que no hay otra pestaña activa y que queda espacio local."));
+		de().catch(() => F("No se ha podido verificar el cierre. La prueba pendiente no se borra: comprueba el bloqueo de otras pestañas y vuelve a intentarlo."));
 	}, xe = () => {
-		fe().catch(() => F("No se ha podido verificar el cierre. La prueba pendiente no se borra: comprueba el bloqueo de otras pestañas y vuelve a intentarlo."));
-	}, Se = () => {
-		e.confirm("¿Cancelar la prueba pendiente? Solo se elimina su comprobante, nunca los datos del club.") && pe().catch(() => F("No se pudo cancelar: otra pestaña puede tener el bloqueo."));
-	}, Ce = (e) => {
+		e.confirm("¿Cancelar la prueba pendiente? Solo se elimina su comprobante, nunca los datos del club.") && fe().catch(() => F("No se pudo cancelar: otra pestaña puede tener el bloqueo."));
+	}, Se = (e) => {
 		e.key === "vc20571-player-cold-check-once" && L(), e.key === Gc && (x || S) && (V(), N("Copia paralela detenida: otra pestaña modificó el guardado principal. Vuelve a comprobar los datos antes de activarla."));
-	}, we = () => {
+	}, Ce = () => {
 		(x || S) && V();
 	};
-	n.addEventListener("click", me), r.addEventListener("click", he), i.addEventListener("click", ge), a.addEventListener("click", _e), o.addEventListener("click", ve), s.addEventListener("click", ye), l.addEventListener("click", be), u.addEventListener("click", xe), d.addEventListener("click", Se), e.addEventListener?.("storage", Ce), e.addEventListener?.("pagehide", we);
-	let Te = Object.freeze({
+	n.addEventListener("click", pe), r.addEventListener("click", me), i.addEventListener("click", he), a.addEventListener("click", ge), o.addEventListener("click", _e), s.addEventListener("click", ve), l.addEventListener("click", ye), u.addEventListener("click", be), d.addEventListener("click", xe), e.addEventListener?.("storage", Se), e.addEventListener?.("pagehide", Ce);
+	let we = Object.freeze({
 		VERSION: "20.5.67",
 		manualOnly: !0,
 		authoritative: !1,
 		crossTabSafe: !0,
 		enabled: () => x,
-		arm: ie,
+		arm: B,
 		pause: V,
 		onConfirmedWrite: ne,
 		inspect: ae,
-		backup: se,
-		reopen: ce,
-		prepareCold: de,
-		verifyCold: fe,
-		cancelCold: pe,
-		erase: oe,
-		whenIdle: B,
+		backup: oe,
+		reopen: se,
+		prepareCold: ue,
+		verifyCold: de,
+		cancelCold: fe,
+		erase: H,
+		whenIdle: z,
 		dispose() {
-			C || (V(), C = !0, n.removeEventListener("click", me), r.removeEventListener("click", he), i.removeEventListener("click", ge), a.removeEventListener("click", _e), o.removeEventListener("click", ve), s.removeEventListener("click", ye), l.removeEventListener("click", be), u.removeEventListener("click", xe), d.removeEventListener("click", Se), e.removeEventListener?.("storage", Ce), e.removeEventListener?.("pagehide", we), L(), Hc.delete(e), e.VC_PLAYER_SHADOW_20567 === Te && delete e.VC_PLAYER_SHADOW_20567);
+			C || (V(), C = !0, n.removeEventListener("click", pe), r.removeEventListener("click", me), i.removeEventListener("click", he), a.removeEventListener("click", ge), o.removeEventListener("click", _e), s.removeEventListener("click", ve), l.removeEventListener("click", ye), u.removeEventListener("click", be), d.removeEventListener("click", xe), e.removeEventListener?.("storage", Se), e.removeEventListener?.("pagehide", Ce), L(), Hc.delete(e), e.VC_PLAYER_SHADOW_20567 === we && delete e.VC_PLAYER_SHADOW_20567);
 		}
 	});
-	Hc.set(e, Te), e.VC_PLAYER_SHADOW_20567 = Te, I() !== null && F("Hay una prueba de cierre pendiente. Si ya has vuelto a abrir el navegador, pulsa «Verificar tras el cierre». Si no, ciérralo completamente antes.");
+	Hc.set(e, we), e.VC_PLAYER_SHADOW_20567 = we, I() !== null && F("Hay una prueba de cierre pendiente. Si ya has vuelto a abrir el navegador, pulsa «Verificar tras el cierre». Si no, ciérralo completamente antes.");
 	try {
 		let t = e.sessionStorage?.getItem(Ac);
-		t != null && (e.sessionStorage.removeItem(Ac), le(t));
+		t != null && (e.sessionStorage.removeItem(Ac), ce(t));
 	} catch {
 		P("No se pudo acceder a la marca de reapertura. El club permanece intacto.");
 	}
-	return Te;
+	return we;
 }
 // src/state/training-shadow.ts
 var qc = "VolleyCoachTrainingShadowV2072", Jc = [
@@ -8067,7 +8067,7 @@ function Ml(e) {
 		}, 0));
 	}, ne = (e) => {
 		v && !S && (typeof e != "string" || !e || e.length > 12e6 ? (R(), k("Copia detenida: guardado principal fuera de los límites de ensayo.")) : (D = e, te()));
-	}, z = async () => {
+	}, re = async () => {
 		if (!g || S || v || y || T || E || C || w) throw Error("Copia de entrenamientos no disponible o bloqueada");
 		let e = P(), t = rl(e, jl());
 		if (!t.complete) throw Error(`Hay ${t.pendingIds} entrenamientos con IDs pendientes`);
@@ -8090,7 +8090,7 @@ function Ml(e) {
 		} finally {
 			y = !1, N();
 		}
-	}, re = async () => {
+	}, ie = async () => {
 		if (!m || S || C || w) throw Error("Inspección no disponible");
 		await F();
 		let t = P(), n = rl(t, jl()), r = await ul({
@@ -8108,7 +8108,7 @@ function Ml(e) {
 			incomplete: `Hay ${r.pendingIds} registros sin identidad fiable; no se escribió ni certificó la réplica.`
 		};
 		return k(i[r.status]), r;
-	}, B = async () => {
+	}, z = async () => {
 		if (!g || S || C || w) throw Error("Borrado no disponible");
 		R(), await L();
 		let t = await Q(h, Dl);
@@ -8119,7 +8119,7 @@ function Ml(e) {
 		} finally {
 			t.release(), await t.released;
 		}
-	}, ie = async () => {
+	}, B = async () => {
 		if (!g || S || C || y || w) throw Error("Exportación no disponible");
 		C = !0, N();
 		try {
@@ -8211,17 +8211,17 @@ function Ml(e) {
 		} finally {
 			w = !1, N();
 		}
-	}, oe = async () => {
+	}, H = async () => {
 		if (!_ || S || w || C || y) throw Error("Cancelación no disponible");
 		e.localStorage.removeItem(bl), j("Prueba cancelada: solo se eliminó el marcador. No se borraron entrenamientos ni copias."), N();
-	}, se = () => {
-		e.confirm("Esta prueba creará una copia local adicional de los entrenamientos. ¿Has descargado antes una copia JSON completa y quieres activarla solo durante esta sesión?") && z().catch((e) => k(`No se activó la réplica: ${e instanceof Error ? e.message : "revisa los IDs y las pestañas"}.`));
-	}, ce = () => R(), le = () => {
-		re().catch(() => k("No se pudieron comprobar los entrenamientos. El club no se modificó."));
+	}, oe = () => {
+		e.confirm("Esta prueba creará una copia local adicional de los entrenamientos. ¿Has descargado antes una copia JSON completa y quieres activarla solo durante esta sesión?") && re().catch((e) => k(`No se activó la réplica: ${e instanceof Error ? e.message : "revisa los IDs y las pestañas"}.`));
+	}, se = () => R(), ce = () => {
+		ie().catch(() => k("No se pudieron comprobar los entrenamientos. El club no se modificó."));
+	}, le = () => {
+		e.confirm("¿Eliminar SOLO la base experimental de entrenamientos? El club real y la copia de jugadores no se tocarán.") && z().catch(() => k("No se eliminó la réplica. Comprueba que las otras pestañas estén cerradas."));
 	}, ue = () => {
-		e.confirm("¿Eliminar SOLO la base experimental de entrenamientos? El club real y la copia de jugadores no se tocarán.") && B().catch(() => k("No se eliminó la réplica. Comprueba que las otras pestañas estén cerradas."));
-	}, de = () => {
-		e.confirm("Esta exportación contiene información de sesiones y posibles datos personales de participantes. ¿Descargar una copia JSON verificada y guardarla en un lugar protegido?") && ie().then((e) => {
+		e.confirm("Esta exportación contiene información de sesiones y posibles datos personales de participantes. ¿Descargar una copia JSON verificada y guardarla en un lugar protegido?") && B().then((e) => {
 			if (e.status !== "ready" || !e.json) return;
 			let n = new Blob([e.json], { type: "application/json;charset=utf-8" }), r = URL.createObjectURL(n);
 			try {
@@ -8231,38 +8231,38 @@ function Ml(e) {
 				setTimeout(() => URL.revokeObjectURL(r), 1e3);
 			}
 		}).catch(() => A("La exportación no pudo verificarse. No se ha descargado ni modificado ningún entrenamiento."));
-	}, fe = () => {
+	}, de = () => {
 		e.confirm("La prueba guardará solo una huella digital y el número de entrenamientos. ¿Prepararla para verificar tras cerrar y volver a abrir la aplicación?") && V().catch((e) => j(`No se preparó la prueba: ${e instanceof Error ? e.message : "fallo al verificar"}.`));
-	}, pe = () => {
+	}, fe = () => {
 		ae().catch((e) => j(`Prueba detenida: ${e instanceof Error ? e.message : "no se pudo verificar"}. El marcador se conserva si la base estaba bloqueada.`));
-	}, me = () => {
-		oe().catch(() => j("No se pudo cancelar la prueba."));
-	}, he = (e) => {
+	}, pe = () => {
+		H().catch(() => j("No se pudo cancelar la prueba."));
+	}, me = (e) => {
 		e.key === Ol && (v || y) && (R(), k("Copia detenida: otra pestaña modificó el guardado principal. Comprueba antes de reactivarla."));
-	}, ge = () => {
+	}, he = () => {
 		(v || y) && R();
 	};
-	n.addEventListener("click", se), r.addEventListener("click", ce), i.addEventListener("click", le), a.addEventListener("click", ue), o?.addEventListener("click", de), c?.addEventListener("click", fe), l?.addEventListener("click", pe), u?.addEventListener("click", me), e.addEventListener?.("storage", he), e.addEventListener?.("pagehide", ge);
-	let _e = Object.freeze({
+	n.addEventListener("click", oe), r.addEventListener("click", se), i.addEventListener("click", ce), a.addEventListener("click", le), o?.addEventListener("click", ue), c?.addEventListener("click", de), l?.addEventListener("click", fe), u?.addEventListener("click", pe), e.addEventListener?.("storage", me), e.addEventListener?.("pagehide", he);
+	let ge = Object.freeze({
 		VERSION: "20.5.72",
 		manualOnly: !0,
 		authoritative: !1,
 		enabled: () => v,
-		arm: z,
+		arm: re,
 		pause: R,
 		onConfirmedWrite: ne,
-		inspect: re,
-		erase: B,
-		backup: ie,
+		inspect: ie,
+		erase: z,
+		backup: B,
 		prepareCold: V,
 		verifyCold: ae,
-		cancelCold: oe,
+		cancelCold: H,
 		whenIdle: L,
 		dispose() {
-			S || (R(), S = !0, n.removeEventListener("click", se), r.removeEventListener("click", ce), i.removeEventListener("click", le), a.removeEventListener("click", ue), o?.removeEventListener("click", de), c?.removeEventListener("click", fe), l?.removeEventListener("click", pe), u?.removeEventListener("click", me), e.removeEventListener?.("storage", he), e.removeEventListener?.("pagehide", ge), N(), kl.delete(e), e.VC_TRAINING_SHADOW_20572 === _e && delete e.VC_TRAINING_SHADOW_20572);
+			S || (R(), S = !0, n.removeEventListener("click", oe), r.removeEventListener("click", se), i.removeEventListener("click", ce), a.removeEventListener("click", le), o?.removeEventListener("click", ue), c?.removeEventListener("click", de), l?.removeEventListener("click", fe), u?.removeEventListener("click", pe), e.removeEventListener?.("storage", me), e.removeEventListener?.("pagehide", he), N(), kl.delete(e), e.VC_TRAINING_SHADOW_20572 === ge && delete e.VC_TRAINING_SHADOW_20572);
 		}
 	});
-	return kl.set(e, _e), e.VC_TRAINING_SHADOW_20572 = _e, k(g ? "Réplica de entrenamientos apagada. Requiere IDs únicos y activación manual." : "Para escribir la réplica se necesitan IndexedDB y Web Locks. No se activa automáticamente."), d && (d.textContent = M() ? "Hay una prueba pendiente. Pulsa «Verificar tras volver a abrir» o cancélala." : "Sin prueba pendiente. Primero activa, comprueba y prepara la réplica."), N(), _e;
+	return kl.set(e, ge), e.VC_TRAINING_SHADOW_20572 = ge, k(g ? "Réplica de entrenamientos apagada. Requiere IDs únicos y activación manual." : "Para escribir la réplica se necesitan IndexedDB y Web Locks. No se activa automáticamente."), d && (d.textContent = M() ? "Hay una prueba pendiente. Pulsa «Verificar tras volver a abrir» o cancélala." : "Sin prueba pendiente. Primero activa, comprueba y prepara la réplica."), N(), ge;
 }
 // src/training/planning-core.ts
 function Nl(e = /* @__PURE__ */ new Date()) {
@@ -8314,7 +8314,7 @@ function zl(e) {
 	let t = e.document, n = t.getElementById("v11-management");
 	if (!n) return null;
 	if (e.VC_SHADOW_20515) return e.VC_SHADOW_20515;
-	let r = eo();
+	let r = $a();
 	r.observe(w(e));
 	let i = (e, n = "", r = "") => {
 		let i = t.createElement(e);
@@ -8594,8 +8594,214 @@ function Zl(e) {
 	});
 	return Jl.set(e, C), C;
 }
+// src/video/library-health.ts
+var Ql = "19.2.5", $l = "VolleyCoachRecordingsV770", eu = 1048576, tu = (e) => {
+	let t = Number(e);
+	return Number.isFinite(t) && t >= 0 ? t >= 1073741824 ? (t / 1073741824).toFixed(2) + " GB" : (t / eu).toFixed(1) + " MB" : "—";
+}, nu = (e) => e?.training ? "training" : e?.match ? "matches" : "unlinked", ru = (e) => nu(e) === "training" ? `Entrenamiento · ${e.training?.team || "Equipo"}` : nu(e) === "matches" ? `Partido · ${e.match?.opponent || "Rival"}` : "Sin vincular";
+function iu(e, t = 35e5) {
+	let n = Number(e?.quota), r = Number(e?.usage);
+	if (!Number.isFinite(n) || n <= 0 || !Number.isFinite(r) || r < 0) return {
+		known: !1,
+		free: null,
+		risk: "unknown",
+		minutes: null
+	};
+	let i = Math.max(0, n - r), a = i < 150 * eu ? "critical" : i < 500 * eu || i / n < .1 ? "low" : "ok", o = Number(t) > 0 ? Number(t) : 35e5;
+	return {
+		known: !0,
+		free: i,
+		quota: n,
+		used: r,
+		risk: a,
+		minutes: Math.floor(i / (o / 8 * 1.15) / 60)
+	};
+}
+function au(e, t) {
+	let n = 0, r = null, i = -1;
+	for (let t of e) {
+		if (!Number.isSafeInteger(t) || t < 0) {
+			r === null && (r = n);
+			break;
+		}
+		t !== i + 1 && r === null && (r = i + 1), i = t, n++;
+	}
+	let a = Number.isSafeInteger(Number(t?.chunkCount)) && Number(t?.chunkCount) > n;
+	return {
+		count: n,
+		firstGap: r,
+		missingExpected: a,
+		contiguous: r === null && !a
+	};
+}
+function ou(e, t, n) {
+	return e ? String(e.id) === String(n || "") && n ? {
+		status: "active",
+		text: "REC en curso; comprobar después de detener"
+	} : e.mode === "disk" ? {
+		status: "external",
+		text: "Archivo externo: verificar su existencia y reproducción manualmente"
+	} : !t || typeof t.count != "number" ? {
+		status: "unknown",
+		text: "Verificación no ejecutada"
+	} : t.count === 0 ? {
+		status: "empty",
+		text: "No hay fragmentos recuperables"
+	} : t.contiguous ? e.completed ? {
+		status: "available",
+		text: `${t.count} fragmentos continuos. La integridad estructural no garantiza que el códec se reproduzca.`
+	} : {
+		status: "recoverable",
+		text: `Sesión interrumpida · ${t.count} fragmentos continuos recuperables; comprobar reproducción tras exportar`
+	} : {
+		status: "damaged",
+		text: `Fragmentos discontinuos (primer hueco: ${t.firstGap ?? "sin identificar"}). No borrar; intentar recuperación técnica.`
+	} : {
+		status: "missing",
+		text: "Sesión no disponible"
+	};
+}
+async function su(e, t, n) {
+	if (!e) throw Error("Selecciona una grabación.");
+	if (!t || !n) throw Error("Este navegador no permite inspeccionar IndexedDB.");
+	let r = await new Promise((e, n) => {
+		let r = t.open($l, 1);
+		r.onsuccess = () => e(r.result), r.onerror = () => n(r.error || Error("No se puede abrir la videoteca")), r.onupgradeneeded = () => {
+			r.transaction?.abort();
+		};
+	});
+	try {
+		return await new Promise((t, i) => {
+			let a = 0, o = null, s = -1, c = r.transaction("chunks", "readonly"), l = c.objectStore("chunks").index("sessionId").openKeyCursor(n.only(String(e)));
+			l.onsuccess = () => {
+				let t = l.result;
+				if (!t) return;
+				let n = String(t.primaryKey), r = String(e) + ":", i = n.startsWith(r) ? n.slice(r.length) : "", c = /^\d+$/.test(i) ? Number(i) : NaN;
+				Number.isSafeInteger(c) && c === s + 1 || o !== null || (o = s + 1), s = c, a++, t.continue();
+			}, l.onerror = () => i(l.error || Error("Error leyendo índices de fragmentos")), c.oncomplete = () => t({
+				count: a,
+				firstGap: o,
+				contiguous: o === null
+			}), c.onerror = () => i(c.error || Error("Error consultando la videoteca")), c.onabort = () => i(c.error || Error("La inspección ha sido cancelada"));
+		});
+	} finally {
+		r.close();
+	}
+}
+var cu = /* @__PURE__ */ new WeakSet();
+function lu(e) {
+	let t = e.document;
+	if (!t) return !1;
+	if (cu.has(e)) return !0;
+	cu.add(e);
+	let n = 0;
+	function r() {
+		let n = t.getElementById("vc183-library-heading"), r = t.getElementById("scout-video-hub");
+		if (!n || !r || typeof e.VC_RECORDING_PRO?.list != "function") return !1;
+		if (t.getElementById("vc1925-health")) return !0;
+		let i = t.createElement("section");
+		i.id = "vc1925-health", i.setAttribute("aria-label", "Estado y recuperación de la videoteca"), i.innerHTML = "<div class=\"vc1925-heading\"><strong>Salud de la videoteca</strong><span id=\"vc1925-storage\">Comprobar almacenamiento</span></div><p id=\"vc1925-help\">Los vídeos permanecen en este dispositivo. Haz una copia exportando los archivos importantes.</p><div class=\"vc1925-actions\"><button type=\"button\" id=\"vc1925-refresh\">Comprobar espacio</button><button type=\"button\" id=\"vc1925-persist\">Proteger almacenamiento</button><label>Grabación a verificar <select id=\"vc1925-select\"><option value=\"\">Selecciona una grabación</option></select></label><button type=\"button\" id=\"vc1925-verify\">Verificar fragmentos</button></div><p id=\"vc1925-result\" role=\"status\" aria-live=\"polite\">Elige una grabación para comprobar que sus fragmentos están presentes y ordenados.</p>", n.appendChild(i);
+		let a = (e) => t.getElementById(e), o = [], s = !1, c = null, l = (e, t = !1) => {
+			let n = a("vc1925-result");
+			n && (n.textContent = String(e), n.dataset.error = t ? "true" : "false");
+		};
+		async function u() {
+			if (s) return !1;
+			s = !0;
+			try {
+				o = await e.VC_RECORDING_PRO.list();
+				let n = a("vc1925-select"), r = n.value;
+				n.replaceChildren();
+				let i = t.createElement("option");
+				i.value = "", i.textContent = "Selecciona una grabación", n.append(i);
+				for (let e of o) {
+					let r = t.createElement("option");
+					r.value = String(e.id), r.textContent = `${e.filename || e.id} · ${ru(e)} · ${e.completed ? "Finalizada" : "Interrumpida"}`, n.append(r);
+				}
+				o.some((e) => String(e.id) === r) && (n.value = r);
+				let s = null;
+				try {
+					s = await e.navigator?.storage?.estimate?.() ?? null;
+				} catch {}
+				let u = iu(s, e.vcRecordingDiagnostics?.()?.recordingBitrate), d = !1;
+				try {
+					d = !!await e.navigator?.storage?.persisted?.();
+				} catch {}
+				return a("vc1925-storage").textContent = u.known ? `${tu(u.free)} libres · ${u.minutes} min aprox. · ${d ? "Protegido" : "Sin protección garantizada"}` : `Cuota desconocida · ${d ? "Protegido" : "Sin protección garantizada"}`, a("vc1925-storage").dataset.level = u.risk, a("vc1925-help").textContent = `${o.length} sesiones locales · ${o.filter((e) => !e.completed).length} interrumpidas · ${o.filter((e) => e.mode === "disk").length} guardadas en disco externo. Los vídeos no se sincronizan automáticamente.`, u.risk === "critical" && l("Espacio disponible crítico: exporta grabaciones y no empieces REC recuperable sin liberar espacio.", !0), c = {
+					count: o.length,
+					storage: u,
+					persisted: d
+				}, !0;
+			} catch (e) {
+				return l("No se pudo consultar la videoteca: " + String(e instanceof Error ? e.message : e), !0), !1;
+			} finally {
+				s = !1;
+			}
+		}
+		async function d() {
+			if (s) return !1;
+			let t = a("vc1925-select").value, n = o.find((e) => String(e.id) === String(t));
+			if (!n) return l("Selecciona una grabación.", !0), !1;
+			let r = e.vcRecordingDiagnostics?.()?.active ? e.vcRecordingDiagnostics?.()?.sessionId : null;
+			if (n.mode === "disk" || String(t) === String(r || "")) {
+				let e = ou(n, null, r);
+				return l(e.text, e.status === "active"), !1;
+			}
+			s = !0, l("Comprobando los índices de fragmentos sin cargar el vídeo en memoria…");
+			try {
+				let i = await su(t, e.indexedDB, e.IDBKeyRange), a = {
+					...i,
+					missingExpected: Number(n.chunkCount || 0) > i.count
+				};
+				a.contiguous = a.contiguous && !a.missingExpected;
+				let o = ou(n, a, r);
+				return l(o.text, ["damaged", "empty"].includes(o.status)), o.status === "available" || o.status === "recoverable";
+			} catch (e) {
+				return l("No se pudo comprobar la grabación: " + String(e instanceof Error ? e.message : e), !0), !1;
+			} finally {
+				s = !1;
+			}
+		}
+		return a("vc1925-refresh").addEventListener("click", () => {
+			u();
+		}), a("vc1925-verify").addEventListener("click", () => {
+			d();
+		}), a("vc1925-persist").addEventListener("click", async () => {
+			try {
+				if (typeof e.navigator?.storage?.persist != "function") {
+					l("El navegador no permite solicitar almacenamiento persistente; exporta las grabaciones.", !0);
+					return;
+				}
+				let t = await e.navigator.storage.persist();
+				l(t ? "Protección de almacenamiento concedida. Mantén igualmente copias exportadas." : "El navegador no concedió persistencia. Mantén copias exportadas.", !t), await u();
+			} catch (e) {
+				l("No se pudo solicitar protección: " + String(e instanceof Error ? e.message : e), !0);
+			}
+		}), typeof e.MutationObserver == "function" && new e.MutationObserver(() => {
+			r.dataset.vc183Screen === "biblioteca" && u();
+		}).observe(r, {
+			attributes: !0,
+			attributeFilter: ["data-vc183-screen"]
+		}), e.VC_LIBRARY_HEALTH_1925 = {
+			version: Ql,
+			refresh: u,
+			verify: d,
+			diagnostics: () => ({
+				version: Ql,
+				records: o.length,
+				storage: c,
+				readOnly: !0,
+				recorderReplaced: !1
+			})
+		}, r.dataset.vc183Screen === "biblioteca" && u(), !0;
+	}
+	function i() {
+		r() || ++n < 60 && e.setTimeout?.(i, 250);
+	}
+	return t.readyState === "loading" ? t.addEventListener("DOMContentLoaded", i, { once: !0 }) : i(), !0;
+}
 // src/domain/journal-recovery-inspector.ts
-var Ql = 27262976, $ = (e, t) => Object.freeze({
+var uu = 27262976, $ = (e, t) => Object.freeze({
 	version: "20.5.19",
 	source: "existing-v2011-pending-checkpoint",
 	status: e,
@@ -8603,7 +8809,7 @@ var Ql = 27262976, $ = (e, t) => Object.freeze({
 	requiresManualReview: !0,
 	autoResumeAllowed: !1
 });
-async function $l(n) {
+async function du(n) {
 	if (!n || !n.journal || typeof n.journal.inspect != "function" || typeof n.journal.newest != "function" || !n.accountId || !n.teamId || n.matchId === null || n.matchId === void 0 || !String(n.matchId)) return $("unavailable", null);
 	let r = String(n.accountId).trim(), i = String(n.teamId);
 	if (!r) return $("unavailable", null);
@@ -8614,7 +8820,7 @@ async function $l(n) {
 		if (a = s, s === 0) return $("no-checkpoint", 0);
 		if (s !== 1 || o?.hasOtherAccounts === !0 || o?.lastError) return $("ambiguous", s);
 		let c = e(await n.journal.newest(r));
-		if (!c || c.accountId !== r || c.status !== "pending" || c.mode !== "draft" && c.mode !== "upload" || typeof c.stateJson != "string" || c.stateJson.length === 0 || c.stateJson.length > Ql) return $("unavailable", s);
+		if (!c || c.accountId !== r || c.status !== "pending" || c.mode !== "draft" && c.mode !== "upload" || typeof c.stateJson != "string" || c.stateJson.length === 0 || c.stateJson.length > uu) return $("unavailable", s);
 		let l = e(e(e(JSON.parse(c.stateJson))?.equiposData)?.[i]);
 		if (!l || !Array.isArray(l.scoutingMatches)) return $("missing-match", s);
 		let u = t(l.scoutingMatches).map(e).filter((e) => e && String(e.id) === String(n.matchId));
@@ -8626,12 +8832,12 @@ async function $l(n) {
 	}
 }
 // src/vc2055-entry.ts
-typeof window < "u" && window.document && Ui(window, {
+typeof window < "u" && window.document && Hi(window, {
 	installBridges: () => {
-		Rl(window), Hn(window), Xn(window), $n(window), ar(window), pr(window), Sr(window), Tr(window), Ar(window), Pr(window), Vr(window), Wr(window), qr(window), Xr(window), ii(window), ui(window), gi(window), yi(window), Ti(window), Ai(window), Me(window), Bi(window), Yi(window), ra(window), da(window), ma(window), Ca(window), Ea(window), ka(window), Ma(window), Ia(window), za(window), Ha(window), ho(window), So(window), Eo(window), Po(window), Lo(window), Ho(window), qo(window), Xl(window), Re(window), ln(window), _n(window), Sn(window), pt(window), Ct(window), $t(window), an(window);
+		Rl(window), Vn(window), Yn(window), Qn(window), ir(window), fr(window), xr(window), wr(window), kr(window), Nr(window), Br(window), Ur(window), Kr(window), Yr(window), ri(window), li(window), hi(window), vi(window), wi(window), ki(window), je(window), zi(window), Ji(window), na(window), ua(window), pa(window), Sa(window), Ta(window), Oa(window), ja(window), Fa(window), Ra(window), Va(window), ho(window), So(window), Eo(window), Po(window), Lo(window), Ho(window), qo(window), Xl(window), Le(window), cn(window), gn(window), xn(window), ft(window), St(window), Qt(window), rn(window), lu(window);
 	},
 	mountUi: () => {
-		_e(window), it(window), mt(window), D(window), N(window), ue(window), de(window), Be(window), tt(window), zl(window), Zl(window), vs(window), ks(window), Ks(window), ac(window), Kc(window), Ml(window), Xi(window);
+		ge(window), rt(window), pt(window), D(window), N(window), le(window), ue(window), ze(window), et(window), zl(window), Zl(window), vs(window), ks(window), Ks(window), ac(window), Kc(window), Ml(window), Yi(window);
 	}
 }).start();
-export { os as CLUB_PILOT_DB, Yo as MAX_CLUB_PARTITION_CHARS, $o as MAX_ENTITY_ROWS, Pt as MAX_INDEXED_CONTACTS, Oo as MAX_LOCAL_MATCH_CHARS, ko as MAX_PACKED_STATE_CHARS, Fn as MAX_SEQUENCE_CHARACTERS, In as MAX_SEQUENCE_CONTACTS, Do as MAX_STORED_STATE_CHARS, zc as PLAYER_COLD_REOPEN_KEY, Ac as PLAYER_REOPEN_TICKET_KEY, oc as PLAYER_SHADOW_DB, wc as PLAYER_SHADOW_LOCK, vn as RALLY_SEARCH_PRESETS_KEY, po as RALLY_WRITER_VERSION, at as SEARCH_FILTERS, bl as TRAINING_COLD_REOPEN_KEY, Jc as TRAINING_FIELDS, qc as TRAINING_SHADOW_DB, Dl as TRAINING_SHADOW_LOCK, Mn as applyScoutingDraftRating, jn as applyScoutingDraftSkill, vo as assembleClosedRally, yo as assembleRestoredLiveRally, l as attackEfficiency, le as auditCommittedMatch, o as auditMatchScores, Mr as buildScoutCodeV830, Er as buildScoutingActionBase, Yt as calculateAnalysisPoints, C as canonicalReaders, si as captureHistoricalRestoreTicket, jo as captureLocalMatchSnapshot, Qr as captureRallyEditorScope, ro as captureRecoveryFrame, Oe as captureSharedMatchFrame, mn as catalogRallySearch, ti as changeRallyEditorDraft, io as changedRecoveryAreas, wo as classifyLocalSaveReceipt, j as classifyPreflight, oo as classifyRecoveryEvidence, Jn as classifyScoutingPreflight, ce as classifyStoredAction, Il as classifyTrainingPlan, Za as compareConfirmedPoint, ql as compareDeviceValidation, y as compareNativeCode, _i as createLiveRallyController, ge as createObservableMatchStore, eo as createRallyShadowSession, fo as createRallyTransactionPilot, ze as createReadOnlyRenderGate, rt as createScoutingProjectionStore, M as createShadowSession, Nn as cycleScoutingDraftRating, Cc as deletePlayerShadow, dl as deleteTrainingShadow, Fc as digestOriginalClub, Jr as dispatchNativeDirectAction, ao as equalRecoveryFrames, tn as escapeAnalysisCSVCell, Jt as evaluateAnalysisContacts, mi as executeNativeRallyCommand, nn as exportAnalysisCSV, qt as filterAnalysis, zr as finishScoutingCode, Nl as formatTrainingLocalDate, Xt as inspectAnalysisCoverage, Vt as inspectAnalysisIndexDiagnostics, re as inspectClosedRally, Ps as inspectClubEntityRecovery, v as inspectCodeShape, $l as inspectJournalRecovery, Ee as inspectLiveSetStatistics, E as inspectMatchDomain, nr as inspectNativePreparation, et as inspectPlayerBoxscore, Sc as inspectPlayerShadow, I as inspectRallyRestoration, Zn as inspectRegistrationConditions, Ki as inspectRuntimeHealth, Bn as inspectScoutingSequence, S as inspectSubstitution, ul as inspectTrainingShadow, an as installAnalysisExportBridge, Ct as installAnalysisNormalizeBridge, $t as installAnalysisOperationsBridge, pt as installAnalysisQueryBridge, ln as installAnalysisViewBridge, Ui as installBootstrapCoordinator, Ho as installClubLocalStoreBridge, qo as installClubSnapshotBridge, ui as installHistoricalRestoreLane, yi as installLiveRallyController, ho as installLiveRallyWriterBridge, Po as installLocalReadbackBridge, Eo as installLocalSaveReceiptBridge, Ha as installMatchFinalizationBridge, Ia as installMatchManualResultBridge, Ma as installMatchVideoOverlayBridge, Xl as installMultiDeviceAPI, Ai as installNativeRallyPlan, Ti as installNativeScoreRules, gi as installRallyCommandLane, ii as installRallyEditorLane, So as installRallyRecordBridge, Sn as installRallySearchControls, _n as installRallySearchViewBridge, za as installRallyVideoBoundsBridge, $n as installRegistrationGuardBridge, Re as installRenderMetricsBridge, Yi as installRuntimeHealthBridge, Ar as installScoutActionBuilderBridge, ra as installScoutActionMetadataBridge, da as installScoutActionNormalizerBridge, Ca as installScoutAdvancedFieldsBridge, Vr as installScoutCodeBuilderBridge, Pr as installScoutCodeFormatBridge, Xr as installScoutDirectActionLane, Ea as installScoutIdentityFieldsBridge, Lo as installScoutIndexedJournalBridge, ka as installScoutMatchVideoContainerBridge, Tr as installScoutPlayerResolverBridge, Wr as installScoutRegistrationBridge, qr as installScoutRegistrationLane, ma as installScoutTacticalFieldsBridge, Hn as installScoutingDraftBridge, Sr as installScoutingExtensionsBridge, pr as installScoutingLexerBridge, Xn as installScoutingPreflightBridge, ar as installScoutingPreparationBridge, Me as installSharedMatchContext, Bi as installSharedRallyTimeline, Rl as installTrainingPlanningBridge, Bt as invalidateAnalysisIndex, ci as isHistoricalRestoreTicketCurrent, $r as isRallyEditorScopeCurrent, ke as isSharedMatchFrameCurrent, Fi as lastClosedRallyRef, dr as lexScoutingCode, Ii as listClosedRallies, Pi as listClosedRallyRefs, mt as mountAnalysisQueryPerformance, ks as mountClubEntityPanel, vs as mountClubPilotPanel, Ks as mountClubRecoveryPanel, ac as mountClubRehydrationPanel, ue as mountCommittedPanel, D as mountDomainDiagnostic, de as mountGrammarPanel, Be as mountLiveStatisticsPanel, Zl as mountMultiDevicePanel, _e as mountObservablePanel, tt as mountPlayerBoxscore, Kc as mountPlayerShadowPanel, zl as mountRallyShadowPanel, Xi as mountRuntimeHealthPanel, it as mountScoutingProjectionStore, N as mountShadowPanel, Ml as mountTrainingShadowPanel, Si as nativeCountWonSets, Ei as nativeNextRotationNo, Ci as nativeRotateValues, xi as nativeSetHasWinner, bi as nativeSetTarget, s as nextRotation, ta as normalizeActionVideoTimestamp, xa as normalizeAdvancedScoutingFields, xt as normalizeAnalysisMatch, yt as normalizeAnalysisZone, jr as normalizeContactMetadata, Ba as normalizeMatchFinalizationFields, Pa as normalizeMatchManualResult, Aa as normalizeMatchVideoOverlay, lt as normalizeRallySearchFilters, La as normalizeRallyVideoBounds, la as normalizeScoutingActionBase, wa as normalizeScoutingIdentityFields, Da as normalizeScoutingMatchVideoContainer, fa as normalizeTacticalActionFields, Or as opponentScoutingPlayerFields, Dr as ownScoutingPlayerFields, Kl as parseDeviceValidation, Ic as parsePlayerReopenTicket, kn as parseScoutingDraftHead, wl as parseTrainingColdTicket, Ts as pilotClubEntityDelta, ps as pilotClubPartitions, ne as planAwardPoint, is as planClubEntities, X as planClubPartitions, Di as planNativePoint, Oi as planNativeUndo, mc as planPlayerShadow, rl as planTrainingShadow, z as planUndoLastRally, Hr as prepareContactRegistration, rr as prepareNativeScoutingAction, Bc as preparePlayerColdReopen, Lc as preparePlayerReopenTicket, kc as preparePlayerShadowBackup, ni as prepareRallyCorrection, Rr as prepareScoutingCodeInput, Tl as prepareTrainingColdReopen, yl as prepareTrainingShadowBackup, Vs as previewHistoricIds, $i as projectDataVolleyFields, he as projectObservableMatch, c as projectPoint, Li as projectRallyReviewRows, Ri as projectRecentRallies, F as projectSetBoundary, ut as queryRallies, ea as readActionVideoTime, T as readCanonicalLiveActions, w as readCanonicalMatch, bn as readRallySearchPresets, Ne as readSharedMatch, Pn as recentScoutingDraftCodes, Zt as reconcileAnalysisPoints, ec as reconstructClubEntityFields, Oc as reconstructPlayersForBackup, _l as reconstructTrainingsForBackup, Gr as registerNativeScoutingAction, tc as rehearseClubEntityRecovery, Hs as rehearseHistoricIds, ms as removeClubPilot, sn as renderDataEngineView, hn as renderRallySearchView, Gl as reportDeviceValidation, Cr as resolveOwnScoutingPlayer, as as sameClubEntityData, Qo as sameClubPartitionPlan, bo as sameRallyRecord, br as scanAdvancedExtension, yr as scanConeExtension, vr as scanSubzoneExtension, Ae as selectSharedAnalysisMatch, Go as serializeClubIndependentLibrary, Wo as serializeClubSnapshot, u as sideOutBreakPoint, Pl as startOfTrainingWeek, ei as syncRallyEditorDraftCodes, Fl as totalTrainingMinutes, Q as tryAcquirePlayerShadowLock, Vc as verifyPlayerColdReopen, Rc as verifyPlayerReopenTicket, a as verifyRallyScore, Mo as verifyStoredLocalMatch, El as verifyTrainingColdReopen, Bo as writeClubLocalState, xc as writePlayerShadow, Fo as writeScoutJournalTransaction, ll as writeTrainingShadow };
+export { os as CLUB_PILOT_DB, Ql as LIBRARY_HEALTH_VERSION, Yo as MAX_CLUB_PARTITION_CHARS, $o as MAX_ENTITY_ROWS, Nt as MAX_INDEXED_CONTACTS, Oo as MAX_LOCAL_MATCH_CHARS, ko as MAX_PACKED_STATE_CHARS, Pn as MAX_SEQUENCE_CHARACTERS, Fn as MAX_SEQUENCE_CONTACTS, Do as MAX_STORED_STATE_CHARS, zc as PLAYER_COLD_REOPEN_KEY, Ac as PLAYER_REOPEN_TICKET_KEY, oc as PLAYER_SHADOW_DB, wc as PLAYER_SHADOW_LOCK, _n as RALLY_SEARCH_PRESETS_KEY, po as RALLY_WRITER_VERSION, it as SEARCH_FILTERS, bl as TRAINING_COLD_REOPEN_KEY, Jc as TRAINING_FIELDS, qc as TRAINING_SHADOW_DB, Dl as TRAINING_SHADOW_LOCK, jn as applyScoutingDraftRating, An as applyScoutingDraftSkill, vo as assembleClosedRally, yo as assembleRestoredLiveRally, l as attackEfficiency, ce as auditCommittedMatch, au as auditLibraryIndices, o as auditMatchScores, jr as buildScoutCodeV830, Tr as buildScoutingActionBase, Jt as calculateAnalysisPoints, C as canonicalReaders, oi as captureHistoricalRestoreTicket, jo as captureLocalMatchSnapshot, Zr as captureRallyEditorScope, ro as captureRecoveryFrame, De as captureSharedMatchFrame, pn as catalogRallySearch, ei as changeRallyEditorDraft, io as changedRecoveryAreas, ou as classifyLibraryRecording, wo as classifyLocalSaveReceipt, j as classifyPreflight, oo as classifyRecoveryEvidence, qn as classifyScoutingPreflight, se as classifyStoredAction, Il as classifyTrainingPlan, Xa as compareConfirmedPoint, ql as compareDeviceValidation, y as compareNativeCode, gi as createLiveRallyController, he as createObservableMatchStore, $a as createRallyShadowSession, fo as createRallyTransactionPilot, Re as createReadOnlyRenderGate, nt as createScoutingProjectionStore, M as createShadowSession, Mn as cycleScoutingDraftRating, Cc as deletePlayerShadow, dl as deleteTrainingShadow, Fc as digestOriginalClub, qr as dispatchNativeDirectAction, ao as equalRecoveryFrames, en as escapeAnalysisCSVCell, qt as evaluateAnalysisContacts, pi as executeNativeRallyCommand, tn as exportAnalysisCSV, Kt as filterAnalysis, Rr as finishScoutingCode, tu as formatLibraryBytes, Nl as formatTrainingLocalDate, Yt as inspectAnalysisCoverage, Bt as inspectAnalysisIndexDiagnostics, ie as inspectClosedRally, Ps as inspectClubEntityRecovery, v as inspectCodeShape, du as inspectJournalRecovery, su as inspectLibraryChunks, iu as inspectLibraryQuota, Te as inspectLiveSetStatistics, E as inspectMatchDomain, tr as inspectNativePreparation, $e as inspectPlayerBoxscore, Sc as inspectPlayerShadow, I as inspectRallyRestoration, Xn as inspectRegistrationConditions, Gi as inspectRuntimeHealth, zn as inspectScoutingSequence, S as inspectSubstitution, ul as inspectTrainingShadow, rn as installAnalysisExportBridge, St as installAnalysisNormalizeBridge, Qt as installAnalysisOperationsBridge, ft as installAnalysisQueryBridge, cn as installAnalysisViewBridge, Hi as installBootstrapCoordinator, Ho as installClubLocalStoreBridge, qo as installClubSnapshotBridge, li as installHistoricalRestoreLane, vi as installLiveRallyController, ho as installLiveRallyWriterBridge, Po as installLocalReadbackBridge, Eo as installLocalSaveReceiptBridge, Va as installMatchFinalizationBridge, Fa as installMatchManualResultBridge, ja as installMatchVideoOverlayBridge, Xl as installMultiDeviceAPI, ki as installNativeRallyPlan, wi as installNativeScoreRules, hi as installRallyCommandLane, ri as installRallyEditorLane, So as installRallyRecordBridge, xn as installRallySearchControls, gn as installRallySearchViewBridge, Ra as installRallyVideoBoundsBridge, Qn as installRegistrationGuardBridge, Le as installRenderMetricsBridge, Ji as installRuntimeHealthBridge, kr as installScoutActionBuilderBridge, na as installScoutActionMetadataBridge, ua as installScoutActionNormalizerBridge, Sa as installScoutAdvancedFieldsBridge, Br as installScoutCodeBuilderBridge, Nr as installScoutCodeFormatBridge, Yr as installScoutDirectActionLane, Ta as installScoutIdentityFieldsBridge, Lo as installScoutIndexedJournalBridge, Oa as installScoutMatchVideoContainerBridge, wr as installScoutPlayerResolverBridge, Ur as installScoutRegistrationBridge, Kr as installScoutRegistrationLane, pa as installScoutTacticalFieldsBridge, Vn as installScoutingDraftBridge, xr as installScoutingExtensionsBridge, fr as installScoutingLexerBridge, Yn as installScoutingPreflightBridge, ir as installScoutingPreparationBridge, je as installSharedMatchContext, zi as installSharedRallyTimeline, Rl as installTrainingPlanningBridge, zt as invalidateAnalysisIndex, si as isHistoricalRestoreTicketCurrent, Qr as isRallyEditorScopeCurrent, Oe as isSharedMatchFrameCurrent, Pi as lastClosedRallyRef, ur as lexScoutingCode, Fi as listClosedRallies, Ni as listClosedRallyRefs, pt as mountAnalysisQueryPerformance, ks as mountClubEntityPanel, vs as mountClubPilotPanel, Ks as mountClubRecoveryPanel, ac as mountClubRehydrationPanel, le as mountCommittedPanel, D as mountDomainDiagnostic, ue as mountGrammarPanel, ze as mountLiveStatisticsPanel, Zl as mountMultiDevicePanel, ge as mountObservablePanel, et as mountPlayerBoxscore, Kc as mountPlayerShadowPanel, zl as mountRallyShadowPanel, Yi as mountRuntimeHealthPanel, rt as mountScoutingProjectionStore, N as mountShadowPanel, Ml as mountTrainingShadowPanel, lu as mountVideoLibraryHealth, xi as nativeCountWonSets, Ti as nativeNextRotationNo, Si as nativeRotateValues, bi as nativeSetHasWinner, yi as nativeSetTarget, s as nextRotation, ea as normalizeActionVideoTimestamp, ba as normalizeAdvancedScoutingFields, bt as normalizeAnalysisMatch, vt as normalizeAnalysisZone, Ar as normalizeContactMetadata, za as normalizeMatchFinalizationFields, Na as normalizeMatchManualResult, ka as normalizeMatchVideoOverlay, ct as normalizeRallySearchFilters, Ia as normalizeRallyVideoBounds, ca as normalizeScoutingActionBase, Ca as normalizeScoutingIdentityFields, Ea as normalizeScoutingMatchVideoContainer, da as normalizeTacticalActionFields, Dr as opponentScoutingPlayerFields, Er as ownScoutingPlayerFields, Kl as parseDeviceValidation, Ic as parsePlayerReopenTicket, On as parseScoutingDraftHead, wl as parseTrainingColdTicket, Ts as pilotClubEntityDelta, ps as pilotClubPartitions, ne as planAwardPoint, is as planClubEntities, X as planClubPartitions, Ei as planNativePoint, Di as planNativeUndo, mc as planPlayerShadow, rl as planTrainingShadow, re as planUndoLastRally, Vr as prepareContactRegistration, nr as prepareNativeScoutingAction, Bc as preparePlayerColdReopen, Lc as preparePlayerReopenTicket, kc as preparePlayerShadowBackup, ti as prepareRallyCorrection, Lr as prepareScoutingCodeInput, Tl as prepareTrainingColdReopen, yl as prepareTrainingShadowBackup, Vs as previewHistoricIds, Qi as projectDataVolleyFields, me as projectObservableMatch, c as projectPoint, Ii as projectRallyReviewRows, Li as projectRecentRallies, F as projectSetBoundary, lt as queryRallies, $i as readActionVideoTime, T as readCanonicalLiveActions, w as readCanonicalMatch, yn as readRallySearchPresets, Me as readSharedMatch, Nn as recentScoutingDraftCodes, Xt as reconcileAnalysisPoints, ec as reconstructClubEntityFields, Oc as reconstructPlayersForBackup, _l as reconstructTrainingsForBackup, nu as recordingKind, ru as recordingLabel, Wr as registerNativeScoutingAction, tc as rehearseClubEntityRecovery, Hs as rehearseHistoricIds, ms as removeClubPilot, on as renderDataEngineView, mn as renderRallySearchView, Gl as reportDeviceValidation, Sr as resolveOwnScoutingPlayer, as as sameClubEntityData, Qo as sameClubPartitionPlan, bo as sameRallyRecord, yr as scanAdvancedExtension, vr as scanConeExtension, _r as scanSubzoneExtension, ke as selectSharedAnalysisMatch, Go as serializeClubIndependentLibrary, Wo as serializeClubSnapshot, u as sideOutBreakPoint, Pl as startOfTrainingWeek, $r as syncRallyEditorDraftCodes, Fl as totalTrainingMinutes, Q as tryAcquirePlayerShadowLock, Vc as verifyPlayerColdReopen, Rc as verifyPlayerReopenTicket, a as verifyRallyScore, Mo as verifyStoredLocalMatch, El as verifyTrainingColdReopen, Bo as writeClubLocalState, xc as writePlayerShadow, Fo as writeScoutJournalTransaction, ll as writeTrainingShadow };

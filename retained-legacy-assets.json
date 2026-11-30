@@ -1,7 +1,7 @@
 {
   "schema": "vc-pending-retirement/1",
   "policy": "KEEP_UNTIL_MIGRATION_FINISHED",
-  "updatedIn": "20.7.18",
+  "updatedIn": "20.7.19",
   "groups": [
     {
       "identifiedIn": "20.7.0",
@@ -155,6 +155,15 @@
         "195-vc19314-integrated-video-workspace.js",
         "196-vc19315-scouting-editor-pro.js",
         "197-vc19316-smart-scouting.js"
+      ]
+    },
+    {
+      "identifiedIn": "20.7.19",
+      "files": [
+        "133-vc1643-training-pro.js",
+        "176-vc1920-video-connection-hub.js",
+        "180-vc1923-video-scout-links.js",
+        "182-vc1925-library-health.js"
       ]
     }
   ]
