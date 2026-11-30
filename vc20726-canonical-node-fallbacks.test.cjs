@@ -81,8 +81,8 @@ test('retired files survive for rollback while no active JS uses their names out
   assert.ok(built.includes(name),name+' remains in Vite publication');
  }
  assert.ok(html.includes('138-vc1655-tactical-video.js?v=16.5.5&amp;rev=20.7.26'));
- assert.ok(html.includes('193-vc19312-video-scoreboard.js?v=19.3.14&amp;rev=20.7.26'));
+ assert.ok(html.includes('193-vc19312-video-scoreboard.js?v=19.3.14&amp;rev=20.7.27'));
  assert.ok(html.includes('vc2075-review-tools-unified.js?v=20.7.5&amp;rev=20.7.26'));
  assert.ok(html.includes("124-vc16155-analyst-studio.js?v=18.9.0&rev=20.7.26"));
- assert.ok(read('service-worker.js').includes('canonical-fallbacks-20.7.26'));
+ assert.ok(read('service-worker.js').includes('analysis-fixtures-20.7.27'));
 });

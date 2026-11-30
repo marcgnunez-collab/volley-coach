@@ -4,9 +4,10 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const crypto=require('node:crypto');
-const legacy=require('./189-vc1938-professional-data-engine.js');
+const legacy=require('./193-vc19312-video-scoreboard.js').VC_DATA_ENGINE_1938;
 const compiled=()=>import('./vc2055-domain-core.mjs');
-const read=f=>fs.readFileSync(path.join(__dirname,f),'utf8');
+const {readSource}=require('./test-audit/canonical-analysis-fixture.cjs');
+const read=f=>readSource(__dirname,f);
 
 function fixture(count=510){
  const size=Math.ceil(count/3),sets=[1,2,3].map(number=>({number,rallies:[]}));

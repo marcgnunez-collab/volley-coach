@@ -5,10 +5,11 @@ const fs=require('node:fs');
 const path=require('node:path');
 const crypto=require('node:crypto');
 const vm=require('node:vm');
-const legacy=require('./189-vc1938-professional-data-engine.js');
-const search=require('./190-vc1939-rally-search-pro.js');
+const legacy=require('./193-vc19312-video-scoreboard.js').VC_DATA_ENGINE_1938;
+const search=require('./193-vc19312-video-scoreboard.js').VC_RALLY_SEARCH_1939;
 const compiled=()=>import('./vc2055-domain-core.mjs');
-const read=file=>fs.readFileSync(path.join(__dirname,file),'utf8');
+const {readSource}=require('./test-audit/canonical-analysis-fixture.cjs');
+const read=file=>readSource(__dirname,file);
 const sample=()=>({id:'M-Ñ/7',currentSet:1,sets:[
  {number:1,rallies:[
   {id:'R-1/Ñ',winner:'ours',servingBefore:'opponent',rotationBefore:1,opponentRotationBefore:6,

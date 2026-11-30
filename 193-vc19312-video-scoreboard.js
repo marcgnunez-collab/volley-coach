@@ -1270,6 +1270,9 @@
 
 /* VC20717_SOURCE_END:189-vc1938-professional-data-engine.js */
 
+// Test/Node consumers receive the original read-only API from this live bundle.
+if(typeof module==='object'&&module.exports)module.__vc20727DataEngine=module.exports;
+
 /* VC20717_SOURCE_BEGIN:190-vc1939-rally-search-pro.js */
 /* Volley Coach V19.3.9 · Rally Search Pro
  * Read-only multi-criteria rally search using VC_DATA_ENGINE_1938 canonical
@@ -1488,6 +1491,8 @@
 });
 
 /* VC20717_SOURCE_END:190-vc1939-rally-search-pro.js */
+
+if(typeof module==='object'&&module.exports)module.__vc20727RallySearch=module.exports;
 
 /* VC20717_SOURCE_BEGIN:188-vc1937-analysis-main-rebuild.js */
 /* Volley Coach V19.3.7 · Analysis Main Workspace Rebuild
@@ -2138,5 +2143,11 @@ if(typeof module==='object'&&module.exports)module.__vc20726Screens=module.expor
 if(typeof module==='object'&&module.exports&&module.__vc20726Screens){
  Object.defineProperty(module.exports,'VC_ANALYSIS_SCREENS_19311',{
   value:module.__vc20726Screens,enumerable:false
+ });
+ if(module.__vc20727DataEngine)Object.defineProperty(module.exports,'VC_DATA_ENGINE_1938',{
+  value:module.__vc20727DataEngine,enumerable:false
+ });
+ if(module.__vc20727RallySearch)Object.defineProperty(module.exports,'VC_RALLY_SEARCH_1939',{
+  value:module.__vc20727RallySearch,enumerable:false
  });
 }

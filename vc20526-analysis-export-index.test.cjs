@@ -5,8 +5,9 @@ const fs=require('node:fs');
 const path=require('node:path');
 const crypto=require('node:crypto');
 const vm=require('node:vm');
-const old=require('./189-vc1938-professional-data-engine.js');
-const read=file=>fs.readFileSync(path.join(__dirname,file),'utf8');
+const old=require('./193-vc19312-video-scoreboard.js').VC_DATA_ENGINE_1938;
+const {readSource}=require('./test-audit/canonical-analysis-fixture.cjs');
+const read=file=>readSource(__dirname,file);
 const compiled=()=>import('./vc2055-domain-core.mjs');
 
 function match(n=180,duplicate=false){
