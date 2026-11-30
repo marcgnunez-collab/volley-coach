@@ -54,7 +54,7 @@ test('source service worker continues precaching original modules for GitHub raw
  assert.ok(source.includes('vite-prune-20.7.23'));
  for(const file of replaced)assert.ok(source.includes("'./"+file+"'"),file+' retained in original PWA');
  assert.ok(source.includes('/* VC2054_VITE_PRECACHE_INSERTION */'));
- assert.match(require('./package.json').version,/^20\.7\.2[3-9]$/);
+ assert.match(require('./package.json').version,/^20\.7\.(?:2[3-9]|[3-9]\d)$/);
  assert.equal(require('./scripts/retained-legacy-assets.json').updatedIn,
   require('./package.json').version);
 });

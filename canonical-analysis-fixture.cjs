@@ -42,13 +42,21 @@ const SOURCES=Object.freeze({
  '176-vc1920-video-connection-hub.js':{bundle:'181-vc1924-clip-studio-workbench.js',prefix:'VC20719',newline:false},
  '180-vc1923-video-scout-links.js':{bundle:'181-vc1924-clip-studio-workbench.js',prefix:'VC20719',newline:false}
 });
-function readSource(root,name){
+/* Additional test suites may pass their own frozen bundle metadata. This keeps
+ * every historical SHA beside its original parity test instead of copying
+ * entire source files or repeating a mutable hash in multiple registries. */
+function readSource(root,name,additionalSource){
  const file=path.resolve(root,name);
  if(fs.existsSync(file))return fs.readFileSync(file,'utf8');
  // Every non-retired name must still fail normally on absence.
- if(!Object.hasOwn(SOURCES,name)||path.dirname(file)!==path.resolve(root))
+ const source=SOURCES[name]||additionalSource;
+ const expected=Object.hasOwn(DIGESTS,name)?DIGESTS[name]:source?.digest;
+ if(!source||path.dirname(file)!==path.resolve(root)||
+  !/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(name)||
+  !/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(source.bundle||'')||
+  !/^VC[0-9]+$/.test(source.prefix||'')||
+  !/^[a-f0-9]{64}$/.test(expected||''))
   return fs.readFileSync(file,'utf8');
- const source=SOURCES[name];
  const contents=fs.readFileSync(path.join(root,source.bundle),'utf8');
  const begin='/* '+source.prefix+'_SOURCE_BEGIN:'+name+' */\n';
  const end='\n/* '+source.prefix+'_SOURCE_END:'+name+' */';
@@ -56,7 +64,7 @@ function readSource(root,name){
  if(first<0||last<=first)throw Error('Missing immutable bundled source '+name);
  const body=contents.slice(first+begin.length,last)+(source.newline?'\n':'');
  const digest=createHash('sha256').update(body).digest('hex');
- if(digest!==DIGESTS[name])throw Error('Bundled source checksum changed: '+name);
+ if(digest!==expected)throw Error('Bundled source checksum changed: '+name);
  return body;
 }
 module.exports={readSource,DIGESTS};

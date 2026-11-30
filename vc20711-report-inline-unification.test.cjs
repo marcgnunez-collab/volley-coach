@@ -6,7 +6,13 @@ const path=require('node:path');
 const vm=require('node:vm');
 const crypto=require('node:crypto');
 const zlib=require('node:zlib');
-const read=name=>fs.readFileSync(path.join(__dirname,name),'utf8');
+const {readSource}=require('./test-audit/canonical-analysis-fixture.cjs');
+const read=name=>{
+ const file=path.join(__dirname,name);
+ if(fs.existsSync(file))return fs.readFileSync(file,'utf8');
+ const old=sources.find(([candidate])=>candidate===name);
+ return readSource(__dirname,name,old?{bundle:'030-v752-native-pdf-fix.js',prefix:'VC20711',digest:old[1]}:undefined);
+};
 const sha=data=>crypto.createHash('sha256').update(data).digest('hex');
 const html=read('index.html'),sw=read('service-worker.js');
 const bundle=read('030-v752-native-pdf-fix.js');

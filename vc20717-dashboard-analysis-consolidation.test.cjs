@@ -7,7 +7,13 @@ const crypto=require('node:crypto');
 const vm=require('node:vm');
 const ts=require('typescript');
 const {gzipSync}=require('node:zlib');
-const read=name=>fs.readFileSync(path.join(__dirname,name),'utf8');
+const {readSource}=require('./test-audit/canonical-analysis-fixture.cjs');
+const read=name=>{
+ const file=path.join(__dirname,name);
+ if(fs.existsSync(file))return fs.readFileSync(file,'utf8');
+ const target=Object.entries(groups).find(([,names])=>names.includes(name))?.[0];
+ return readSource(__dirname,name,target?{bundle:target,prefix:'VC20717',digest:hashes[name]}:undefined);
+};
 const sha=value=>crypto.createHash('sha256').update(value).digest('hex');
 const groups={
   "153-vc1780-cross-analysis.js": [

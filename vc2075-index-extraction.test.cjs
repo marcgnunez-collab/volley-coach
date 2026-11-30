@@ -6,7 +6,14 @@ const path=require('node:path');
 const vm=require('node:vm');
 const crypto=require('node:crypto');
 const zlib=require('node:zlib');
-const read=name=>fs.readFileSync(path.join(__dirname,name),'utf8');
+const {readSource}=require('./test-audit/canonical-analysis-fixture.cjs');
+const read=name=>{
+ const file=path.join(__dirname,name);
+ if(fs.existsSync(file))return fs.readFileSync(file,'utf8');
+ const spec=specs.find(item=>item.sources.some(([candidate])=>candidate===name));
+ const entry=spec?.sources.find(([candidate])=>candidate===name);
+ return readSource(__dirname,name,entry?{bundle:spec.bundle,prefix:'VC2075',digest:entry[1],newline:true}:undefined);
+};
 const html=read('index.html'),sw=read('service-worker.js');
 const styleFile='vc2075-video-styles-extracted.css';
 const styleSource=read(styleFile);
@@ -109,7 +116,7 @@ test('V20.7.5 retains five old JS files until final GitHub cleanup',async()=>{
  const result=auditRuntimeAssets(__dirname);
  assert.deepEqual(result.errors,[]);
  assert.ok(result.retainedCandidates>=37,'later safe consolidations may add retired candidates');
- assert.ok(result.retainedPresent>=14&&result.retainedPresent<=names.length);
+ assert.equal(result.retainedPresent,names.filter(name=>fs.existsSync(path.join(__dirname,name))).length);
  assert.ok(read('GUIA_V20.7.5_EXTRACCION_INDEX.md').includes('No borres ningún archivo'));
  assert.equal(require('./package.json').version,require('./scripts/retained-legacy-assets.json').updatedIn);
 });

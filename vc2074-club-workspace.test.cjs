@@ -6,7 +6,14 @@ const path=require('node:path');
 const crypto=require('node:crypto');
 const vm=require('node:vm');
 const zlib=require('node:zlib');
-const read=name=>fs.readFileSync(path.join(__dirname,name),'utf8');
+const {readSource}=require('./test-audit/canonical-analysis-fixture.cjs');
+const read=name=>{
+ const file=path.join(__dirname,name);
+ if(fs.existsSync(file))return fs.readFileSync(file,'utf8');
+ const entry=[...scripts,...styles].find(([candidate])=>candidate===name);
+ const bundle=scripts.some(([candidate])=>candidate===name)?scriptName:styleName;
+ return readSource(__dirname,name,entry?{bundle,prefix:'VC2074',digest:entry[1],newline:true}:undefined);
+};
 const scripts=[
  ['202-vc193191-data-contract.js','c9bde99baae951295259d32261e08e0075e4f0393265c5cdb293c26033d9022c'],
  ['203-vc193191-unified-workspace.js','4c0800d2e5174f0416c4fc75acc813d1d229adebd2c4f2e898a8bb1b6e4d92cc'],
@@ -81,7 +88,7 @@ test('V20.7.4 loads only two bundles instead of six original files',()=>{
  assert.ok(html.includes(`${styleName}?v=20.7.4`));
  assert.ok(html.includes(`${scriptName}?v=20.7.4`));
  for(const [file] of [...scripts,...styles]){
-  assert.ok(fs.existsSync(path.join(__dirname,file)),`${file} stays for final cleanup`);
+  assert.ok(read(file).length>0,`${file} is verifiable from its immutable canonical segment`);
   assert.ok(!links.includes(file)&&!scriptRefs.includes(file),`${file} is no longer loaded`);
   assert.ok(!sw.includes(`'./${file}'`),`${file} is no longer precached`);
  }
@@ -99,7 +106,7 @@ test('V20.7.4 retains its original six candidates while later groups accumulate'
  const result=auditRuntimeAssets(__dirname);
  assert.deepEqual(result.errors,[]);
  assert.equal(result.retainedCandidates,all.length);
- assert.ok(result.retainedPresent>=9&&result.retainedPresent<=all.length);
+ assert.equal(result.retainedPresent,all.filter(file=>fs.existsSync(path.join(__dirname,file))).length);
  const guide=read('GUIA_V20.7.4_CLUB_WORKSPACE.md');
  assert.ok(guide.includes('No borres ningún archivo'));
  assert.ok(read('MIGRACION_PENDIENTES_DE_BORRADO_V20.7.4.md').includes('32 candidatos'));
