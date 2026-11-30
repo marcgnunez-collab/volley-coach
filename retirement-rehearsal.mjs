@@ -1,8 +1,9 @@
 /* V20.7.31: repeatable isolated rehearsal. NEVER deletes source-tree assets.
  * A passing test suite is not permission for a production retirement: PWA,
  * video/Delay/Live and rollback still require real-device validation. */
-import {cpSync,existsSync,mkdtempSync,readFileSync,readdirSync,rmSync,statSync,unlinkSync} from 'node:fs';
+import {cpSync,existsSync,mkdtempSync,readFileSync,readdirSync,rmSync,statSync,unlinkSync,writeFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -17,6 +18,35 @@ if(candidates.length!==101||new Set(candidates).size!==101||
 const found=candidates.filter(name=>existsSync(path.join(source,name)));
 if(found.length!==78||found.some(name=>!statSync(path.join(source,name)).isFile()))
  throw Error('Source does not contain the 78 protected originals');
+
+// Optional proof that a separately stored COMPLETE ZIP can restore the exact
+// original bytes. No archive is ever unpacked into the user's source tree.
+const options=process.argv.slice(2);
+if(options.length>1||options.some(value=>!value.startsWith('--rollback-zip=')))
+ throw Error('Usage: npm run audit:retirement:simulate -- --rollback-zip=/absolute/COMPLETE.zip');
+let rollback=null;
+if(options.length){
+ rollback=path.resolve(options[0].slice('--rollback-zip='.length));
+ if(!/^Volley_Coach_V\d+\.\d+\.\d+_COMPLETO\.zip$/.test(path.basename(rollback))||
+  !existsSync(rollback)||!statSync(rollback).isFile())
+  throw Error('Rollback must be an existing, independently saved COMPLETE ZIP');
+ // CRC-check the entire archive, not just the assets recovered below.
+ execFileSync('unzip',['-tqq',rollback],{stdio:'pipe'});
+ const entries=execFileSync('unzip',['-Z','-1',rollback],{encoding:'utf8'}).trim().split('\n');
+ const unique=new Set(entries);
+ if(entries.length<600||unique.size!==entries.length||
+  entries.some(name=>name.startsWith('/')||name.split('/').includes('..'))||
+  ['index.html','service-worker.js','package.json','manifest.webmanifest'].some(name=>!unique.has(name))||
+  found.some(name=>!unique.has(name)))
+  throw Error('Incomplete or unsafe rollback archive; no files removed');
+ for(const name of found){
+  const inZip=execFileSync('unzip',['-p',rollback,name],{maxBuffer:16*1024*1024});
+  const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
+  if(digest(inZip)!==digest(readFileSync(path.join(source,name))))
+   throw Error('Independent rollback bytes differ from source: '+name);
+ }
+ console.log('ROLLBACK ARCHIVE: full CRC and all 78 original SHA-256 values verified.');
+}
 
 const sandbox=mkdtempSync(path.join(tmpdir(),'volley-retirement-'));
 const clone=path.join(sandbox,'project');
@@ -36,6 +66,19 @@ try{
   .filter(name=>name.endsWith('.test.cjs')).sort()
   .map(name=>path.join('test-audit',name));
  execFileSync(process.execPath,['--test',...audits],{cwd:clone,env,stdio:'inherit'});
+ if(rollback){
+  for(const name of found){
+   const original=execFileSync('unzip',['-p',rollback,name],{maxBuffer:16*1024*1024});
+   writeFileSync(path.join(clone,name),original);
+   if(!readFileSync(path.join(clone,name)).equals(readFileSync(path.join(source,name))))
+    throw Error('Restored file differs from original: '+name);
+  }
+  const realEnv={...process.env};
+  delete realEnv.VC_RETIREMENT_SIMULATION;
+  console.log('ROLLBACK RESTORED: all 78 historical files recovered inside the disposable clone.');
+  execFileSync('npm',['run','test:foundation'],{cwd:clone,env:realEnv,stdio:'inherit'});
+  execFileSync(process.execPath,['--test',...audits],{cwd:clone,env:realEnv,stdio:'inherit'});
+ }
  success=true;
 }finally{
  if(path.dirname(clone)!==sandbox||!path.basename(sandbox).startsWith('volley-retirement-'))
@@ -46,3 +89,4 @@ try{
  console.log('SOURCE TREE: 78 originals intact. Temporary rehearsal removed.');
 }
 if(success)console.log('RETIREMENT REHEARSAL PASS: compatibility verified; deletion still NOT authorized.');
+if(success&&rollback)console.log('INDEPENDENT ROLLBACK PASS: recovered files and complete suite verified.');
