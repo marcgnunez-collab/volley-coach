@@ -71,6 +71,6 @@ test('cumulative retirement inventory and service worker keep original source fi
  for(const retiredFile of retired)assert.ok(!sw.includes("'./"+retiredFile+"'"),retiredFile+' not precached');
  const {auditRuntimeAssets}=await import('./scripts/audit-runtime-assets.mjs');
  const audit=auditRuntimeAssets(__dirname);assert.deepEqual(audit.errors,[]);
- assert.equal(audit.retainedCandidates,93);
+ assert.ok(audit.retainedCandidates>=93,'later releases add safe-retirement candidates');
  assert.ok(Number(require('./package.json').version.split('.').at(-1))>=19);
 });

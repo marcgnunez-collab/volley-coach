@@ -15,11 +15,21 @@ function preserveLegacyRuntime(){
   name:'volley-coach-preserve-legacy-runtime',
   apply:'build',
   async generateBundle(_options,bundle){
+   // Keep the historical bodies in the source repository for rollback, but do
+   // not publish 101 explicitly retired files in the Vite production archive.
+   // The prebuild asset audit rejects a retired file that is still loaded or
+   // precached. This filter changes no source file or native sync writer.
+   const manifest=JSON.parse(await readFile(path.join(ROOT,'scripts/retained-legacy-assets.json'),'utf8'));
+   if(manifest.schema!=='vc-pending-retirement/1'||
+    manifest.policy!=='KEEP_UNTIL_MIGRATION_FINISHED'||!Array.isArray(manifest.groups))
+    throw Error('Cannot build without the verified legacy retirement manifest');
+   const retired=new Set(manifest.groups.flatMap(group=>group.files));
    const entries=await readdir(ROOT,{withFileTypes:true});
    for(const entry of entries){
     if(!entry.isFile()||entry.name==='index.html'||entry.name==='service-worker.js'||!STATIC_EXT.test(entry.name))continue;
+    if(retired.has(entry.name))continue;
     // Vite emits hashed modern bundles. Original filenames remain available
-    // for legacy classic scripts, video tools and the existing service worker.
+    // for active legacy scripts, video tools and the existing service worker.
     if(Object.values(bundle).some(asset=>asset.fileName===entry.name))continue;
     this.emitFile({type:'asset',fileName:entry.name,source:await readFile(path.join(ROOT,entry.name))});
    }

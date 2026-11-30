@@ -1,7 +1,7 @@
 {
   "schema": "vc-pending-retirement/1",
   "policy": "KEEP_UNTIL_MIGRATION_FINISHED",
-  "updatedIn": "20.7.21",
+  "updatedIn": "20.7.22",
   "groups": [
     {
       "identifiedIn": "20.7.0",
@@ -164,6 +164,19 @@
         "176-vc1920-video-connection-hub.js",
         "180-vc1923-video-scout-links.js",
         "182-vc1925-library-health.js"
+      ]
+    },
+    {
+      "identifiedIn": "20.7.22",
+      "files": [
+        "218-vc2030-confirmed-realtime.js",
+        "083-v138-realtime-mobile-runtime.js",
+        "219-vc2030-sync-status.js",
+        "220-vc2031-entity-commands.js",
+        "221-vc2031-operation-pilot.js",
+        "222-vc2032-migration-planner.js",
+        "223-vc2032-controlled-migration.js",
+        "224-vc20321-competition-sync-diagnostics.js"
       ]
     }
   ]
