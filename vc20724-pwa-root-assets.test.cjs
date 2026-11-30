@@ -72,6 +72,7 @@ test('compiled and classic SW both precache the stable root manifest',()=>{
  assert.ok(shell.some(item=>/^\.\/assets\/index-[\w-]+\.js$/.test(item)));
  assert.ok(original.includes("'./manifest.webmanifest'"));
  assert.ok(original.includes('pwa-root-assets-20.7.24'));
- assert.equal(require('./package.json').version,'20.7.24');
- assert.equal(require('./scripts/retained-legacy-assets.json').updatedIn,'20.7.24');
+ assert.match(require('./package.json').version,/^20\.7\.2[4-9]$/);
+ assert.equal(require('./scripts/retained-legacy-assets.json').updatedIn,
+  require('./package.json').version);
 });
