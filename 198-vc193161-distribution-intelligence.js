@@ -1,3 +1,652 @@
+/* V20.7.18 · Preserved professional-view sources, independent deferred IIFEs. */
+/* VC20718_SOURCE_BEGIN:194-vc193131-scout-video-score-model.js */
+/* Volley Coach 19.3.13.1 · Pure, read-only model for compact scouting video scoreboard.
+ * It never guesses a historical score. No match, storage, network, or video mutations.
+ */
+(function(root,factory){
+ 'use strict';
+ const api=factory();
+ if(typeof module==='object'&&module.exports)module.exports=api;
+ if(root)root.VC_SCOUT_SCORE_MODEL_193131=api;
+})(typeof window!=='undefined'?window:null,function(){
+ 'use strict';
+ const VERSION='19.3.13.1';
+ const str=x=>String(x??'').trim();
+ const number=v=>(v!==''&&v!=null&&Number.isFinite(Number(v))?Number(v):null);
+ const validScore=v=>{const n=number(v);return n!=null&&Number.isInteger(n)&&n>=0?n:null;};
+ const validRotation=v=>{const n=number(v);return n!=null&&Number.isInteger(n)&&n>=1&&n<=6?n:null;};
+ const shortName=(value,fallback)=>{
+  const clean=str(value).replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
+  if(!clean)return fallback;
+  const words=clean.split(' ').filter(Boolean);
+  return (words.length>=2?words[0].slice(0,1)+words[1].slice(0,1):words[0].slice(0,3)).toLocaleUpperCase('es-ES');
+ };
+ const setsWon=match=>{
+  let ours=0,opponent=0;
+  for(const set of Array.isArray(match?.sets)?match.sets:[]){
+   if(!set?.finished)continue;
+   if(set.winner==='ours')ours++;
+   else if(set.winner==='opponent')opponent++;
+  }
+  return {ours,opponent};
+ };
+ const modeOf=media=>media?.videoMode==='delay'?'delay':media?.source==='youtube'?'youtube':media?.source==='local'?'local':'live';
+ const formatTime=seconds=>{
+  const sec=Math.max(0,Math.floor(Number(seconds)||0)),h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),s=sec%60;
+  return h?`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`:`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+ };
+ function sourceMatches(match,media){
+  if(!match?.video)return false;
+  const kind=modeOf(media),v=match.video;
+  if(kind==='local'){
+   const file=media?.localFile;
+   if(!file||!str(v.source)||str(v.source)!==str(file.name))return false;
+   if(number(v.fileSize)!=null && number(v.fileSize)!==Number(file.size))return false;
+   return true;
+  }
+  if(kind==='youtube')return !!str(media?.youtubeId)&&str(v.youtubeId)===str(media.youtubeId);
+  return false;
+ }
+ function live(match,currentSet,ourName){
+  if(!match||!currentSet)return null;
+  const ours=validScore(currentSet.scoreUs),opponent=validScore(currentSet.scoreOpponent);
+  if(ours==null||opponent==null)return null;
+  const set=number(match.currentSet)||number(currentSet.number)||1;
+  const serving=match.servingTeam==='ours'||match.servingTeam==='opponent'?match.servingTeam:null;
+  return {kind:'live',source:'DIRECTO',set,ours,opponent,serving,
+   ownRotation:validRotation(match.rotationNo),rivalRotation:validRotation(match.opponentRotationNo),
+   rally:(Array.isArray(currentSet.rallies)?currentSet.rallies.length:0)+1,
+   sets:setsWon(match),ourName:shortName(ourName,'VC'),rivalName:shortName(match.opponent,'RIV')};
+ }
+ function history(match,media,api,seconds,ourName){
+  if(!match||!api?.buildTimeline||!api?.atVideoTime||!sourceMatches(match,media))return null;
+  if(number(match.video?.syncOffset)==null||number(seconds)==null)return null;
+  // Only the same explicitly matched source + syncOffset may produce historical scores.
+  const events=api.buildTimeline(match,null,null);
+  const snapshot=api.atVideoTime(Number(seconds),events);
+  if(!snapshot?.scores?.complete)return null;
+  return {kind:'history',source:modeOf(media)==='local'?'ARCHIVO':'YOUTUBE',
+   set:snapshot.set,ours:snapshot.scores.ours,opponent:snapshot.scores.opponent,
+   serving:snapshot.serving,ownRotation:validRotation(snapshot.ownRotation),rivalRotation:validRotation(snapshot.rivalRotation),
+   rally:snapshot.rally,sets:null,ourName:shortName(ourName,'VC'),rivalName:shortName(match.opponent,'RIV'),
+   stage:snapshot.stage};
+ }
+ function presentation({match,currentSet,media,api,seconds,ourName}={}){
+  if(!match)return {kind:'empty',reason:'Sin partido activo'};
+  const mode=modeOf(media);
+  if(mode==='live')return live(match,currentSet,ourName)||{kind:'unavailable',source:'DIRECTO',reason:'Marcador no registrado'};
+  if(mode==='delay')return {kind:'unavailable',source:'DELAY',reason:'Marcador histórico no sincronizado'};
+  const snapshot=history(match,media,api,seconds,ourName);
+  return snapshot||{kind:'unavailable',source:mode==='local'?'ARCHIVO':'YOUTUBE',reason:'Sin marcador histórico verificado'};
+ }
+ return Object.freeze({VERSION,validScore,validRotation,shortName,setsWon,modeOf,sourceMatches,live,history,presentation,formatTime});
+});
+
+/* VC20718_SOURCE_END:194-vc193131-scout-video-score-model.js */
+
+/* VC20718_SOURCE_BEGIN:195-vc19314-integrated-video-workspace.js */
+/* Volley Coach V19.3.14 · Integrated Video & Scouting Workspace.
+ * One physical Video Review player: its DOM is docked in Analysis and restored
+ * when the user leaves. No clone, second media engine, match mutation or storage.
+ */
+(function(root,factory){
+ 'use strict';const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;
+ if(root)root.VC_INTEGRATED_VIDEO_19314=api;
+})(typeof window!=='undefined'?window:null,function(){
+ 'use strict';
+ const VERSION='19.3.16';
+ const arr=x=>Array.isArray(x)?x:[];
+ const text=x=>String(x??'').trim();
+ const esc=x=>text(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const pct=(a,b)=>b?`${(100*a/b).toFixed(1).replace('.',',')} %`:'—';
+ const number=x=>Number.isFinite(Number(x))?Number(x):0;
+ const API={};
+ function model(ctx,projection){
+  const rallies=arr(projection?.base?.rallies),contacts=arr(projection?.base?.contacts).filter(c=>!ctx?.team||c.team===ctx.team);
+  const attacks=contacts.filter(c=>c.skill==='A'),rated=attacks.filter(c=>c.evaluation),points=rated.filter(c=>c.evaluation==='#').length,
+   errors=rated.filter(c=>c.evaluation==='='||c.evaluation==='/').length;
+  const closed=rallies.filter(r=>r.closed),team=ctx?.team||'ours',receive=closed.filter(r=>r.serving&&r.serving!==team),serve=closed.filter(r=>r.serving===team);
+  const k1=receive.filter(r=>r.winner===team).length,k2=serve.filter(r=>r.winner===team).length;
+  return {rallies,contacts,attacks:attacks.length,points,errors,eff: rated.length?Math.round(1000*(points-errors)/rated.length)/10:null,
+   k1:{made:k1,total:receive.length,rate:pct(k1,receive.length)},k2:{made:k2,total:serve.length,rate:pct(k2,serve.length)},
+   marked:contacts.filter(c=>c.video).length};
+ }
+ function render(ctx,projection){
+  const m=model(ctx,projection),rallies=m.rallies.slice(-150).reverse();
+  const rows=m.contacts.slice(-250).reverse().map(c=>`<div class="vc19315-contact-wrap"><button type="button" class="vc19314-code-row" data-vc19314-contact="${esc(c.key)}" data-vc19314-text="${esc([c.code,c.player,c.skill,c.evaluation,c.set,c.rallyIndex].join(' ').toLocaleLowerCase('es-ES'))}" title="Localizar contacto y rally"><span>S${esc(c.set)} · ${esc(c.rallyIndex)}</span><strong>${esc(c.code||c.skill||'—')}</strong><span>${esc(c.player||'—')}</span><b>${esc(c.evaluation||'—')}</b><i class="${c.video?'has-time':''}">${c.video?'●':'○'}</i></button><button type="button" class="vc19315-edit-trigger" data-vc19315-edit-contact="${esc(c.key)}" title="Corregir contacto sin cambiar marcador">Editar</button></div>`).join('');
+  const rallyRows=rallies.map(r=>`<button type="button" class="vc19310-rally vc19314-rally" data-vc19310-rally="${esc(r.key)}"><b>S${esc(r.set)} · #${esc(r.index)}</b><span>${esc(r.scoreBefore?.us??'—')}–${esc(r.scoreBefore?.opponent??'—')} → ${esc(r.scoreAfter?.us??'—')}–${esc(r.scoreAfter?.opponent??'—')}</span><small>${r.winner==='ours'?'Punto propio':r.winner==='opponent'?'Punto rival':'Abierto'} · ${r.contacts.length} contactos</small></button>`).join('');
+  return `<section class="vc19314-workspace" aria-label="Vídeo y scouting integrados">
+    <header class="vc19314-heading"><div><small>VIDEO ANALYSIS · INTEGRATED WORKSPACE V${VERSION}</small><h3>Vídeo + scouting + estadísticas</h3><p>Un único reproductor, las acciones codificadas y el análisis del partido en el mismo lugar.</p></div>
+      <div class="vc19314-header-actions"><button type="button" data-vc19315-open="rally">Editar rally seleccionado</button><button type="button" data-vc19314-action="recording">Abrir grabación</button><button type="button" data-vc19314-action="file">Abrir archivo</button><button type="button" data-vc19314-action="live">LIVE</button><button type="button" data-vc19314-action="delay">DELAY</button><button type="button" data-vc19314-action="source">Video Review completo</button><button type="button" data-vc19312-toggle aria-pressed="true">Marcador · ON</button></div></header>
+    <div class="vc19314-kpis"><div><span>Side-out · K1</span><strong>${m.k1.rate}</strong><small>${m.k1.made}/${m.k1.total} rallies</small></div><div><span>Break · K2</span><strong>${m.k2.rate}</strong><small>${m.k2.made}/${m.k2.total} rallies</small></div><div><span>Eficiencia ataque</span><strong>${m.eff==null?'—':m.eff.toLocaleString('es-ES',{maximumFractionDigits:1})+' %'}</strong><small>${m.attacks} ataques · ${m.points} #</small></div><div><span>Referencias de vídeo</span><strong>${m.marked}</strong><small>${m.contacts.length} contactos del filtro</small></div></div>
+    <div class="vc19314-layout"><div class="vc19314-left"><section class="vc19314-player"><div class="vc19314-panelhead"><strong>REPRODUCTOR PROFESIONAL</strong><span id="vc19314-player-state">Preparando reproductor…</span></div><div id="vc19314-player-host" class="vc19314-player-host"><div class="vc19314-empty">El reproductor original de Video Review aparecerá aquí.</div></div><div id="vc19314-transport-host" class="vc19314-transport-host"></div><div class="vc19314-actions"><button type="button" data-vc19314-action="skip-back">−8 s</button><button type="button" data-vc19314-action="play">▶ / Pausa</button><button type="button" data-vc19314-action="skip-next">+5 s</button><button type="button" data-vc19314-action="fullscreen">Pantalla completa</button><button type="button" data-vc19314-action="selected">Reproducir rally</button></div><p class="vc19314-status" id="vc19314-status" role="status">Selecciona un rally o contacto. El marcador histórico solo aparece con un tiempo verificado.</p></section>
+    <section class="vc19314-data"><div class="vc19314-panelhead"><strong>CÓDIGOS DEL SCOUTING</strong><span>${m.contacts.length} contactos · ${m.marked} con vídeo</span></div><label class="vc19314-code-search">Filtrar códigos<input type="search" data-vc19314-search placeholder="Código, jugador, fundamento…" autocomplete="off"></label><div class="vc19314-code-head"><span>Rally</span><span>Código</span><span>Jugador</span><span>Val.</span><span>Vídeo</span></div><div class="vc19314-code-list">${rows||'<p class="vc19314-no-data">No hay contactos en este filtro.</p>'}</div></section></div>
+    <aside class="vc19314-right"><section class="vc19314-rallies"><div class="vc19314-panelhead"><strong>RALLIES</strong><span>${m.rallies.length} en el filtro</span></div><div class="vc19314-rally-list">${rallyRows||'<p class="vc19314-no-data">No hay rallies registrados.</p>'}</div></section><section class="vc19314-selection"><div class="vc19314-panelhead"><strong>JUGADA SELECCIONADA</strong></div><p data-vc19310-detail>Selecciona una jugada</p><div id="vc19314-selection-score" class="vc19314-selection-score">—</div><p id="vc19314-selection-note">Los tiempos del vídeo y el scouting deben coincidir.</p><div id="vc19316-chain-panel" aria-live="polite"></div></section><section id="vc19316-audit-panel" class="vc19316-audit" aria-label="Auditoría local del partido"></section></aside></div>
+  </section>`;
+ }
+ const docks=new WeakMap();
+ function park(win){
+  const state=docks.get(win);if(!state)return false;
+  for(const item of state.items.slice().reverse()){
+   try{if(item.node&&item.placeholder?.parentNode){item.placeholder.replaceWith(item.node);}}catch(_){}
+  }
+  state.items=[];state.docked=false;
+  return true;
+ }
+ function move(state,node,host){
+  if(!node||!host||node===host||host.contains(node))return false;
+  const placeholder=node.ownerDocument.createComment('vc19314-original-location');
+  node.parentNode?.replaceChild(placeholder,node);
+  host.appendChild(node);
+  state.items.push({node,placeholder});return true;
+ }
+ function alignMatch(win,match){
+  if(match?.id==null)return false;
+  const select=win.document.getElementById('v780-match');
+  if(!select)return false;
+  if(![...select.options].some(o=>String(o.value)===String(match.id)))return false;
+  if(String(select.value)!==String(match.id)){select.value=String(match.id);win.v780MatchChanged?.();}
+  return true;
+ }
+ function attach(win,root,match){
+  const doc=win?.document,frame=doc?.getElementById('v780-video-frame');
+  if(!doc||!frame||!root)return false;
+  const existing=docks.get(win)||{items:[],docked:false,matchId:null};
+  // Never duplicate or replace the actual player when Analysis rerenders.
+  if(existing.docked)park(win);
+  if(!existing.initialized||String(existing.matchId??'')!==String(match?.id??'')){win.v780Open?.();existing.initialized=true;}
+  const aligned=alignMatch(win,match);
+  const host=root.querySelector('#vc19314-player-host'),transport=root.querySelector('#vc19314-transport-host');
+  if(!host||!transport)return false;
+  if(!move(existing,frame,host))return false;
+  host.querySelector('.vc19314-empty')?.remove();
+  move(existing,doc.getElementById('vc-review-pro-bar'),transport);
+  existing.docked=true;existing.matchId=match?.id??null;docks.set(win,existing);
+  const status=root.querySelector('#vc19314-player-state');
+  if(status)status.textContent=aligned?'Video Review conectado · mismo partido':'Selecciona el partido también en Video Review';
+  win.VC_VIDEO_SCORE_19312_STATE?.refresh?.();
+  return true;
+ }
+ function findMatchRally(match,rally){return arr(match?.sets).find(s=>Number(s.number)===Number(rally?.set))?.rallies?.[rally?.provenance?.rallyIndex??rally?.index-1]||null;}
+ function select(win,match,rally,{play=false}={}){
+  if(!rally)return {ok:false,reason:'Sin rally seleccionado'};
+  if(!alignMatch(win,match))return {ok:false,reason:'El scouting seleccionado no está disponible en Video Review'};
+  if(rally.nativeId==null)return {ok:false,reason:'El rally no tiene un identificador de origen estable'};
+  const key=`r:${rally.set}:${rally.nativeId}`;
+  win.v780Select?.(key);
+  const canPlay=!!win.VC_VIDEO_REVIEW_API?.loaded?.();
+  if(play&&canPlay)win.v780PlayKey?.(key);
+  const raw=findMatchRally(match,rally),before=win.VC_VIDEO_SCORE_19312?.snapshot?.(raw,rally.set,rally.index,'before');
+  return {ok:true,key,played:play&&canPlay,hasSource:canPlay,before:before?.scores?.complete?before:null};
+ }
+ function selectContact(win,match,contact,{play=true}={}){
+  if(!contact)return {ok:false,reason:'Contacto no encontrado'};
+  if(!alignMatch(win,match))return {ok:false,reason:'El vídeo no corresponde al scouting seleccionado'};
+  const rally=arr(match?.sets).find(s=>Number(s.number)===Number(contact.set))?.rallies?.[contact.source?.rallyIndex];
+  if(!rally?.id||contact.nativeId==null)return {ok:false,reason:'El contacto no tiene referencia original estable'};
+  const key=`a:${contact.set}:${rally.id}:${contact.nativeId}`;
+  win.v780Select?.(key);
+  const loaded=!!win.VC_VIDEO_REVIEW_API?.loaded?.();
+  if(loaded&&play)win.v780PlayKey?.(key);
+  return {ok:true,key,played:loaded&&play,hasSource:loaded,rallyKey:contact.rallyKey};
+ }
+ function selectionFeedback(root,rally,result){
+  if(!root)return;
+  const detail=root.querySelector('#vc19314-status'),score=root.querySelector('#vc19314-selection-score'),note=root.querySelector('#vc19314-selection-note');
+  if(detail)detail.textContent=result.ok?(result.played?'Reproduciendo la jugada vinculada.':result.hasSource?'Jugada seleccionada.':'Jugada seleccionada. Carga o vincula su vídeo para reproducirla.'):(result.reason||'No se pudo localizar la jugada');
+  if(score){const s=result.before;score.textContent=s?`SET ${s.set} · ${s.scores.ours}–${s.scores.opponent} · R${s.ownRotation??'—'}/R${s.rivalRotation??'—'}`:'Marcador de este rally no registrado';}
+  if(note)note.textContent=result.played?'Video Review gestiona la reproducción y la sincronización del marcador.':'Nunca se muestra como histórico el marcador actual sin referencias de tiempo fiables.';
+  const smart=typeof window!=='undefined'?window.VC_SMART_SCOUTING_19316:null;smart?.updateSelection?.(root,rally);
+ }
+ function filterCodes(root,value){const needle=text(value).toLocaleLowerCase('es-ES');let count=0;
+  root.querySelectorAll('.vc19314-code-row').forEach(row=>{const visible=!needle||text(row.dataset.vc19314Text).includes(needle);const wrap=row.closest('.vc19315-contact-wrap')||row;wrap.hidden=!visible;if(visible)count++;});return count;
+ }
+ function handleClick(win,button,{ctx,projection,node,state,selectRally}={}){
+  const action=button?.dataset?.vc19314Action,contactKey=button?.dataset?.vc19314Contact;
+  if(action===undefined&&contactKey===undefined)return {handled:false};
+  if(contactKey!==undefined){
+   const c=arr(projection?.base?.contacts).find(x=>x.key===contactKey);
+   if(c?.rallyKey)selectRally?.(c.rallyKey,{play:false});
+   const result=selectContact(win,ctx?.match,c);
+   node.querySelectorAll('.vc19314-code-row.is-selected').forEach(b=>b.classList.remove('is-selected'));button.classList.add('is-selected');
+   selectionFeedback(node,arr(projection?.base?.rallies).find(x=>x.key===c?.rallyKey),result);
+   return {handled:true};
+  }
+  switch(action){
+   case 'recording':win.v780OpenRecordingPicker?.();break;
+   case 'file':win.document.getElementById('v780-file')?.click();break;
+   case 'live':win.v117ReviewSetSource?.('live');break;
+   case 'delay':win.v117ReviewSetSource?.('delay');break;
+   case 'source':park(win);win.v11Navigate?.('video');win.v780Open?.();win.VC_VIDEO_WORKSPACE?.openAnalysis?.();break;
+   case 'skip-back':win.v780Jump?.(-8);break;
+   case 'skip-next':win.v780Jump?.(5);break;
+   case 'play':win.v780TogglePlay?.();break;
+   case 'fullscreen':win.v780Fullscreen?.();break;
+   case 'selected':{
+    const r=arr(projection?.base?.rallies).find(x=>x.key===state?.selected),result=select(win,ctx?.match,r,{play:true});selectionFeedback(node,r,result);break;
+   }
+   default:return {handled:false};
+  }return {handled:true};
+ }
+ return Object.freeze({VERSION,model,render,attach,park,alignMatch,select,selectContact,selectionFeedback,filterCodes,handleClick});
+});
+
+/* VC20718_SOURCE_END:195-vc19314-integrated-video-workspace.js */
+
+/* VC20718_SOURCE_BEGIN:196-vc19315-scouting-editor-pro.js */
+/* Volley Coach V19.3.15 · Scouting Editor Pro
+ * Edits the ORIGINAL scouting actions; no parallel store, scoring, or sync engine.
+ * The review-player time mark is source-specific and never rewrites scoutMs.
+ */
+(function(root,factory){
+ 'use strict';const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;
+ if(root){root.VC_SCOUTING_EDITOR_19315=api;if(root.document)api.install(root);}
+})(typeof window!=='undefined'?window:null,function(){
+ 'use strict';
+ const VERSION='20.2.4',SKILLS={S:'Saque',R:'Recepción',E:'Colocación',A:'Ataque',B:'Bloqueo',D:'Defensa',F:'Freeball',C:'Control'};
+ const EVALS=['#','+','!','-','/','='];
+ const arr=x=>Array.isArray(x)?x:[];
+ const str=x=>String(x??'').trim();
+ const esc=x=>str(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const copy=x=>JSON.parse(JSON.stringify(x));
+ const same=(a,b)=>String(a)===String(b);
+ // The full source contact is used as the optimistic-concurrency fingerprint. This
+ // includes fields introduced by other historical scouting modules, not just the
+ // handful of advanced fields known to the editor when it was first written.
+ const signature=actions=>JSON.stringify(arr(actions));
+ function locate(match,ref){
+  if(!match||!ref||!same(match.id,ref.matchId))return {error:'Partido distinto del seleccionado.'};
+  const si=Number(ref.setIndex),ri=Number(ref.rallyIndex);
+  if(!Number.isInteger(si)||si<0||!Number.isInteger(ri)||ri<0)return {error:'Referencia del rally incompleta.'};
+  const set=arr(match.sets)[si],rally=arr(set?.rallies)[ri];
+  if(!set||!rally||!same(set.number,ref.set)||!same(rally.id,ref.rallyId))return {error:'El rally se ha movido o sustituido. Vuelve a seleccionarlo.'};
+  return {set,rally};
+ }
+ function reference(match,projectionRally){
+  if(!match||!projectionRally||projectionRally.nativeId==null)return null;
+  const p=projectionRally.provenance;
+  const set=arr(match.sets)[p?.setIndex],rally=arr(set?.rallies)[p?.rallyIndex];
+  if(!rally||!same(rally.id,projectionRally.nativeId)||!same(set?.number,projectionRally.set))return null;
+  return {matchId:String(match.id),setIndex:p.setIndex,rallyIndex:p.rallyIndex,set:projectionRally.set,rallyId:String(rally.id)};
+ }
+ function parseCode(win,raw,old,match){
+  const code=str(raw).toUpperCase().replace(/\s+/g,'');
+  if(!code)return {error:'No puede guardarse una acción con código vacío.'};
+  const parser=win?.VC_SCOUT_CORE?.parse||win?.v680ParseCode;
+  if(typeof parser!=='function')return {error:'El parser de scouting no está disponible.'};
+  try{const value=parser(code,match,old||null);if(value?.error||!value?.action)return {error:value?.error||'Código no reconocido.'};return {action:value.action};}
+  catch(e){return {error:'Código inválido: '+String(e?.message||e)};}
+ }
+ // V20.2.4 extends the EXISTING protected rally editor. Encoded fields use
+ // scoutBuildCode; receptionFormation, receptionPosition and setterPosition are
+ // structured scouting metadata (not native .dvw tokens or inferred values).
+ const advancedFields={
+  S:['serveType','specialCode','customCode'],
+  R:['skillSubtype','receivedServeType','receptionFormation','receptionPosition','specialCode','customCode'],
+  E:['setTarget','setTempo','setterCall','dvSetType','skillSubtype','setterPosition','specialCode','customCode'],
+  A:['attackCombo','attackTempo','attackDirection','attackCode','blockers','dvSetType','skillSubtype','specialCode','customCode'],
+  B:['blockers','blockTargetNumber','skillSubtype','specialCode','customCode'],
+  D:['skillSubtype','specialCode','customCode'],
+  F:['specialCode','customCode'], C:['specialCode','customCode']
+ };
+ const allowed={
+  setTarget:['','Z4','Z2','Z1','Z6','1T','31','BACK','PIPE','2T','OTR'],
+  attackCombo:['','Z4','Z2','Z1','Z6','1T','31','BACK','PIPE','2T','OTR'],
+  setTempo:['','Q','U','T','M','H','O'],attackTempo:['','Q','U','T','M','H','O'],
+  attackDirection:['','LIN','DC','DL'],blockers:['','0','1','2','3'],
+  dvSetType:['','F','C','B','P','S'],serveType:['','F','JF','JP','U'],
+  receivedServeType:['','F','JF','JP','U'],
+  receptionFormation:['','2','3','4'],receptionPosition:['','L','C','R'],
+  setterPosition:['','1','2','3','4','5','6']
+ };
+ const subtypes={
+  R:['','L','R','LOW','OH','MID'],
+  E:['','1H','2H','BUMP','UND','OTH'],
+  A:['','HSP','SSP','TIP'],
+  B:['','AST','ATT','SOFT'],
+  D:['','COV','AB','EMG','TIP','SOFT']
+ };
+ const captions={setTarget:'Destino colocación',setTempo:'Tempo colocación',setterCall:'Llamada del colocador',dvSetType:'Tipo de colocación/ataque',attackCombo:'Combinación de ataque',attackTempo:'Tempo de ataque',attackDirection:'Dirección del ataque',attackCode:'Código de ataque',blockers:'Nº de bloqueadores',blockTargetNumber:'Dorsal atacante bloqueado',skillSubtype:'Tipo de contacto',serveType:'Tipo de saque',receivedServeType:'Saque recibido',receptionFormation:'Receptores en formación',receptionPosition:'Posición receptor en formación',setterPosition:'Posición del colocador (1–6)',specialCode:'Código especial',customCode:'Código personalizado'};
+ function fieldOptions(skill,key){return key==='skillSubtype'?(subtypes[skill]||['']):allowed[key]||null;}
+ function applyAdvanced(win,action,patch){
+  if(!patch||!Object.keys(patch).length)return {action};
+  const permitted=advancedFields[action.skill]||[];
+  const next={...action};
+  for(const [key,raw] of Object.entries(patch)){
+   if(!permitted.includes(key))return {error:'El campo '+key+' no corresponde al fundamento '+action.skill+'.'};
+   const value=str(raw).toUpperCase(),choices=fieldOptions(action.skill,key);
+   if(choices){if(!choices.includes(value))return {error:'Valor no válido para '+key+'.'};}
+   else if(key==='blockTargetNumber'&&!/^\d{0,3}$/.test(value))return {error:'El dorsal de bloqueo admite 0 a 3 cifras.'};
+   else if(key==='specialCode'&&!/^[A-Z0-9]{0,10}$/.test(value))return {error:'El código especial admite hasta 10 caracteres.'};
+   else if(key==='customCode'&&!/^[A-Z0-9]{0,5}$/.test(value))return {error:'El código personalizado admite hasta 5 caracteres.'};
+   else if(!choices&&key!=='blockTargetNumber'&&key!=='specialCode'&&key!=='customCode'&&!/^[A-Z0-9]{0,6}$/.test(value))return {error:'El campo '+key+' admite hasta 6 caracteres alfanuméricos.'};
+   next[key]=value;
+  }
+  try{const build=win?.scoutBuildCode||win?.VC_SCOUT_CORE?.build;if(typeof build!=='function')return {error:'No está disponible el generador oficial de códigos.'};next.code=build(next);}
+  catch(e){return {error:String(e?.message||e)}}
+  return {action:next};
+ }
+ function validateDraft(win,match,original,draft){
+  if(!Array.isArray(draft)||draft.length>300)return {error:'Número de acciones no permitido (máximo 300).'};
+  const ids=new Set(),out=[];
+  for(const [i,item] of draft.entries()){
+   const old=item.originIndex==null?null:arr(original)[item.originIndex];
+   if(item.originIndex!=null&&(!old||!same(item.originId,old.id)))return {error:'La identidad de la acción '+(i+1)+' ha cambiado.'};
+   const changed=!old||str(item.code).toUpperCase()!==str(old.code).toUpperCase()||Object.keys(item.advanced||{}).length>0;
+   let next;
+   if(changed){const parsed=parseCode(win,item.code,old,match);if(parsed.error)return {error:'Acción '+(i+1)+': '+parsed.error};next={...(old||{}),...parsed.action};}
+   else next={...old};
+   const adv=applyAdvanced(win,next,item.advanced);if(adv.error)return {error:'Acción '+(i+1)+': '+adv.error};next=adv.action;
+   // Never give a new action a fabricated scout clock or video reference.
+   if(!old){next.id=item.newId;next.createdAt=item.createdAt;next.scoutMs=null;next.videoTime=null;next.videoTimestamp=null;next.videoAction=null;next.videoExactTime=null;next.videoExactSourceKey=null;}
+   else{
+    next.id=old.id;next.createdAt=old.createdAt;
+    // Parser must not remap old video evidence or its original timestamp.
+    for(const key of ['scoutMs','videoTime','videoTimestamp','videoAction','videoStart','videoEnd','videoSource','liveVideoTime','liveVideoSessionId','liveVideoLinkedAt','videoExactTime','videoExactSourceKey','videoExact','clipId','uid']){
+     if(Object.prototype.hasOwnProperty.call(old,key))next[key]=old[key];else delete next[key];
+    }
+   }
+   if(item.videoMark){next.videoExactTime=item.videoMark.time;next.videoExactSourceKey=item.videoMark.sourceKey;next.videoTimestamp=item.videoMark.time;next.videoExact=true;}
+   if(ids.has(String(next.id)))return {error:'Identificadores de acción repetidos.'};ids.add(String(next.id));
+   next.seq=i+1;out.push(next);
+  }
+  return {actions:out};
+ }
+ function draftFrom(actions){return arr(actions).map((a,i)=>({originIndex:i,originId:a.id,code:str(a.code),advanced:{},videoMark:null}));}
+ function scoreGuard(before,after){
+  for(const k of ['scoreBefore','scoreAfter','winner','servingBefore','rotationBefore','opponentRotationBefore','scoutStartMs','scoutEndMs','liveVideoSessionId','liveVideoStart','liveVideoEnd']){
+   if(JSON.stringify(before[k])!==JSON.stringify(after[k]))return false;
+  }return true;
+ }
+ function newActionId(draft,stamp){const used=new Set(arr(draft).map(d=>String(d.originId??d.newId)));let id=stamp;while(used.has(String(id)))id++;return id;}
+ function stats(model,team){const contacts=arr(model?.contacts).filter(c=>!team||c.team===team);const attacks=contacts.filter(c=>c.skill==='A');const rated=attacks.filter(c=>c.evaluation);const k=rated.filter(c=>c.evaluation==='#').length,e=rated.filter(c=>['=','/'].includes(c.evaluation)).length;
+  const closed=arr(model?.rallies).filter(r=>r.closed),k1=closed.filter(r=>r.serving&&r.serving!==team),k2=closed.filter(r=>r.serving===team);
+  return {actions:contacts.length,attacks:attacks.length,kills:k,attackErrors:e,efficiency:rated.length?Math.round(1000*(k-e)/rated.length)/10:null,
+   k1:{won:k1.filter(r=>r.winner===team).length,total:k1.length},k2:{won:k2.filter(r=>r.winner===team).length,total:k2.length}};
+ }
+ function calculate(win,match,team){return stats(win?.VC_DATA_ENGINE_1938?.normalize?.(match),team||'ours');}
+ function exactMark(win,match){
+  const review=win?.VC_VIDEO_REVIEW_API,diag=win?.v780Diagnostics?.();
+  if(!review?.loaded?.()||!diag||!same(diag.match,match?.id)||!same(diag.fileMatchId,match?.id))return {error:'Carga en Video Review una grabación del mismo partido.'};
+  const sourceKey=str(match?.video?.sourceKey),position=review.currentTime?.();
+  if(!sourceKey||!Number.isFinite(position)||position<0)return {error:'No hay una fuente de vídeo identificada o tiempo válido.'};
+  return {time:Math.round(position*1000)/1000,sourceKey};
+ }
+ function videoTime(action,match,legacy){
+  const t=action?.videoExactTime,k=str(action?.videoExactSourceKey);
+  return t!=null&&Number.isFinite(Number(t))&&Number(t)>=0&&k&&k===str(match?.video?.sourceKey)?Number(t):legacy;
+ }
+ let work=null,busy=false,winRef=null;
+ const active=win=>win?.VC_SCOUT_VIDEO_BRIDGE?.getActive?.()||null;
+ function getCurrent(){const m=active(winRef);if(!work||!m||!same(m.id,work.ref.matchId))return {error:'El partido activo ha cambiado. No se guardará.'};if(str(m.status)==='finished')return {error:'Reabre el scouting finalizado desde Gestión antes de editar.'};const found=locate(m,work.ref);if(found.error)return found;
+  if(signature(found.rally.actions)!==work.initialSignature)return {error:'El rally cambió desde que se abrió el editor. Ciérralo y vuelve a abrirlo para evitar sobrescribir cambios.'};
+  if(str(m.updatedAt||'')!==str(work.revision||''))return {error:'El partido ha cambiado mientras editabas. Reabre el rally y comprueba los datos antes de guardar.'};
+  if(!scoreGuard(work.protectedRally,found.rally))return {error:'El marcador o el reloj del rally cambió. Reabre para no sobrescribirlo.'};return {...found,match:m};
+ }
+ function getModal(){return winRef?.document?.getElementById('vc19315-modal')}
+ function note(value,error=false){const n=getModal()?.querySelector('[data-vc19315-note]');if(n){n.textContent=value;n.classList.toggle('is-error',error)}}
+ function renderRows(){const modal=getModal();if(!modal||!work)return;const list=modal.querySelector('[data-vc19315-actions]');if(!list)return;
+  list.innerHTML=work.draft.map((a,i)=>`<div class="vc19315-action${i===work.selected?' selected':''}" data-vc19315-index="${i}"><span class="vc19315-idx">${i+1}</span><input aria-label="Código de acción ${i+1}" data-vc19315-code="${i}" spellcheck="false" maxlength="100" value="${esc(a.code)}"><button type="button" data-vc19315-cmd="pick" data-index="${i}">Avanzado</button><button type="button" data-vc19315-cmd="up" data-index="${i}" title="Subir acción" ${i===0?'disabled':''}>↑</button><button type="button" data-vc19315-cmd="down" data-index="${i}" title="Bajar acción" ${i===work.draft.length-1?'disabled':''}>↓</button><button type="button" data-vc19315-cmd="delete" data-index="${i}" title="Quitar acción">×</button>${a.videoMark?'<small>Vídeo '+a.videoMark.time.toFixed(2)+' s</small>':''}</div>`).join('')||'<p>Este rally no tiene acciones. Añade un código si necesitas reconstruirlo.</p>';
+  renderAdvanced();
+ }
+ const TABS={principal:'Principal',zonas:'Zonas',tactica:'Táctica',video:'Vídeo'};
+ function renderAdvanced(){const panel=getModal()?.querySelector('[data-vc19315-advanced]');if(!panel||!work)return;
+  const item=work.draft[work.selected];if(!item){panel.innerHTML='<span>Selecciona un contacto para editar los detalles técnicos.</span>';return;}
+  const parsed=parseCode(winRef,item.code,arr(work.original)[item.originIndex]||null,active(winRef));
+  if(parsed.error){panel.textContent='Corrige el código para activar los campos técnicos: '+parsed.error;return;}
+  const action=parsed.action,skill=action.skill,fields=advancedFields[skill]||[];
+  const tab=Object.hasOwn(TABS,work.activeTab)?work.activeTab:'principal';
+  const nav=`<div class="vc2024-editor-nav" role="tablist" aria-label="Apartados del editor">${Object.entries(TABS).map(([key,label])=>`<button type="button" role="tab" data-vc19315-tab="${key}" aria-selected="${key===tab}" class="${key===tab?'is-active':''}">${label}</button>`).join('')}</div>`;
+  const title=`<div class="vc19315-advanced-title"><strong>Contacto ${work.selected+1} · ${esc(SKILLS[skill]||skill)}</strong><span class="vc2024-draft-tag">BORRADOR · Sin guardar</span></div>`;
+  let content='';
+  if(tab==='principal'){
+   content=`<p>Código editado: <code>${esc(item.code)}</code>. Cambia aquí la valoración y utiliza la lista de arriba para editar la secuencia.</p><div class="vc2024-grades" role="group" aria-label="Valoración rápida">${EVALS.map((g,i)=>`<button type="button" data-vc19316-grade="${esc(g)}" class="${g===action.evaluation?'is-current':''}" title="Alt + ${i+1}">${esc(g)}</button>`).join('')}</div><p>Las acciones solo se guardan al confirmar. El ganador del rally, la rotación y el marcador están protegidos.</p>`;
+  } else if(tab==='zonas'){
+   content=winRef?.VC_SMART_SCOUTING_19316?.editorPanel?.(work,action)||'<p>La pista del editor no está disponible. Puedes corregir las zonas en el código.</p>';
+  } else if(tab==='tactica'){
+   content=`<p>Campos del fundamento ${esc(SKILLS[skill]||skill)}. Deja «—» si no has observado el dato; no se infiere del vídeo.</p>`+
+    (fields.length?`<div class="vc19315-fields">${fields.map(k=>{const current=item.advanced?.[k]??action[k]??'',opts=fieldOptions(skill,k);return `<label>${esc(captions[k]||k)}${opts?`<select data-vc19315-field="${esc(k)}">${opts.map(v=>`<option value="${esc(v)}"${v===String(current)?' selected':''}>${esc(v||'—')}</option>`).join('')}</select>`:`<input data-vc19315-field="${esc(k)}" maxlength="${k==='specialCode'?10:k==='blockTargetNumber'?3:k==='customCode'?5:6}" value="${esc(current)}" autocomplete="off">`}</label>`}).join('')}</div>`:'<p>Este fundamento no dispone de campos tácticos adicionales.</p>')+
+    `<p class="vc2024-info">La formación, la posición del receptor y la posición del colocador se guardan como metadatos estructurados de Volley Coach; no forman parte de la cadena de código DVW ni implican compatibilidad nativa de exportación.</p>`;
+  } else {
+   const original=arr(work.original)[item.originIndex],t=item.videoMark?.time??original?.videoExactTime,source=item.videoMark?.sourceKey??original?.videoExactSourceKey;
+   content=`<p>Se conserva el tiempo original del scouting. Para vincular un fotograma exacto necesitas tener abierto en Revisión un vídeo del mismo partido y una fuente identificada.</p><button type="button" data-vc19315-cmd="video">Vincular fotograma actual verificado</button><p><strong>Tiempo vinculado:</strong> ${t!=null?esc(Number(t).toFixed(3)+' s'):'Sin marca exacta'} · <strong>Fuente:</strong> ${esc(source||'No identificada')}</p>`;
+  }
+  panel.innerHTML=title+nav+`<div class="vc2024-editor-tabpanel" role="tabpanel">${content}</div>`;
+ }
+ function show(){const modal=getModal();if(!modal||!work)return;const m=active(winRef);modal.hidden=false;modal.setAttribute('aria-hidden','false');modal.querySelector('[data-vc19315-title]').textContent=`Scouting Editor Pro · Set ${work.ref.set} / Rally ${work.ref.rallyIndex+1}`;
+  modal.querySelector('[data-vc19315-cmd="save"]')?.removeAttribute('disabled');
+  const s=work.score,desc=[`Marcador ${s.before?.us??'—'}–${s.before?.opponent??'—'} → ${s.after?.us??'—'}–${s.after?.opponent??'—'}`,`Ganador: ${s.winner==='ours'?'nuestro':s.winner==='opponent'?'rival':'sin registrar'}`,`Rotación R${s.rotation??'—'}`];modal.querySelector('[data-vc19315-context]').textContent=desc.join(' · ')+' · puntuación bloqueada';
+  renderRows();const data=calculate(winRef,m,work.team);modal.querySelector('[data-vc19315-stats]').textContent=`Ataques: ${data.attacks} · Kills: ${data.kills} · EFF: ${data.efficiency??'—'} % · K1: ${data.k1.won}/${data.k1.total} · K2: ${data.k2.won}/${data.k2.total}`;
+  note('Edición local del rally original. Guarda para recalcular las estadísticas.');
+ }
+ function open(win,match,projectionRally,contactKey=null,team='ours'){
+  winRef=win;const ref=reference(match,projectionRally);
+  if(!ref)return {ok:false,error:'Este rally no tiene una referencia verificable para editar.'};
+  if(!same(active(win)?.id,match.id))return {ok:false,error:'Activa este partido desde Gestión de scoutings antes de editarlo. No se modificará otro partido.'};
+  if(str(match.status)==='finished')return {ok:false,error:'Reabre el scouting finalizado desde Gestión para poder editarlo.'};
+  const found=locate(match,ref);if(found.error)return {ok:false,error:found.error};
+  const original=copy(arr(found.rally.actions));let selected=0;
+  if(contactKey){const c=projectionRally.contacts?.find(c=>c.key===contactKey);if(c){const ix=c.source.actionIndex;if(same(original[ix]?.id,c.nativeId))selected=ix;}}
+  work={activeTab:'principal',ref,initialSignature:signature(found.rally.actions),protectedRally:copy(found.rally),original,draft:draftFrom(original),selected,team,score:{before:copy(found.rally.scoreBefore||{}),after:copy(found.rally.scoreAfter||{}),winner:found.rally.winner,rotation:found.rally.rotationBefore},revision:match.updatedAt||''};
+  show();return {ok:true};
+ }
+ function openNative(win,match,setIndex,rallyIndex,actionIndex=0){
+  const si=Number(setIndex),ri=Number(rallyIndex),ai=Number(actionIndex);
+  if(![si,ri,ai].every(n=>Number.isInteger(n)&&n>=0))return {ok:false,error:'Referencia de contacto inválida.'};
+  const set=arr(match?.sets)[si],rally=arr(set?.rallies)[ri],action=arr(rally?.actions)[ai];
+  if(!set||!rally||!action||rally.id==null||action.id==null)return {ok:false,error:'No se encuentra el contacto en el scouting activo.'};
+  const key='native-contact-'+ai;
+  const projected={nativeId:rally.id,set:set.number,provenance:{setIndex:si,rallyIndex:ri},contacts:[{key,nativeId:action.id,source:{actionIndex:ai}}]};
+  return open(win,match,projected,key,action.team==='opponent'?'opponent':'ours');
+ }
+ function close(){if(busy)return;const modal=getModal();if(modal){modal.hidden=true;modal.setAttribute('aria-hidden','true')}work=null;}
+ async function commit(){if(busy||!work)return {ok:false,error:'No hay una edición disponible.'};const cur=getCurrent();if(cur.error)return {ok:false,error:cur.error};
+  const validated=validateDraft(winRef,cur.match,work.original,work.draft);if(validated.error)return {ok:false,error:validated.error};
+  const before=copy(cur.rally),pre=calculate(winRef,cur.match,work.team);busy=true;
+  try{
+   // Best-effort checkpoint BEFORE mutation, using the pre-existing recovery system.
+   if(typeof winRef.scoutV680Backup==='function')await winRef.scoutV680Backup('before-v19315-edit',true);
+   const again=getCurrent();if(again.error)return {ok:false,error:again.error};
+   const time=new Date().toISOString();
+   again.rally.actions=validated.actions;again.rally.editedAt=time;again.rally.editCount=(Number(again.rally.editCount)||0)+1;again.match.updatedAt=time;
+   if(!scoreGuard(before,again.rally))throw Error('Se ha alterado información protegida del marcador.');
+   try{const save=winRef.VC_SCOUT_VIDEO_BRIDGE?.save;if(typeof save!=='function')throw Error('Motor de guardado no disponible.');const result=await Promise.resolve(save.call(winRef.VC_SCOUT_VIDEO_BRIDGE));if(result===false)throw Error('El guardado devolvió un error.');}
+   catch(err){again.rally.actions=before.actions;again.rally.editedAt=before.editedAt;again.rally.editCount=before.editCount;again.match.updatedAt=work.revision;throw err;}
+   try{await winRef.scoutV902Flush?.()}catch(err){/* Local save already succeeded. Never report cloud upload success. */winRef.console?.warn?.('V19.3.15: flush pendiente',err)}
+   const post=calculate(winRef,again.match,work.team);
+   work=null;const modal=getModal();if(modal){modal.hidden=true;modal.setAttribute('aria-hidden','true')}
+   try{winRef.v910InvalidateMatchCaches?.();winRef.v900Render?.();winRef.scoutRender?.();winRef.v780Render?.();winRef.VC_PRO_ANALYSIS_19310_STATE?.refresh?.();winRef.VC_VIDEO_SCORE_19312_STATE?.refresh?.();}catch(_){}
+   const out={ok:true,before:pre,after:post,savedLocally:true};winRef.document?.dispatchEvent(new winRef.CustomEvent('vc19315:edited',{detail:{matchId:String(again.match.id),set:Number(again.set.number),rallyId:String(again.rally.id),before:pre,after:post}}));return out;
+  }catch(e){return {ok:false,error:String(e?.message||e)}}finally{busy=false}
+ }
+ function onClick(event){const b=event.target.closest?.('[data-vc19315-cmd], [data-vc19315-tab], [data-vc19316-grade], [data-vc19316-zone], [data-vc19316-mode]');if(!b)return;const cmd=b.dataset.vc19315Cmd;event.preventDefault();
+  if(cmd==='close'){close();return;}if(!work||busy)return;
+  const smart=winRef?.VC_SMART_SCOUTING_19316?.editorAction?.({button:b,work,win:winRef,parseCode});
+  if(smart?.handled){if(smart.changed)renderRows();if(smart.error)note(smart.error,true);else if(smart.changed)note('Cambio aplicado al borrador; confirma con Guardar.');return;}
+  if(b.dataset.vc19315Tab!==undefined){const tab=b.dataset.vc19315Tab;if(Object.hasOwn(TABS,tab)){work.activeTab=tab;renderAdvanced();}return;}
+  const i=Number(b.dataset.index);
+  if(cmd==='pick'&&Number.isInteger(i)){work.selected=i;work.vc19316Mode=null;renderRows();return;}
+  if(cmd==='delete'&&Number.isInteger(i)){work.draft.splice(i,1);work.selected=Math.max(0,Math.min(work.selected,work.draft.length-1));renderRows();return;}
+  if((cmd==='up'||cmd==='down')&&Number.isInteger(i)){const to=i+(cmd==='up'?-1:1);if(to<0||to>=work.draft.length)return;const [x]=work.draft.splice(i,1);work.draft.splice(to,0,x);work.selected=to;renderRows();return;}
+  if(cmd==='add'){const input=getModal().querySelector('[data-vc19315-new]'),code=str(input?.value);if(!code)return;const result=parseCode(winRef,code,null,active(winRef));if(result.error){note(result.error,true);return;}
+   const id=newActionId(work.draft,Date.now()+Math.floor(Math.random()*1000));work.draft.push({originIndex:null,originId:null,newId:id,createdAt:new Date().toISOString(),code,advanced:{},videoMark:null});work.selected=work.draft.length-1;work.vc19316Mode=null;input.value='';renderRows();note('Acción añadida al borrador, sin marca de tiempo inventada.');return;}
+  if(cmd==='video'){const d=getCurrent();if(d.error){note(d.error,true);return;}const mark=exactMark(winRef,d.match);if(mark.error){note(mark.error,true);return;}const item=work.draft[work.selected];if(!item)return;item.videoMark=mark;renderRows();note('Fotograma vinculado a '+mark.sourceKey+' · '+mark.time.toFixed(3)+' s. Guarda para aplicar.');return;}
+  if(cmd==='save'){b.disabled=true;commit().then(out=>{if(!out.ok){note(out.error,true);b.disabled=false;}else{const s=winRef?.document?.querySelector('#vc19314-status');if(s)s.textContent=`Rally corregido. Ataque EFF: ${out.before.efficiency??'—'} % → ${out.after.efficiency??'—'} %. Estadísticas recalculadas desde el scouting.`;}}).catch(e=>{note(String(e),true);b.disabled=false});return;}
+ }
+ function install(win){winRef=win;const doc=win.document;if(doc.getElementById('vc19315-modal'))return;
+  const node=doc.createElement('section');node.id='vc19315-modal';node.className='vc19315-modal';node.hidden=true;node.setAttribute('aria-hidden','true');node.setAttribute('role','dialog');node.setAttribute('aria-modal','true');node.setAttribute('aria-label','Scouting Editor Pro');
+  node.innerHTML=`<div class="vc19315-dialog"><header><div><small>VOLLEY COACH · V${VERSION}</small><h2 data-vc19315-title>Scouting Editor Pro</h2><p data-vc19315-context></p></div><button type="button" data-vc19315-cmd="close" aria-label="Cerrar editor">×</button></header><div class="vc19315-body"><div class="vc19315-help">Corrige un código, reordena, elimina o añade contactos. Las puntuaciones y rotaciones permanecen bloqueadas.</div><div class="vc19315-actions" data-vc19315-actions></div><div class="vc19315-insert"><input data-vc19315-new maxlength="100" placeholder="Nuevo código de scouting"><button type="button" data-vc19315-cmd="add">Añadir</button></div><section class="vc19315-advanced" data-vc19315-advanced></section><p class="vc19315-stats" data-vc19315-stats></p><p class="vc19315-message" data-vc19315-note role="status"></p></div><footer><button type="button" data-vc19315-cmd="close">Cancelar</button><button type="button" class="primary" data-vc19315-cmd="save">Guardar y recalcular</button></footer></div>`;
+  doc.body.append(node);node.addEventListener('click',onClick);node.addEventListener('input',e=>{const target=e.target,idx=target.dataset?.vc19315Code;if(idx!==undefined&&work?.draft[Number(idx)]){target.value=target.value.toUpperCase();work.draft[Number(idx)].code=target.value;return;}if(target.dataset?.vc19315Field!==undefined&&work?.draft[work.selected]){work.draft[work.selected].advanced[target.dataset.vc19315Field]=target.value.toUpperCase();}});
+  node.addEventListener('change',e=>{const t=e.target;if(t.dataset?.vc19315Field!==undefined&&work?.draft[work.selected])work.draft[work.selected].advanced[t.dataset.vc19315Field]=t.value.toUpperCase();});
+  node.addEventListener('click',e=>{if(e.target===node)close()});
+  doc.addEventListener('keydown',e=>{if(getModal()?.hidden)return;
+   const quick=winRef?.VC_SMART_SCOUTING_19316?.keyboard?.({event:e,work,win:winRef,parseCode});
+   if(quick?.handled){e.preventDefault();if(quick.changed)renderRows();if(quick.error)note(quick.error,true);if(quick.focus){getModal()?.querySelector(`[data-vc19315-code="${work.selected}"]`)?.focus?.();}return;}
+   if(e.key==='Escape'){e.preventDefault();close();}else if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();node.querySelector('[data-vc19315-cmd="save"]')?.click();}else if(e.key==='Enter'&&e.target?.matches?.('[data-vc19315-new]')){e.preventDefault();node.querySelector('[data-vc19315-cmd="add"]')?.click();}});
+ }
+ function handleAnalysisClick(win,button,{ctx,projection,node,state}={}){
+  const contactKey=button?.dataset?.vc19315EditContact,command=button?.dataset?.vc19315Open;
+  if(contactKey===undefined&&command===undefined)return {handled:false};
+  const contact=arr(projection?.base?.contacts).find(c=>c.key===contactKey);
+  const rally=contact?arr(projection?.base?.rallies).find(r=>r.key===contact.rallyKey):arr(projection?.base?.rallies).find(r=>r.key===state?.selected);
+  const result=open(win,ctx?.match,rally,contact?.key,ctx?.team||'ours');
+  if(!result.ok){const status=node?.querySelector('#vc19314-status');if(status)status.textContent=result.error;}
+  return {handled:true};
+ }
+ return Object.freeze({VERSION,reference,locate,signature,parseCode,applyAdvanced,validateDraft,draftFrom,scoreGuard,stats,calculate,exactMark,videoTime,open,openNative,close,commit,install,handleAnalysisClick});
+});
+
+/* VC20718_SOURCE_END:196-vc19315-scouting-editor-pro.js */
+
+/* VC20718_SOURCE_BEGIN:197-vc19316-smart-scouting.js */
+/* Volley Coach V19.3.16 · Smart Scouting & Match Reliability.
+ * Read-only evidence from canonical 1938 projection; editor helpers update
+ * only V19.3.15's DRAFT. No second match store, rally writes or points.
+ */
+(function(root,factory){
+ 'use strict';const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;
+ if(root)root.VC_SMART_SCOUTING_19316=api;
+})(typeof window!=='undefined'?window:null,function(){
+ 'use strict';
+ const VERSION='19.3.16',arr=x=>Array.isArray(x)?x:[],str=x=>String(x??'').trim();
+ const esc=x=>str(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const SKILLS={S:'Saque',R:'Recepción',E:'Colocación',A:'Ataque',B:'Bloqueo',D:'Defensa',F:'Freeball',C:'Control'};
+ const GRADES=['#','+','!','-','/','='];
+ const ZONE_ORDER=[4,3,2,7,8,9,5,6,1];
+ const SUBZONE_ORDER=['C','B','D','A']; // C top-left, B top-right, D bottom-left, A bottom-right
+ const CODE=/^((?:R)?(?:\d+|P)(?:S|R|E|A|B|D|F|C))([#+!\-/=])((?:\.[1-9][A-D]?(?:>(?:[1-9][A-D]?|C[1-8]))?)?)(.*)$/;
+ const ZONE=/^[1-9][A-D]$/;
+ function codeParts(code){const m=str(code).toUpperCase().replace(/\s+/g,'').match(CODE);return m?{prefix:m[1],evaluation:m[2],location:m[3],suffix:m[4]}:null;}
+ function changeEvaluation(code,grade){const p=codeParts(code);if(!p||!GRADES.includes(grade))return null;return p.prefix+grade+p.location+p.suffix;}
+ function parseLocation(location){const m=str(location).match(/^\.([1-9][A-D]?)(?:>([1-9][A-D]?|C[1-8]))?$/);return m?{origin:m[1],destination:m[2]||''}:{origin:'',destination:''};}
+ function changeZone(code,zone,mode,skill){
+  const p=codeParts(code);if(!p||!ZONE.test(str(zone)))return {error:'Código o subzona no reconocidos.'};
+  if(/>C[1-8]$/.test(p.location))return {error:'Esta acción usa destino por cono. Cambia primero al modo zonas en el editor original.'};
+  if(p.suffix.includes('.'))return {error:'El código contiene una localización no reconocida; compruébala manualmente.'};
+  const t=str(skill).toUpperCase(),loc=parseLocation(p.location);
+  let origin=loc.origin,destination=loc.destination;
+  if(t==='R'||t==='D'){origin=str(zone);destination='';}
+  else if(t==='B'){origin=str(zone);destination='';}
+  else if(mode==='origin'){origin=str(zone);}
+  else if(mode==='destination'){destination=str(zone);if(!origin)return {error:'Marca primero una zona de origen.'};}
+  else return {error:'Selecciona origen o destino.'};
+  const codeOut=p.prefix+p.evaluation+'.'+origin+(destination?'>'+destination:'')+p.suffix;
+  return {code:codeOut,origin,destination};
+ }
+ function selectMode(work,action){if(action?.skill==='R'||action?.skill==='D')return 'contacto';if(action?.skill==='B')return 'origen';return work?.vc19316Mode||'origen';}
+ function editorPanel(work,action){
+  const mode=selectMode(work,action),item=arr(work?.draft)[work?.selected],p=codeParts(item?.code),location=parseLocation(p?.location);
+  const marks=action?.skill==='R'||action?.skill==='D'?'contacto':action?.skill==='B'?'origen':'origen / destino';
+  return `<section class="vc19316-editor" aria-label="Herramientas rápidas de scouting"><div class="vc19316-panel-heading"><div><strong>V19.3.16 · Codificación rápida</strong><p>Evalúa sin reescribir el código · Alt + 1…6 · Alt + ↑/↓ para contactos</p></div><span>Modo ${esc(marks)}</span></div>
+   <div class="vc19316-grades" aria-label="Valoración rápida">${GRADES.map((g,i)=>`<button type="button" data-vc19316-grade="${esc(g)}" title="Alt + ${i+1}" class="${action?.evaluation===g?'is-current':''}" aria-label="Valoración ${esc(g)}">${esc(g)}</button>`).join('')}</div>
+   <div class="vc19316-board-heading"><strong>Pista interactiva · 9 zonas × 4 cuadrantes</strong><div><button type="button" data-vc19316-mode="origen" ${mode==='origen'?'aria-pressed="true"':''} ${action?.skill==='R'||action?.skill==='D'?'disabled':''}>Origen</button><button type="button" data-vc19316-mode="destino" ${mode==='destino'?'aria-pressed="true"':''} ${['R','D','B'].includes(action?.skill)?'disabled':''}>Destino</button></div></div>
+   <div class="vc19316-court" role="group" aria-label="Subzonas de pista, orientación C B D A">${ZONE_ORDER.map(n=>`<div class="vc19316-zone" data-vc19316-zone-container="${n}">${SUBZONE_ORDER.map(q=>{const token=String(n)+q,active=location.origin===token||location.destination===token;return `<button type="button" data-vc19316-zone="${token}" class="${active?'is-marked':''}" title="Zona ${n}, cuadrante ${q}" aria-label="Zona ${n} cuadrante ${q}">${q}</button>`;}).join('')}<span>Z${n}</span></div>`).join('')}</div>
+   <p class="vc19316-court-status">${mode==='contacto'?'Marca la zona de contacto.':mode==='origen'?'Marca el origen; después podrás elegir el destino.':'Marca el destino.'} Actual: ${esc(location.origin||'—')}${location.destination?' → '+esc(location.destination):''}. Cambios pendientes hasta pulsar Guardar.</p></section>`;
+ }
+ function editorAction({button,work,win,parseCode}){
+  if(!button||!work)return {handled:false};
+  const grade=button.dataset?.vc19316Grade,zone=button.dataset?.vc19316Zone,mode=button.dataset?.vc19316Mode;
+  if(grade===undefined&&zone===undefined&&mode===undefined)return {handled:false};
+  const item=arr(work.draft)[work.selected];if(!item)return {handled:true,error:'Selecciona un contacto.'};
+  const old=arr(work.original)[item.originIndex]||null;
+  const parsed=parseCode(win,item.code,old,win?.VC_SCOUT_VIDEO_BRIDGE?.getActive?.());
+  if(parsed.error)return {handled:true,error:parsed.error};
+  if(mode!==undefined){if(!['origen','destino'].includes(mode))return {handled:true,error:'Modo no reconocido.'};
+   if(['R','D','B'].includes(parsed.action.skill)&&mode==='destino')return {handled:true,error:'Este fundamento no admite ese destino en la pista.'};
+   work.vc19316Mode=mode;return {handled:true,changed:true};}
+  let candidate;
+  if(grade!==undefined){candidate=changeEvaluation(item.code,grade);if(!candidate)return {handled:true,error:'El código no tiene un prefijo compatible para valoración rápida.'};}
+  else{
+   const effective=selectMode(work,parsed.action);
+   const output=changeZone(item.code,zone,effective==='destino'?'destination':'origin',parsed.action.skill);
+   if(output.error)return {handled:true,error:output.error};candidate=output.code;
+  }
+  const valid=parseCode(win,candidate,old,win?.VC_SCOUT_VIDEO_BRIDGE?.getActive?.());
+  if(valid.error)return {handled:true,error:'La pista no puede aplicar este código: '+valid.error};
+  item.code=candidate;
+  if(zone!==undefined)work.vc19316Mode=selectMode(work,parsed.action)==='origen'&&!['R','D','B'].includes(parsed.action.skill)?'destino':'origen';
+  return {handled:true,changed:true,code:candidate};
+ }
+ function keyboard({event,work,win,parseCode}){
+  if(!event?.altKey||event.ctrlKey||event.metaKey||!work)return {handled:false};
+  if(event.key==='ArrowUp'||event.key==='ArrowDown'){
+   const index=Math.min(arr(work.draft).length-1,Math.max(0,work.selected+(event.key==='ArrowUp'?-1:1)));
+   if(index<0)return {handled:true};work.selected=index;work.vc19316Mode=null;return {handled:true,changed:true,focus:true};
+  }
+  const ix=Number(event.key)-1;
+  if(!/^[1-6]$/.test(event.key))return {handled:false};
+  return {...editorAction({button:{dataset:{vc19316Grade:GRADES[ix]}},work,win,parseCode}),focus:true};
+ }
+ const opposite=team=>team==='ours'?'opponent':team==='opponent'?'ours':null;
+ function association(rally){
+  const contacts=arr(rally?.contacts),links=[],warnings=[];
+  if(!contacts.length)return {links,warnings};
+  if(contacts.some(c=>!c.team))warnings.push('Hay contactos sin equipo: no se vinculan automáticamente.');
+  for(let i=0;i<contacts.length;i++){
+   const c=contacts[i];if(!c.team||!c.skill)continue;
+   let target=null,type='';
+   if(c.skill==='S'){
+    for(let j=i+1;j<contacts.length;j++){const n=contacts[j];if(!n.team||!n.skill||n.skill==='S')break;if(n.skill==='R'){if(n.team===opposite(c.team))target=n;break;}if(n.team!==c.team&&n.skill!=='R')break;}
+    type='S→R';
+   }else if(c.skill==='R'||c.skill==='E'){
+    const to=c.skill==='R'?'E':'A';type=c.skill+'→'+to;
+    for(let j=i+1;j<contacts.length;j++){const n=contacts[j];if(!n.team||n.team!==c.team||n.skill===c.skill||n.skill==='S')break;
+     if(n.skill===to){target=n;break;}if(c.skill==='R'&&n.skill==='A')break;
+    }
+   }else if(c.skill==='A'){
+    type='A→B';for(let j=i+1;j<contacts.length;j++){const n=contacts[j];if(!n.team||n.skill==='S'||n.skill==='A')break;
+     if(n.skill==='B'){if(n.team===opposite(c.team))target=n;break;}if(n.team!==c.team)break;
+    }
+   }
+   if(target)links.push({type,from:c.key,to:target.key,fromCode:c.code,toCode:target.code,set:rally.set,rallyKey:rally.key,stable:!!(c.source?.stableId&&target.source?.stableId),verified:'orden de contactos'});
+  }
+  return {links,warnings};
+ }
+ function scoreValid(raw){
+  if(!raw?.winner)return null;
+  const before=raw.scoreBefore,after=raw.scoreAfter;
+  if(!before||!after)return null;
+  const values=[before.us,before.opponent,after.us,after.opponent];
+  if(values.some(v=>!/^(0|[1-9]\d*)$/.test(str(v))))return null;
+  const ours=Number(after.us)-Number(before.us),op=Number(after.opponent)-Number(before.opponent);
+  return raw.winner==='ours'?(ours===1&&op===0):raw.winner==='opponent'?(ours===0&&op===1):null;
+ }
+ function auditMatch(match,engine){
+  const projection=engine?.normalize?.(match);if(!projection)return {error:'Motor de datos no disponible.'};
+  const issues=[...arr(projection.issues).map(e=>({type:e.type,message:e.message,set:e.set,key:e.key}))];
+  let checkedScores=0;
+  for(const set of arr(match?.sets))for(const [i,rally] of arr(set?.rallies).entries()){
+   const validity=scoreValid(rally);
+   if(validity!==null){checkedScores++;if(validity===false)issues.push({type:'score-discrepancy',set:set?.number,index:i+1,message:'El incremento de marcador no coincide con el ganador registrado.'});}
+   const actions=arr(rally?.actions);
+   for(let j=1;j<actions.length;j++){
+    const before=actions[j-1]?.scoutMs,after=actions[j]?.scoutMs;
+    if(before!=null&&after!=null&&Number.isFinite(Number(before))&&Number.isFinite(Number(after))&&Number(after)<Number(before))issues.push({type:'time-order',set:set?.number,index:i+1,message:'Marcas originales de scouting fuera de orden.'});
+   }
+  }
+  return {rallies:projection.count.rallies,contacts:projection.count.contacts,checkedScores,issues,valid:issues.length===0};
+ }
+ function selectionHtml(rally){
+  const result=association(rally);
+  return `<div class="vc19316-selection"><h4>Smart Rally · relaciones por secuencia</h4>${result.links.length?`<div class="vc19316-links">${result.links.slice(0,15).map(l=>`<div><strong>${esc(l.type)}</strong><span>${esc(l.fromCode||'—')} → ${esc(l.toCode||'—')}</span>${!l.stable?'<small>ID incompleto</small>':''}</div>`).join('')}</div>`:'<p>No hay parejas de contactos comprobables en esta jugada.</p>'}${result.links.length>15?`<p>Mostrando 15 de ${result.links.length} relaciones.</p>`:''}${result.warnings.map(w=>`<p class="vc19316-warning">${esc(w)}</p>`).join('')}<p>Relaciones sugeridas por orden y equipo: no se inventan contactos, puntos ni resultados. Revisa los casos ambiguos en el editor.</p></div>`;
+ }
+ function updateSelection(root,rally){const node=root?.querySelector?.('#vc19316-chain-panel');if(node)node.innerHTML=selectionHtml(rally);}
+ function syncReadiness(win,match){
+  const bridge=win?.VC_SCOUT_VIDEO_BRIDGE,active=bridge?.getActive?.();
+  return {storage:typeof bridge?.save==='function',flush:typeof win?.scoutV902Flush==='function',sameMatch:!!match&&!!active&&str(active.id)===str(match.id),
+    cloudVerified:false,otherDeviceVerified:false};
+ }
+ function updateAudit(root,match,engine,win){const node=root?.querySelector?.('#vc19316-audit-panel');if(!node)return;
+  const a=auditMatch(match,engine);if(a.error){node.textContent=a.error;return;}
+  const readiness=win?syncReadiness(win,match):null;
+  node.innerHTML=`<div class="vc19316-audit-head"><strong>Auditoría local de partido</strong><span>${a.issues.length?a.issues.length+' advertencias':'Sin incidencias detectadas'}</span></div><p>${a.rallies} rallies · ${a.contacts} contactos · ${a.checkedScores} tanteos comprobables</p>${readiness?`<p class="vc19316-readiness">Guardado local: ${readiness.storage?'motor disponible':'no disponible'} · Sincronización: ${readiness.flush?'función disponible':'función no disponible'} · Partido activo: ${readiness.sameMatch?'coincidente':'distinto o no seleccionado'}</p>`:''}<div class="vc19316-audit-issues">${a.issues.length?a.issues.slice(0,12).map(x=>`<p>Set ${esc(x.set||'—')} · ${esc(x.message)}</p>`).join(''):'<p>Las comprobaciones locales de esquema y tanteo no han detectado discrepancias.</p>'}${a.issues.length>12?`<p>Y ${a.issues.length-12} incidencias más.</p>`:''}</div><p class="vc19316-audit-note">Solo lectura. No verifica envío a nube, recepción en otro dispositivo ni la autenticidad del vídeo.</p>`;
+ }
+ return Object.freeze({VERSION,ZONE_ORDER,SUBZONE_ORDER,codeParts,changeEvaluation,changeZone,editorPanel,editorAction,keyboard,association,scoreValid,auditMatch,syncReadiness,selectionHtml,updateSelection,updateAudit});
+});
+
+/* VC20718_SOURCE_END:197-vc19316-smart-scouting.js */
+
+/* VC20718_SOURCE_BEGIN:198-vc193161-distribution-intelligence.js */
 /* Volley Coach V19.3.16.1 · Distribution Intelligence Pro
  * Data Volley-inspired functional workflows: Consecutive Distribution and Setter Calls.
  * The only source of truth is VC_DATA_ENGINE_1938 (read-only projection of the
@@ -279,3 +928,5 @@
  }
  return Object.freeze({VERSION,DEFAULT,ensureState,preceding,makeEntries,select,metrics,group,coverage,readScore,consecutive,court,callsView,matrixModel,matrixTable,focusEntries,toCSV,render,handleClick,handleChange});
 });
+
+/* VC20718_SOURCE_END:198-vc193161-distribution-intelligence.js */

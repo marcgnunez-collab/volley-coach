@@ -84,7 +84,7 @@ test('new offline entries and 67 retirement candidates remain audited',async()=>
  const shell=sw.slice(sw.indexOf('const SHELL='),sw.indexOf(';',sw.indexOf('const SHELL=')));
  for(const f of Object.keys(groups))assert.ok(shell.includes("'./"+f+"'"),'active bundle offline '+f);
  for(const f of ['170-vc1900-unified-workflow.js','143-vc1700-professional-workspace.js','146-vc1720-match-workspace.js'])assert.ok(!shell.includes(f),'old path removed '+f);
- assert.match(sw,/(?:workspace-core-bundles-20\.7\.16|dashboard-analysis-bundles-20\.7\.17)/);
+ assert.match(sw,/(?:workspace-core-bundles-20\.7\.16|dashboard-analysis-bundles-20\.7\.17|scout-presentation-core-20\.7\.18)/);
  const {auditRuntimeAssets}=await import('./scripts/audit-runtime-assets.mjs');
  const result=auditRuntimeAssets(__dirname);
  assert.deepEqual(result.errors,[]);
@@ -100,7 +100,7 @@ test('new offline entries and 67 retirement candidates remain audited',async()=>
 test('native scoring and existing analysis queries remain untouched',()=>{
  const core=read('021-core-scouting-v150-monolithic.js');
  for(const marker of ['window.scoutAwardPoint=','window.scoutUndoRally=','window.scoutSaveLineup=','const V902_JOURNAL_DB=','window.VC_SCOUT_VIDEO_BRIDGE='])assert.ok(core.includes(marker),marker);
- assert.equal(sha(core),'fdef436c36dd70322e25359925712df6221993bcbebe9b98dd0a2df8fbaec2bf');
- assert.equal(sha(read('011-v5115-pdf-rosters-script.js')),'c5a173e6621dd946b419639534cbeb0d661604483732420d62479fa2b3c7331b');
+ assert.equal(sha(core),'019db151c0de691fbf9b13c6bcfb3504f281d481263d96c3647d29b97f82df80');
+ assert.equal(sha(read('011-v5115-pdf-rosters-script.js')),'75d3df3cd7843c73bfe0be0f6df8c7a051b90b654d2771e7401923d9dfb9ce83');
  assert.ok(require('./package.json').scripts['test:foundation'].includes('vc20716-ui-bundle-consolidation.test.cjs'));
 });

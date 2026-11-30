@@ -1,7 +1,7 @@
 {
   "schema": "vc-pending-retirement/1",
   "policy": "KEEP_UNTIL_MIGRATION_FINISHED",
-  "updatedIn": "20.7.17",
+  "updatedIn": "20.7.18",
   "groups": [
     {
       "identifiedIn": "20.7.0",
@@ -143,6 +143,18 @@
         "190-vc1939-rally-search-pro.js",
         "188-vc1937-analysis-main-rebuild.js",
         "192-vc19311-professional-analysis-screens.js"
+      ]
+    },
+    {
+      "identifiedIn": "20.7.18",
+      "files": [
+        "096-vc155-bench-runtime.js",
+        "097-vc156-historical-pro-runtime.js",
+        "098-vc157-opponent-intelligence-module.js",
+        "194-vc193131-scout-video-score-model.js",
+        "195-vc19314-integrated-video-workspace.js",
+        "196-vc19315-scouting-editor-pro.js",
+        "197-vc19316-smart-scouting.js"
       ]
     }
   ]

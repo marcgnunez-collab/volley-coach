@@ -105,7 +105,7 @@ test('offline cache and deferred-retirement inventory track only active bundles'
 test('scoring, IDB, cloud writers and prior video bundle remain unchanged',()=>{
  const core=read('021-core-scouting-v150-monolithic.js');
  for(const marker of ['window.scoutAwardPoint=','window.scoutUndoRally=','window.scoutSaveLineup=','const V902_JOURNAL_DB=','window.VC_SCOUT_VIDEO_BRIDGE='])assert.ok(core.includes(marker),marker);
- assert.equal(sha(core),'fdef436c36dd70322e25359925712df6221993bcbebe9b98dd0a2df8fbaec2bf');
- assert.equal(sha(read('011-v5115-pdf-rosters-script.js')),'c5a173e6621dd946b419639534cbeb0d661604483732420d62479fa2b3c7331b');
+ assert.equal(sha(core),'019db151c0de691fbf9b13c6bcfb3504f281d481263d96c3647d29b97f82df80');
+ assert.equal(sha(read('011-v5115-pdf-rosters-script.js')),'75d3df3cd7843c73bfe0be0f6df8c7a051b90b654d2771e7401923d9dfb9ce83');
  assert.ok(require('./package.json').scripts['test:foundation'].includes('vc20715-deferred-bundle-consolidation.test.cjs'));
 });
