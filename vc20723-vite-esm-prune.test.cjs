@@ -35,7 +35,7 @@ test('V20.7.23 raw source retains ESM files while Vite omits four duplicate payl
 
 test('Vite service worker only precaches files present in the compiled publication',()=>{
  const {code,paths}=compiledSW();
- assert.ok(code.includes('vite-prune-20.7.23'));
+ assert.ok(code.includes("const CACHE_NAME='volley-coach-v"+require('./package.json').version+"'"));
  assert.ok(paths.length>80);
  assert.equal(new Set(paths).size,paths.length,'no duplicate precache paths');
  for(const name of paths){
@@ -51,7 +51,7 @@ test('Vite service worker only precaches files present in the compiled publicati
 
 test('source service worker continues precaching original modules for GitHub raw deployment',()=>{
  const source=read('service-worker.js');
- assert.ok(source.includes('vite-prune-20.7.23'));
+ assert.ok(source.includes("const CACHE_NAME='volley-coach-v"+require('./package.json').version+"'"));
  for(const file of replaced)assert.ok(source.includes("'./"+file+"'"),file+' retained in original PWA');
  assert.ok(source.includes('/* VC2054_VITE_PRECACHE_INSERTION */'));
  assert.match(require('./package.json').version,/^20\.7\.(?:2[3-9]|[3-9]\d)$/);

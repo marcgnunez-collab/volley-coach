@@ -78,7 +78,7 @@ test('GitHub deletion instructions name exactly ten retired files and never curr
   '216-vc20241-data-volley-layout-refinement.js'])assert.ok(!paths.includes(current));
 });
 
-function workerHarness(fetchImpl,cacheEntries={}){
+function workerHarness(fetchImpl,cacheEntries={},workerFile='service-worker.js'){
  const events=new Map(),scope='https://example.invalid/volley/',stored=new Map(Object.entries(cacheEntries));
  const seen=[],expected={error:'offline'};
  const cache={
@@ -97,7 +97,7 @@ function workerHarness(fetchImpl,cacheEntries={}){
   Request:class{constructor(url){this.url=url;}},
   Response:{error:()=>expected}
  };
- vm.runInNewContext(read('service-worker.js'),env,{timeout:1000});
+ vm.runInNewContext(read(workerFile),env,{timeout:1000});
  async function request(local,{method='GET',mode='cors'}={}){
   let response,intercepted=false;
   events.get('fetch')({request:{method,mode,url:local.startsWith('http')?local:scope+local},
@@ -118,6 +118,42 @@ test('offline cache resolves versioned classic scripts, styles and ES modules to
  assert.equal((await app.request('vc2055-domain.css?v=20.7.0')).value,style);
  assert.equal((await app.request('vc2055-domain-core.mjs?v=20.7.0')).value,module);
  assert.equal(app.seen.length,3);assert.ok(app.seen.every(row=>row.ignoreSearch));
+});
+
+test('offline Vite worker resolves its unique fingerprinted entry without cloud interception',async()=>{
+ const dist=path.join(root,'dist');
+ const assets=fs.readdirSync(path.join(dist,'assets'));
+ assert.equal(assets.length,1);
+ assert.match(assets[0],/^index-[\w-]+\.js$/);
+ const compiled={kind:'vite-js'},home={kind:'vite-index'};
+ const app=workerHarness(async()=>{throw Error('offline')},{
+  ['/volley/assets/'+assets[0]]:compiled,
+  '/volley/index.html':home
+ },'dist/service-worker.js');
+ assert.equal((await app.request('assets/'+assets[0])).value,compiled);
+ assert.equal((await app.request('index.html',{mode:'navigate'})).value,home);
+ for(const url of ['https://api.supabase.co/rest/v1/volley_state',
+  'https://example.invalid/rest/v1/scouting'])
+  assert.equal((await app.request(url)).intercepted,false,'cloud data bypasses cache');
+ assert.equal(app.seen.length,2,'only the two public UI assets are looked up');
+});
+
+test('compact PWA cache version retires old shell caches but never unrelated storage',async()=>{
+ const events=new Map(),deleted=[];
+ const current='volley-coach-v'+require('./package.json').version;
+ const scope={self:{clients:{claim:async()=>{}},addEventListener:(name,handler)=>events.set(name,handler)},
+  caches:{keys:async()=>[
+   'volley-coach-v19.3.20-older-release','volley-coach-v20.7.31-retirement-simulation',
+   current,'unrelated-application-cache'
+  ],delete:async name=>{deleted.push(name);return true;}},URL};
+ vm.runInNewContext(read('service-worker.js'),scope,{timeout:1000});
+ let completion=null;
+ events.get('activate')({waitUntil:value=>{completion=value;}});
+ assert.ok(completion,'activation waits for completed cleanup');
+ await completion;
+ assert.deepEqual(deleted,[
+  'volley-coach-v19.3.20-older-release','volley-coach-v20.7.31-retirement-simulation'
+ ]);
 });
 
 test('cloud calls, POST and cross-origin requests remain entirely outside service worker cache',async()=>{

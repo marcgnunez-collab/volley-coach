@@ -73,5 +73,5 @@ test('CLI JSON inventory is deterministic and reports no immediate delete permis
  assert.equal(parsed.summary.readyToDeleteNow,false);
  assert.equal(parsed.files.length,101);
  assert.ok(fs.readFileSync(path.join(root,'service-worker.js'),'utf8')
-  .includes('cleanup-preflight-20.7.25'));
+  .includes("const CACHE_NAME='volley-coach-v"+require('./package.json').version+"'"));
 });
