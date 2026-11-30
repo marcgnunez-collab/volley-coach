@@ -58,6 +58,9 @@ jobs:
           git switch -c "$REVIEW_BRANCH"
           node "$RUNNER_TEMP/volley-vite-source/scripts/prepare-source-migration-v36.mjs" \
             --apply "$GITHUB_WORKSPACE" "$RUNNER_TEMP/volley-vite-source"
+          # El token de Actions no puede crear workflows adicionales.
+          # Este workflow de recuperacion es opcional; se excluye de la rama nueva.
+          rm -f .github/workflows/volley-coach-recovery.yml
           git add -A
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
