@@ -84,5 +84,5 @@ test('retired files survive for rollback while no active JS uses their names out
  assert.ok(html.includes('193-vc19312-video-scoreboard.js?v=19.3.14&amp;rev=20.7.27'));
  assert.ok(html.includes('vc2075-review-tools-unified.js?v=20.7.5&amp;rev=20.7.26'));
  assert.ok(html.includes("124-vc16155-analyst-studio.js?v=18.9.0&rev=20.7.26"));
- assert.ok(read('service-worker.js').includes('diagnostics-fixtures-20.7.28'));
+ assert.ok(read('service-worker.js').includes('sync-parity-fixtures-20.7.29'));
 });

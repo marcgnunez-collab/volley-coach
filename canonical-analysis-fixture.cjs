@@ -11,14 +11,36 @@ const DIGESTS=Object.freeze({
  '190-vc1939-rally-search-pro.js':'b8d3166d14e46b857d7013a163132b399b951c3a0fc2e357a693fafa9c934ced',
  '230-vc2050-release-health.js':'67d575e9d58333a0b216dc0652d10edb6337fb72c1d315bbcde042ab1b81a8e0',
  '231-vc2051-scouting-expert.js':'95c024c0177ea212f2fcdbe41ac833498cd7f3f4672057d2ebc5dbef1e22ae46',
- '232-vc2052-architecture-foundation.js':'95716315ea56eed715df1ea5e40849f986e43ff48fae5ec3e1933e1bbbcb8661'
+ '232-vc2052-architecture-foundation.js':'95716315ea56eed715df1ea5e40849f986e43ff48fae5ec3e1933e1bbbcb8661',
+ '218-vc2030-confirmed-realtime.js':'4cfc626656f438fe24ffdad00e8e3b9ab77bb4b9c13da0213b8e5337793379da',
+ '083-v138-realtime-mobile-runtime.js':'35bb845424e2a0ab539c650a001c21e285ca5c9f466e8f1392902df5810859cf',
+ '219-vc2030-sync-status.js':'38628fc8e143754f658fe2cc193e049da1c1b7bd3d1732b64b4849183ad2fb66',
+ '220-vc2031-entity-commands.js':'90f0fcef1832b84c7fd334e31c1be3ca56fc8ef0330856649b52a732cbcfb267',
+ '221-vc2031-operation-pilot.js':'bc2fdbe5e5d5237d89effbb77e2680aba011e8c2f61494561e64ff1daabe2df5',
+ '222-vc2032-migration-planner.js':'07918e48a6a43734dcc9f7845c7b5623f2bc5e3cd90642c58ddb8f8c3144922f',
+ '223-vc2032-controlled-migration.js':'c6c55d7de59cf1c78b9b7e1442caf9bd05ce1d6f3c23142a02ede4ab3e1b85dd',
+ '224-vc20321-competition-sync-diagnostics.js':'8ce766c90a35ea2ff303edf26e679d720bbcd037a538a3d803ba4b8f08c0cd8f',
+ '133-vc1643-training-pro.js':'c7eaff52d7a0d3a3f07a00393d1110f48e5bc2b1a76868d38149544098119d94',
+ '176-vc1920-video-connection-hub.js':'5fa94bcc9b75844ee9ad9fc5404f1f2d40d80e1f4d4ac30ad579ef16e63726a2',
+ '180-vc1923-video-scout-links.js':'57bad72242a1f005bc2defeb60b9d7c34a38e00b10032ccf91b5bbfca7b15fe6'
 });
 const SOURCES=Object.freeze({
  '189-vc1938-professional-data-engine.js':{bundle:'193-vc19312-video-scoreboard.js',prefix:'VC20717',newline:false},
  '190-vc1939-rally-search-pro.js':{bundle:'193-vc19312-video-scoreboard.js',prefix:'VC20717',newline:false},
  '230-vc2050-release-health.js':{bundle:'vc2073-diagnostics-unified.js',prefix:'VC2073',newline:true},
  '231-vc2051-scouting-expert.js':{bundle:'vc2073-diagnostics-unified.js',prefix:'VC2073',newline:true},
- '232-vc2052-architecture-foundation.js':{bundle:'vc2073-diagnostics-unified.js',prefix:'VC2073',newline:true}
+ '232-vc2052-architecture-foundation.js':{bundle:'vc2073-diagnostics-unified.js',prefix:'VC2073',newline:true},
+ '218-vc2030-confirmed-realtime.js':{bundle:'vc20722-sync-bridge-unified.js',prefix:'VC20722',newline:false},
+ '083-v138-realtime-mobile-runtime.js':{bundle:'vc20722-sync-bridge-unified.js',prefix:'VC20722',newline:false},
+ '219-vc2030-sync-status.js':{bundle:'vc20722-sync-bridge-unified.js',prefix:'VC20722',newline:false},
+ '220-vc2031-entity-commands.js':{bundle:'vc20722-sync-bridge-unified.js',prefix:'VC20722',newline:false},
+ '221-vc2031-operation-pilot.js':{bundle:'vc20722-sync-bridge-unified.js',prefix:'VC20722',newline:false},
+ '222-vc2032-migration-planner.js':{bundle:'vc20722-sync-bridge-unified.js',prefix:'VC20722',newline:false},
+ '223-vc2032-controlled-migration.js':{bundle:'vc20722-sync-bridge-unified.js',prefix:'VC20722',newline:false},
+ '224-vc20321-competition-sync-diagnostics.js':{bundle:'vc20722-sync-bridge-unified.js',prefix:'VC20722',newline:false},
+ '133-vc1643-training-pro.js':{bundle:'134-vc1644-training-planning.js',prefix:'VC20719',newline:false},
+ '176-vc1920-video-connection-hub.js':{bundle:'181-vc1924-clip-studio-workbench.js',prefix:'VC20719',newline:false},
+ '180-vc1923-video-scout-links.js':{bundle:'181-vc1924-clip-studio-workbench.js',prefix:'VC20719',newline:false}
 });
 function readSource(root,name){
  const file=path.resolve(root,name);

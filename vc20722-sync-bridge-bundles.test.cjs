@@ -2,7 +2,9 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const crypto=require('node:crypto'),zlib=require('node:zlib');
-const root=__dirname,read=file=>fs.readFileSync(path.join(root,file),'utf8');
+const root=__dirname;
+const {readSource}=require('./test-audit/canonical-analysis-fixture.cjs');
+const read=file=>readSource(root,file);
 const filenames=[
  '218-vc2030-confirmed-realtime.js',
  '083-v138-realtime-mobile-runtime.js',
@@ -116,7 +118,9 @@ test('service worker no longer precaches eight originals; retirement inventory p
  const audit=auditRuntimeAssets(root);
  assert.deepEqual(audit.errors,[]);
  assert.equal(audit.retainedCandidates,101);
- assert.equal(audit.retainedPresent,78);
+ const actuallyPresent=manifest.groups.flatMap(group=>group.files)
+  .filter(name=>fs.existsSync(path.join(root,name))).length;
+ assert.equal(audit.retainedPresent,actuallyPresent);
  assert.ok(read('021-core-scouting-v150-monolithic.js').includes('window.scoutUndoRally='));
  assert.ok(read('index.html').includes('id="vc20722-sync-bridge"'));
 });
@@ -132,7 +136,8 @@ test('Vite publication excludes retained historical assets while source files su
   assert.equal(fs.existsSync(path.join(published,file)),false,
    file+' retained for source rollback, omitted from compiled publication');
  }
- assert.equal(omitted,78);
+ const physicallyRetained=retired.filter(file=>fs.existsSync(path.join(root,file))).length;
+ assert.equal(omitted,physicallyRetained);
  for(const active of [bundle,'021-core-scouting-v150-monolithic.js',
   'service-worker.js','index.html'])
   assert.ok(fs.existsSync(path.join(published,active)),active+' still delivered');

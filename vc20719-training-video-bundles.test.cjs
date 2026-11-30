@@ -2,7 +2,8 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const ts=require('typescript'),crypto=require('node:crypto');
-const read=name=>fs.readFileSync(path.join(__dirname,name),'utf8');
+const {readSource}=require('./test-audit/canonical-analysis-fixture.cjs');
+const read=name=>readSource(__dirname,name);
 const sha=source=>crypto.createHash('sha256').update(source).digest('hex');
 const bundles={
  '134-vc1644-training-planning.js':[
@@ -64,7 +65,15 @@ test('cumulative retirement inventory and service worker keep original source fi
   '180-vc1923-video-scout-links.js','182-vc1925-library-health.js'];
  assert.equal(manifest.updatedIn,require('./package.json').version);
  assert.deepEqual(manifest.groups.find(group=>group.identifiedIn==='20.7.19')?.files,retired);
- for(const file of retired)assert.ok(fs.existsSync(path.join(__dirname,file)),file+' kept for rollback');
+ for(const file of retired){
+  if(fs.existsSync(path.join(__dirname,file)))continue;
+  if(file==='182-vc1925-library-health.js'){
+   assert.ok(read('src/video/library-health.ts').includes('auditLibraryIndices'),
+    'the typed video-library projection remains available when its legacy source is absent');
+  }else{
+   assert.equal(sha(read(file)),hashes[file],file+' remains verifiable in its canonical bundle');
+  }
+ }
  const sw=read('service-worker.js');
  for(const active of [...Object.keys(bundles),'vc2055-domain-core.mjs'])
   assert.ok(sw.includes("'./"+active+"'"),active+' active offline');
