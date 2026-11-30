@@ -110,7 +110,7 @@ test('all TypeScript scouting consumers use the single safe match-reader contrac
  ])assert.ok(read(file).includes('readCanonicalMatch('),file);
  for(const file of ['src/state/live-statistics-runtime.ts','src/state/player-boxscore-runtime.ts'])
   assert.ok(read(file).includes('readSharedMatch('),file);
- assert.ok(read('src/state/match-observable.ts').includes('canonicalReaders(win)'));
+ assert.ok(read('src/state/match-observable.ts').includes('findCanonicalMatchSource(win)'));
  const contract=read('src/state/match-state-contract.ts');
  for(const forbidden of ['scoutSave(', 'scoutPushAction(', 'localStorage', 'indexedDB', 'supabase', 'cloudClient.', 'v121AwardPoint=', 'window.MatchState=', 'getSnapshot('])
   assert.equal(contract.includes(forbidden),false,forbidden);

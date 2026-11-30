@@ -69,6 +69,11 @@ import {readCanonicalMatch,readCanonicalLiveActions,canonicalReaders} from './st
 import {mountRallyShadowPanel} from './domain/rally-shadow-runtime';
 import {installMultiDeviceAPI,mountMultiDevicePanel} from './domain/multi-device-runtime';
 import {mountVideoLibraryHealth} from './video/library-health';
+import {mountConfirmedStoragePanel} from './state/confirmed-storage-check-runtime';
+export {CONFIRMED_CLUB_STORAGE_KEY,CONFIRMED_CLUB_PACKED_PREFIX,
+ readConfirmedClubState} from './state/confirmed-club-state';
+export {inspectConfirmedStorage,mountConfirmedStoragePanel}
+ from './state/confirmed-storage-check-runtime';
 export {LIBRARY_HEALTH_VERSION,formatLibraryBytes,recordingKind,recordingLabel,
  inspectLibraryQuota,auditLibraryIndices,classifyLibraryRecording,inspectLibraryChunks,
  mountVideoLibraryHealth} from './video/library-health';
@@ -240,6 +245,7 @@ export {installRallyVideoBoundsBridge};
 export {normalizeMatchFinalizationFields} from './domain/scout-match-finalization-fields';
 export {installMatchFinalizationBridge};
 export {readCanonicalMatch,readCanonicalLiveActions,canonicalReaders};
+export {findCanonicalMatchSource,readCanonicalSet} from './state/match-state-contract';
 
 if(typeof window!=='undefined'&&window.document){
  const bootstrap=installBootstrapCoordinator(window,{
@@ -313,6 +319,7 @@ if(typeof window!=='undefined'&&window.document){
   mountClubRehydrationPanel(window);
   mountPlayerShadowPanel(window);
   mountTrainingShadowPanel(window);
+  mountConfirmedStoragePanel(window);
   mountRuntimeHealthPanel(window);
  }});
  bootstrap.start();

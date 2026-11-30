@@ -2,7 +2,7 @@
  * This is not a second match model, state writer, or persistence layer.
  */
 import {asList,asRecord,isRotation,isTeam,type Rotation,type Team} from '../domain/model';
-import {canonicalReaders,type CanonicalMatchWindow} from './match-state-contract';
+import {findCanonicalMatchSource,type CanonicalMatchWindow} from './match-state-contract';
 
 export type ObservableTopic='score'|'court'|'rally'|'status'|'change';
 export interface ObservableMatchSnapshot{
@@ -57,16 +57,11 @@ export function createObservableMatchStore(win:ObservableWindow):Readonly<Observ
  const topics:ObservableTopic[]=[...selectors,'change'];
  const handlers=new Map(topics.map(topic=>[topic,new Set<(s:Readonly<ObservableMatchSnapshot>)=>void>()]));
  const sample=()=>{
-  for(const reader of canonicalReaders(win)){
-   try{
-    const active=reader?.getActive?.();
-    if(!asRecord(active))continue;
-    let set:unknown;
-    try{set=reader?.getSet?.(active);}catch(_){/* Use the numbered set. */}
-    return projectObservableMatch(active,set);
-   }catch(_){/* The next pre-existing reader may still be available. */}
-  }
-  return projectObservableMatch(null);
+  const chosen=findCanonicalMatchSource(win);
+  if(!chosen)return projectObservableMatch(null);
+  let set:unknown;
+  try{set=chosen.reader.getSet?.(chosen.match);}catch(_){/* Use the numbered set. */}
+  return projectObservableMatch(chosen.match,set);
  };
  let current=sample(),disposed=false,pending=false,signalled=false;
  let signals=0,updates=0,notifications=0;

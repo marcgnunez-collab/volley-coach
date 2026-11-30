@@ -62,7 +62,7 @@ test('cumulative retirement inventory and service worker keep original source fi
  const manifest=JSON.parse(read('scripts/retained-legacy-assets.json'));
  const retired=['133-vc1643-training-pro.js','176-vc1920-video-connection-hub.js',
   '180-vc1923-video-scout-links.js','182-vc1925-library-health.js'];
- assert.equal(manifest.updatedIn,'20.7.19');
+ assert.equal(manifest.updatedIn,require('./package.json').version);
  assert.deepEqual(manifest.groups.find(group=>group.identifiedIn==='20.7.19')?.files,retired);
  for(const file of retired)assert.ok(fs.existsSync(path.join(__dirname,file)),file+' kept for rollback');
  const sw=read('service-worker.js');
@@ -72,5 +72,5 @@ test('cumulative retirement inventory and service worker keep original source fi
  const {auditRuntimeAssets}=await import('./scripts/audit-runtime-assets.mjs');
  const audit=auditRuntimeAssets(__dirname);assert.deepEqual(audit.errors,[]);
  assert.equal(audit.retainedCandidates,93);
- assert.equal(require('./package.json').version,'20.7.19');
+ assert.ok(Number(require('./package.json').version.split('.').at(-1))>=19);
 });

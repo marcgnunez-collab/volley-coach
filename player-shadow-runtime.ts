@@ -9,6 +9,7 @@ import {PLAYER_REOPEN_TICKET_KEY,preparePlayerReopenTicket,
  verifyPlayerReopenTicket,type PlayerReopenResult} from './player-shadow-reopen';
 import {PLAYER_COLD_REOPEN_KEY,preparePlayerColdReopen,
  verifyPlayerColdReopen} from './player-shadow-cold-recovery';
+import {readConfirmedClubState,CONFIRMED_CLUB_STORAGE_KEY} from './confirmed-club-state';
 
 type PlayerWindow=Window&{
  VC_STORAGE_QUOTA_1531?:{unpack?:(v:string)=>string};
@@ -31,7 +32,6 @@ export interface PlayerShadowAPI{
 const mounted=new WeakMap<Window,Readonly<PlayerShadowAPI>>();
 let sequence=0;
 const revision=()=>`player-shadow-${Date.now().toString(36)}-${(++sequence).toString(36)}`;
-const MAIN_KEY='volleyCoachStateV43';
 
 export function mountPlayerShadowPanel(win:PlayerWindow):Readonly<PlayerShadowAPI>|null{
  const doc=win.document;
@@ -88,16 +88,10 @@ export function mountPlayerShadowPanel(win:PlayerWindow):Readonly<PlayerShadowAP
  show(canWrite?'Copia paralela apagada. V20.5.68 protege la sesión con un bloqueo exclusivo entre pestañas.':
   'La copia paralela requiere IndexedDB y Web Locks para impedir escrituras simultáneas. La inspección de solo lectura puede seguir disponible.');
 
- const readRaw=()=>{
-  const stored=win.localStorage.getItem(MAIN_KEY);
-  if(!stored)throw Error('No hay un guardado local principal confirmado');
-  if(stored.startsWith('VC-LZW16-1:')){
-   const unpack=win.VC_STORAGE_QUOTA_1531?.unpack;
-   if(typeof unpack!=='function')throw Error('Estado compacto no disponible para lectura');
-   return unpack(stored);
-  }
-  return stored;
- };
+ const readRaw=()=>readConfirmedClubState(win,{
+  missing:'No hay un guardado local principal confirmado',
+  compact:'Estado compacto no disponible para lectura'
+ });
  const drain=async()=>{
   if(processing||disposed||!active)return;
   processing=true;
@@ -344,7 +338,7 @@ export function mountPlayerShadowPanel(win:PlayerWindow):Readonly<PlayerShadowAP
  };
  const onExternalState=(event:StorageEvent)=>{
   if(event.key===PLAYER_COLD_REOPEN_KEY)update();
-  if(event.key===MAIN_KEY&&(active||arming)){
+  if(event.key===CONFIRMED_CLUB_STORAGE_KEY&&(active||arming)){
    pause();show('Copia paralela detenida: otra pestaña modificó el guardado principal. Vuelve a comprobar los datos antes de activarla.');
   }
  };

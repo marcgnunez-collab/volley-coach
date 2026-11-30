@@ -1,6 +1,5 @@
 /* V20.6.1 · Single read-only context over existing MatchState/video readers. */
-import {asList,asRecord} from '../domain/model';
-import {canonicalReaders,readCanonicalMatch,type CanonicalMatchWindow}
+import {readCanonicalMatch,readCanonicalSet,type CanonicalMatchWindow}
  from './match-state-contract';
 import {captureSharedMatchFrame,isSharedMatchFrameCurrent,selectSharedAnalysisMatch}
  from './shared-match-context';
@@ -22,18 +21,7 @@ const installed=new WeakMap<Window,Readonly<SharedMatchContextBridge>>();
 
 export function installSharedMatchContext(win:SharedMatchContextWindow):Readonly<SharedMatchContextBridge>{
  const old=installed.get(win);if(old)return old;
- const getSet=(input:unknown)=>{
-  const match=asRecord(input);
-  if(!match)return null;
-  const sets=asList(match.sets);
-  for(const reader of canonicalReaders(win)){
-   try{
-    const set=asRecord(reader?.getSet?.(match));
-    if(set&&sets.includes(set))return set;
-   }catch(_){/* Keep the original numbered-set fallback. */}
-  }
-  return asRecord(sets.find(item=>asRecord(item)&&Number(asRecord(item)?.number)===Number(match.currentSet)));
- };
+ const getSet=(input:unknown)=>readCanonicalSet(win,input);
  const bridge:Readonly<SharedMatchContextBridge>=Object.freeze({
   VERSION:'20.6.1',readOnly:true,singleNativeSource:true,
   getActive:()=>readCanonicalMatch(win),getSet,

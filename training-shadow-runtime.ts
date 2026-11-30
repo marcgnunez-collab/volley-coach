@@ -7,9 +7,9 @@ import {prepareTrainingShadowBackup,type TrainingBackupResult} from './training-
 import {TRAINING_COLD_REOPEN_KEY,prepareTrainingColdReopen,
  verifyTrainingColdReopen,type TrainingColdResult} from './training-shadow-cold-recovery';
 import {tryAcquirePlayerShadowLock,type ShadowLease,type ShadowLockPort} from './player-shadow-lock';
+import {readConfirmedClubState,CONFIRMED_CLUB_STORAGE_KEY} from './confirmed-club-state';
 
 export const TRAINING_SHADOW_LOCK='volley-coach-training-shadow-20.5.72';
-const MAIN_KEY='volleyCoachStateV43';
 type TrainingWindow=Window&{
  VC_STORAGE_QUOTA_1531?:{unpack?:(packed:string)=>string};
  VC_TRAINING_SHADOW_20572?:Readonly<TrainingShadowAPI>;
@@ -69,16 +69,10 @@ export function mountTrainingShadowPanel(win:TrainingWindow):Readonly<TrainingSh
   if(verifyColdButton)verifyColdButton.disabled=coldLocked||!coldTicket();
   if(cancelColdButton)cancelColdButton.disabled=coldLocked||!coldTicket();
  };
- const readRaw=()=>{
-  const stored=win.localStorage.getItem(MAIN_KEY);
-  if(!stored)throw Error('No existe un guardado local confirmado');
-  if(stored.startsWith('VC-LZW16-1:')){
-   const unpack=win.VC_STORAGE_QUOTA_1531?.unpack;
-   if(typeof unpack!=='function')throw Error('No se puede verificar el estado compacto');
-   return unpack(stored);
-  }
-  return stored;
- };
+ const readRaw=()=>readConfirmedClubState(win,{
+  missing:'No existe un guardado local confirmado',
+  compact:'No se puede verificar el estado compacto'
+ });
  const whenWritesSettled=async()=>{
   while(scheduled||processing||ongoing){
    if(ongoing)await ongoing;
@@ -279,7 +273,7 @@ export function mountTrainingShadowPanel(win:TrainingWindow):Readonly<TrainingSh
  const onVerifyCold=()=>{void verifyCold().catch(error=>showCold(`Prueba detenida: ${error instanceof Error?error.message:'no se pudo verificar'}. El marcador se conserva si la base estaba bloqueada.`))};
  const onCancelCold=()=>{void cancelCold().catch(()=>showCold('No se pudo cancelar la prueba.'))};
  const onStorage=(event:StorageEvent)=>{
-  if(event.key===MAIN_KEY&&(active||arming)){
+  if(event.key===CONFIRMED_CLUB_STORAGE_KEY&&(active||arming)){
    pause();show('Copia detenida: otra pestaña modificó el guardado principal. Comprueba antes de reactivarla.');
   }
  };
