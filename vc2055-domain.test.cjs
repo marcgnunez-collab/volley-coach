@@ -29,7 +29,8 @@ test('TypeScript domain compiles to stable ES module and Vite uses it in the pro
  const built=fs.readFileSync(path.join(root,'dist/index.html'),'utf8');
  assert.ok(!built.includes('src/vc2055-entry.ts'));
  assert.ok(!built.includes('vc2055-domain-core.mjs?v=20.7.0'));
- assert.ok(fs.existsSync(path.join(root,'dist/vc2055-domain-core.mjs')));
+ assert.equal(fs.existsSync(path.join(root,'dist/vc2055-domain-core.mjs')),false,
+  'Vite bundles the domain entry and no longer publishes its unused duplicate');
 });
 
 test('score traces agree with V20.5.2 for valid, invalid and incomplete rallies',async()=>{

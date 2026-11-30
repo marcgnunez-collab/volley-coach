@@ -110,7 +110,8 @@ test('published assets, source and optional bundle reference V20.5.6 without a n
  assert.ok(sw.includes('shadow-validation-20.5.6'));
  const dist=fs.readFileSync(path.join(root,'dist/index.html'),'utf8');
  assert.match(dist,/assets\/index-[\w-]+\.js/,'Vite should replace the module entrypoint with a hashed bundle');
- assert.ok(fs.existsSync(path.join(root,'dist/vc2055-domain-core.mjs')));
+ assert.equal(fs.existsSync(path.join(root,'dist/vc2055-domain-core.mjs')),false,
+  'the stable domain module remains in source only; Vite uses the hashed bundle');
  const {mountShadowPanel,classifyPreflight,createShadowSession}=await compiled();
  for(const fn of [mountShadowPanel,classifyPreflight,createShadowSession])assert.equal(typeof fn,'function');
  for(const file of ['src/domain/shadow-validation.ts','src/domain/shadow-runtime.ts']){

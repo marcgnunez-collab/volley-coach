@@ -134,8 +134,12 @@ test('Vite publication excludes retained historical assets while source files su
  }
  assert.equal(omitted,78);
  for(const active of [bundle,'021-core-scouting-v150-monolithic.js',
-  'vc2055-domain-core.mjs','service-worker.js','index.html'])
+  'service-worker.js','index.html'])
   assert.ok(fs.existsSync(path.join(published,active)),active+' still delivered');
+ assert.ok(fs.existsSync(path.join(root,'vc2055-domain-core.mjs')),
+  'native domain source survives for classic GitHub deployment');
+ assert.equal(fs.existsSync(path.join(published,'vc2055-domain-core.mjs')),false,
+  'Vite serves the domain through its compiled entry, not a duplicate module');
  const built=read('dist/index.html');
  assert.ok(built.includes(bundle+'?v=20.7.22'));
  assert.ok(fs.readdirSync(published).length<180,

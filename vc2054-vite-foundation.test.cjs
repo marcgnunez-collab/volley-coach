@@ -72,8 +72,12 @@ test('dist keeps source names and references for the existing PWA and legacy scr
  }
  for(const filename of ['recuperacion.html','manifest.webmanifest','service-worker.js',
   '021-core-scouting-v150-monolithic.js','002-core-training-v150-monolithic.js',
-  '210-vc2011-durable-sync-journal.js','vc2052-match-contract.mjs','vc2053-match-reader.mjs'])
+  '210-vc2011-durable-sync-journal.js'])
   assert.ok(fs.existsSync(path.join(dist,filename)),filename);
+ for(const module of ['vc2052-match-contract.mjs','vc2053-match-reader.mjs']){
+  assert.ok(fs.existsSync(path.join(root,module)),module+' retained for classic deployment');
+  assert.equal(fs.existsSync(path.join(dist,module)),false,module+' compiled into Vite entry');
+ }
  assert.equal(fs.readdirSync(path.join(dist,'assets')).some(name=>/^(?:002|021)-/.test(name)),false);
 });
 

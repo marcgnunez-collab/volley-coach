@@ -9,6 +9,13 @@ import path from 'node:path';
 
 const ROOT=fileURLToPath(new URL('.',import.meta.url));
 const STATIC_EXT=/\.(?:js|mjs|css|webmanifest|png|jpe?g|webp|gif|svg|ico|woff2?|html)$/i;
+// Vite incorporates these four ESM entrypoints into its fingerprinted bundle.
+// Keep the stable files in source for classic GitHub Pages and Node tests;
+// publishing the same modules twice wastes bytes and offline precache space.
+const COMPILED_ESM=new Set([
+ 'vc2052-match-contract.mjs','vc2053-match-reader.mjs',
+ 'vc2053-modular-core.mjs','vc2055-domain-core.mjs'
+]);
 
 function preserveLegacyRuntime(){
  return {
@@ -23,11 +30,13 @@ function preserveLegacyRuntime(){
    if(manifest.schema!=='vc-pending-retirement/1'||
     manifest.policy!=='KEEP_UNTIL_MIGRATION_FINISHED'||!Array.isArray(manifest.groups))
     throw Error('Cannot build without the verified legacy retirement manifest');
+   if(!Object.values(bundle).some(asset=>/^assets\/index-[\w-]+\.js$/.test(asset.fileName)))
+    throw Error('Cannot prune original ESM unless Vite has emitted its replacement');
    const retired=new Set(manifest.groups.flatMap(group=>group.files));
    const entries=await readdir(ROOT,{withFileTypes:true});
    for(const entry of entries){
     if(!entry.isFile()||entry.name==='index.html'||entry.name==='service-worker.js'||!STATIC_EXT.test(entry.name))continue;
-    if(retired.has(entry.name))continue;
+    if(retired.has(entry.name)||COMPILED_ESM.has(entry.name))continue;
     // Vite emits hashed modern bundles. Original filenames remain available
     // for active legacy scripts, video tools and the existing service worker.
     if(Object.values(bundle).some(asset=>asset.fileName===entry.name))continue;
@@ -40,8 +49,16 @@ function preserveLegacyRuntime(){
    const original=await readFile(path.join(ROOT,'service-worker.js'),'utf8');
    const marker='/* VC2054_VITE_PRECACHE_INSERTION */';
    if(!original.includes(marker))throw new Error('Missing Vite precache marker in service-worker.js');
+   // Only the Vite SW drops the four duplicate precache paths; the source SW
+   // still serves the standalone ESM files for the non-Vite deployment.
+   let builtSW=original;
+   for(const file of COMPILED_ESM){
+    const path=`'./${file}',`;
+    if(!builtSW.includes(path))throw Error(`Missing original ESM precache path ${file}`);
+    builtSW=builtSW.replace(path,'');
+   }
    const replacement=generated.length?`SHELL.push(${generated.map(file=>JSON.stringify(file)).join(',')});`:marker;
-   this.emitFile({type:'asset',fileName:'service-worker.js',source:original.replace(marker,replacement)});
+   this.emitFile({type:'asset',fileName:'service-worker.js',source:builtSW.replace(marker,replacement)});
   }
  };
 }
