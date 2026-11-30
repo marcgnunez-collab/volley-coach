@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const root=__dirname;
 const compiled=()=>import('./vc2055-domain-core.mjs');
-const native=require('./231-vc2051-scouting-expert.js');
+const native=require('./vc2073-diagnostics-unified.js').VC_SCOUT_EXPERT_2051;
 
 test('V20.5.6 compares a previously parsed preview without invoking the native parser twice',async()=>{
  const {classifyPreflight}=await compiled();

@@ -3,11 +3,11 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-/* Run from the repository root like the other archived suites. */
-const root=path.resolve(__dirname,'..');
+const root=__dirname;
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const sw=fs.readFileSync(path.join(root,'service-worker.js'),'utf8');
-const api=require('../230-vc2050-release-health.js');
+const api=require('./vc2073-diagnostics-unified.js').VC_RELEASE_HEALTH_2050;
+const {readSource}=require('./test-audit/canonical-analysis-fixture.cjs');
 const references=[...html.matchAll(/(?:src|href)=["']\.\/([^"'?#]+)(?:\?[^"']*)?["']/g)].map(x=>x[1]);
 const absent=[...new Set(references)].filter(f=>!fs.existsSync(path.join(root,f)));
 
@@ -41,11 +41,11 @@ test('asset checker does not request cross-origin assets',async()=>{
  assert.equal(requests,0);assert.equal(result[0].status,'error');
 });
 test('new module does not rely on club data or Supabase',()=>{
- const source=fs.readFileSync(path.join(root,'230-vc2050-release-health.js'),'utf8');
+ const source=readSource(root,'230-vc2050-release-health.js');
  for(const term of ['localStorage','indexedDB','supabase','cloudClient','getMatches'])assert.ok(!source.includes(term));
 });
 test('management groups retain existing actions and prioritize the health panel',()=>{
- const code=fs.readFileSync(path.join(root,'230-vc2050-release-health.js'),'utf8');
+ const code=readSource(root,'230-vc2050-release-health.js');
  assert.ok(code.includes("heading.insertAdjacentElement('afterend',section)"));
  assert.ok(code.includes('grid.appendChild(buttons[index])'));
  for(const label of ['Organización deportiva','Nube y protección de datos','Auditorías y mantenimiento'])

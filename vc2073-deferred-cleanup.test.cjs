@@ -7,7 +7,8 @@ const os=require('node:os');
 const vm=require('node:vm');
 const crypto=require('node:crypto');
 const zlib=require('node:zlib');
-const read=file=>fs.readFileSync(path.join(__dirname,file),'utf8');
+const {readSource}=require('./test-audit/canonical-analysis-fixture.cjs');
+const read=file=>readSource(__dirname,file);
 const manifest=JSON.parse(read('scripts/retained-legacy-assets.json'));
 const names=manifest.groups.flatMap(group=>group.files);
 const originals=[
@@ -35,7 +36,7 @@ test('V20.7.3 preserves the original diagnostics, preflight and performance Java
   assert.ok(pos>last,`${name} execution order`);last=pos;
   const source=original(name);
   assert.equal(crypto.createHash('sha256').update(source).digest('hex'),expected);
-  assert.equal(source,read(name),'old test/rollback source remains available');
+  assert.equal(source,read(name),'historical source is byte-identical whether present or reconstructed');
   before+=zlib.gzipSync(source).length;
  }
  assert.ok(zlib.gzipSync(bundled).length<before,'one response compresses better than three');
@@ -59,12 +60,12 @@ test('V20.7.3 publishes all existing browser APIs with their original functions'
  }
 });
 
-test('V20.7.3 loads the new script once but keeps three historical sources for now',()=>{
+test('V20.7.3 loads the consolidated script once and preserves historical source parity',()=>{
  const html=read('index.html'),sw=read('service-worker.js');
  assert.ok(html.includes(`${bundleName}?v=20.7.3`));
  assert.ok(sw.includes(`'./${bundleName}'`));
  for(const [name] of originals){
-  assert.ok(fs.existsSync(path.join(__dirname,name)),name);
+  assert.ok(read(name).length>0,name+' remains verifiable inside the bundle');
   assert.ok(!html.includes(`src="./${name}`),name);
   assert.ok(!sw.includes(`'./${name}'`),name);
  }
@@ -91,7 +92,9 @@ test('V20.7.3 audit permits only explicitly listed legacy files, and rejects act
  const actual=auditRuntimeAssets(__dirname);
  assert.deepEqual(actual.errors,[]);
  assert.equal(actual.retainedCandidates,names.length);
- assert.ok(actual.retainedPresent>=3&&actual.retainedPresent<=names.length,'earlier GitHub files may be retained temporarily');
+ const physicallyPresent=names.filter(name=>fs.existsSync(path.join(__dirname,name))).length;
+ assert.equal(actual.retainedPresent,physicallyPresent,
+  'the audit counts only candidate files that physically remain in this checkout');
  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'vc2073-retained-'));
  try{
   fs.mkdirSync(path.join(tmp,'scripts'));

@@ -5,8 +5,9 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const crypto=require('node:crypto');
-const original=require('./231-vc2051-scouting-expert.js');
-const read=file=>fs.readFileSync(path.join(__dirname,file),'utf8');
+const original=require('./vc2073-diagnostics-unified.js').VC_SCOUT_EXPERT_2051;
+const {readSource}=require('./test-audit/canonical-analysis-fixture.cjs');
+const read=file=>readSource(__dirname,file);
 const compiled=()=>import('./vc2055-domain-core.mjs');
 const live={id:42,status:'live'};
 const result=code=>{

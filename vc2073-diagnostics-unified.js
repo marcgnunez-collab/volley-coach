@@ -124,6 +124,8 @@
   return {VERSION,assets,check,summary,mount,organize};
 });
 /* VC2073_SOURCE_END:230-vc2050-release-health.js */
+// Node-only compatibility: expose the already bundled read-only diagnostics API.
+if(typeof module==='object'&&module.exports)module.__vc20728ReleaseHealth=module.exports;
 ;
 /* VC2073_SOURCE_BEGIN:231-vc2051-scouting-expert.js */
 /* Volley Coach V20.5.1 · Scouting Expert preflight; V20.5.34 TypeScript classification.
@@ -287,6 +289,7 @@
  return {VERSION,inspect,mount,openSubstitution,diagnostics};
 });
 /* VC2073_SOURCE_END:231-vc2051-scouting-expert.js */
+if(typeof module==='object'&&module.exports)module.__vc20728ScoutingExpert=module.exports;
 ;
 /* VC2073_SOURCE_BEGIN:232-vc2052-architecture-foundation.js */
 /* Volley Coach V20.5.2 · Architecture & Performance Foundation.
@@ -377,4 +380,12 @@
  return {VERSION,summarize,collect,render,mount};
 });
 /* VC2073_SOURCE_END:232-vc2052-architecture-foundation.js */
+if(typeof module==='object'&&module.exports){
+ if(module.__vc20728ReleaseHealth)Object.defineProperty(module.exports,'VC_RELEASE_HEALTH_2050',{
+  value:module.__vc20728ReleaseHealth,enumerable:false
+ });
+ if(module.__vc20728ScoutingExpert)Object.defineProperty(module.exports,'VC_SCOUT_EXPERT_2051',{
+  value:module.__vc20728ScoutingExpert,enumerable:false
+ });
+}
 ;

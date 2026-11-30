@@ -5,7 +5,8 @@ const fs=require('node:fs');
 const path=require('node:path');
 const root=__dirname;
 const audit=require('./vc2052-architecture-audit.cjs');
-const perf=require('./232-vc2052-architecture-foundation.js');
+const perf=require('./vc2073-diagnostics-unified.js');
+const {readSource}=require('./test-audit/canonical-analysis-fixture.cjs');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const sw=fs.readFileSync(path.join(root,'service-worker.js'),'utf8');
 
@@ -33,7 +34,7 @@ test('runtime module and cache are versioned, with no business mutation',()=>{
   assert.ok(sw.includes("'./"+name+"'"));
  }
  assert.ok(sw.includes('20.5.2'));
- const source=fs.readFileSync(path.join(root,'232-vc2052-architecture-foundation.js'),'utf8');
+ const source=readSource(root,'232-vc2052-architecture-foundation.js');
  for(const forbidden of ['scoutPushAction(', 'cloudClient.', 'localStorage.', 'indexedDB.', 'setScore(', 'scoutSave('])
   assert.equal(source.includes(forbidden),false,forbidden);
 });
