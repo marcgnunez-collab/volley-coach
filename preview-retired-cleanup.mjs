@@ -123,7 +123,9 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
     summary.counts['node-fallback']+' rutas Node; '+
     summary.counts['diagnostic-text']+' mensajes antiguos; '+
     summary.counts['needs-review']+' otros casos a revisar.');
-   console.log('NO ELIMINAR: antes hacen falta las pruebas reales PC/móvil/PWA/Supabase/recuperación.');
+   if(summary.present===0)
+    console.log('FUENTE REDUCIDA: los 78 originales solo se conservan en el respaldo previo. No hay cambios automáticos en GitHub; validar Vite publicado antes de la limpieza manual.');
+   else console.log('NO ELIMINAR: antes hacen falta las pruebas reales PC/móvil/PWA/Supabase/recuperación.');
   }
  }catch(error){console.error('RETIREMENT PREVIEW:',error.message);process.exitCode=1;}
 }

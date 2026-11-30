@@ -62,12 +62,13 @@ test('worksheet formula from its original Node entry uses the bundled compiler',
   '100*(POINT-ERROR-BLOCKED)/0');
 });
 
-test('retired files survive for rollback while no active JS uses their names outside comments',async()=>{
+test('retired originals are archived while no active JS uses their names outside comments',async()=>{
  const {createCleanupPreview}=await import('./scripts/preview-retired-cleanup.mjs');
  const preview=createCleanupPreview(root);
  const sim=process.env.VC_RETIREMENT_SIMULATION==='1';
- assert.equal(preview.summary.present,sim?0:78);
- assert.equal(preview.summary.counts['static-clean'],sim?0:78);
+ const stage=require('./scripts/retained-legacy-assets.json').retirementPhase==='STAGED_CLEAN_SOURCE';
+ assert.ok((stage?[0,78]:(sim?[0]:[78])).includes(preview.summary.present));
+ assert.equal(preview.summary.counts['static-clean'],preview.summary.present);
  assert.equal(preview.summary.counts['node-fallback'],0);
  assert.equal(preview.summary.counts['diagnostic-text'],0);
  assert.equal(preview.summary.readyToDeleteNow,false);
