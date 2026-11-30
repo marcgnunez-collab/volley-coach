@@ -156,6 +156,51 @@ test('compact PWA cache version retires old shell caches but never unrelated sto
  ]);
 });
 
+test('classic and Vite PWA installations bound request concurrency and reject damaged cache entries',async()=>{
+ for(const workerFile of ['service-worker.js','dist/service-worker.js']){
+  const events=new Map(),cached=new Map(),requested=[];
+  let concurrent=0,peak=0,waiting=0,skipped=0;
+  const base='https://example.invalid/volley/';
+  const rootName='172-vc1912-match-consolidation.js';
+  const failed=new Set(['vc17-workspace.css',rootName,'manifest.webmanifest']);
+  const context={
+   self:{registration:{scope:base},addEventListener:(event,handler)=>events.set(event,handler),
+    skipWaiting:async()=>{skipped++;}},
+   caches:{open:async()=>({put:async(request,response)=>{
+    cached.set(new URL(request.url).pathname,response);
+   }})},
+   Request:class{constructor(url,options){this.url=url;this.cache=options.cache;}},
+   fetch:async request=>{
+    requested.push(request);
+    concurrent++;peak=Math.max(peak,concurrent);
+    await new Promise(resolve=>setImmediate(resolve));
+    concurrent--;
+    const name=new URL(request.url).pathname.split('/').at(-1);
+    if(name==='vc17-workspace.css')throw Error('offline');
+    if(name===rootName)return {ok:false,status:404,type:'basic'};
+    if(name==='manifest.webmanifest')return {ok:true,type:'opaque'};
+    return {ok:true,type:'basic',clone(){return {ok:true,type:'basic'};}};
+   },URL
+  };
+  vm.runInNewContext(read(workerFile)+'\nglobalThis.__shell=SHELL;',context,{timeout:1500});
+  const shell=Array.from(context.__shell);
+  assert.ok(shell.length>=90,'production PWA shell is not silently empty');
+  for(const name of failed)assert.ok(shell.includes('./'+name),name+' is part of both shells');
+  let completion;
+  events.get('install')({waitUntil:promise=>{waiting++;completion=promise;}});
+  assert.equal(waiting,1,'installation is a single awaited task');
+  await completion;
+  assert.equal(requested.length,shell.length,'every declared asset receives one request');
+  assert.ok(peak>=2&&peak<=6,'mobile-safe maximum of six parallel requests');
+  assert.ok(requested.every(request=>request.cache==='no-store'));
+  assert.equal(skipped,1,'worker activates after the tolerant install queue finishes');
+  assert.equal(cached.size,shell.length-failed.size,'only valid, nonopaque 200 responses cached');
+  for(const name of failed)assert.ok(!cached.has('/volley/'+name),name+' was not cached');
+  assert.ok(!requested.some(request=>/\/(?:rest|auth|realtime|storage)\/v1\//.test(request.url)),
+   'private cloud endpoints never enter the public PWA install queue');
+ }
+});
+
 test('cloud calls, POST and cross-origin requests remain entirely outside service worker cache',async()=>{
  const app=workerHarness(async()=>{throw Error('offline')});
  assert.equal((await app.request('https://third-party.test/asset.js')).intercepted,false);
