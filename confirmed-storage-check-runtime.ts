@@ -68,9 +68,15 @@ export async function inspectConfirmedStorage(win:ConfirmedStorageWindow):Promis
   const raw=readConfirmedClubState(win,{
    missing:'Guardado principal no disponible',compact:'Descompresión principal no disponible'
   });
-  if(typeof raw!=='string'||!raw||raw.length>MAX_SOURCE||
-   win.localStorage.getItem(CONFIRMED_CLUB_STORAGE_KEY)!==baseline)
+  if(typeof raw!=='string'||!raw||raw.length>MAX_SOURCE)
    return report('invalid',EMPTY,EMPTY);
+  // The original storage is JSON. A nonempty or decompressed string is not
+  // enough to certify it: malformed bytes must never produce "verified".
+  const parsed:unknown=JSON.parse(raw);
+  if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))
+   return report('invalid',EMPTY,EMPTY);
+  if(win.localStorage.getItem(CONFIRMED_CLUB_STORAGE_KEY)!==baseline)
+   return report('changed',EMPTY,EMPTY);
  }catch(_){return report('invalid',EMPTY,EMPTY);}
 
  const current=()=>{
@@ -88,7 +94,12 @@ export async function inspectConfirmedStorage(win:ConfirmedStorageWindow):Promis
    const status=item.status;
    if(status!=='verified'&&status!=='missing'&&status!=='different'&&status!=='incomplete')
     return result('error');
-   return result(status,safeCount(item.records),safeCount(item.pendingIds));
+   const records=safeCount(item.records),pendingIds=safeCount(item.pendingIds);
+   // A success result without counts, or with unassigned identities, cannot
+   // be evidence that a verified mirror matches the confirmed club.
+   if(status==='verified'&&(records===null||pendingIds!==0))
+    return result('error');
+   return result(status,records,pendingIds);
   }catch(_){return current()?result('error'):result('stale');}
  };
  const players=await inspect(win.VC_PLAYER_SHADOW_20567,'20.5.67');

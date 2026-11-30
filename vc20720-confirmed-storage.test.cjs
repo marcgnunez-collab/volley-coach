@@ -163,3 +163,66 @@ test('release uses one compiled TypeScript entry and preserves existing native w
  assert.ok(!read('src/state/confirmed-club-state.ts').includes('setItem('));
  assert.ok(require('./package.json').scripts['test:foundation'].includes('vc20720-confirmed-storage.test.cjs'));
 });
+
+test('V20.7.21 refuses invalid primary JSON before consulting any replica',async()=>{
+ const mod=await compiled(),probe=local(),calls={players:0,training:0};
+ const win={localStorage:probe.store,
+  VC_PLAYER_SHADOW_20567:{...bridge('20.5.67'),inspect:async()=>{calls.players++;return {}; }},
+  VC_TRAINING_SHADOW_20572:{...bridge('20.5.72'),inspect:async()=>{calls.training++;return {}; }}
+ };
+ for(const invalid of ['{','null','[]','42','',JSON.stringify('not a club'),'x'.repeat(12000001)]){
+  probe.change(invalid);
+  const report=await mod.inspectConfirmedStorage(win);
+  assert.equal(report.overall,'blocked');
+  assert.equal(report.primary,invalid===''?'missing':'invalid');
+  assert.equal(report.players.status,'unavailable');
+  assert.equal(report.training.status,'unavailable');
+ }
+ assert.deepEqual(calls,{players:0,training:0});
+ assert.equal(probe.log.put,0);assert.equal(probe.log.remove,0);
+});
+
+test('V20.7.21 validates decompressed primary JSON and rejects unstable snapshots',async()=>{
+ const mod=await compiled(),probe=local('VC-LZW16-1:corrupt');
+ let checks=0;
+ const win={localStorage:probe.store,
+  VC_STORAGE_QUOTA_1531:{unpack:()=>'{broken'},
+  VC_PLAYER_SHADOW_20567:{...bridge('20.5.67'),inspect:async()=>{checks++;return {};}}
+ };
+ assert.equal((await mod.inspectConfirmedStorage(win)).primary,'invalid');
+ assert.equal(checks,0);
+ win.VC_STORAGE_QUOTA_1531.unpack=()=>{
+  probe.change('{"equiposData":{"new":{}}}');return '{"equiposData":{"old":{}}}';
+ };
+ assert.equal((await mod.inspectConfirmedStorage(win)).primary,'changed');
+ assert.equal(checks,0);
+});
+
+test('V20.7.21 never certifies malformed or inconsistent verified mirror receipts',async()=>{
+ const mod=await compiled(),probe=local(),win={localStorage:probe.store,
+  VC_PLAYER_SHADOW_20567:{...bridge('20.5.67'),inspect:async()=>({status:'verified',
+   readOnly:true,authoritative:false})},
+  VC_TRAINING_SHADOW_20572:{...bridge('20.5.72'),inspect:async()=>({status:'verified',
+   readOnly:true,authoritative:false,records:1,pendingIds:2})}
+ };
+ const report=await mod.inspectConfirmedStorage(win);
+ assert.equal(report.overall,'blocked');
+ assert.equal(report.players.status,'error');assert.equal(report.training.status,'error');
+ assert.equal(probe.log.put,0);assert.equal(probe.log.remove,0);
+});
+
+test('V20.7.21 observable score never uses a set belonging to a different match',async()=>{
+ const mod=await compiled(),match={status:'live',currentSet:2,sets:[
+  {number:1,scoreUs:25,scoreOpponent:22},
+  {number:2,scoreUs:3,scoreOpponent:4}]};
+ const alien={number:2,scoreUs:90,scoreOpponent:90};
+ const win={document:new EventTarget(),MatchState:{getActive:()=>match,getSet:()=>alien}};
+ const store=mod.createObservableMatchStore(win);
+ assert.equal(store.getSnapshot().score.us,3);
+ assert.equal(store.getSnapshot().score.opponent,4);
+ alien.scoreUs=91;
+ assert.equal(store.refresh().score.us,3);
+ match.sets[1].scoreUs=5;
+ assert.equal(store.refresh().score.us,5);
+ store.dispose();
+});

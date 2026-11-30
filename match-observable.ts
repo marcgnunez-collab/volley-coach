@@ -2,7 +2,7 @@
  * This is not a second match model, state writer, or persistence layer.
  */
 import {asList,asRecord,isRotation,isTeam,type Rotation,type Team} from '../domain/model';
-import {findCanonicalMatchSource,type CanonicalMatchWindow} from './match-state-contract';
+import {findCanonicalMatchSource,readCanonicalSet,type CanonicalMatchWindow} from './match-state-contract';
 
 export type ObservableTopic='score'|'court'|'rally'|'status'|'change';
 export interface ObservableMatchSnapshot{
@@ -59,9 +59,9 @@ export function createObservableMatchStore(win:ObservableWindow):Readonly<Observ
  const sample=()=>{
   const chosen=findCanonicalMatchSource(win);
   if(!chosen)return projectObservableMatch(null);
-  let set:unknown;
-  try{set=chosen.reader.getSet?.(chosen.match);}catch(_){/* Use the numbered set. */}
-  return projectObservableMatch(chosen.match,set);
+  // The observable score and shared Scouting context must reject a set from
+  // a different match, even when a legacy bridge suggests that stale object.
+  return projectObservableMatch(chosen.match,readCanonicalSet(win,chosen.match));
  };
  let current=sample(),disposed=false,pending=false,signalled=false;
  let signals=0,updates=0,notifications=0;

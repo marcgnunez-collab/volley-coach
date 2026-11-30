@@ -117,7 +117,7 @@ test('new and historic videoteca mounts keep the same visible controls, messages
 test('root videoteca source is historical only; live boot loads the typed Vite module',()=>{
  const html=read('index.html'),sw=read('service-worker.js');
  assert.doesNotMatch(html,/<script[^>]+182-vc1925-library-health\.js/);
- assert.match(html,/vc2055-domain-core\.mjs\?v=20\.7\.0&amp;rev=20\.7\.(?:19|20)/);
+ assert.match(html,/vc2055-domain-core\.mjs\?v=20\.7\.0&amp;rev=20\.7\.(?:19|20|21)/);
  assert.ok(sw.includes("'./vc2055-domain-core.mjs'"));
  assert.ok(!sw.includes("'./182-vc1925-library-health.js'"));
  assert.match(read('src/vc2055-entry.ts'),/mountVideoLibraryHealth\(window\)/);
