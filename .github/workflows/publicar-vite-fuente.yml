@@ -60,9 +60,26 @@ jobs:
           echo "VC_CHROMIUM=$BROWSER_BIN" >> "$GITHUB_ENV"
 
       - name: IndexedDB real y cierre forzoso de Chromium
+        shell: bash
         env:
           VC_BROWSER_REQUIRED: "1"
-        run: npm run test:browser-recovery
+          # Evita una dirección de sesión D-Bus mal formada en algunos runners.
+          DBUS_SESSION_BUS_ADDRESS: ""
+          NO_AT_BRIDGE: "1"
+        run: |
+          # Un fallo de arranque de Chrome es externo al código. Se reintenta
+          # SOLO ese caso, una vez; un fallo de IndexedDB/scouting sigue en rojo.
+          RETRY_LOG="$(mktemp)"
+          if npm run test:browser-recovery 2>&1 | tee "$RETRY_LOG"; then
+            exit 0
+          fi
+          if grep -Fq 'Chrome did not expose DevToolsActivePort' "$RETRY_LOG"; then
+            echo '::warning::Chromium no abrió el puerto de depuración; segundo intento aislado.'
+            npm run test:browser-recovery
+          else
+            echo '::error::Ha fallado la prueba real; no se repetirá un fallo funcional.'
+            exit 1
+          fi
 
       - name: Comprobar archivos publicados
         run: |
