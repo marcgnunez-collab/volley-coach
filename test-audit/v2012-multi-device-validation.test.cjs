@@ -8,7 +8,7 @@ const root=path.resolve(__dirname,'..');
 const v2012=require('./fixtures/v2012-legacy-device-validator.js');
 const journalModule=require('../210-vc2011-durable-sync-journal.js');
 const policy=require('../209-vc2001-sync-reliability.js');
-const script=fs.readFileSync(path.join(root,'index.html'),'utf8').match(/<script id="v962-cloud-efficient-runtime">([\s\S]*?)<\/script>/)?.[1];
+const script=require('./fixtures/production-cas-script.cjs')();
 assert.ok(script,'must exercise the production CAS writer');
 const clone=x=>JSON.parse(JSON.stringify(x));
 const state=value=>({equiposData:{cadete:{jugadores:[{id:'p1',number:7,value}],scoutingMatches:[]}},updatedAt:'2026-11-16T08:00:00.000Z'});

@@ -5,12 +5,11 @@ const path=require('node:path');
 const vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
 const policy=require('../209-vc2001-sync-reliability.js');
+const productionCasScript=require('./fixtures/production-cas-script.cjs');
 
 function storage(seed={}){const store=new Map(Object.entries(seed));return {getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)};}
 function casSandbox({readError=null,remote=null,readCount=null,writeCount=null}={}){
- const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
- const match=html.match(/<script id="v962-cloud-efficient-runtime">([\s\S]*?)<\/script>/);
- assert.ok(match,'Embedded CAS engine must exist');
+ const script=productionCasScript();
  const local=storage(remote?.updated_at?{v1523_remote_stamp:String(remote.updated_at)}:{}),session=storage();
  let readCalls=0,writeCalls=0,writeHook=null;
  const engineApi={from(){return {
@@ -29,7 +28,7 @@ function casSandbox({readError=null,remote=null,readCount=null,writeCount=null}=
   estadoLocal(){return {equiposData:{cadete:{jugadores:[],scoutingMatches:[]}}};},
   aplicarEstadoCloud(){},setCloudUI(){},setTimeout(callback,ms){timers.push({callback,ms});return timers.length;},
   clearTimeout(){},setInterval(){},alert(){} };
- vm.runInNewContext(match[1],context,{timeout:1000});
+ vm.runInNewContext(script,context,{timeout:1000});
  return {api:win.VC_V962_CLOUD_EFFICIENT,env:context,events,timers,reads:()=>readCalls,writes:()=>writeCalls,setReadError(v){readError=v},onWrite(callback){writeHook=callback}};
 }
 
