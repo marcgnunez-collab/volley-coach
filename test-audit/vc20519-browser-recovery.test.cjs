@@ -62,6 +62,10 @@ async function socket(url){
  return new CDP(ws);
 }
 async function launch(profile,origin){
+ const portFile=path.join(profile,'DevToolsActivePort');
+ // The second Chromium intentionally reuses the IndexedDB profile. Its old
+ // DevToolsActivePort may survive SIGKILL and point to a dead websocket.
+ fs.rmSync(portFile,{force:true});
  const flags=['--headless=new','--no-sandbox','--disable-gpu','--disable-dev-shm-usage',
   '--no-first-run','--no-default-browser-check','--disable-background-networking',
   '--disable-extensions','--remote-debugging-port=0','--remote-debugging-address=127.0.0.1',
@@ -69,7 +73,6 @@ async function launch(profile,origin){
  const processChild=spawn(CHROMIUM,flags,{detached:true,stdio:['ignore','ignore','pipe']});
  let stderr='';
  processChild.stderr.on('data',chunk=>{stderr=(stderr+String(chunk)).slice(-3000);});
- const portFile=path.join(profile,'DevToolsActivePort');
  let lines=null;
  for(let tries=0;tries<80;tries++){
   if(processChild.exitCode!==null)throw Error('Chrome exited before DevTools was available');
@@ -82,7 +85,19 @@ async function launch(profile,origin){
   try{process.kill(-processChild.pid,'SIGKILL');}catch(_){}
   throw Error('Chrome did not expose DevToolsActivePort: '+stderr);
  }
- const cdp=await socket('ws://127.0.0.1:'+lines[0]+lines[1]);
+ let cdp=null,connectionError=null;
+ for(let attempt=0;attempt<12;attempt++){
+  try{cdp=await socket('ws://127.0.0.1:'+lines[0]+lines[1]);break;}
+  catch(error){
+   connectionError=error;
+   if(processChild.exitCode!==null)break;
+   await delay(150);
+  }
+ }
+ if(!cdp){
+  try{process.kill(-processChild.pid,'SIGKILL');}catch(_){}
+  throw Error('Chrome CDP connection failed after retries: '+connectionError?.message+' '+stderr);
+ }
  const {targetId}=await cdp.send('Target.createTarget',{url:origin+'/test-audit/vc20519-indexeddb-browser.html'});
  const {sessionId}=await cdp.send('Target.attachToTarget',{targetId,flatten:true});
  await cdp.send('Runtime.enable',{},sessionId);
