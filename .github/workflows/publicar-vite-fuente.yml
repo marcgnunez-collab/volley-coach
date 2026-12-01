@@ -1,14 +1,18 @@
 name: Volley Coach Vite - publicar desde el código fuente
 
-# Primera transición, controlada, del ZIP histórico a un build Vite reproducible.
-# No se publica automáticamente. La primera publicación exige paridad exacta.
+# V20.7.38: la publicación normal utiliza solo fuente versionada.
+# Permite reconstruir manualmente la versión protegida por la etiqueta Git.
+# Ninguna de las dos modalidades publica automáticamente.
 on:
   workflow_dispatch:
     inputs:
-      comparar_zip:
-        description: "Comparar dist/ con el ZIP Vite de la publicación actual"
-        type: boolean
-        default: true
+      origen:
+        description: "Fuente que se compilará (respaldo solo para recuperación)"
+        type: choice
+        options:
+          - main
+          - respaldo-v20.7.36
+        default: main
       publicar:
         description: "Publicar en GitHub Pages (desmarcado = solo comprobar)"
         type: boolean
@@ -28,6 +32,19 @@ jobs:
     steps:
       - name: Obtener el código
         uses: actions/checkout@v4
+        with:
+          # Al recuperar, la ejecución sigue en main pero compila la etiqueta.
+          ref: ${{ inputs.origen == 'respaldo-v20.7.36' && 'refs/tags/v20.7.36-pre-publicacion' || github.ref }}
+
+      - name: Registrar qué versión se está compilando
+        shell: bash
+        run: |
+          {
+            echo "### Fuente de esta ejecución"
+            echo "- Selección: ${{ inputs.origen }}"
+            echo "- Commit: $(git rev-parse HEAD)"
+            echo "- Publicar: ${{ inputs.publicar }}"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Preparar Node 24
         uses: actions/setup-node@v4
@@ -88,9 +105,9 @@ jobs:
           test -f dist/manifest.webmanifest
           test -d dist/assets
 
-      - name: Comparar build con la publicación Vite anterior
-        # La primera publicación NO puede saltarse esta comprobación.
-        if: ${{ inputs.comparar_zip || inputs.publicar }}
+      - name: Comprobar reconstrucción exacta del respaldo histórico
+        # Solo en modo respaldo. Lee el ZIP de la etiqueta, no del main actual.
+        if: ${{ inputs.origen == 'respaldo-v20.7.36' }}
         shell: bash
         run: |
           ZIP="Volley_Coach_V20.7.35_PUBLICACION_VITE.zip"
@@ -99,9 +116,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/publicado"
           unzip -q "$ZIP" -d "$RUNNER_TEMP/publicado"
           if diff -qr dist "$RUNNER_TEMP/publicado"; then
-            echo "Build Vite y ZIP actual: idénticos archivo por archivo."
+            echo "Respaldo reconstruido: idéntico al ZIP guardado en la etiqueta."
           else
-            echo "::error::El build Vite difiere del ZIP publicado. Se detiene la migración."
+            echo "::error::El respaldo no coincide con su ZIP histórico. No se publica."
             exit 1
           fi
 
