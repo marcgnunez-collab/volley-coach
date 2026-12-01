@@ -1,0 +1,134 @@
+name: Volley Coach Vite - publicar desde el código fuente
+
+# Primera transición, controlada, del ZIP histórico a un build Vite reproducible.
+# No se publica automáticamente. La primera publicación exige paridad exacta.
+on:
+  workflow_dispatch:
+    inputs:
+      comparar_zip:
+        description: "Comparar dist/ con el ZIP Vite de la publicación actual"
+        type: boolean
+        default: true
+      publicar:
+        description: "Publicar en GitHub Pages (desmarcado = solo comprobar)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  construir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Obtener el código
+        uses: actions/checkout@v4
+
+      - name: Preparar Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Instalar dependencias bloqueadas
+        run: npm ci
+
+      - name: TypeScript, build Vite y pruebas de arquitectura
+        run: npm run test:foundation
+
+      - name: Diario, conflictos CAS y dos dispositivos simulados
+        run: >-
+          node --test
+          test-audit/v2012-multi-device-validation.test.cjs
+          test-audit/v2001-sync-engine-reliability.test.cjs
+          test-audit/v2011-durable-sync-journal.test.cjs
+          test-audit/v19320-compatibility-final-audit.test.cjs
+
+      - name: Exigir Chrome o Chromium para IndexedDB real
+        shell: bash
+        run: |
+          BROWSER_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium || command -v chromium-browser || true)"
+          if [ -z "$BROWSER_BIN" ]; then
+            echo "::error::No hay Chrome/Chromium. No se puede aprobar la recuperación real."
+            exit 1
+          fi
+          echo "VC_CHROMIUM=$BROWSER_BIN" >> "$GITHUB_ENV"
+
+      - name: IndexedDB real y cierre forzoso de Chromium
+        env:
+          VC_BROWSER_REQUIRED: "1"
+        run: npm run test:browser-recovery
+
+      - name: Comprobar archivos publicados
+        run: |
+          test -f dist/index.html
+          test -f dist/service-worker.js
+          test -f dist/manifest.webmanifest
+          test -d dist/assets
+
+      - name: Comparar build con la publicación Vite anterior
+        # La primera publicación NO puede saltarse esta comprobación.
+        if: ${{ inputs.comparar_zip || inputs.publicar }}
+        shell: bash
+        run: |
+          ZIP="Volley_Coach_V20.7.35_PUBLICACION_VITE.zip"
+          test -f "$ZIP"
+          unzip -tq "$ZIP"
+          mkdir -p "$RUNNER_TEMP/publicado"
+          unzip -q "$ZIP" -d "$RUNNER_TEMP/publicado"
+          if diff -qr dist "$RUNNER_TEMP/publicado"; then
+            echo "Build Vite y ZIP actual: idénticos archivo por archivo."
+          else
+            echo "::error::El build Vite difiere del ZIP publicado. Se detiene la migración."
+            exit 1
+          fi
+
+      - name: Medir el peso base (estimaciones, no tráfico de red real)
+        shell: bash
+        run: |
+          JS_GZIP_BYTES="$(find dist/assets -type f -name '*.js' -exec sh -c 'for f; do gzip -n -9 -c "$f" | wc -c; done' sh {} + | awk '{total += $1} END {print total+0}')"
+          {
+            echo "### Línea base de la compilación Vite"
+            echo "| Medida | Valor |"
+            echo "|---|---|"
+            echo "| Archivos en dist/ | $(find dist -type f | wc -l) |"
+            echo "| Tamaño sin comprimir | $(du -sk dist | cut -f1) KB |"
+            echo "| index.html | $(( $(wc -c < dist/index.html) / 1024 )) KB |"
+            echo "| JS en assets/ (gzip individual aproximado) | $(( JS_GZIP_BYTES / 1024 )) KB |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Conservar la compilación para inspección
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-vite-validado
+          path: dist
+          retention-days: 14
+
+      - name: Preparar artefacto de GitHub Pages
+        if: ${{ inputs.publicar && github.ref == 'refs/heads/main' }}
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  publicar:
+    needs: construir
+    if: ${{ inputs.publicar && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Configurar GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Publicar en GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
