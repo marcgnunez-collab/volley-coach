@@ -17,6 +17,7 @@ test('extracted cloud runtime retains frozen source bytes and a synchronous exec
  assert.equal(tags[index],'<script id="v962-cloud-efficient-runtime" src="./'+name+'">');
  assert.ok(tags[index-1].includes('id="vc2011-durable-journal"'));
  assert.ok(tags[index+1].includes('id="v1000-match-intelligence-runtime"'));
- assert.ok(sw.includes("SHELL.push('./"+name+"');"));
+ // V20.7.41: el precaché agrupa las entradas inline-*.js en un mismo SHELL.push.
+ assert.ok(sw.includes("'./"+name+"'"),'el service worker debe precachear '+name);
  assert.ok(!html.includes('Volley Coach V15.3.3: compare-and-set persist'));
 });
