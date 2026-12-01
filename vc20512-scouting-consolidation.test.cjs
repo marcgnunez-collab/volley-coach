@@ -9,6 +9,7 @@ const root=__dirname;
 const compiled=()=>import('./vc2055-domain-core.mjs');
 const coreFile='233-vc20512-match-state-core.js',adapterFile='234-vc20512-match-state-adapters.js';
 const read=file=>fs.readFileSync(path.join(root,file),'utf8');
+const {cascade}=require('./test-audit/inline-css.cjs');
 const hash=value=>crypto.createHash('sha256').update(value.trimEnd()).digest('hex');
 
 test('V20.5.12 extracts the canonical scripts byte-for-byte, without changing their legacy logic',()=>{
@@ -27,9 +28,10 @@ test('classic scripts load synchronously in original source order before the res
  assert.ok(a>0&&a<b&&b<c);
  assert.equal(html.includes('<script id="v130-match-state-core">'),false);
  assert.equal(html.includes('<script id="v131-match-state-adapters">'),false);
- assert.ok(html.indexOf('id="v130-match-state-style"')<a);
- assert.ok(html.indexOf('id="v131-match-state-adapters-style"')>a);
- assert.ok(html.indexOf('id="v131-match-state-adapters-style"')<b);
+ // V20.7.37: los estilos viven en inline-styles-NN.css; se comprueba el orden de la cascada.
+ const css=cascade();
+ assert.ok(css.has('v130-match-state-style')&&css.has('v131-match-state-adapters-style'));
+ assert.ok(css.index('v130-match-state-style')<css.index('v131-match-state-adapters-style'));
 });
 
 function nativeHarness(){

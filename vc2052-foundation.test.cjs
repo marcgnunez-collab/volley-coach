@@ -15,7 +15,8 @@ test('architectural audit reports no missing assets and no duplicate script impo
  assert.deepEqual(report.assets.missingReferences,[]);
  assert.deepEqual(report.assets.duplicateScriptReferences,[]);
  assert.ok(report.assets.embeddedScriptBlocks>50);
- assert.ok(report.assets.embeddedStyleBlocks>100);
+ // V20.7.37: el CSS salió de index.html; solo quedan los 2 estilos críticos de primer pintado.
+ assert.ok(report.assets.embeddedStyleBlocks<=2);
  assert.ok(report.highestWrapperCandidates.some(x=>x.file.includes('scouting')));
 });
 test('performance report is numeric and avoids resource names',()=>{

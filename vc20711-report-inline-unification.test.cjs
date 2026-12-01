@@ -7,6 +7,7 @@ const vm=require('node:vm');
 const crypto=require('node:crypto');
 const zlib=require('node:zlib');
 const {readSource}=require('./test-audit/canonical-analysis-fixture.cjs');
+const {cascade}=require('./test-audit/inline-css.cjs');
 const read=name=>{
  const file=path.join(__dirname,name);
  if(fs.existsSync(file))return fs.readFileSync(file,'utf8');
@@ -50,12 +51,12 @@ test('HTML no longer embeds five report scripts and requests just one external r
  assert.doesNotMatch(html,/src="\.\/029-v750-professional-reports-module\.js/);
  assert.equal(html.split('id="v752-native-pdf-fix"').length-1,1);
  assert.match(html,/030-v752-native-pdf-fix\.js\?v=16\.0\.2\.1&amp;rev=20\.7\.11/);
- assert.ok(html.includes('id="v753-pdf-delivery-style"'),'report CSS remains intact');
+ assert.ok(cascade().has('v753-pdf-delivery-style'),'report CSS remains intact');
  const video=html.indexOf('id="v740-live-scout-video-module"'),
-  style=html.indexOf('id="v753-pdf-delivery-style"'),
   reports=html.indexOf('id="v752-native-pdf-fix"'),
   remote=html.indexOf('id="v760-remote-camera-module"');
- assert.ok(video>0&&style>video&&reports>style&&remote>reports);
+ // V20.7.37: el estilo vive ahora en inline-styles-NN.css; solo importa el orden de los scripts.
+ assert.ok(video>0&&reports>video&&remote>reports);
 });
 
 test('report bundle is precached offline, and old script stays a deletion candidate',async()=>{
