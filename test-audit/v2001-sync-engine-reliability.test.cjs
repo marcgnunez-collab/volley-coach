@@ -5,11 +5,11 @@ const path=require('node:path');
 const vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
 const policy=require('../209-vc2001-sync-reliability.js');
-const productionCasScript=require('./fixtures/production-cas-script.cjs');
+const productionCasSource=require('./fixtures/production-cas-script.cjs');
 
 function storage(seed={}){const store=new Map(Object.entries(seed));return {getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)};}
 function casSandbox({readError=null,remote=null,readCount=null,writeCount=null}={}){
- const script=productionCasScript();
+ const script=productionCasSource();
  const local=storage(remote?.updated_at?{v1523_remote_stamp:String(remote.updated_at)}:{}),session=storage();
  let readCalls=0,writeCalls=0,writeHook=null;
  const engineApi={from(){return {

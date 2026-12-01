@@ -6,7 +6,7 @@ const vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
 const Journal=require('../210-vc2011-durable-sync-journal.js');
 const policy=require('../209-vc2001-sync-reliability.js');
-const productionCasScript=require('./fixtures/production-cas-script.cjs');
+const productionCasSource=require('./fixtures/production-cas-script.cjs');
 const state=(value=1)=>({equiposData:{cadete:{jugadores:[{id:1,value}],scoutingMatches:[]}}});
 const memoryStore=()=>{
  const map=new Map();let failPut=false,failDelete=false;
@@ -15,7 +15,7 @@ const memoryStore=()=>{
 function journal(store,clk=()=>10000){let id=0;return Journal.createJournal({store,now:clk,makeId:()=>String(++id)});}
 function localStorage(seed={}){const map=new Map(Object.entries(seed));return {map,getItem:k=>map.has(k)?map.get(k):null,setItem:(k,v)=>map.set(k,String(v)),removeItem:k=>map.delete(k)};}
 function cas({db=null,local=null,store=null,account='club-1',writable=true,localData=state(1)}={}){
- const script=productionCasScript();
+ const script=productionCasSource();
  db=db||{remote:null,reads:0,writes:0};local=local||localStorage();store=store||memoryStore();
  const j=journal(store,(()=>{let t=100;return ()=>++t;})());
  const doc={visibilityState:'visible',addEventListener(){},querySelector(){return null;},getElementById(){return null;}};
