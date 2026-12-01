@@ -1,0 +1,22 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const crypto=require('node:crypto');
+const path=require('node:path');
+const read=name=>fs.readFileSync(path.join(__dirname,name),'utf8');
+
+test('extracted cloud runtime retains frozen source bytes and a synchronous execution slot',()=>{
+ const name='inline-v962-cloud-efficient-runtime.js';
+ const js=read(name),html=read('index.html'),sw=read('service-worker.js');
+ assert.equal(crypto.createHash('sha256').update(js).digest('hex'),
+  '0abd546c0066fd0f5c6b743e53915d6276267d71a85d156ffe6272ea9f657ccf');
+ const tags=[...html.matchAll(/<script\b[^>]*>/g)].map(m=>m[0]);
+ const index=tags.findIndex(tag=>tag.includes('id="v962-cloud-efficient-runtime"'));
+ assert.ok(index>0);
+ assert.equal(tags[index],'<script id="v962-cloud-efficient-runtime" src="./'+name+'">');
+ assert.ok(tags[index-1].includes('id="vc2011-durable-journal"'));
+ assert.ok(tags[index+1].includes('id="v1000-match-intelligence-runtime"'));
+ assert.ok(sw.includes("SHELL.push('./"+name+"');"));
+ assert.ok(!html.includes('Volley Coach V15.3.3: compare-and-set persist'));
+});

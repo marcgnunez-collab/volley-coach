@@ -14,6 +14,8 @@ SHELL.push('./vc2052-match-contract.mjs','./vc2053-match-reader.mjs','./vc2053-m
 SHELL.push('./233-vc20512-match-state-core.js','./234-vc20512-match-state-adapters.js');
 SHELL.push('./vc2055-domain-core.mjs','./vc2055-domain.css');
 SHELL.push('./vc2075-video-styles-extracted.css');
+SHELL.push('./inline-v962-cloud-efficient-runtime.js');
+SHELL.push('./inline-styles-01.css','./inline-styles-02.css','./inline-styles-03.css','./inline-styles-04.css','./inline-styles-05.css','./inline-styles-06.css');
 /* VC2054_VITE_PRECACHE_INSERTION */
 const isCloudOrApi=u=>/supabase\.(?:co|in)$/.test(u.hostname)||/(?:\/rest\/v1\/|\/auth\/v1\/|\/realtime\/v1\/|\/storage\/v1\/)/.test(u.pathname);
 const asset=u=>/\.(?:m?js|css|png|webmanifest|svg|ico|woff2?)$/i.test(u.pathname);
