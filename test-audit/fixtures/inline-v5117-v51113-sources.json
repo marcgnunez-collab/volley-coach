@@ -1,0 +1,40 @@
+{
+  "version": "20.7.41",
+  "scripts": [
+    {
+      "id": "v5117-postmatch-script",
+      "sha256": "416d498218980aa5c93eaaadc101220532bde636f5289bedc92317b6487811b8",
+      "bytes": 14392
+    },
+    {
+      "id": "v5118-player-number-order",
+      "sha256": "31e37ebf2150602adad9d434e63c618f8e36d6b0ea9e2e93892f2c9ee129f189",
+      "bytes": 9174
+    },
+    {
+      "id": "v5119-match-position-script",
+      "sha256": "30971417d6abc7b9561bd65f5a8f3bbcdd5e830a3561d62999ca59df179b4b1e",
+      "bytes": 8220
+    },
+    {
+      "id": "v51110-full-match-pdf",
+      "sha256": "381f8cbd5201278917cb166bdfd1e69ebd5e91165701af0ed76ddc897ffddf7b",
+      "bytes": 8803
+    },
+    {
+      "id": "v51111-match-extra-data",
+      "sha256": "e95128598964c4262e32ca952f602b142e81fc5a8677db25fb26eedfb9bf18c7",
+      "bytes": 1929
+    },
+    {
+      "id": "v51112-training-stats-script",
+      "sha256": "4d44ecf3daa3433cd6dcfe211dcaef6003c8e041dc96783e573650cb46753639",
+      "bytes": 9510
+    },
+    {
+      "id": "v51113-exercise-based-stats",
+      "sha256": "f947c16f4efde790aaa29f20a963486015fdd4d5d79fbe07e530b14d4acde7d3",
+      "bytes": 9702
+    }
+  ]
+}
