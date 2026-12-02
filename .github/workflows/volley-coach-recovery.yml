@@ -59,6 +59,25 @@ jobs:
           fi
           echo "VC_CHROMIUM=$BROWSER_BIN" >> "$GITHUB_ENV"
       - name: IndexedDB real y cierre forzoso de Chromium
+        shell: bash
         env:
           VC_BROWSER_REQUIRED: "1"
-        run: npm run test:browser-recovery
+          # El navegador headless no necesita la sesión D-Bus del runner.
+          # Una dirección heredada mal formada puede impedir su arranque.
+          DBUS_SESSION_BUS_ADDRESS: ""
+          NO_AT_BRIDGE: "1"
+        run: |
+          # Reintentar una sola vez únicamente si Chromium no consigue arrancar.
+          # Un fallo de IndexedDB, CAS o recuperación permanece en rojo.
+          LOG="$(mktemp)"
+          trap 'rm -f "$LOG"' EXIT
+          if npm run test:browser-recovery 2>&1 | tee "$LOG"; then
+            exit 0
+          fi
+          if grep -Eq 'Chrome did not expose DevToolsActivePort|Chrome exited before DevTools was available|Chrome CDP connection failed after retries' "$LOG"; then
+            echo '::warning::Fallo de arranque de Chromium; segundo intento aislado.'
+            npm run test:browser-recovery
+          else
+            echo '::error::Ha fallado la prueba funcional de IndexedDB; no se reintenta.'
+            exit 1
+          fi
