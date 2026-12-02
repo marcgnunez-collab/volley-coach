@@ -93,7 +93,17 @@ test('Classic fallback stays in source; Vite compiles the replacement only once'
   assert.doesNotMatch(read('dist/index.html'),/id="vc1661-runtime-stability"/);
   assert.ok(!fs.existsSync(path.join(dist,'142-vc1661-runtime-stability.js')),
    'Vite must not publish the replaced legacy diagnostic');
-  assert.match(read('dist/vc2055-domain-core.mjs'),/Comprobar estabilidad/);
+  // Vite deliberately replaces the standalone domain .mjs with hashed assets.
+  // Check the emitted code, not a legacy filename that the build must omit.
+  assert.equal(fs.existsSync(path.join(dist,'vc2055-domain-core.mjs')),false,
+   'Vite must not duplicate the standalone domain ESM in dist');
+  const assetsDir=path.join(dist,'assets');
+  assert.ok(fs.existsSync(assetsDir),'Vite must emit optimized JavaScript into dist/assets');
+  const compiled=fs.readdirSync(assetsDir).filter(name=>name.endsWith('.js'))
+   .map(name=>read(path.join('dist/assets',name)));
+  const stabilityCopies=compiled.filter(code=>code.includes('Comprobar estabilidad'));
+  assert.equal(stabilityCopies.length,1,
+   'The stability diagnostic must exist in exactly one optimized Vite JS asset');
  }
 });
 test('No scouting, saving, CAS, video or cloud modules are changed by the extraction',()=>{
