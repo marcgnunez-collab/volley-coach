@@ -1,0 +1,520 @@
+{
+  "schema": "vc-inline-architecture/1",
+  "sourceIndexSha256": "261d8f8e2ba44ae04b5b6f9c45fd181712377ff582458202d4914bbe4073f0e7",
+  "originalInlineCount": 64,
+  "migrationVersion": "20.7.43",
+  "scripts": [
+    {
+      "order": 1,
+      "id": "vc16060-performance-core",
+      "bytes": 7490,
+      "sha256": "61f108a43c106fdf404b27f104efa327d57cf677682675d92c2621e2435e9736",
+      "path": "inline-v20743-01-vc16060-performance-core.js",
+      "status": "pending"
+    },
+    {
+      "order": 2,
+      "id": "vc1602-modules-diagnostic",
+      "bytes": 1583,
+      "sha256": "c9789c1de4ad6b550dad1f01eef30f9789aade425468b32033712861d17e67a3",
+      "path": "inline-v20743-02-vc1602-modules-diagnostic.js",
+      "status": "pending"
+    },
+    {
+      "order": 3,
+      "id": "v118-first-paint-guard",
+      "bytes": 293,
+      "sha256": "ed1b78f4a8952cc4e6c9d86f5637a808df117d9d12c65cc47fca0634593ed927",
+      "path": "inline-v20743-03-v118-first-paint-guard.js",
+      "status": "pending"
+    },
+    {
+      "order": 4,
+      "id": "vc59-startup-runtime",
+      "bytes": 2644,
+      "sha256": "d1b5ee9936001247cbe0437e25502d27407436060b6c7b5d5a4ce5d81037f93b",
+      "path": "inline-v20743-04-vc59-startup-runtime.js",
+      "status": "pending"
+    },
+    {
+      "order": 5,
+      "id": "dashboard-command-center-script",
+      "bytes": 5118,
+      "sha256": "cee943cf15215507c7154a299099085f8fcf20917ab8b99aa082707b45f5fcb7",
+      "path": "inline-v20743-05-dashboard-command-center-script.js",
+      "status": "pending"
+    },
+    {
+      "order": 6,
+      "id": "v5111-participants-script",
+      "bytes": 8275,
+      "sha256": "5f9849e5f59a2b281234bfff78a31953382bf049d55ddfe0044882a3708cbc5e",
+      "path": "inline-v20743-06-v5111-participants-script.js",
+      "status": "pending"
+    },
+    {
+      "order": 7,
+      "id": "pdf-rosters-v5114-script",
+      "bytes": 9346,
+      "sha256": "cee5cd3e68ae692cc884fb37da99e53b7bc8a90f8760be5470900ada8a1ff87e",
+      "path": "inline-v20743-07-pdf-rosters-v5114-script.js",
+      "status": "pending"
+    },
+    {
+      "order": 8,
+      "id": "vc59-pwa-update-guard",
+      "bytes": 2383,
+      "sha256": "4523d36ecbe0f1df73efda3f6870cc4d43ef9326448ebc6c3cccd1b3a31f37e9",
+      "path": "inline-v20743-08-vc59-pwa-update-guard.js",
+      "status": "pending"
+    },
+    {
+      "order": 9,
+      "id": "planning-match-v5112-script",
+      "bytes": 9459,
+      "sha256": "1156949db7eb9ff19ea458f7e4f7f0a624c149ace05abfd9aa58a17262d8a8f7",
+      "path": "inline-v20743-09-planning-match-v5112-script.js",
+      "status": "pending"
+    },
+    {
+      "order": 10,
+      "id": "v610-workspace-script",
+      "bytes": 3090,
+      "sha256": "4bceace7534fea9e82706df905a1b20a4efa2772ce1b86b33c069f29140e077a",
+      "path": "inline-v20743-10-v610-workspace-script.js",
+      "status": "pending"
+    },
+    {
+      "order": 11,
+      "id": "v701-video-safe-module",
+      "bytes": 13788,
+      "sha256": "6672a420dccc261cb9d5435a92f112677b3714bbb35f2009a28456684a9aeca2",
+      "path": "inline-v20743-11-v701-video-safe-module.js",
+      "status": "pending"
+    },
+    {
+      "order": 12,
+      "id": "v841-code-cheat-module",
+      "bytes": 2331,
+      "sha256": "a8124d24db756c501dac8166b29b2a8dfa6824db8f1f99a4a7619a22d4e6bef0",
+      "path": "inline-v20743-12-v841-code-cheat-module.js",
+      "status": "pending"
+    },
+    {
+      "order": 13,
+      "id": "v901-rally-code-editor-script",
+      "bytes": 10959,
+      "sha256": "09f2b60983ca9a8cb2e660ba0291d59ac9a6bfef05d0beaf08d4257c2a4be98a",
+      "path": "inline-v20743-13-v901-rally-code-editor-script.js",
+      "status": "pending"
+    },
+    {
+      "order": 14,
+      "id": "v902-performance-runtime-script",
+      "bytes": 3962,
+      "sha256": "d38e1f7d1b43c6171c4ee5bc4de46df204c183f66a9c5e70f265d3bbd13907d6",
+      "path": "inline-v20743-14-v902-performance-runtime-script.js",
+      "status": "pending"
+    },
+    {
+      "order": 15,
+      "id": "v910-scouting-core-runtime",
+      "bytes": 2295,
+      "sha256": "98e9cd1faacb863692a139da2f997d824e417231e728b691c6b1a946daaf81d5",
+      "path": "inline-v20743-15-v910-scouting-core-runtime.js",
+      "status": "pending"
+    },
+    {
+      "order": 16,
+      "id": "v920-fused-render-router",
+      "bytes": 3322,
+      "sha256": "e9499e3b34095dcf506fcc09acc6d8a34f25e2a4d27713154e0ec5a52b62cba0",
+      "path": "inline-v20743-16-v920-fused-render-router.js",
+      "status": "pending"
+    },
+    {
+      "order": 17,
+      "id": "v124-professional-route-compat",
+      "bytes": 3007,
+      "sha256": "c85f6d65d66fc7c4059e26c12eaeb60217af0427ccb513ca751c55619453904f",
+      "path": "inline-v20743-17-v124-professional-route-compat.js",
+      "status": "pending"
+    },
+    {
+      "order": 18,
+      "id": "v931-fast-start-performance-runtime",
+      "bytes": 2041,
+      "sha256": "e2e83b39fe8fbddc393790ccc425cfcaa2542b6f842e6e833662e4ac73e6d022",
+      "path": "inline-v20743-18-v931-fast-start-performance-runtime.js",
+      "status": "pending"
+    },
+    {
+      "order": 19,
+      "id": "v950-video-cloud-save-runtime",
+      "bytes": 4100,
+      "sha256": "ac4ae128134d4fbaa6aeef5744bfae91b3f0f2c40e5dc65b77ffbcf43bab05e7",
+      "path": "inline-v20743-19-v950-video-cloud-save-runtime.js",
+      "status": "pending"
+    },
+    {
+      "order": 20,
+      "id": "v951-analysis-navigation-runtime",
+      "bytes": 2002,
+      "sha256": "5d66dc6e2ce603416e14e10b25413d52c31882f74e1a759df6c286199ef9802b",
+      "path": "inline-v20743-20-v951-analysis-navigation-runtime.js",
+      "status": "pending"
+    },
+    {
+      "order": 21,
+      "id": "v952-save-exit-fix-runtime",
+      "bytes": 3179,
+      "sha256": "615bd9e2a94cbf5369511b9317c60ee461db230a4e224ff36c6e42a73303e303",
+      "path": "inline-v20743-21-v952-save-exit-fix-runtime.js",
+      "status": "pending"
+    },
+    {
+      "order": 22,
+      "id": "v953-training-cloud-sync-runtime",
+      "bytes": 13743,
+      "sha256": "f043fdc9fa1f30d5d43013bb27d4b4ef9afb32d7aff3275ea40a543324d1b7cc",
+      "path": "inline-v20743-22-v953-training-cloud-sync-runtime.js",
+      "status": "pending"
+    },
+    {
+      "order": 23,
+      "id": "v954-new-set-runtime",
+      "bytes": 5988,
+      "sha256": "d0e38733c146405b840acd781819d12d3d5245b7c1ecfbf052b8e7bec942342f",
+      "path": "inline-v20743-23-v954-new-set-runtime.js",
+      "status": "pending"
+    },
+    {
+      "order": 24,
+      "id": "v956-scouting-sync-mobile-runtime",
+      "bytes": 3272,
+      "sha256": "74ef111c01bb276dfaa593b179a27c8d34b9999b0107b2855e8cf21d4f24aed7",
+      "path": "inline-v20743-24-v956-scouting-sync-mobile-runtime.js",
+      "status": "pending"
+    },
+    {
+      "order": 25,
+      "id": "v957-canonical-scout-sync-clock-runtime",
+      "bytes": 11240,
+      "sha256": "49a0243399cfbe6b8d6099aee41d6fd80ddb5a85f8b6e43ad5222a686539da7b",
+      "path": "inline-v20743-25-v957-canonical-scout-sync-clock-runtime.js",
+      "status": "pending"
+    },
+    {
+      "order": 26,
+      "id": "v958-live-first-safety-runtime",
+      "bytes": 795,
+      "sha256": "9617f1d295e80dc615fccf639439bf7ee58699370342ae0076d6bbbc43bfd269",
+      "path": "inline-v20743-26-v958-live-first-safety-runtime.js",
+      "status": "pending"
+    },
+    {
+      "order": 27,
+      "id": "v960-normal-camera-orientation-runtime",
+      "bytes": 789,
+      "sha256": "34a2be8243ef618031cdd81dee319bb1b2e96c4000a747e7b33e81df2db26b64",
+      "path": "inline-v20743-27-v960-normal-camera-orientation-runtime.js",
+      "status": "pending"
+    },
+    {
+      "order": 28,
+      "id": "v961-data-integrity-runtime",
+      "bytes": 6383,
+      "sha256": "c25ac423fe35c2af294e211d531e653d32cd0ebcd6ba34ca6b1c779dfd67e984",
+      "path": "inline-v20743-28-v961-data-integrity-runtime.js",
+      "status": "pending"
+    },
+    {
+      "order": 29,
+      "id": "v11-professional-shell-runtime",
+      "bytes": 8716,
+      "sha256": "132d2a6b07a2e1f484822d79e69ec95ba92f1e64c49dda4692a5945ac0add1c6",
+      "path": "inline-v20743-29-v11-professional-shell-runtime.js",
+      "status": "pending"
+    },
+    {
+      "order": 30,
+      "id": "v111-scouting-pro-runtime",
+      "bytes": 3877,
+      "sha256": "ebb5adedf1bec68c8774f77736ba30d6e90d0ec99fc5b323d9f9c0ff8d02f1bd",
+      "path": "inline-v20743-30-v111-scouting-pro-runtime.js",
+      "status": "pending"
+    },
+    {
+      "order": 31,
+      "id": "v112-match-mode-runtime",
+      "bytes": 2903,
+      "sha256": "aaa2c7d4627235b6275baa8bbcc19640b6903065c7ef64fa0c523d291e69ef65",
+      "path": "inline-v20743-31-v112-match-mode-runtime.js",
+      "status": "pending"
+    },
+    {
+      "order": 32,
+      "id": "v113-match-video-workspace-runtime",
+      "bytes": 4035,
+      "sha256": "bf6a5c6229da954b14acd0a15cc27a4a55634c1dd62aa0dd999a5013021f3971",
+      "path": "inline-v20743-32-v113-match-video-workspace-runtime.js",
+      "status": "pending"
+    },
+    {
+      "order": 33,
+      "id": "v115-analysis-shell-runtime",
+      "bytes": 6837,
+      "sha256": "8defb753611f914d3d688b90f1f40d55d8e611d316c4423e391114a7fbce8d39",
+      "path": "inline-v20743-33-v115-analysis-shell-runtime.js",
+      "status": "pending"
+    },
+    {
+      "order": 34,
+      "id": "v117-professional-unification-runtime",
+      "bytes": 13122,
+      "sha256": "68230e4e97e520004dfb08c332827f439cd3e2407f5d39e97ddde292a9cf9392",
+      "path": "inline-v20743-34-v117-professional-unification-runtime.js",
+      "status": "pending"
+    },
+    {
+      "order": 35,
+      "id": "v118-scouting-professional-runtime",
+      "bytes": 5052,
+      "sha256": "44b9f8ba3246ce364882b546f088406f888f2b6a09eefb8134cdd64f1af6314e",
+      "path": "inline-v20743-35-v118-scouting-professional-runtime.js",
+      "status": "pending"
+    },
+    {
+      "order": 36,
+      "id": "v119-autonomous-pro-script",
+      "bytes": 16410,
+      "sha256": "c0af064dc4dd9c1eced8eb21b34f7829bfddde29c9420550fffb05a62a5caf5c",
+      "path": "inline-v20743-36-v119-autonomous-pro-script.js",
+      "status": "pending"
+    },
+    {
+      "order": 37,
+      "id": "v121-native-score-script",
+      "bytes": 16080,
+      "sha256": "058cfbf530dfcae6fe52b45425a7130f8dbb356afdec27e5e9fba10120119339",
+      "path": "inline-v20743-37-v121-native-score-script.js",
+      "status": "pending"
+    },
+    {
+      "order": 38,
+      "id": "v122-professional-cleanup-runtime",
+      "bytes": 9500,
+      "sha256": "59979dc68a861d7929d61a9320d3077072921f2a6a0d29576138d2ca421302a9",
+      "path": "inline-v20743-38-v122-professional-cleanup-runtime.js",
+      "status": "pending"
+    },
+    {
+      "order": 39,
+      "id": "v123-safe-cleanup-runtime",
+      "bytes": 4019,
+      "sha256": "9e16584419b77f107dbbf2f4e8f1c7500d6cb3d9e66fadc41bd6ac411fdd15dc",
+      "path": "inline-v20743-39-v123-safe-cleanup-runtime.js",
+      "status": "pending"
+    },
+    {
+      "order": 40,
+      "id": "v124-cleanup-runtime",
+      "bytes": 1295,
+      "sha256": "3096b86100d4a191edc7100bd35df65bb0f3564bedb5f1fdbc9f528893b17169",
+      "path": "inline-v20743-40-v124-cleanup-runtime.js",
+      "status": "pending"
+    },
+    {
+      "order": 41,
+      "id": "v133-scouting-video-link-module",
+      "bytes": 8943,
+      "sha256": "c39ef937d7102ad18ee531e476d327cb580d055387cd80e784d44d006358648b",
+      "path": "inline-v20743-41-v133-scouting-video-link-module.js",
+      "status": "pending"
+    },
+    {
+      "order": 42,
+      "id": "v134-stat-validation-runtime",
+      "bytes": 14384,
+      "sha256": "b04131a196866c5943d8fd8b99596580e6601f770f9af12c2d31d96196ec0caf",
+      "path": "inline-v20743-42-v134-stat-validation-runtime.js",
+      "status": "pending"
+    },
+    {
+      "order": 43,
+      "id": "v137-save-system-runtime",
+      "bytes": 12803,
+      "sha256": "3f39000c652ab36869a11cf78452a200f7efc9ad50d1ae497b971b1fdfe94612",
+      "path": "inline-v20743-43-v137-save-system-runtime.js",
+      "status": "pending"
+    },
+    {
+      "order": 44,
+      "id": "v139-stability-runtime",
+      "bytes": 4163,
+      "sha256": "55f29f258e328582f34536f3c374c0b584c6c83ec1f23a489d64cfad2c5c0394",
+      "path": "inline-v20743-44-v139-stability-runtime.js",
+      "status": "pending"
+    },
+    {
+      "order": 45,
+      "id": "v140-clean-core-runtime",
+      "bytes": 8030,
+      "sha256": "3c01b326237f1eecf97345ed013e6a318192c11fa9f64c3a657d8ce0285cf7ae",
+      "path": "inline-v20743-45-v140-clean-core-runtime.js",
+      "status": "pending"
+    },
+    {
+      "order": 46,
+      "id": "v141-performance-responsive-runtime",
+      "bytes": 6111,
+      "sha256": "addd6562ee521f83c07ec4930a6bef3a69da5f920175816d3416b2be36174950",
+      "path": "inline-v20743-46-v141-performance-responsive-runtime.js",
+      "status": "pending"
+    },
+    {
+      "order": 47,
+      "id": "v150-planning-stable-runtime",
+      "bytes": 8564,
+      "sha256": "2ae7bc2af7394f08eb7b67f958509d8e31b89db4f434121c2753c61b57e193a1",
+      "path": "inline-v20743-47-v150-planning-stable-runtime.js",
+      "status": "pending"
+    },
+    {
+      "order": 48,
+      "id": "v1524-mobile-team-switch-fix",
+      "bytes": 5400,
+      "sha256": "0f237445871135e08e4a58160fb286ff5f7a1c5154b4ed3166ca79671a54d548",
+      "path": "inline-v20743-48-v1524-mobile-team-switch-fix.js",
+      "status": "pending"
+    },
+    {
+      "order": 49,
+      "id": "v1525-training-stability-fix",
+      "bytes": 2431,
+      "sha256": "6ea2c4baeaa3e4ff13f2b6704b894dbbd87969c92769cc4c9fd1d1a8084485b5",
+      "path": "inline-v20743-49-v1525-training-stability-fix.js",
+      "status": "pending"
+    },
+    {
+      "order": 50,
+      "id": "vc-v1528-scout-management",
+      "bytes": 15573,
+      "sha256": "3fbb6757f5c7ae1ed14400498838e8096bb7ea938ccd47361790fabee117c7dc",
+      "path": "inline-v20743-50-vc-v1528-scout-management.js",
+      "status": "pending"
+    },
+    {
+      "order": 51,
+      "id": "vc-v1528-csv-recovery",
+      "bytes": 11841,
+      "sha256": "e1fcd390f84414ee105b1ec18f2759b9a2373eb37bd817dcc22d8e1016300d84",
+      "path": "inline-v20743-51-vc-v1528-csv-recovery.js",
+      "status": "pending"
+    },
+    {
+      "order": 52,
+      "id": "vc1532-cloud-diagnostics",
+      "bytes": 2629,
+      "sha256": "0a0383fae93d72e0f06b4638048d901c5d37781e3298277129362966c6338a5b",
+      "path": "inline-v20743-52-vc1532-cloud-diagnostics.js",
+      "status": "pending"
+    },
+    {
+      "order": 53,
+      "id": "vc16022-performance-loader",
+      "bytes": 371,
+      "sha256": "3b5fb16442398b9477a38192c53091fc14875ca0715942adfe87f33886689ef5",
+      "path": "inline-v20743-53-vc16022-performance-loader.js",
+      "status": "extracted"
+    },
+    {
+      "order": 54,
+      "id": "vc160351-library-ficha-stability",
+      "bytes": 1974,
+      "sha256": "2af48d4696c157d2db76e77b17a3ad1c2d8ef129a51245277f65698b48ecbfcd",
+      "path": "inline-v20743-54-vc160351-library-ficha-stability.js",
+      "status": "extracted"
+    },
+    {
+      "order": 55,
+      "id": "vc16037-session-read-position",
+      "bytes": 3540,
+      "sha256": "08bc1a80a776356e9db509463eb4aa5102b35a75c72b1ca440496e6391004088",
+      "path": "inline-v20743-55-vc16037-session-read-position.js",
+      "status": "extracted"
+    },
+    {
+      "order": 56,
+      "id": "vc16037-library-scroll-stability",
+      "bytes": 1830,
+      "sha256": "8a10647fb83da2fa93fa86fe2f324a852c96b4c8b147a8d87cab4498a6350960",
+      "path": "inline-v20743-56-vc16037-library-scroll-stability.js",
+      "status": "extracted"
+    },
+    {
+      "order": 57,
+      "id": "vc16036-performance-version",
+      "bytes": 480,
+      "sha256": "4543a9f51ef483d48f4943cef5d445153bd15176a95c0a54fd0b6124816e482f",
+      "path": "inline-v20743-57-vc16036-performance-version.js",
+      "status": "extracted"
+    },
+    {
+      "order": 58,
+      "id": "vc16051-match-workspace-ui",
+      "bytes": 2005,
+      "sha256": "6736fbd63d0d73061d970a310d681d779a5f2c8f88730eba865493bbef62c9e0",
+      "path": "inline-v20743-58-vc16051-match-workspace-ui.js",
+      "status": "extracted"
+    },
+    {
+      "order": 59,
+      "id": "vc160541-professional-runtime",
+      "bytes": 8979,
+      "sha256": "bea4c54286d198a88e732fdf3cde7f4e03b84f9d6a71ac88068db8ffd6f812f8",
+      "path": "inline-v20743-59-vc160541-professional-runtime.js",
+      "status": "extracted"
+    },
+    {
+      "order": 60,
+      "id": "vc16055-restore-theater",
+      "bytes": 1568,
+      "sha256": "ef21287049e3ed5939207aeec6e9d52c258617d68173f5fb3627e3b58fbc9c77",
+      "path": "inline-v20743-60-vc16055-restore-theater.js",
+      "status": "extracted"
+    },
+    {
+      "order": 61,
+      "id": "vc160651-theater-court-runtime",
+      "bytes": 2083,
+      "sha256": "3c3de8d228f87cb2b084c49202e2e4a3cae6b57af80699aa1ec076462dd0406e",
+      "path": "inline-v20743-61-vc160651-theater-court-runtime.js",
+      "status": "extracted"
+    },
+    {
+      "order": 62,
+      "id": "vc160652-theater-pro-runtime",
+      "bytes": 3005,
+      "sha256": "e7eaf9dea3057f07c28e21b7c8bc1690df7253170cfbfd4d4fc730f261972682",
+      "path": "inline-v20743-62-vc160652-theater-pro-runtime.js",
+      "status": "extracted"
+    },
+    {
+      "order": 63,
+      "id": "vc16155-lazy-analyst-studio",
+      "bytes": 1211,
+      "sha256": "e3ab846f049d06bdd180bb3f8b7b4b62cf8f480e8071d1d8762c484e1c302a39",
+      "path": "inline-v20743-63-vc16155-lazy-analyst-studio.js",
+      "status": "extracted"
+    },
+    {
+      "order": 64,
+      "id": "vc16158-reliability-loader",
+      "bytes": 762,
+      "sha256": "86c41e1a44482034972f4796d1a019cb59f58de6a5d6a1609f51c2426cf7e12d",
+      "path": "inline-v20743-64-vc16158-reliability-loader.js",
+      "status": "extracted"
+    }
+  ]
+}
