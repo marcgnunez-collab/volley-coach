@@ -54,7 +54,9 @@ test('Vite production output exists and compiles TypeScript into a fingerprinted
 
 test('classic scripts and consolidated stylesheet order match between source and Vite',()=>{
  const classic=html=>allScripts(html).filter(row=>!row.isModule).map(row=>row.src);
- assert.deepEqual(classic(builtHTML),classic(sourceHTML));
+ // V20.7.41 (paso 5A): Vite sustituye este diagnóstico clásico por su versión ESM.
+ const migratedToESM=/^\.\/142-vc1661-runtime-stability\.js\?/;
+ assert.deepEqual(classic(builtHTML),classic(sourceHTML).filter(src=>!migratedToESM.test(src)));
  assert.deepEqual(stylesheetLinks(builtHTML),stylesheetLinks(sourceHTML));
  assert.ok(classic(builtHTML).length>0,'remaining classic scripts preserve source/build order even after safe consolidation');
  assert.ok(stylesheetLinks(builtHTML).length>=25,'V20.7.1 groups ten CSS links into four');

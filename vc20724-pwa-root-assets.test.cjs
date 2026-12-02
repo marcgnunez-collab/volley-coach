@@ -110,7 +110,9 @@ test('Vite preserves all classic script and CSS links in the same execution/casc
  const styles=html=>Array.from(html.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*>/gi),
   m=>m[0].match(/href="([^"]+)"/)?.[1]);
  const compiled=/^\.\/(?:vc2053-modular-core|vc2055-domain-core)\.mjs\?/;
- const originalScripts=scripts(source).filter(url=>!compiled.test(url));
+ // V20.7.41 (paso 5A): el diagnóstico 142 se compila en el bundle ESM de Vite.
+ const migratedToESM=/^\.\/142-vc1661-runtime-stability\.js\?/;
+ const originalScripts=scripts(source).filter(url=>!compiled.test(url)&&!migratedToESM.test(url));
  const deployedScripts=scripts(built).filter(url=>!/^\.\/assets\/index-[\w-]+\.js$/.test(url));
  assert.deepEqual(deployedScripts,originalScripts,'classic JS order and versioned URLs survive');
  assert.deepEqual(styles(built),styles(source),'every CSS cascade link remains unchanged');
