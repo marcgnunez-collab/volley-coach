@@ -86,6 +86,16 @@ test('retired originals are archived while no active JS uses their names outside
  assert.ok(html.includes('138-vc1655-tactical-video.js?v=16.5.5&amp;rev=20.7.26'));
  assert.ok(html.includes('193-vc19312-video-scoreboard.js?v=19.3.14&amp;rev=20.7.27'));
  assert.ok(html.includes('vc2075-review-tools-unified.js?v=20.7.5&amp;rev=20.7.26'));
- assert.ok(html.includes("124-vc16155-analyst-studio.js?v=18.9.0&rev=20.7.26"));
+ // V20.7.43 extracted the inline lazy loader without changing its behavior.
+ // Verify the live HTML slot, the published page, and the original lazy target.
+ const analystLoader='inline-v20743-63-vc16155-lazy-analyst-studio.js';
+ const analystSlot=`id="vc16155-lazy-analyst-studio" src="./${analystLoader}?v=20.7.43"`;
+ assert.ok(html.includes(analystSlot),'analysis lazy loader remains in its HTML slot');
+ assert.ok(built.includes(analystLoader),'Vite publication retains the external analysis loader');
+ const analystSource=read(analystLoader);
+ assert.ok(analystSource.includes('124-vc16155-analyst-studio.js?v=18.9.0&rev=20.7.26'),
+  'analysis loader still requests the exact historical script');
+ assert.ok(analystSource.includes("if(!view.classList.contains('active'))return;"),
+  'the heavyweight analysis script remains lazy');
  assert.ok(read('service-worker.js').includes("const CACHE_NAME='volley-coach-v"+require('./package.json').version+"'"));
 });
