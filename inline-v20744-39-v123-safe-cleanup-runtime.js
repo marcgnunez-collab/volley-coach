@@ -1,0 +1,20 @@
+
+(()=>{
+'use strict';
+const VERSION='12.3.0',$=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function matches(){try{return Array.isArray(window.scoutingMatches)?window.scoutingMatches.filter(Boolean):window.VC_SCOUT_VIDEO_BRIDGE?.getMatches?.()||[]}catch(_){return[]}}
+function active(){try{return window.VC_SCOUT_VIDEO_BRIDGE?.getActive?.()||null}catch(_){return null}}
+function setOf(m){try{return window.scoutSet?.(m)||m?.sets?.find(s=>Number(s.number)===Number(m.currentSet))||null}catch(_){return null}}
+function setsScore(m){try{return window.scoutSetsScore?.(m)||{us:0,opponent:0}}catch(_){return{us:0,opponent:0}}}
+function fmtDate(v){if(!v)return'';const p=String(v).split('-');return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:String(v)}
+function renderSwitcher(){const select=$('v123-match-select'),title=$('v123-switch-title'),meta=$('v123-switch-meta'),m=active(),list=matches().slice().sort((a,b)=>String(b.updatedAt||b.date||'').localeCompare(String(a.updatedAt||a.date||'')));if(select){select.innerHTML=list.length?list.map(x=>{const s=setOf(x),activeFlag=Number(x.id)===Number(m?.id),status=x.status==='finished'?'Finalizado':'En directo';return `<option value="${Number(x.id)||0}">${activeFlag?'● ':''}${esc(x.opponent||'Rival')} · ${fmtDate(x.date)} · S${Number(x.currentSet)||1} ${Number(s?.scoreUs)||0}-${Number(s?.scoreOpponent)||0} · ${status}</option>`}).join(''):'<option value="">No hay scoutings guardados</option>';if(m)select.value=String(m.id)}if(!title||!meta)return;if(!m){title.textContent='Sin scouting activo';meta.textContent=list.length?`${list.length} scoutings disponibles · selecciona uno`:'Crea tu primer scouting';return}const s=setOf(m),ss=setsScore(m);title.textContent=`${m.opponent||'Rival'} · Set ${Number(m.currentSet)||1} · ${Number(s?.scoreUs)||0}–${Number(s?.scoreOpponent)||0}`;meta.textContent=`${fmtDate(m.date)}${m.competition?' · '+m.competition:''} · sets ${Number(ss.us)||0}–${Number(ss.opponent)||0} · ${m.status==='finished'?'finalizado':'en directo'}`}
+window.v123SwitchMatch=async function(id){id=Number(id)||0;if(!id||Number(active()?.id)===id)return;const select=$('v123-match-select');if(select)select.disabled=true;try{try{await window.v119SaveAll?.(false)}catch(_){ }await Promise.resolve(window.v119SwitchMatch?.(id));renderSwitcher();setTimeout(()=>window.v900Open?.(),20)}catch(err){console.error('V12.3 switch',err);alert('No se ha podido cambiar de scouting. El scouting actual sigue protegido.')}finally{if(select)select.disabled=false}};
+function markLegacyDom(){['scout-new-modal','scout-lineup-modal','scout-sub-modal','scout-v861-finish-set-modal','scout-v954-new-set-modal','scout-v861-final-result-modal','scout-v690-event-modal'].forEach(id=>{const el=$(id);if(el){el.setAttribute('aria-hidden','true');el.setAttribute('inert','')}})}
+function render(){renderSwitcher();markLegacyDom()}
+['v900Render','v120RenderManagement','v119RefreshPro'].forEach(name=>{try{const base=window[name];if(typeof base==='function'&&!base.__v123){const wrapped=function(...args){const out=base.apply(this,args);setTimeout(render,0);return out};wrapped.__v123=true;window[name]=wrapped}}catch(_){}});
+try{const saveBase=window.scoutSave;if(typeof saveBase==='function'&&!saveBase.__v123){const wrapped=function(...args){const out=saveBase.apply(this,args);setTimeout(render,0);return out};wrapped.__v123=true;window.scoutSave=wrapped}}catch(_){}
+function boot(){document.body.classList.add('v123-safe-cleanup');render()}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+window.VC_V123={version:VERSION,render,diagnostics:()=>({version:VERSION,active:active()?.id||null,matches:matches().length,classicActive:document.getElementById('scouting')?.classList.contains('active')||false,legacyOpenersStored:!!(window.VC_V119_LEGACY_OPEN_NEW||window.VC_V119_LEGACY_OPEN_LINEUP)})};
+})();

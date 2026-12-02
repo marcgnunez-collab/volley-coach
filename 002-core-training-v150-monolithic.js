@@ -889,7 +889,19 @@ function usoEjercicioGlobal(id,nombre){
 }
 function toggleExerciseStats(id){const panel=$('stats-ex-'+id);if(!panel)return;const info=$('detalles-'+id);if(info)info.classList.remove('open');panel.classList.toggle('open')}
 function renderConteoBiblioteca(){const box=$('conteo-biblioteca');if(!box)return;const grupos=['Recepción','Ataque','Colocación','Bloqueo','Defensa','Reconstrucción','Juegos','Saque','Control'];const datos=[['Total',baseDeDatos.length],...grupos.map(g=>[g,baseDeDatos.filter(e=>normalizarFundamentos(e).includes(g)).length])];box.innerHTML=datos.map(([g,n])=>`<div class="metric"><span class="small">${g}</span><b>${n}</b></div>`).join('')}
-function filtrarEjercicios(){renderConteoBiblioteca();actualizarEtiquetaFundamentosFiltro();let q=$('buscar').value.trim().toLowerCase(),escuela=$('escuela').value,funs=getFundamentosFiltro(),nivel=$('nivel').value,tipo=$('tipo').value,fav=$('favoritos').value;const hayCriterio=!!(q||escuela||funs.length||nivel||tipo||fav||seccionDestinoSesion);if(!hayCriterio){$('contenedor-principal').innerHTML='<div class="empty">Selecciona un filtro o escribe el nombre de un ejercicio.</div>';return}let d=baseDeDatos.filter(e=>{const fs=normalizarFundamentos(e);return (!seccionDestinoSesion||q||coincideFiltroSeccionDestino(e))&&(!escuela||escuela==='Todas'||e.escuela===escuela)&&(!funs.length||funs.every(f=>fs.includes(f)))&&(!nivel||nivel==='Todos'||(e.nivel||'Intermedio')===nivel)&&(!tipo||tipo==='Todos'||(e.tipo||'')===tipo)&&(!fav||fav==='Todos'||e.favorito)&&(!q||[e.nombre,e.descripcion,e.objetivo,fs.join(' '),e.material,e.tipo||''].join(' ').toLowerCase().includes(q))});renderizar(d)}
+function filtrarEjercicios(){renderConteoBiblioteca();actualizarEtiquetaFundamentosFiltro();let q=$('buscar').value.trim().toLowerCase(),escuela=$('escuela').value,funs=getFundamentosFiltro(),nivel=$('nivel').value,tipo=$('tipo').value,fav=$('favoritos').value;const hayCriterio=!!(q||escuela||funs.length||nivel||tipo||fav||seccionDestinoSesion);if(!hayCriterio){$('contenedor-principal').innerHTML='<div class="empty">Selecciona un filtro o escribe el nombre de un ejercicio.</div>';return}let d=baseDeDatos.filter(e=>{const fs=normalizarFundamentos(e);return (!seccionDestinoSesion||q||coincideFiltroSeccionDestino(e))&&(!escuela||escuela==='Todas'||e.escuela===escuela)&&(!funs.length||funs.every(f=>fs.includes(f)))&&(!nivel||nivel==='Todos'||(e.nivel||'Intermedio')===nivel)&&(!tipo||tipo==='Todos'||(e.tipo||'')===tipo)&&(!fav||fav==='Todos'||e.favorito)&&(!q||[e.nombre,e.descripcion,e.objetivo,fs.join(' '),e.material,e.tipo||''].join(' ').toLowerCase().includes(q))});
+ // The typed module runs on the real library; native results are checked before
+ // using them. If a browser or a custom exercise differs, native wins untouched.
+ const typed=window.VC_TRAINING_FILTER_20744;
+ if(typed?.VERSION==='20.7.44'&&typed.pureOnly===true&&typeof typed.filter==='function'){
+   try{
+     const next=typed.filter(baseDeDatos,{query:q,school:escuela,fundamentals:funs,
+       level:nivel,type:tipo,favorites:fav,sectionActive:!!seccionDestinoSesion},
+       normalizarFundamentos,coincideFiltroSeccionDestino);
+     if(typed.verify(d,next))d=next;
+   }catch(_error){typed.noteFailure?.();}
+ }
+ renderizar(d)}
 function renderizar(datos){
   $('contenedor-principal').innerHTML=datos.filter(e=>!e.vc187SessionCopy).map(e=>{
     const uso=usoEjercicioGlobal(e.id,e.nombre);

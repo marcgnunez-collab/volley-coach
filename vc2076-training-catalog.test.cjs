@@ -12,6 +12,14 @@ const sha=text=>crypto.createHash('sha256').update(text).digest('hex');
 const dataName='vc2076-training-catalog-data.js';
 const coreName='002-core-training-v150-monolithic.js';
 const data=read(dataName),core=read(coreName),html=read('index.html'),sw=read('service-worker.js');
+function stripTrainingFilterPort(source){
+ const start='});\n // The typed module runs on the real library;';
+ const finish='\n renderizar(d)}';
+ const a=source.indexOf(start),b=source.indexOf(finish,a);
+ assert.ok(a>=0&&b>a,'the new typed filter port is present and delimited');
+ return source.slice(0,a)+'});renderizar(d)}'+source.slice(b+finish.length);
+}
+const coreBeforeFilterPort=stripTrainingFilterPort(core);
 const names=[
   ['defaults',379],['EJERCICIOS_PROPIOS_183',158],['EJERCICIOS_PROPIOS_287_NUEVOS',215],
   ['LIMPIEZA_RECEPCION_V1',44],['LIMPIEZA_COLOCACION_V1',22],
@@ -39,7 +47,7 @@ test('V20.7.6 extracts seven pure training catalogs without altering any origina
 });
 
 test('rejoining the seven exact catalog declarations reproduces the V20.7.5 core byte for byte',()=>{
- let reconstructed=core;
+ let reconstructed=coreBeforeFilterPort;
  for(const entry of declarations()){
   const marker='/* V20.7.6: '+entry.name+' supplied by the synchronous catalog data module. */';
   assert.ok(reconstructed.includes(marker),marker);
@@ -47,7 +55,8 @@ test('rejoining the seven exact catalog declarations reproduces the V20.7.5 core
  }
  assert.equal(Buffer.byteLength(reconstructed),647727);
  assert.equal(sha(reconstructed),'df5f44ca68036a8a254f5eb54ca4dbe4f29674a3e82228fa68607b061fd51814');
- assert.equal(sha(core),'ea866a9289f9d882bf2e226fabb6464439d5c69dd26f288883823a342a7432e5');
+ assert.equal(sha(coreBeforeFilterPort),'ea866a9289f9d882bf2e226fabb6464439d5c69dd26f288883823a342a7432e5');
+ assert.ok(core.includes('VC_TRAINING_FILTER_20744'),'typed filter is a separate, reversible port');
 });
 
 test('global lexical data remains available to later independent classic scripts',()=>{
