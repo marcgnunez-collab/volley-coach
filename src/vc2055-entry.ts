@@ -66,6 +66,7 @@ import {mountPlayerShadowPanel} from './state/player-shadow-runtime';
 import {mountTrainingShadowPanel} from './state/training-shadow-runtime';
 import {installStabilityDiagnostics} from './diagnostics/stability-runtime';
 import {installTrainingPlanningBridge} from './training/planning-runtime';
+import {installTrainingCatalogBridge} from './training/catalog-runtime';
 import {readCanonicalMatch,readCanonicalLiveActions,canonicalReaders} from './state/match-state-contract';
 import {mountRallyShadowPanel} from './domain/rally-shadow-runtime';
 import {installMultiDeviceAPI,mountMultiDevicePanel} from './domain/multi-device-runtime';
@@ -133,6 +134,7 @@ export {classifyTrainingPlan,formatTrainingLocalDate,startOfTrainingWeek,totalTr
 export {TRAINING_CATALOG_SCHEMA,TRAINING_GROUP_COUNTS,loadTrainingCatalog,loadTrainingGroup}
  from './training/catalog-loader';
 export {installTrainingPlanningBridge} from './training/planning-runtime';
+export {installTrainingCatalogBridge} from './training/catalog-runtime';
 export {summarizeStability} from './diagnostics/stability-core';
 export {inspectStability,mountStability,installStabilityDiagnostics} from './diagnostics/stability-runtime';
 export {captureRecoveryFrame,changedRecoveryAreas,equalRecoveryFrames,classifyRecoveryEvidence}
@@ -257,6 +259,7 @@ if(typeof window!=='undefined'&&window.document){
  const bootstrap=installBootstrapCoordinator(window,{
  installBridges:()=>{
  installTrainingPlanningBridge(window);
+ installTrainingCatalogBridge(window);
  installScoutingDraftBridge(window);
  installScoutingPreflightBridge(window);
  installRegistrationGuardBridge(window);
