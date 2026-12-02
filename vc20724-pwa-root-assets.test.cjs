@@ -83,9 +83,12 @@ test('compiled and classic SW both precache the stable root manifest',()=>{
 
 test('Vite publishes exactly one byte-identical copy of every still-active root asset',()=>{
  const retired=new Set(require('./scripts/retained-legacy-assets.json').groups.flatMap(group=>group.files));
+ // These sources remain in the repository as classic/rollback fallbacks,
+ // but Vite ships their compiled replacements rather than duplicate root assets.
  const compiled=new Set([
   'vc2052-match-contract.mjs','vc2053-match-reader.mjs',
-  'vc2053-modular-core.mjs','vc2055-domain-core.mjs'
+  'vc2053-modular-core.mjs','vc2055-domain-core.mjs',
+  '142-vc1661-runtime-stability.js'
  ]);
  const eligible=/\.(?:js|mjs|css|webmanifest|png|jpe?g|webp|gif|svg|ico|woff2?|html)$/i;
  const canonical=fs.readdirSync(root,{withFileTypes:true})
@@ -97,6 +100,10 @@ test('Vite publishes exactly one byte-identical copy of every still-active root 
   .filter(entry=>entry.isFile()&&!['index.html','service-worker.js'].includes(entry.name))
   .map(entry=>entry.name).sort();
  assert.deepEqual(published,canonical,'only active original assets, no orphan or retired file');
+ assert.ok(fs.existsSync(path.join(root,'142-vc1661-runtime-stability.js')),
+  'classic fallback is kept in source for rollback');
+ assert.ok(!fs.existsSync(path.join(dist,'142-vc1661-runtime-stability.js')),
+  'Vite must publish the TypeScript replacement, not the legacy diagnostic');
  for(const file of canonical)assert.deepEqual(fs.readFileSync(path.join(dist,file)),
   fs.readFileSync(path.join(root,file)),file+' unchanged by Vite publication');
  const hashed=fs.readdirSync(path.join(dist,'assets'));
