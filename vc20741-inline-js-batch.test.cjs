@@ -42,6 +42,6 @@ test('the seven source bodies preserve bytes and execution order',()=>{
 test('offline assets registered in service worker without changing network-first policy',()=>{
  assert.ok(sw.includes(`'./${source}'`));
  assert.ok(sw.includes("'./inline-v962-cloud-efficient-runtime.js'"));
- assert.ok(sw.includes('volley-coach-v20.7.41'));
+ assert.ok(sw.includes("const CACHE_NAME='volley-coach-v"+require('./package.json').version+"';"));
  assert.ok(sw.includes("const response=await fetch(request,{cache:'no-store'})"));
 });
