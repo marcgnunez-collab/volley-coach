@@ -53,6 +53,10 @@ function preserveLegacyRuntime(){
     if(Object.values(bundle).some(asset=>asset.fileName===entry.name))continue;
     this.emitFile({type:'asset',fileName:entry.name,source:await readFile(path.join(ROOT,entry.name))});
    }
+   // Stable, on-demand catalog URL; only fetched if the new typed API is used.
+   // Not included in the shell precache, and never injected into the domain lib.
+   const catalog='vc20742-training-catalog.json';
+   this.emitFile({type:'asset',fileName:catalog,source:await readFile(path.join(ROOT,catalog))});
    // A fresh offline installation must have the fingerprinted Vite bundles,
    // even if the first page load happened before the SW took control.
    const generated=Object.values(bundle).filter(asset=>asset.fileName.startsWith('assets/')&&

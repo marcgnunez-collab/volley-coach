@@ -99,7 +99,11 @@ test('Vite publishes exactly one byte-identical copy of every still-active root 
  const published=fs.readdirSync(dist,{withFileTypes:true})
   .filter(entry=>entry.isFile()&&!['index.html','service-worker.js'].includes(entry.name))
   .map(entry=>entry.name).sort();
- assert.deepEqual(published,canonical,'only active original assets, no orphan or retired file');
+ const catalog='vc20742-training-catalog.json';
+ assert.deepEqual(published,[...canonical,catalog].sort(),
+  'only active original assets plus the validated on-demand JSON catalog');
+ assert.deepEqual(fs.readFileSync(path.join(dist,catalog)),
+  fs.readFileSync(path.join(root,catalog)),'lazy catalog has the same bytes in production');
  assert.ok(fs.existsSync(path.join(root,'142-vc1661-runtime-stability.js')),
   'classic fallback is kept in source for rollback');
  assert.ok(!fs.existsSync(path.join(dist,'142-vc1661-runtime-stability.js')),
