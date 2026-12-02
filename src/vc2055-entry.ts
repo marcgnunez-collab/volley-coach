@@ -64,6 +64,7 @@ import {mountClubRecoveryPanel} from './state/club-recovery-runtime';
 import {mountClubRehydrationPanel} from './state/club-entity-rehydration-runtime';
 import {mountPlayerShadowPanel} from './state/player-shadow-runtime';
 import {mountTrainingShadowPanel} from './state/training-shadow-runtime';
+import {installStabilityDiagnostics} from './diagnostics/stability-runtime';
 import {installTrainingPlanningBridge} from './training/planning-runtime';
 import {readCanonicalMatch,readCanonicalLiveActions,canonicalReaders} from './state/match-state-contract';
 import {mountRallyShadowPanel} from './domain/rally-shadow-runtime';
@@ -130,6 +131,8 @@ export {TRAINING_COLD_REOPEN_KEY,parseTrainingColdTicket,
 export {classifyTrainingPlan,formatTrainingLocalDate,startOfTrainingWeek,totalTrainingMinutes}
  from './training/planning-core';
 export {installTrainingPlanningBridge} from './training/planning-runtime';
+export {summarizeStability} from './diagnostics/stability-core';
+export {inspectStability,mountStability,installStabilityDiagnostics} from './diagnostics/stability-runtime';
 export {captureRecoveryFrame,changedRecoveryAreas,equalRecoveryFrames,classifyRecoveryEvidence}
  from './domain/rally-recovery-evidence';
 export {inspectJournalRecovery} from './domain/journal-recovery-inspector';
@@ -248,6 +251,7 @@ export {readCanonicalMatch,readCanonicalLiveActions,canonicalReaders};
 export {findCanonicalMatchSource,readCanonicalSet} from './state/match-state-contract';
 
 if(typeof window!=='undefined'&&window.document){
+ installStabilityDiagnostics(window);
  const bootstrap=installBootstrapCoordinator(window,{
  installBridges:()=>{
  installTrainingPlanningBridge(window);
