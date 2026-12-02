@@ -130,6 +130,8 @@ export {TRAINING_COLD_REOPEN_KEY,parseTrainingColdTicket,
  from './state/training-shadow-cold-recovery';
 export {classifyTrainingPlan,formatTrainingLocalDate,startOfTrainingWeek,totalTrainingMinutes}
  from './training/planning-core';
+export {TRAINING_CATALOG_SCHEMA,TRAINING_GROUP_COUNTS,loadTrainingCatalog,loadTrainingGroup}
+ from './training/catalog-loader';
 export {installTrainingPlanningBridge} from './training/planning-runtime';
 export {summarizeStability} from './diagnostics/stability-core';
 export {inspectStability,mountStability,installStabilityDiagnostics} from './diagnostics/stability-runtime';
