@@ -313,16 +313,18 @@
       "id": "v123-safe-cleanup-runtime",
       "bytes": 4019,
       "sha256": "9e16584419b77f107dbbf2f4e8f1c7500d6cb3d9e66fadc41bd6ac411fdd15dc",
-      "path": "inline-v20743-39-v123-safe-cleanup-runtime.js",
-      "status": "pending"
+      "path": "inline-v20744-39-v123-safe-cleanup-runtime.js",
+      "status": "extracted",
+      "release": "20.7.44"
     },
     {
       "order": 40,
       "id": "v124-cleanup-runtime",
       "bytes": 1295,
       "sha256": "3096b86100d4a191edc7100bd35df65bb0f3564bedb5f1fdbc9f528893b17169",
-      "path": "inline-v20743-40-v124-cleanup-runtime.js",
-      "status": "pending"
+      "path": "inline-v20744-40-v124-cleanup-runtime.js",
+      "status": "extracted",
+      "release": "20.7.44"
     },
     {
       "order": 41,
@@ -353,48 +355,54 @@
       "id": "v139-stability-runtime",
       "bytes": 4163,
       "sha256": "55f29f258e328582f34536f3c374c0b584c6c83ec1f23a489d64cfad2c5c0394",
-      "path": "inline-v20743-44-v139-stability-runtime.js",
-      "status": "pending"
+      "path": "inline-v20744-44-v139-stability-runtime.js",
+      "status": "extracted",
+      "release": "20.7.44"
     },
     {
       "order": 45,
       "id": "v140-clean-core-runtime",
       "bytes": 8030,
       "sha256": "3c01b326237f1eecf97345ed013e6a318192c11fa9f64c3a657d8ce0285cf7ae",
-      "path": "inline-v20743-45-v140-clean-core-runtime.js",
-      "status": "pending"
+      "path": "inline-v20744-45-v140-clean-core-runtime.js",
+      "status": "extracted",
+      "release": "20.7.44"
     },
     {
       "order": 46,
       "id": "v141-performance-responsive-runtime",
       "bytes": 6111,
       "sha256": "addd6562ee521f83c07ec4930a6bef3a69da5f920175816d3416b2be36174950",
-      "path": "inline-v20743-46-v141-performance-responsive-runtime.js",
-      "status": "pending"
+      "path": "inline-v20744-46-v141-performance-responsive-runtime.js",
+      "status": "extracted",
+      "release": "20.7.44"
     },
     {
       "order": 47,
       "id": "v150-planning-stable-runtime",
       "bytes": 8564,
       "sha256": "2ae7bc2af7394f08eb7b67f958509d8e31b89db4f434121c2753c61b57e193a1",
-      "path": "inline-v20743-47-v150-planning-stable-runtime.js",
-      "status": "pending"
+      "path": "inline-v20744-47-v150-planning-stable-runtime.js",
+      "status": "extracted",
+      "release": "20.7.44"
     },
     {
       "order": 48,
       "id": "v1524-mobile-team-switch-fix",
       "bytes": 5400,
       "sha256": "0f237445871135e08e4a58160fb286ff5f7a1c5154b4ed3166ca79671a54d548",
-      "path": "inline-v20743-48-v1524-mobile-team-switch-fix.js",
-      "status": "pending"
+      "path": "inline-v20744-48-v1524-mobile-team-switch-fix.js",
+      "status": "extracted",
+      "release": "20.7.44"
     },
     {
       "order": 49,
       "id": "v1525-training-stability-fix",
       "bytes": 2431,
       "sha256": "6ea2c4baeaa3e4ff13f2b6704b894dbbd87969c92769cc4c9fd1d1a8084485b5",
-      "path": "inline-v20743-49-v1525-training-stability-fix.js",
-      "status": "pending"
+      "path": "inline-v20744-49-v1525-training-stability-fix.js",
+      "status": "extracted",
+      "release": "20.7.44"
     },
     {
       "order": 50,
@@ -417,8 +425,9 @@
       "id": "vc1532-cloud-diagnostics",
       "bytes": 2629,
       "sha256": "0a0383fae93d72e0f06b4638048d901c5d37781e3298277129362966c6338a5b",
-      "path": "inline-v20743-52-vc1532-cloud-diagnostics.js",
-      "status": "pending"
+      "path": "inline-v20744-52-vc1532-cloud-diagnostics.js",
+      "status": "extracted",
+      "release": "20.7.44"
     },
     {
       "order": 53,

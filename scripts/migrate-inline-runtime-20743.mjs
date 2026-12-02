@@ -31,7 +31,7 @@ export function verifyInlineRuntime(){
   let body;
   if(row.status==='extracted'){
    assert.ok(existsSync(join(root,row.path)),`Missing external script ${row.path}`);
-   assert.ok(attrs.includes(`src="./${row.path}?v=20.7.43"`),`Wrong script URL ${row.id}`);
+   assert.ok(attrs.includes(`src="./${row.path}?v=${row.release||'20.7.43'}"`),`Wrong script URL ${row.id}`);
    assert.equal(tag.match.groups.body,'',`External script must not execute a second inline body: ${row.id}`);
    body=readFileSync(join(root,row.path),'utf8');
   }else{
@@ -47,12 +47,12 @@ export function verifyInlineRuntime(){
  assert.deepEqual(list.map(r=>r[1]),[...list].sort((a,b)=>a[0]-b[0]).map(r=>r[1]),'Classic execution order changed');
  const reconstructed=html.replace(scriptRE,(whole,attrs,body)=>{
   const id=attrs.match(idRE)?.[1];const original=recovered.get(id);
-  if(original===undefined||!attrs.includes('src="./inline-v20743-'))return whole;
+  if(original===undefined||!/\bsrc="\.\/inline-v2074[34]-/.test(attrs))return whole;
   return `<script id="${id}">${original}</script>`;
  });
  assert.equal(digest(reconstructed),manifest.sourceIndexSha256,'Reinserting the scripts must exactly restore pre-migration index.html');
  const sw=readFileSync(join(root,'service-worker.js'),'utf8');
- const cachePaths=Array.from(sw.matchAll(/'\.\/(inline-v20743-[^']+\.js)'/g),m=>m[1]);
+ const cachePaths=Array.from(sw.matchAll(/'\.\/(inline-v2074[34]-[^']+\.js)'/g),m=>m[1]);
  assert.deepEqual(cachePaths,manifest.scripts.filter(r=>r.status==='extracted').map(r=>r.path),'PWA must precache all extracted scripts in order');
  assert.equal(new Set(cachePaths).size,cachePaths.length);
  return {total:manifest.scripts.length,extracted:cachePaths.length,pending:manifest.scripts.length-cachePaths.length,bytes:total};
