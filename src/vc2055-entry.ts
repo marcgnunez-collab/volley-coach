@@ -67,6 +67,7 @@ import {mountTrainingShadowPanel} from './state/training-shadow-runtime';
 import {installStabilityDiagnostics} from './diagnostics/stability-runtime';
 import {installTrainingPlanningBridge} from './training/planning-runtime';
 import {installTrainingCatalogBridge} from './training/catalog-runtime';
+import {installTrainingFilterBridge} from './training/library-filter-runtime';
 import {readCanonicalMatch,readCanonicalLiveActions,canonicalReaders} from './state/match-state-contract';
 import {mountRallyShadowPanel} from './domain/rally-shadow-runtime';
 import {installMultiDeviceAPI,mountMultiDevicePanel} from './domain/multi-device-runtime';
@@ -135,6 +136,8 @@ export {TRAINING_CATALOG_SCHEMA,TRAINING_GROUP_COUNTS,loadTrainingCatalog,loadTr
  from './training/catalog-loader';
 export {installTrainingPlanningBridge} from './training/planning-runtime';
 export {installTrainingCatalogBridge} from './training/catalog-runtime';
+export {filterTrainingLibrary} from './training/library-filter';
+export {installTrainingFilterBridge} from './training/library-filter-runtime';
 export {summarizeStability} from './diagnostics/stability-core';
 export {inspectStability,mountStability,installStabilityDiagnostics} from './diagnostics/stability-runtime';
 export {captureRecoveryFrame,changedRecoveryAreas,equalRecoveryFrames,classifyRecoveryEvidence}
@@ -260,6 +263,7 @@ if(typeof window!=='undefined'&&window.document){
  installBridges:()=>{
  installTrainingPlanningBridge(window);
  installTrainingCatalogBridge(window);
+ installTrainingFilterBridge(window);
  installScoutingDraftBridge(window);
  installScoutingPreflightBridge(window);
  installRegistrationGuardBridge(window);
