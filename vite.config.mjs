@@ -16,6 +16,10 @@ const COMPILED_ESM=new Set([
  'vc2052-match-contract.mjs','vc2053-match-reader.mjs',
  'vc2053-modular-core.mjs','vc2055-domain-core.mjs'
 ]);
+// Classic diagnostic replaced in the Vite bundle. Its original remains in source
+// for standalone HTML / rollback, but is not shipped with Vite.
+const VITE_REPLACED_CLASSIC=new Set(['142-vc1661-runtime-stability.js']);
+
 // The application already publishes these stable paths at its root. Vite's
 // default HTML rewriting would emit a second hashed copy of each binary;
 // hashing the manifest also breaks its relative start_url/scope/icon paths.
@@ -43,7 +47,7 @@ function preserveLegacyRuntime(){
    const entries=await readdir(ROOT,{withFileTypes:true});
    for(const entry of entries){
     if(!entry.isFile()||entry.name==='index.html'||entry.name==='service-worker.js'||!STATIC_EXT.test(entry.name))continue;
-    if(retired.has(entry.name)||COMPILED_ESM.has(entry.name))continue;
+    if(retired.has(entry.name)||COMPILED_ESM.has(entry.name)||VITE_REPLACED_CLASSIC.has(entry.name))continue;
     // Vite emits hashed modern bundles. Original filenames remain available
     // for active legacy scripts, video tools and the existing service worker.
     if(Object.values(bundle).some(asset=>asset.fileName===entry.name))continue;
@@ -96,6 +100,20 @@ function buildIdentity(){
  };
 }
 
+function removeMigratedClassicForVite(){
+ return {
+  name:'volley-coach-modular-stability-vite-only',
+  apply:'build',
+  transformIndexHtml:{order:'pre',handler(html){
+   // The source HTML keeps its classic diagnostic for non-Vite/rollback.
+   // Production loads the equivalent typed runtime via vc2055-domain-core.mjs.
+   const exact=/<script id="vc1661-runtime-stability" src="\.\/142-vc1661-runtime-stability\.js\?v=16\.6\.1" data-vc-module="true" defer><\/script>/;
+   if(!exact.test(html))throw Error('Missing V16.6.1 standalone diagnostic script');
+   return html.replace(exact,'<!--VC20741_STABILITY_MIGRATED_TO_ESM-->');
+  }}
+ };
+}
+
 function restoreLegacyPreloads(){
  return {
   name:'volley-coach-restore-script-preloads',
@@ -114,6 +132,6 @@ export default defineConfig({
  root:ROOT,
  base:'./', // Also works under /volley-coach/ on GitHub Pages.
  publicDir:false,
- plugins:[buildIdentity(),restoreLegacyPreloads(),preserveLegacyRuntime()],
+ plugins:[buildIdentity(),removeMigratedClassicForVite(),restoreLegacyPreloads(),preserveLegacyRuntime()],
  build:{outDir:'dist',emptyOutDir:true,assetsDir:'assets',sourcemap:false,reportCompressedSize:true},
 });
