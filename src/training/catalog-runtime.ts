@@ -1,7 +1,8 @@
 /** V20.7.43 · Read-only bridge for gradual training catalog adoption.
  * Does not replace the synchronous legacy catalog, session recovery or writers.
- * The parallel JSON catalog is requested only when Training is opened, or
+ * The catalog is prepared only when Training is opened, or
  * when a typed consumer explicitly invokes loadCatalog()/loadGroup().
+ * The loader reuses the already-loaded native catalog when available.
  */
 import {loadTrainingCatalog,loadTrainingGroup,TRAINING_GROUP_COUNTS,
  type TrainingCatalog,type TrainingGroup} from './catalog-loader';

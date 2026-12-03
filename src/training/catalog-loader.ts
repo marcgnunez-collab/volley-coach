@@ -1,7 +1,6 @@
-/** V20.7.42 - Catálogo tipado, sin efectos de arranque.
- * El motor clásico sigue utilizando su catálogo sincrónico hasta completar
- * la migración de recuperación/guardado. Esta API solo solicita el JSON
- * cuando un consumidor modular invoca loadTrainingCatalog().
+/** V20.7.47 - Catálogo tipado, sin efectos de arranque.
+ * Reutiliza el catálogo clásico ya disponible; el JSON se solicita solo si
+ * no existe un catálogo clásico completo y válido. No lee datos del club.
  */
 export const TRAINING_CATALOG_SCHEMA = 'vc-training-catalog/1' as const;
 export const TRAINING_GROUP_COUNTS = {
@@ -36,7 +35,30 @@ function verify(value: unknown): TrainingCatalog {
  }
  return groups as TrainingCatalog;
 }
+// These are classic-script lexical bindings, not Window properties.
+// `typeof` guards the case where the old boot script is absent (ESM-only use).
+declare const defaults: unknown;
+declare const EJERCICIOS_PROPIOS_183: unknown;
+declare const EJERCICIOS_PROPIOS_287_NUEVOS: unknown;
+declare const LIMPIEZA_RECEPCION_V1: unknown;
+declare const LIMPIEZA_COLOCACION_V1: unknown;
+declare const LIMPIEZA_ATAQUE_V1: unknown;
+declare const LIMPIEZA_DEFENSA_BLOQUEO_V1: unknown;
+function readClassicCatalog(): TrainingCatalog | undefined {
+ try {
+  if (typeof defaults === 'undefined' || typeof EJERCICIOS_PROPIOS_183 === 'undefined' ||
+      typeof EJERCICIOS_PROPIOS_287_NUEVOS === 'undefined' || typeof LIMPIEZA_RECEPCION_V1 === 'undefined' ||
+      typeof LIMPIEZA_COLOCACION_V1 === 'undefined' || typeof LIMPIEZA_ATAQUE_V1 === 'undefined' ||
+      typeof LIMPIEZA_DEFENSA_BLOQUEO_V1 === 'undefined') return undefined;
+  // Clone before caching; no consumer can change the native boot arrays.
+  return structuredClone(verify({schema:TRAINING_CATALOG_SCHEMA,groups:{defaults,
+   EJERCICIOS_PROPIOS_183,EJERCICIOS_PROPIOS_287_NUEVOS,LIMPIEZA_RECEPCION_V1,
+   LIMPIEZA_COLOCACION_V1,LIMPIEZA_ATAQUE_V1,LIMPIEZA_DEFENSA_BLOQUEO_V1}}));
+ } catch { return undefined; }
+}
 async function readCatalog(): Promise<TrainingCatalog> {
+ const classic=readClassicCatalog();
+ if(classic) return classic;
  // Resolve against the application document (not the library bundle): Vite's
  // library mode may inline large URL assets, defeating on-demand loading.
  const base = typeof document === 'undefined' ? 'http://localhost/' : document.baseURI;
