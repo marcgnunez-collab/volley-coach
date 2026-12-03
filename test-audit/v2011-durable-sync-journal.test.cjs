@@ -135,7 +135,8 @@ test('a new edit while upload is in flight stays locally dirty and can be checkp
 test('HTML and service worker load journal before embedded CAS and cache updated assets',()=>{
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8'),sw=fs.readFileSync(path.join(root,'service-worker.js'),'utf8');
  assert.ok(html.indexOf('210-vc2011-durable-sync-journal.js')<html.indexOf('id="v962-cloud-efficient-runtime"'));
- assert.match(html,/service-worker\.js\?v=20\.1\.2/);assert.match(sw,/durable-journal-20\.1\.1/);
+ assert.ok(html.includes('src="./inline-v20746-08-vc59-pwa-update-guard.js?v=20.7.46"'));
+ assert.match(fs.readFileSync(path.join(root,'inline-v20746-08-vc59-pwa-update-guard.js'),'utf8'),/service-worker\.js\?v=20\.1\.2/);assert.match(sw,/durable-journal-20\.1\.1/);
  assert.match(sw,/\.\/210-vc2011-durable-sync-journal\.js/);
  assert.doesNotMatch(fs.readFileSync(path.join(root,'210-vc2011-durable-sync-journal.js'),'utf8'),/\.from\(['"]volley_state/);
 });

@@ -89,7 +89,8 @@ test('asset links and service worker include reliability dashboard without creat
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8'),sw=fs.readFileSync(path.join(root,'service-worker.js'),'utf8');
  assert.match(html,/209-vc2001-sync-reliability\.js\?v=20\.1\.0/);
  assert.match(html,/vc2001-sync-reliability\.css\?v=20\.1\.0/);
- assert.match(html,/service-worker\.js\?v=20\.1\.2/);
+ assert.ok(html.includes('src="./inline-v20746-08-vc59-pwa-update-guard.js?v=20.7.46"'));
+ assert.match(fs.readFileSync(path.join(root,'inline-v20746-08-vc59-pwa-update-guard.js'),'utf8'),/service-worker\.js\?v=20\.1\.2/);
  assert.match(sw,/sync-reliability-20\.1\.0-durable-journal-20\.1\.1/);
  assert.match(sw,/\.\/209-vc2001-sync-reliability\.js/);
  const module=fs.readFileSync(path.join(root,'209-vc2001-sync-reliability.js'),'utf8');

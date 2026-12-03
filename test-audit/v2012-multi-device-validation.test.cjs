@@ -280,7 +280,8 @@ test('V20.5.21 keeps the historical read-only module for parity, while Vite owns
  assert.doesNotMatch(html,/<script[^>]+src="\.\/211-vc2012-multi-device-validation\.js/);
  assert.match(html,/vc2055-domain-core\.mjs\?v=20\.7\.0/);
  assert.match(html,/vc2071-device-match-unified\.css\?v=20\.7\.1/);
- assert.match(html,/service-worker\.js\?v=20\.1\.2/);
+ assert.ok(html.includes('src="./inline-v20746-08-vc59-pwa-update-guard.js?v=20.7.46"'));
+ assert.match(fs.readFileSync(path.join(root,'inline-v20746-08-vc59-pwa-update-guard.js'),'utf8'),/service-worker\.js\?v=20\.1\.2/);
  assert.match(sw,/two-device-20\.1\.2/);
  assert.doesNotMatch(sw,/\.\/211-vc2012-multi-device-validation\.js/);
  assert.equal((html.match(/id="v962-cloud-efficient-runtime"/g)||[]).length,1);
