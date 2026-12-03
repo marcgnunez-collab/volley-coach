@@ -1,9 +1,12 @@
 /** V20.7.44 · Read-only, backwards-compatible training library filter bridge. */
 import {filterTrainingLibrary,type TrainingLibraryFilter,type TrainingExerciseFilterRow}
  from './library-filter';
+import {findSimilarExercises,auditSimilarExercises} from './library-similarity';
 export interface TrainingFilterBridge {
  readonly VERSION:'20.7.44';readonly pureOnly:true;
  readonly filter:typeof filterTrainingLibrary;
+ readonly findSimilar:typeof findSimilarExercises;
+ readonly auditSimilar:typeof auditSimilarExercises;
  readonly diagnostics:()=>Readonly<{calls:number;matches:number;mismatches:number;errors:number}>;
  readonly verify:<T extends TrainingExerciseFilterRow>(native:readonly T[],candidate:readonly T[])=>boolean;
  readonly noteFailure:()=>void;
@@ -17,7 +20,7 @@ export function installTrainingFilterBridge(win:TrainingFilterWindow):Readonly<T
  let calls=0,matches=0,mismatches=0,errors=0;
  const api:Readonly<TrainingFilterBridge>=Object.freeze({
   VERSION:'20.7.44',pureOnly:true,
-  filter:filterTrainingLibrary,
+  filter:filterTrainingLibrary,findSimilar:findSimilarExercises,auditSimilar:auditSimilarExercises,
   verify:<T extends TrainingExerciseFilterRow>(native:readonly T[],candidate:readonly T[])=>{
    calls++;
    const same=candidate.length===native.length&&candidate.every((item,i)=>item===native[i]);
