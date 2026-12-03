@@ -24,7 +24,23 @@ function stripTrainingFilterPort(source){
  assert.ok(predicate,'canonical native fallback is preserved');
  return source.slice(0,a)+head+'let d=baseDeDatos.filter(e=>{'+predicate[1].trimEnd()+'});renderizar(d)}'+source.slice(b);
 }
-const coreBeforeFilterPort=stripTrainingFilterPort(core);
+function stripTrainingSimilarityPort(source){
+ // Undo only the two V20.7.48 adapters, preserving the original native
+ // fallback formulas and historical reconstruction hashes.
+ const a=source.indexOf('function similaresDeEjercicio(d,idExcluir){');
+ const b=source.indexOf('\nfunction cerrarSimilares()',a);
+ assert.ok(a>=0&&b>a);
+ const search=source.slice(a,b).match(/\n  return (baseDeDatos\.filter[\s\S]*?\})$/);
+ assert.ok(search,'original search fallback retained');
+ source=source.slice(0,a)+'function similaresDeEjercicio(d,idExcluir){return '+search[1]+source.slice(b);
+ const c=source.indexOf('function calcularParesSimilaresBiblioteca(){');
+ const d=source.indexOf('function revisarBibliotecaSimilares(){const pares=calcularParesSimilaresBiblioteca();',c);
+ assert.ok(c>=0&&d>c);
+ const audit=source.slice(c,d).match(/\n  (const pares=\[\];[\s\S]*?)return pares\.sort\(\(x,y\)=>y\.score-x\.score\);\n\}\n$/);
+ assert.ok(audit,'original pair audit fallback retained');
+ return source.slice(0,c)+'function revisarBibliotecaSimilares(){'+audit[1]+'pares.sort((x,y)=>y.score-x.score);'+source.slice(d+'function revisarBibliotecaSimilares(){const pares=calcularParesSimilaresBiblioteca();'.length);
+}
+const coreBeforeFilterPort=stripTrainingFilterPort(stripTrainingSimilarityPort(core));
 const names=[
   ['defaults',379],['EJERCICIOS_PROPIOS_183',158],['EJERCICIOS_PROPIOS_287_NUEVOS',215],
   ['LIMPIEZA_RECEPCION_V1',44],['LIMPIEZA_COLOCACION_V1',22],
