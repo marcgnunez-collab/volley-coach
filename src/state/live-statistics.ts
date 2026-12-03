@@ -1,3 +1,4 @@
+import {wholePercent as pct,attackRate} from '../domain/statistical-rates';
 /* V20.5.10 · Bounded and read-only live statistical projections.
  * Confirmed phase rates use closed rallies; provisional reception/attack may
  * include the current unfinished rally and are always labelled as such.
@@ -44,7 +45,6 @@ export interface LiveSetStatistics{
  }>;
 }
 
-const pct=(numerator:number,denominator:number)=>denominator?Math.round(numerator/denominator*100):null;
 type MutableContacts={receptions:number;perfect:number;positive:number;attacks:number;kills:number;errors:number;blocked:number};
 const zeroContacts=():MutableContacts=>({receptions:0,perfect:0,positive:0,attacks:0,kills:0,errors:0,blocked:0});
 const addContact=(counter:MutableContacts,raw:unknown)=>{
@@ -69,7 +69,7 @@ const reception=(v:MutableContacts):Readonly<LiveReception>=>Object.freeze({
 });
 const attack=(v:MutableContacts):Readonly<LiveAttack>=>Object.freeze({
  attempts:v.attacks,kills:v.kills,errors:v.errors,blocked:v.blocked,
- efficiencyPct:pct(v.kills-v.errors-v.blocked,v.attacks)
+ efficiencyPct:attackRate(v.kills,v.errors,v.blocked,v.attacks)
 });
 const rate=(attempts:number,successes:number):Readonly<LiveRate>=>Object.freeze({attempts,successes,percent:pct(successes,attempts)});
 

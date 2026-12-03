@@ -1,3 +1,4 @@
+import {wholePercent as pct,attackRate} from './statistical-rates';
 import {asList,asRecord,isTeam,type Team} from './model';
 
 export interface AttackSummary{
@@ -11,7 +12,7 @@ export function attackEfficiency(actions:unknown):Readonly<AttackSummary>{
  const errors=attacks.filter(a=>a.evaluation==='=').length;
  const blocked=attacks.filter(a=>a.evaluation==='/').length;
  return Object.freeze({attempts:attacks.length,kills,errors,blocked,
-  efficiencyPct:attacks.length?Math.round((kills-errors-blocked)/attacks.length*100):null});
+  efficiencyPct:attackRate(kills,errors,blocked,attacks.length)});
 }
 
 export interface PhaseRate{readonly attempts:number;readonly won:number;readonly percent:number|null;readonly unknown:number;}
@@ -28,6 +29,6 @@ export function sideOutBreakPoint(rallies:unknown,team:Team='ours'):Readonly<Pha
   else{bpAttempts++;if(winner===team)bpWon++;}
  }
  const rate=(attempts:number,won:number,unknown:number):Readonly<PhaseRate>=>
-  Object.freeze({attempts,won,percent:attempts?Math.round(won/attempts*100):null,unknown});
+  Object.freeze({attempts,won,percent:pct(won,attempts),unknown});
  return Object.freeze({sideOut:rate(soAttempts,soWon,soUnknown),breakPoint:rate(bpAttempts,bpWon,bpUnknown)});
 }

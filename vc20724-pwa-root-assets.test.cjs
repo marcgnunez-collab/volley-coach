@@ -116,12 +116,19 @@ test('Vite publishes exactly the active root assets, with only the documented ES
  const hashed=fs.readdirSync(path.join(dist,'assets'));
  assert.equal(hashed.length,1,'TypeScript/ESM has a single fingerprinted entry');
  assert.match(hashed[0],/^index-[\w-]+\.js$/);
- assert.ok(read('dist/assets/'+hashed[0]).includes('VC_SCOUT_REPORT_LAYOUT_2078'),
-  'fingerprinted domain entry installs the migrated report API');
- const {installMatchReportLayout}=await import('./vc2055-domain-core.mjs');
- const modern={};const api=installMatchReportLayout(modern);
+ assert.ok(read('dist/assets/'+hashed[0]).includes('VC_REPORT_LOADER_20750'),
+  'fingerprinted domain entry installs the lazy report loader');
+ const {installMatchReportLoader}=await import('./vc2055-domain-core.mjs');
+ const {reportLayout}=await import('./dist/vc20750-report-layout.mjs');
+ const modern={document:{baseURI:'https://example.test/volley/'}};let requests=0;
+ const loader=installMatchReportLoader(modern,async()=>{requests++;return {reportLayout};});
+ assert.equal(requests,0);assert.equal(modern.VC_SCOUT_REPORT_LAYOUT_2078,undefined);
+ const api=await loader.load();assert.equal(requests,1);
  assert.equal(modern.VC_SCOUT_REPORT_LAYOUT_2078,api);
  assert.equal(typeof api.officialHTML,'function');assert.equal(typeof api.proPages,'function');
+ // The unique template body must live in the lazy resource, not the initial bundle.
+ const marker='v757-team';assert.ok(read('dist/vc20750-report-layout.mjs').includes(marker));
+ assert.ok(!read('dist/assets/'+hashed[0]).includes(marker),'no embedded PDF layout in initial bundle');
 });
 
 test('Vite preserves all classic script and CSS links in the same execution/cascade order',()=>{

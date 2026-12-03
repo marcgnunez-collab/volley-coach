@@ -50,7 +50,12 @@ export function verifyInlineRuntime(){
   if(original===undefined||!/\bsrc="\.\/inline-v2074[3456]-/.test(attrs))return whole;
   return `<script id="${id}">${original}</script>`;
  });
- assert.equal(digest(reconstructed),manifest.sourceIndexSha256,'Reinserting the scripts must exactly restore pre-migration index.html');
+ // The V20.7.50 PDF adapter requires a fresh revision for the native core.
+ // Undo exactly its two approved URLs before checking the frozen historical HTML.
+ const revised='./021-core-scouting-v150-monolithic.js?v=20.7.0&amp;rev=20.7.50';
+ const historical='./021-core-scouting-v150-monolithic.js?v=20.7.0&amp;rev=20.7.18';
+ assert.equal(reconstructed.split(revised).length,3,'the two native core URLs must use the current report adapter revision');
+ assert.equal(digest(reconstructed.replaceAll(revised,historical)),manifest.sourceIndexSha256,'Reinserting the scripts and restoring only the approved core revision must recover pre-migration index.html');
  const sw=readFileSync(join(root,'service-worker.js'),'utf8');
  const cachePaths=Array.from(sw.matchAll(/'\.\/(inline-v2074[3456]-[^']+\.js)'/g),m=>m[1]);
  assert.deepEqual(cachePaths,manifest.scripts.filter(r=>r.status==='extracted').map(r=>r.path),'PWA must precache all extracted scripts in order');

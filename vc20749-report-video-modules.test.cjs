@@ -26,17 +26,22 @@ test('Vite transformation removes only the duplicated report layout, refuses dri
  assert.throws(()=>stripReportLayout(sourceReport.replace('function v757Gp(n)','function v757Gp(edited)'),module),/differs/);
  assert.throws(()=>stripReportLayout(sourceReport+block,module),/Duplicated/);
  assert.ok(read('vite.config.mjs').includes('stripReportLayout(await readFile'));
- assert.ok(read('src/vc2055-entry.ts').includes('installMatchReportLayout(window)'));
+ assert.ok(read('src/vc2055-entry.ts').includes('installMatchReportLoader(window)'));
 });
-test('modern report installer publishes the original frozen API, without replacing an already available classic implementation',async()=>{
- const {installMatchReportLayout}=await import('./src/reports/report-runtime.ts');
+test('modern report loader publishes the original frozen API only on demand and preserves the classic implementation',async()=>{
+ const {installMatchReportLoader}=await import('./src/reports/report-runtime.ts');
  const {reportLayout,createReportHelpers}=await reportModule();
- const modern={};assert.equal(installMatchReportLayout(modern),reportLayout);
- assert.equal(modern.VC_SCOUT_REPORT_LAYOUT_2078,reportLayout);
- assert.equal(installMatchReportLayout(modern),reportLayout);
+ const modern={document:{baseURI:'https://example.test/volley/'}},urls=[];
+ const loader=installMatchReportLoader(modern,async url=>{urls.push(url);return {reportLayout};});
+ assert.equal(modern.VC_SCOUT_REPORT_LAYOUT_2078,undefined);assert.equal(urls.length,0);
+ const first=loader.load(),second=loader.load();assert.equal(first,second);
+ assert.equal(await first,reportLayout);assert.equal(modern.VC_SCOUT_REPORT_LAYOUT_2078,reportLayout);
+ assert.deepEqual(urls,['https://example.test/volley/vc20750-report-layout.mjs']);
+ assert.equal(installMatchReportLoader(modern),loader);assert.equal(await loader.load(),reportLayout);assert.equal(urls.length,1);
  assert.ok(Object.isFrozen(reportLayout));assert.equal(typeof createReportHelpers,'function');
  const classic={window:{}};vm.runInNewContext(sourceReport.slice(0,sourceReport.indexOf('/* VC2078_SCOUT_REPORT_LAYOUT_END */')),classic);
- const api=classic.window.VC_SCOUT_REPORT_LAYOUT_2078;assert.equal(installMatchReportLayout(classic.window),api);
+ const api=classic.window.VC_SCOUT_REPORT_LAYOUT_2078;
+ assert.equal(await installMatchReportLoader(classic.window,()=>{throw Error('must not fetch')}).load(),api);
  assert.deepEqual(Object.keys(reportLayout),Object.keys(api));
 });
 test('video clock maps actual recording, pauses and correction exactly as the production classic script',async()=>{

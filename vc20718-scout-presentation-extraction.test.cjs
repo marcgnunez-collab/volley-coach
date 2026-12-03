@@ -1,4 +1,5 @@
 'use strict';
+const scoutingCoreBeforeLazyReports=require('./test-audit/fixtures/scouting-core-before-lazy-reports.cjs');
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
@@ -41,7 +42,8 @@ test('all 56 migrated functions preserve their exact original bodies and reconst
  assert.equal(names.filter(n=>n.startsWith('scoutV630')).length,19);
  assert.equal(names.filter(n=>n.startsWith('scoutV61010')).length,37);
  const replacement=/\/\* VC20718_CORE_WRAP_BEGIN:(scoutV(?:630|61010)\w+) \*\/\n[\s\S]*?\n\/\* VC20718_CORE_WRAP_END:\1 \*\//g;
- const restored=core.replace(replacement,(_,name)=>original(name).source);
+ const native=scoutingCoreBeforeLazyReports(core);
+ const restored=native.replace(replacement,(_,name)=>original(name).source);
  assert.equal(sha(restored),'fdef436c36dd70322e25359925712df6221993bcbebe9b98dd0a2df8fbaec2bf',
   'rejoining all 56 old functions recreates the exact V20.7.17 scoring and storage core');
  for(const name of names){
@@ -51,7 +53,8 @@ test('all 56 migrated functions preserve their exact original bodies and reconst
   assert.match(core,new RegExp('function '+name+'\\([^\\n]*VC_SCOUT_PRESENTATION_20718\\.functions\\.'+name+'\\('));
   assert.equal(new Set(deps).size,deps.length,name+' unique explicit dependencies');
  }
- assert.ok(Buffer.byteLength(core)<644000,'main core reduced by at least 16KB');
+ assert.ok(Buffer.byteLength(native)<644000,'historical core retains its 16KB reduction');
+ assert.ok(Buffer.byteLength(core)-Buffer.byteLength(native)<1024,'lazy report integration stays below 1 KiB');
 });
 test('new bridge exports all 56 functions without altering existing report exports',()=>{
  const bridge=api();
@@ -99,7 +102,7 @@ test('representative stat formulas return exactly the same values as the old cod
 });
 test('PDF and Scouting load refreshed before the original state writers without another request',()=>{
  assert.match(html,/011-v5115-pdf-rosters-script\.js\?v=[^"]+&amp;rev=20\.7\.18/);
- assert.match(html,/021-core-scouting-v150-monolithic\.js\?v=[^"]+&amp;rev=20\.7\.18/);
+ assert.match(html,/021-core-scouting-v150-monolithic\.js\?v=[^"]+&amp;rev=20\.7\.50/);
  assert.ok(html.indexOf('id="v5115-pdf-rosters-script"')<html.indexOf('id="core-scouting-v150-monolithic"'));
  assert.match(sw,/scout-presentation-core-20\.7\.18/);
  assert.ok(Number(require('./package.json').version.split('.').at(-1))>=18);

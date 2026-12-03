@@ -6,6 +6,7 @@ import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
+export const LAZY_REPORT_FILE='vc20750-report-layout.mjs';
 export const REPORT_FILE='011-v5115-pdf-rosters-script.js';
 export const TIMELINE_FILE='179-vc1923-video-timeline-model.js';
 const REPORT_START='/* VC2078_SCOUT_REPORT_LAYOUT_BEGIN: exact V7.5.7 HTML bodies, read-only. */';
@@ -44,10 +45,11 @@ export function stripReportLayout(source,canonical){
 export function generateAdapters(root=ROOT,write=false){
  const read=name=>readFileSync(path.join(root,name),'utf8');
  const report=read(REPORT_FILE),{start,end}=reportBounds(report);
- const block=renderReportBlock(read('src/reports/match-report-layout.mjs'));
+ const canonicalReport=read('src/reports/match-report-layout.mjs');
+ const block=renderReportBlock(canonicalReport);
  const expectedReport=report.slice(0,start)+block+report.slice(end);
  const expectedTimeline=renderClassicTimeline(read('src/video/timeline-core.mjs'));
- for(const [name,expected] of [[REPORT_FILE,expectedReport],[TIMELINE_FILE,expectedTimeline]]){
+ for(const [name,expected] of [[REPORT_FILE,expectedReport],[TIMELINE_FILE,expectedTimeline],[LAZY_REPORT_FILE,canonicalReport]]){
   if(write)writeFileSync(path.join(root,name),expected,'utf8');
   else assert.equal(read(name),expected,`${name} differs from its ESM source; run node scripts/generate-report-video-adapters.mjs --write`);
  }

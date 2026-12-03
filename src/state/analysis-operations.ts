@@ -1,3 +1,4 @@
+import {tenthPercent as pct,attackRate} from '../domain/statistical-rates';
 /* V20.5.25 · Pure, typed Data Engine operations from the V19.3.8 contract.
  * The normalized projection remains read-only. No native writes or subscriptions.
  */
@@ -10,7 +11,6 @@ const val=(x:unknown)=>String(x??'').trim();
 const present=(x:unknown)=>x!==null&&x!==undefined&&val(x)!=='';
 const team=(x:unknown):Team|null=>x==='ours'||x==='opponent'?x:null;
 const arr=<T>(value:readonly T[]|null|undefined):readonly T[]=>Array.isArray(value)?value:[];
-const pct=(n:number,d:number):number|null=>d?Math.round(1000*n/d)/10:null;
 
 export interface AnalysisEngineFilters extends Readonly<Record<string,unknown>>{
  readonly team?:unknown;readonly set?:unknown;readonly rotation?:unknown;
@@ -90,7 +90,7 @@ export function evaluateAnalysisContacts(contacts:readonly NormalizedContact[]|n
   blocked=rated.filter(c=>c.evaluation==='/').length;
  return {recorded:rows.length,rated:rated.length,missing:rows.length-rated.length,
   kills,errors,blocked,killPct:pct(kills,rated.length),
-  efficiency:skill==='A'?pct(kills-errors-blocked,rated.length):null};
+  efficiency:skill==='A'?attackRate(kills,errors,blocked,rated.length,'tenth'):null};
 }
 
 export function calculateAnalysisPoints(rows:readonly NormalizedRally[]|null|undefined,teamId:unknown):PointsSummary|null{

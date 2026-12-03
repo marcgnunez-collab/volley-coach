@@ -126,7 +126,8 @@ test('analytics module loads before scouting without adding any request',()=>{
  const first=html.indexOf('id="v5115-pdf-rosters-script"'),second=html.indexOf('id="core-scouting-v150-monolithic"');
  assert.ok(first>0&&second>first);
  for(const name of ['011-v5115-pdf-rosters-script','021-core-scouting-v150-monolithic']){
-  assert.match(html,new RegExp(name+'\\.js\\?v=[^"]+&amp;rev=20\\.7\\.(?:13|18)'));
+  const revision=name.startsWith('021-')?'50':'(?:13|18)';
+  assert.match(html,new RegExp(name+'\\.js\\?v=[^"]+&amp;rev=20\\.7\\.'+revision));
  }
  assert.ok(Buffer.byteLength(core)<669627-6000,'core shrinks at least 6KB');
  assert.equal(names.length,28);

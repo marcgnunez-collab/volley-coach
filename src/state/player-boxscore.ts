@@ -1,3 +1,4 @@
+import {wholePercent as pct,attackRate} from '../domain/statistical-rates';
 /* V20.5.11 · Confirmed player / rotation boxscore. No second scorer.
  * Facts come exclusively from recorded actions and their rally rotations.
  */
@@ -43,7 +44,6 @@ type MutableSkills={
 type MutablePlayer=MutableSkills&{key:string;number:string|null;name:string;identified:boolean};
 type MutableRotation=MutableSkills&{rotation:Rotation;rallies:number;so:number;soWon:number;bp:number;bpWon:number};
 const zero=():MutableSkills=>({actions:0,s:0,aces:0,sErrors:0,r:0,rPerfect:0,rPositive:0,a:0,kills:0,aErrors:0,blocked:0,b:0,bPoints:0,d:0,e:0});
-const pct=(n:number,d:number)=>d?Math.round(n/d*100):null;
 const positiveInt=(v:unknown):number|null=>{
  if(typeof v==='number'&&Number.isSafeInteger(v)&&v>0)return v;
  if(typeof v==='string'&&/^\d{1,15}$/.test(v)){const n=Number(v);return Number.isSafeInteger(n)&&n>0?n:null;}
@@ -78,7 +78,7 @@ const accumulate=(target:MutableSkills,raw:Record<string,unknown>)=>{
  return true;
 };
 const attack=(x:MutableSkills):Readonly<AttackBox>=>Object.freeze({attempts:x.a,kills:x.kills,errors:x.aErrors,
- blocked:x.blocked,efficiencyPct:pct(x.kills-x.aErrors-x.blocked,x.a)});
+ blocked:x.blocked,efficiencyPct:attackRate(x.kills,x.aErrors,x.blocked,x.a)});
 const rate=(attempts:number,won:number)=>Object.freeze({attempts,won,percent:pct(won,attempts)});
 
 /** Fully recalculates on each explicit observable change, including old edits/undo. */

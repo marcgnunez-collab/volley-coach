@@ -688,6 +688,16 @@ function v757OfficialHTML(m){return window.VC_SCOUT_REPORT_LAYOUT_2078.officialH
 
 
 function v757ProPages(m){return window.VC_SCOUT_REPORT_LAYOUT_2078.proPages(m,{scoutAnalysis,scoutSetsScore,scoutSequenceSummary,scoutArr,scoutDistributionRows,EQUIPOS,equipoActivo,scoutActionRows,scoutPlayerKey,scoutV61010FullStats,scoutSkillMetric,esc})}
+/* V20.7.50 — only the two async PDF paths need the lazy layout. */
+async function v20750EnsureReportLayout(){
+  const valid=api=>api?.VERSION==='20.7.8'&&api.pureOnly===true&&typeof api.officialHTML==='function'&&typeof api.proPages==='function';
+  if(valid(window.VC_SCOUT_REPORT_LAYOUT_2078))return window.VC_SCOUT_REPORT_LAYOUT_2078;
+  const loader=window.VC_REPORT_LOADER_20750;
+  if(loader?.VERSION!=='20.7.50'||typeof loader.load!=='function')throw Error('Módulo de informes todavía no disponible');
+  const api=await loader.load();
+  if(!valid(api)||window.VC_SCOUT_REPORT_LAYOUT_2078!==api)throw Error('Módulo de informes no compatible');
+  return api;
+}
 async function v757Canvas(markup,width=1180,scale=1.35){
   const wrap=document.createElement('div');wrap.style.cssText=`position:fixed;left:-30000px;top:0;width:${width}px;background:#fff;z-index:-1`;wrap.innerHTML=markup;document.body.appendChild(wrap);
   try{return await html2canvas(wrap.firstElementChild||wrap,{scale,backgroundColor:'#ffffff',logging:false,useCORS:true})}finally{wrap.remove()}
@@ -707,6 +717,7 @@ window.scoutV757ExportOfficialPDF=async function(id){
   if(!window.html2canvas||!window.jspdf?.jsPDF){alert('No se ha podido cargar el motor PDF. Comprueba la conexión y recarga la página.');return false}
   scoutExportNotice(true,'Generando hoja estadística…');
   try{
+    await v20750EnsureReportLayout();
     const canvas=await v757Canvas(v757OfficialHTML(m),1180,1.45),{jsPDF}=window.jspdf,pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
     const W=pdf.internal.pageSize.getWidth(),H=pdf.internal.pageSize.getHeight(),margin=4,ratio=Math.min((W-margin*2)/canvas.width,(H-margin*2)/canvas.height),w=canvas.width*ratio,h=canvas.height*ratio;
     pdf.addImage(canvas.toDataURL('image/jpeg',.93),'JPEG',(W-w)/2,(H-h)/2,w,h,undefined,'FAST');
@@ -725,6 +736,7 @@ window.scoutV757ExportAnalysisPDF=async function(id){
   if(!window.html2canvas||!window.jspdf?.jsPDF){alert('No se ha podido cargar el motor PDF. Comprueba la conexión y recarga la página.');return false}
   scoutExportNotice(true,'Generando análisis profesional…');
   try{
+    await v20750EnsureReportLayout();
     const pages=v757ProPages(m),{jsPDF}=window.jspdf,pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
     for(let i=0;i<pages.length;i++){
       scoutExportNotice(true,`Generando análisis profesional · ${i+1}/${pages.length}…`);
