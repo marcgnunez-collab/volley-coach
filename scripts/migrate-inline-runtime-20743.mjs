@@ -1,11 +1,11 @@
 /** V20.7.43 · Auditable extraction of classic inline scripts.
  * Usage: node scripts/migrate-inline-runtime-20743.mjs --verify
  *        node scripts/migrate-inline-runtime-20743.mjs --list
- * This release extracts only the 12 final low-risk scripts. Other scripts remain
- * inline until separately validated with browser and regression tests.
+ * V20.7.46: --extract-body-v20746 migrates the 29 remaining body scripts
+ * from the exact V20.7.45 source. Four head scripts remain inline by design.
  * Does not touch application data, Supabase or IndexedDB.
  */
-import {readFileSync,existsSync} from 'node:fs';
+import {readFileSync,existsSync,writeFileSync} from 'node:fs';
 import {join,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
@@ -47,22 +47,55 @@ export function verifyInlineRuntime(){
  assert.deepEqual(list.map(r=>r[1]),[...list].sort((a,b)=>a[0]-b[0]).map(r=>r[1]),'Classic execution order changed');
  const reconstructed=html.replace(scriptRE,(whole,attrs,body)=>{
   const id=attrs.match(idRE)?.[1];const original=recovered.get(id);
-  if(original===undefined||!/\bsrc="\.\/inline-v2074[345]-/.test(attrs))return whole;
+  if(original===undefined||!/\bsrc="\.\/inline-v2074[3456]-/.test(attrs))return whole;
   return `<script id="${id}">${original}</script>`;
  });
  assert.equal(digest(reconstructed),manifest.sourceIndexSha256,'Reinserting the scripts must exactly restore pre-migration index.html');
  const sw=readFileSync(join(root,'service-worker.js'),'utf8');
- const cachePaths=Array.from(sw.matchAll(/'\.\/(inline-v2074[345]-[^']+\.js)'/g),m=>m[1]);
+ const cachePaths=Array.from(sw.matchAll(/'\.\/(inline-v2074[3456]-[^']+\.js)'/g),m=>m[1]);
  assert.deepEqual(cachePaths,manifest.scripts.filter(r=>r.status==='extracted').map(r=>r.path),'PWA must precache all extracted scripts in order');
  assert.equal(new Set(cachePaths).size,cachePaths.length);
  return {total:manifest.scripts.length,extracted:cachePaths.length,pending:manifest.scripts.length-cachePaths.length,bytes:total};
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){
  const action=process.argv[2]||'--verify';
- if(action==='--list'){
+ if(action==='--extract-body-v20746'){
+  // Deliberately keep the four head scripts synchronous and inline: they guard
+  // the first paint. Never merge classic scripts with separate lexical scopes.
+  verifyInlineRuntime();
+  const version='20.7.46';
+  const headEnd=html.indexOf('</head>');
+  assert.ok(headEnd>0);
+  const pending=manifest.scripts.filter(row=>row.status==='pending'&&html.indexOf(`<script id="${row.id}">`)>headEnd);
+  assert.deepEqual(pending.map(r=>r.order),[5,6,7,8,9,11,13,15,19,22,23,24,25,28,29,30,31,32,33,34,35,36,37,38,41,42,43,50,51]);
+  let nextHtml=html;
+  const outputs=[];
+  for(const row of pending){
+   const tag=refs.find(r=>r.id===row.id);
+   const body=tag.match.groups.body;
+   assert.equal(tag.match.groups.attrs,` id="${row.id}"`);
+   assert.equal(digest(body),row.sha256);
+   assert.doesNotMatch(body,/document\s*\.\s*(?:currentScript|write|writeln)\b/);
+   const path=`inline-v20746-${String(row.order).padStart(2,'0')}-${row.id}.js`;
+   assert.ok(!existsSync(join(root,path)),`Already exists: ${path}`);
+   outputs.push([path,body]);
+   nextHtml=nextHtml.replace(tag.match[0],`<script id="${row.id}" src="./${path}?v=${version}"></script>`);
+   Object.assign(row,{path,status:'extracted',release:version});
+  }
+  const sw=readFileSync(join(root,'service-worker.js'),'utf8');
+  const paths=manifest.scripts.filter(r=>r.status==='extracted').map(r=>`'./${r.path}'`);
+  const lines=Array.from({length:Math.ceil(paths.length/7)},(_,i)=>`SHELL.push(${paths.slice(i*7,i*7+7).join(',')});`).join('\n');
+  const oldLines=/^SHELL\.push\('\.\/inline-v2074[3456]-[^\n]*\);(?:\nSHELL\.push\('\.\/inline-v2074[3456]-[^\n]*\);)*/m;
+  assert.match(sw,oldLines);
+  for(const [path,body] of outputs)writeFileSync(join(root,path),body,{flag:'wx'});
+  writeFileSync(join(root,'index.html'),nextHtml);
+  writeFileSync(join(root,'service-worker.js'),sw.replace(oldLines,lines));
+  writeFileSync(join(root,'scripts/inline-runtime-manifest-20743.json'),JSON.stringify(manifest,null,2)+'\n');
+  console.log(`Extracted ${outputs.length} body scripts; run --verify in a new process.`);
+ }else if(action==='--list'){
   for(const row of manifest.scripts)console.log(`${String(row.order).padStart(2,'0')} ${row.status.padEnd(10)} ${row.id}`);
  }else if(action==='--verify'){
   const result=verifyInlineRuntime();
   console.log(`INLINE AUDIT OK: ${result.extracted}/${result.total} external scripts, ${result.pending} pending, ${result.bytes} bytes preserved exactly`);
- }else throw new Error('Unsupported action. Use --verify or --list; migration must be reviewed before modifying production files.');
+ }else throw new Error('Unsupported action. Use --verify, --list or --extract-body-v20746 on the exact V20.7.45 source.');
 }
