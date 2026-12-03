@@ -14,11 +14,11 @@ const sw=read('service-worker.js');
 const helperNames='v757Pct,v757Gp,v757Rows,v757SkillRows,v757Impact,v757PlayerStats,v757PhaseAttack,v757SetStats,v757Safe,v757TableTeam,v890PdfRows,v890PdfPct,v890PdfTop,v890PdfOutcome,v890PdfRecSubtype,v890PdfSetTempo,v890PdfAttackTempo,v890PdfAttackCodes,v890PdfSimpleGroups,v961Rows,v961Pct,v961Group,v961Coverage,v961Integrity,v961CoverageTable,v961GroupTable'.split(',');
 const nativeNames='scoutAnalysis,scoutSetsScore,scoutSequenceSummary,scoutArr,scoutDistributionRows,EQUIPOS,equipoActivo,scoutActionRows,scoutPlayerKey,scoutV61010FullStats,scoutSkillMetric,esc'.split(',');
 const older='scoutAnalysis,scoutSetsScore,scoutSequenceSummary,scoutArr,scoutDistributionRows,v757Safe,v757TableTeam,v757Gp,v757Rows,v757SkillRows,v757Pct,v757PhaseAttack,v757PlayerStats,v757SetStats,v961Group,v961Rows,v961GroupTable,v961CoverageTable,v961Integrity,v890PdfSimpleGroups,v890PdfRecSubtype,v890PdfSetTempo,v890PdfAttackTempo,v890PdfAttackCodes,EQUIPOS,equipoActivo'.split(',');
-function helper(name){
+function helper(name,source=pdf){
  const begin=`/* VC2079_HELPER_BEGIN:${name} */\n`,end=`\n/* VC2079_HELPER_END:${name} */`;
- const a=pdf.indexOf(begin),b=pdf.indexOf(end,a+begin.length);
+ const a=source.indexOf(begin),b=source.indexOf(end,a+begin.length);
  assert.ok(a>=0&&b>a,'original report helper present: '+name);
- return pdf.slice(a+begin.length,b);
+ return source.slice(a+begin.length,b);
 }
 function originalReport(name){
  const begin=`/* VC2078_FN_BEGIN:${name} */\n`,end=`\n/* VC2078_FN_END:${name} */`;
@@ -50,9 +50,10 @@ function fixture(withRallies){
  return {match,deps};
 }
 
-test('all 26 migrated report helpers retain their exact original JavaScript bodies',()=>{
+test('all 26 archived report helpers retain original hashes and are absent from Scouting',()=>{
  assert.equal(helperNames.length,26);
- const originals=helperNames.map(name=>helper(name));
+ const historical=require('./test-audit/fixtures/report-historical-projection.cjs').original;
+ const originals=helperNames.map(name=>helper(name,historical));
  assert.equal(sha(originals.join('\n\n')),'b9bbe70736dfb7a1a689744a44b0f2f4f343f5a7f75ac9f87e5ebeebbc621cfc');
  assert.equal(originals.reduce((n,s)=>n+s.length,0),14786);
  for(const name of helperNames)assert.doesNotMatch(core,new RegExp('\\bfunction '+name+'\\('),'helper no longer inflates the Scouting runtime: '+name);
@@ -77,7 +78,8 @@ test('real report helper calculations and final HTML equal original with and wit
  for(const withRallies of [false,true]){
   const {match,deps}=fixture(withRallies),snapshot=JSON.stringify(match);
   for(const [name,exported] of [['v757OfficialHTML','officialHTML'],['v757ProPages','proPages']]){
-   const source=`(()=>{\n${helperNames.map(helper).join('\n')}\nreturn ${originalReport(name)};})()`;
+   const historical=require('./test-audit/fixtures/report-historical-projection.cjs').original;
+   const source=`(()=>{\n${helperNames.map(name=>helper(name,historical)).join('\n')}\nreturn ${originalReport(name)};})()`;
    const original=vm.runInNewContext(source,deps);
    const expected=original(match),actual=runtime.window.VC_SCOUT_REPORT_LAYOUT_2078[exported](match,deps);
    assert.equal(JSON.stringify(actual),JSON.stringify(expected),name+' preserved HTML for '+(withRallies?'closed rally':'empty match'));

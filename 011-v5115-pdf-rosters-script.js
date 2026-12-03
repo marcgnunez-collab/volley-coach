@@ -537,11 +537,17 @@ window.VC_SCOUT_ANALYSIS_QUERY_20713=Object.freeze({VERSION:"20.7.13",readOnly:t
 /* VC2078_SCOUT_REPORT_LAYOUT_BEGIN: exact V7.5.7 HTML bodies, read-only. */
 ;(()=>{
 "use strict";
+/* VC20752_SHARED_RATES_BEGIN */
+function roundWholePercent(n, d, order = 'divide-first') {
+    return Math.round(order === 'multiply-first' ? n * 100 / d : n / d * 100);
+}
+function attackNetPoints(kills, errors, blocked) { return kills - errors - blocked; }
+/* VC20752_SHARED_RATES_END */
 /* VC2079_SCOUT_REPORT_HELPERS_BEGIN: 26 original read-only declarations */
 function v2079CreateReportHelpers(ctx){
 const {scoutArr,EQUIPOS,equipoActivo,scoutActionRows,scoutPlayerKey,scoutV61010FullStats,scoutSkillMetric,esc}=ctx;
 /* VC2079_HELPER_BEGIN:v757Pct */
-function v757Pct(n,d){return d?Math.round((Number(n)||0)*100/(Number(d)||0)):0}
+function v757Pct(n,d){return d?roundWholePercent(Number(n)||0,Number(d)||0,'multiply-first'):0}
 /* VC2079_HELPER_END:v757Pct */
 
 /* VC2079_HELPER_BEGIN:v757Gp */
@@ -557,7 +563,7 @@ function v757SkillRows(rows,skill){
   const a=rows.filter(x=>x.skill===skill),c={'#':0,'+':0,'!':0,'-':0,'/':0,'=':0};
   a.forEach(x=>c[x.evaluation]=(c[x.evaluation]||0)+1);
   const total=a.length,perfect=c['#']||0,positive=perfect+(c['+']||0),error=c['=']||0,blocked=c['/']||0;
-  return {total,perfect,positive,error,blocked,posPct:v757Pct(positive,total),excPct:v757Pct(perfect,total),ptsPct:v757Pct(perfect,total),effPct:total?Math.round((perfect-error-blocked)*100/total):0};
+  return {total,perfect,positive,error,blocked,posPct:v757Pct(positive,total),excPct:v757Pct(perfect,total),ptsPct:v757Pct(perfect,total),effPct:total?roundWholePercent(attackNetPoints(perfect,error,blocked),total,'multiply-first'):0};
 }
 /* VC2079_HELPER_END:v757SkillRows */
 
@@ -598,7 +604,7 @@ function v757PhaseAttack(seqRows,kind){
   if(kind==='negative')rows=seqRows.filter(x=>x.phase==='K1'&&!['#','+'].includes(x.receptionEval)&&x.attackEval);
   if(kind==='counter')rows=seqRows.filter(x=>x.phase==='K2'&&x.attackEval);
   const pts=rows.filter(x=>x.attackEval==='#').length,err=rows.filter(x=>x.attackEval==='=').length,blq=rows.filter(x=>x.attackEval==='/').length;
-  return {total:rows.length,pts,err,blq,pct:v757Pct(pts,rows.length),eff:rows.length?Math.round((pts-err-blq)*100/rows.length):0};
+  return {total:rows.length,pts,err,blq,pct:v757Pct(pts,rows.length),eff:rows.length?roundWholePercent(attackNetPoints(pts,err,blq),rows.length,'multiply-first'):0};
 }
 /* VC2079_HELPER_END:v757PhaseAttack */
 
@@ -648,7 +654,7 @@ function v890PdfRows(m,team,skill){return scoutActionRows(m,false).filter(a=>a.t
 /* VC2079_HELPER_END:v890PdfRows */
 
 /* VC2079_HELPER_BEGIN:v890PdfPct */
-function v890PdfPct(n,d){return d?Math.round(Number(n||0)*100/d):0}
+function v890PdfPct(n,d){return d?roundWholePercent(Number(n||0),d,'multiply-first'):0}
 /* VC2079_HELPER_END:v890PdfPct */
 
 /* VC2079_HELPER_BEGIN:v890PdfTop */
@@ -661,7 +667,7 @@ function v890PdfTop(rows,getter){
 /* VC2079_HELPER_BEGIN:v890PdfOutcome */
 function v890PdfOutcome(rows){
   const pts=rows.filter(a=>a.evaluation==='#').length,err=rows.filter(a=>a.evaluation==='=').length,blk=rows.filter(a=>a.evaluation==='/').length;
-  return {pts,err,blk,kill:v890PdfPct(pts,rows.length),eff:rows.length?Math.round((pts-err-blk)*100/rows.length):0};
+  return {pts,err,blk,kill:v890PdfPct(pts,rows.length),eff:rows.length?roundWholePercent(attackNetPoints(pts,err,blk),rows.length,'multiply-first'):0};
 }
 /* VC2079_HELPER_END:v890PdfOutcome */
 
@@ -719,13 +725,13 @@ function v961Rows(m,team,skill=''){return scoutActionRows(m,false).filter(a=>a.t
 /* VC2079_HELPER_END:v961Rows */
 
 /* VC2079_HELPER_BEGIN:v961Pct */
-function v961Pct(n,d){return d?Math.round(Number(n||0)*100/Number(d||0)):0}
+function v961Pct(n,d){return d?roundWholePercent(Number(n||0),Number(d||0),'multiply-first'):0}
 /* VC2079_HELPER_END:v961Pct */
 
 /* VC2079_HELPER_BEGIN:v961Group */
 function v961Group(rows,getter){
   const map=new Map();scoutArr(rows).forEach(a=>{const key=String(getter(a)||'').trim()||'Sin dato';if(!map.has(key))map.set(key,[]);map.get(key).push(a)});
-  return [...map.entries()].map(([key,rr])=>{const pts=rr.filter(a=>a.evaluation==='#').length,err=rr.filter(a=>a.evaluation==='=').length,blk=rr.filter(a=>a.evaluation==='/').length;return {key,total:rr.length,pct:v961Pct(rr.length,rows.length),pts,err,blk,eff:rr.length?Math.round((pts-err-blk)*100/rr.length):0}}).sort((a,b)=>b.total-a.total)
+  return [...map.entries()].map(([key,rr])=>{const pts=rr.filter(a=>a.evaluation==='#').length,err=rr.filter(a=>a.evaluation==='=').length,blk=rr.filter(a=>a.evaluation==='/').length;return {key,total:rr.length,pct:v961Pct(rr.length,rows.length),pts,err,blk,eff:rr.length?roundWholePercent(attackNetPoints(pts,err,blk),rr.length,'multiply-first'):0}}).sort((a,b)=>b.total-a.total)
 }
 /* VC2079_HELPER_END:v961Group */
 

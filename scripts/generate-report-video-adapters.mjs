@@ -5,6 +5,8 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+const ts=createRequire(import.meta.url)('typescript');
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
 export const LAZY_REPORT_FILE='vc20750-report-layout.mjs';
 export const REPORT_FILE='011-v5115-pdf-rosters-script.js';
@@ -42,10 +44,31 @@ export function stripReportLayout(source,canonical){
  assert.equal(source.slice(start,end),renderReportBlock(canonical),'Classic report block differs from canonical ESM');
  return source.slice(0,start)+'/* VC20749_REPORT_LAYOUT_COMPILED_ESM */'+source.slice(end);
 }
+// Only these dependency-free calculations are copied into the self-contained
+// lazy report and its classic fallback. No extra network request or globals.
+export function renderReportRates(source){
+ const ast=ts.createSourceFile('statistical-rates.ts',source,ts.ScriptTarget.ESNext,true);
+ const names=['roundWholePercent','attackNetPoints'];
+ const declarations=names.map(name=>{
+  const matches=ast.statements.filter(node=>ts.isFunctionDeclaration(node)&&node.name?.text===name);
+  assert.equal(matches.length,1,`Missing or duplicated canonical rate: ${name}`);
+  return matches[0].getText(ast).replace(/^export /,'');
+ });
+ return ts.transpileModule(declarations.join('\n'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext,removeComments:true}}).outputText.trimEnd();
+}
+export function refreshReportRates(report,source){
+ const begin='/* VC20752_SHARED_RATES_BEGIN */',end='/* VC20752_SHARED_RATES_END */';
+ const a=report.indexOf(begin),b=report.indexOf(end);
+ assert.ok(a>=0&&b>a&&report.indexOf(begin,a+1)<0&&report.indexOf(end,b+1)<0,'Invalid shared rates boundaries');
+ return report.slice(0,a+begin.length)+'\n'+renderReportRates(source)+'\n'+report.slice(b);
+}
 export function generateAdapters(root=ROOT,write=false){
  const read=name=>readFileSync(path.join(root,name),'utf8');
  const report=read(REPORT_FILE),{start,end}=reportBounds(report);
- const canonicalReport=read('src/reports/match-report-layout.mjs');
+ const reportSource='src/reports/match-report-layout.mjs';
+ const previous=read(reportSource),canonicalReport=refreshReportRates(previous,read('src/domain/statistical-rates.ts'));
+ if(write)writeFileSync(path.join(root,reportSource),canonicalReport,'utf8');
+ else assert.equal(previous,canonicalReport,'Report shared rates differ from canonical TypeScript');
  const block=renderReportBlock(canonicalReport);
  const expectedReport=report.slice(0,start)+block+report.slice(end);
  const expectedTimeline=renderClassicTimeline(read('src/video/timeline-core.mjs'));
