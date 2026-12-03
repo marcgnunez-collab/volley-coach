@@ -37,6 +37,10 @@ import {installRallyCommandLane} from './domain/scout-rally-command-runtime';
 import {installLiveRallyController} from './domain/scout-rally-controller-runtime';
 import {installNativeScoreRules} from './domain/scout-native-score-rules-runtime';
 import {installScoutMatchSummary} from './domain/scout-match-summary-runtime';
+import {installScoutAnalytics} from './domain/scout-analytics-runtime';
+export {installScoutAnalytics} from './domain/scout-analytics-runtime';
+export {buildScoutPlayerStats,scoutPlayerSkillMetric} from './domain/scout-player-statistics';
+export {scoutTacticalSequenceRows,summarizeTacticalSequences,filterTacticalDistribution,scoutRotationProfiles} from './domain/scout-tactical-sequences';
 export {summarizeScoutMatch} from './domain/scout-match-summary';
 export {installScoutMatchSummary} from './domain/scout-match-summary-runtime';
 import {installNativeRallyPlan} from './domain/scout-native-rally-plan-runtime';
@@ -291,6 +295,7 @@ if(typeof window!=='undefined'&&window.document){
  installLiveRallyController(window);
  installNativeScoreRules(window);
  installScoutMatchSummary(window);
+ installScoutAnalytics(window);
  installNativeRallyPlan(window);
  installSharedMatchContext(window);
  installSharedRallyTimeline(window);

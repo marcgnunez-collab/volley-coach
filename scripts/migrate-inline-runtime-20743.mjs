@@ -50,9 +50,10 @@ export function verifyInlineRuntime(){
   if(original===undefined||!/\bsrc="\.\/inline-v2074[3456]-/.test(attrs))return whole;
   return `<script id="${id}">${original}</script>`;
  });
- // The V20.7.53 summary bridge requires a fresh revision for the native core.
+ // The active scouting bridge requires a fresh revision for the native core.
  // Undo exactly its two approved URLs before checking the frozen historical HTML.
- const revised='./021-core-scouting-v150-monolithic.js?v=20.7.0&amp;rev=20.7.53';
+ const version=JSON.parse(readFileSync(join(root,'package.json'),'utf8')).version;
+ const revised=`./021-core-scouting-v150-monolithic.js?v=20.7.0&amp;rev=${version}`;
  const historical='./021-core-scouting-v150-monolithic.js?v=20.7.0&amp;rev=20.7.18';
  assert.equal(reconstructed.split(revised).length,3,'the two native core URLs must use the current scouting core revision');
  assert.equal(digest(reconstructed.replaceAll(revised,historical)),manifest.sourceIndexSha256,'Reinserting the scripts and restoring only the approved core revision must recover pre-migration index.html');

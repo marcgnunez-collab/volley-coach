@@ -30,5 +30,5 @@ test('empty and sparse collections preserve zero versus null and omit holes',()=
  for(const r of [[],rallies])assert.deepEqual(plain(summarizeScoutMatch(r,Object.keys(skills))),plain(reference({rallies:r})));
 });
 test('read-only summary is installed in actual entrypoint and script version agrees with cache and package',()=>{
- assert.match(read('src/vc2055-entry.ts'),/installScoutMatchSummary\(window\)/);const version=require('./package.json').version;assert.equal(version,'20.7.53');assert.ok(read('service-worker.js').includes(`volley-coach-v${version}`));assert.equal([...read('index.html').matchAll(/021-core-scouting-v150-monolithic\.js\?v=20\.7\.0&amp;rev=20\.7\.53/g)].length,2);
+ assert.match(read('src/vc2055-entry.ts'),/installScoutMatchSummary\(window\)/);const version=require('./package.json').version;assert.ok(/^20\.7\.\d+$/.test(version)&&Number(version.split('.')[2])>=53);assert.ok(read('service-worker.js').includes(`volley-coach-v${version}`));assert.equal(read('index.html').split(`021-core-scouting-v150-monolithic.js?v=20.7.0&amp;rev=${version}`).length-1,2);
 });
