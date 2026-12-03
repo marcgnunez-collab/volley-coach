@@ -36,6 +36,9 @@ import {installHistoricalRestoreLane} from './domain/scout-historical-restore-ru
 import {installRallyCommandLane} from './domain/scout-rally-command-runtime';
 import {installLiveRallyController} from './domain/scout-rally-controller-runtime';
 import {installNativeScoreRules} from './domain/scout-native-score-rules-runtime';
+import {installScoutMatchSummary} from './domain/scout-match-summary-runtime';
+export {summarizeScoutMatch} from './domain/scout-match-summary';
+export {installScoutMatchSummary} from './domain/scout-match-summary-runtime';
 import {installNativeRallyPlan} from './domain/scout-native-rally-plan-runtime';
 import {installSharedMatchContext} from './state/shared-match-context-runtime';
 import {installSharedRallyTimeline} from './state/shared-rally-timeline-runtime';
@@ -287,6 +290,7 @@ if(typeof window!=='undefined'&&window.document){
  installRallyCommandLane(window);
  installLiveRallyController(window);
  installNativeScoreRules(window);
+ installScoutMatchSummary(window);
  installNativeRallyPlan(window);
  installSharedMatchContext(window);
  installSharedRallyTimeline(window);

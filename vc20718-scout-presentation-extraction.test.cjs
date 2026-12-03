@@ -54,7 +54,9 @@ test('all 56 migrated functions preserve their exact original bodies and reconst
   assert.equal(new Set(deps).size,deps.length,name+' unique explicit dependencies');
  }
  assert.ok(Buffer.byteLength(native)<644000,'historical core retains its 16KB reduction');
- assert.ok(Buffer.byteLength(core)-Buffer.byteLength(native)<1024,'lazy report integration stays below 1 KiB');
+ const beforeSummary=scoutingCoreBeforeLazyReports.stripSummaryAdapter(core);
+ assert.ok(Buffer.byteLength(beforeSummary)-Buffer.byteLength(native)<1024,'lazy report integration stays below 1 KiB');
+ assert.ok(Buffer.byteLength(core)-Buffer.byteLength(beforeSummary)<512,'read-only summary adapter stays below 512 bytes');
 });
 test('new bridge exports all 56 functions without altering existing report exports',()=>{
  const bridge=api();
@@ -102,7 +104,7 @@ test('representative stat formulas return exactly the same values as the old cod
 });
 test('PDF and Scouting load refreshed before the original state writers without another request',()=>{
  assert.match(html,/011-v5115-pdf-rosters-script\.js\?v=[^"]+&amp;rev=20\.7\.18/);
- assert.match(html,/021-core-scouting-v150-monolithic\.js\?v=[^"]+&amp;rev=20\.7\.50/);
+ assert.match(html,/021-core-scouting-v150-monolithic\.js\?v=[^"]+&amp;rev=20\.7\.53/);
  assert.ok(html.indexOf('id="v5115-pdf-rosters-script"')<html.indexOf('id="core-scouting-v150-monolithic"'));
  assert.match(sw,/scout-presentation-core-20\.7\.18/);
  assert.ok(Number(require('./package.json').version.split('.').at(-1))>=18);
