@@ -1,11 +1,10 @@
-import {wholePercent as pct,attackRate} from '../domain/statistical-rates';
+import {wholePercent as pct,isRatedContact,isPerfect,isPositiveReception,isDirectError,isBlockedAttack,summarizeReception,summarizeAttack,emptyPhaseTotals,recordPhase,type PhaseTotals} from '../domain/statistical-rates';
 /* V20.5.11 · Confirmed player / rotation boxscore. No second scorer.
  * Facts come exclusively from recorded actions and their rally rotations.
  */
-import {asList,asRecord,isRotation,isTeam,type Rotation,type Team} from '../domain/model';
+import {asList,asRecord,isRotation,type Rotation,type Team} from '../domain/model';
 
 const LIMIT_RALLIES=20000,LIMIT_ACTIONS=60000,LIMIT_PLAYERS=80;
-const EVALUATIONS=new Set(['#','+','!','-','/','=']);
 export interface BoxscoreFilters{
  readonly team:Team;
  readonly scope:'current'|'match';
@@ -42,7 +41,7 @@ type MutableSkills={
  a:number;kills:number;aErrors:number;blocked:number;b:number;bPoints:number;d:number;e:number;
 };
 type MutablePlayer=MutableSkills&{key:string;number:string|null;name:string;identified:boolean};
-type MutableRotation=MutableSkills&{rotation:Rotation;rallies:number;so:number;soWon:number;bp:number;bpWon:number};
+type MutableRotation=MutableSkills&{rotation:Rotation;rallies:number;phases:PhaseTotals};
 const zero=():MutableSkills=>({actions:0,s:0,aces:0,sErrors:0,r:0,rPerfect:0,rPositive:0,a:0,kills:0,aErrors:0,blocked:0,b:0,bPoints:0,d:0,e:0});
 const positiveInt=(v:unknown):number|null=>{
  if(typeof v==='number'&&Number.isSafeInteger(v)&&v>0)return v;
@@ -66,19 +65,18 @@ function identity(action:Record<string,unknown>,team:Team){
 }
 const accumulate=(target:MutableSkills,raw:Record<string,unknown>)=>{
  const skill=raw.skill,evaluation=raw.evaluation;
- if(!EVALUATIONS.has(String(evaluation)))return false;
+ if(!isRatedContact(evaluation))return false;
  if(!['S','R','A','B','D','E'].includes(String(skill)))return false;
  target.actions++;
- if(skill==='S'){target.s++;if(evaluation==='#')target.aces++;if(evaluation==='=')target.sErrors++;}
- else if(skill==='R'){target.r++;if(evaluation==='#')target.rPerfect++;if(evaluation==='#'||evaluation==='+')target.rPositive++;}
- else if(skill==='A'){target.a++;if(evaluation==='#')target.kills++;if(evaluation==='=')target.aErrors++;if(evaluation==='/')target.blocked++;}
- else if(skill==='B'){target.b++;if(evaluation==='#')target.bPoints++;}
+ if(skill==='S'){target.s++;if(isPerfect(evaluation))target.aces++;if(isDirectError(evaluation))target.sErrors++;}
+ else if(skill==='R'){target.r++;if(isPerfect(evaluation))target.rPerfect++;if(isPositiveReception(evaluation))target.rPositive++;}
+ else if(skill==='A'){target.a++;if(isPerfect(evaluation))target.kills++;if(isDirectError(evaluation))target.aErrors++;if(isBlockedAttack(evaluation))target.blocked++;}
+ else if(skill==='B'){target.b++;if(isPerfect(evaluation))target.bPoints++;}
  else if(skill==='D')target.d++;
  else if(skill==='E')target.e++;
  return true;
 };
-const attack=(x:MutableSkills):Readonly<AttackBox>=>Object.freeze({attempts:x.a,kills:x.kills,errors:x.aErrors,
- blocked:x.blocked,efficiencyPct:attackRate(x.kills,x.aErrors,x.blocked,x.a)});
+const attack=(x:MutableSkills):Readonly<AttackBox>=>summarizeAttack(x.a,x.kills,x.aErrors,x.blocked);
 const rate=(attempts:number,won:number)=>Object.freeze({attempts,won,percent:pct(won,attempts)});
 
 /** Fully recalculates on each explicit observable change, including old edits/undo. */
@@ -90,7 +88,7 @@ export function inspectPlayerBoxscore(match:unknown,filters:BoxscoreFilters):Rea
   allSets.filter(item=>currentSet!==null&&positiveInt(asRecord(item)?.number)===currentSet);
  const available=!!m&&sets.some(item=>!!asRecord(item));
  const players=new Map<string,MutablePlayer>(),rotations=new Map<Rotation,MutableRotation>(),skipped=zero();
- for(const rot of [1,2,3,4,5,6] as Rotation[])rotations.set(rot,{...zero(),rotation:rot,rallies:0,so:0,soWon:0,bp:0,bpWon:0});
+ for(const rot of [1,2,3,4,5,6] as Rotation[])rotations.set(rot,{...zero(),rotation:rot,rallies:0,phases:emptyPhaseTotals()});
  let ralliesExamined=0,actionsExamined=0,selectedActions=0,unattributedActions=0,missingRotationActions=0,truncated=false,playersTruncated=false;
  main:for(const entry of sets){
   const set=asRecord(entry);if(!set)continue;
@@ -102,10 +100,7 @@ export function inspectPlayerBoxscore(match:unknown,filters:BoxscoreFilters):Rea
     rallyRotation=isRotation(value)?value:null;
    if(rallyRotation!==null){
     const row=rotations.get(rallyRotation)!;row.rallies++;
-    if(isTeam(rally.servingBefore)&&isTeam(rally.winner)){
-     if(rally.servingBefore!==team){row.so++;if(rally.winner===team)row.soWon++;}
-     else{row.bp++;if(rally.winner===team)row.bpWon++;}
-    }
+    recordPhase(row.phases,rally.servingBefore,rally.winner,team);
    }
    for(const rawAction of asList(rally.actions)){
     if(actionsExamined>=LIMIT_ACTIONS){truncated=true;break main;}
@@ -138,12 +133,11 @@ export function inspectPlayerBoxscore(match:unknown,filters:BoxscoreFilters):Rea
  const playerRows:Readonly<PlayerBoxRow>[] = allRows.slice(0,LIMIT_PLAYERS).map(p=>Object.freeze({
   key:p.key,number:p.number,name:p.name||'Jugador sin nombre',identified:p.identified,actions:p.actions,
   serve:Object.freeze({attempts:p.s,aces:p.aces,errors:p.sErrors}),
-  receive:Object.freeze({attempts:p.r,perfect:p.rPerfect,positive:p.rPositive,
-   positivePct:pct(p.rPositive,p.r),perfectPct:pct(p.rPerfect,p.r)}),
+  receive:summarizeReception(p.r,p.rPerfect,p.rPositive),
   attack:attack(p),block:Object.freeze({attempts:p.b,points:p.bPoints}),digs:p.d,sets:p.e
  }));
  const rotationRows:Readonly<RotationBoxRow>[]=[...rotations.values()].map(r=>Object.freeze({
-  rotation:r.rotation,rallies:r.rallies,sideOut:rate(r.so,r.soWon),breakPoint:rate(r.bp,r.bpWon),attack:attack(r)
+  rotation:r.rotation,rallies:r.rallies,sideOut:rate(r.phases.sideOut.attempts,r.phases.sideOut.won),breakPoint:rate(r.phases.breakPoint.attempts,r.phases.breakPoint.won),attack:attack(r)
  }));
  const pendingActions=asList(asRecord(m?.liveRally)?.actions).filter(item=>asRecord(item)?.team===team).length;
  return Object.freeze({available,filters:safeFilters,players:Object.freeze(playerRows),rotations:Object.freeze(rotationRows),

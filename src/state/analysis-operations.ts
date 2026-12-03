@@ -1,4 +1,4 @@
-import {tenthPercent as pct,attackRate} from '../domain/statistical-rates';
+import {tenthPercent as pct,attackRate,isPerfect,isDirectError,isBlockedAttack,emptyPhaseTotals,recordPhase,type PhaseCounts} from '../domain/statistical-rates';
 /* V20.5.25 · Pure, typed Data Engine operations from the V19.3.8 contract.
  * The normalized projection remains read-only. No native writes or subscriptions.
  */
@@ -85,9 +85,9 @@ export function filterAnalysis(data:NormalizedAnalysis,f:AnalysisEngineFilters={
 
 export function evaluateAnalysisContacts(contacts:readonly NormalizedContact[]|null|undefined,skill='A'):EvaluationSummary{
  const rows=arr(contacts).filter(c=>c.skill===skill),rated=rows.filter(c=>c.evaluation),
-  kills=rated.filter(c=>c.evaluation==='#').length,
-  errors=rated.filter(c=>c.evaluation==='=').length,
-  blocked=rated.filter(c=>c.evaluation==='/').length;
+  kills=rated.filter(c=>isPerfect(c.evaluation)).length,
+  errors=rated.filter(c=>isDirectError(c.evaluation)).length,
+  blocked=rated.filter(c=>isBlockedAttack(c.evaluation)).length;
  return {recorded:rows.length,rated:rated.length,missing:rows.length-rated.length,
   kills,errors,blocked,killPct:pct(kills,rated.length),
   efficiency:skill==='A'?attackRate(kills,errors,blocked,rated.length,'tenth'):null};
@@ -95,13 +95,10 @@ export function evaluateAnalysisContacts(contacts:readonly NormalizedContact[]|n
 
 export function calculateAnalysisPoints(rows:readonly NormalizedRally[]|null|undefined,teamId:unknown):PointsSummary|null{
  const target=team(teamId);if(!target)return null;
- const valid=arr(rows).filter(r=>r.closed),k1=valid.filter(r=>r.serving&&r.serving!==target),
-  k2=valid.filter(r=>r.serving===target);
- const calc=(list:readonly NormalizedRally[]):PointRate=>{
-  const won=list.filter(r=>r.winner===target).length;
-  return {n:list.length,won,pct:pct(won,list.length)};
- };
- return {closed:valid.length,unknownServe:valid.filter(r=>!r.serving).length,k1:calc(k1),k2:calc(k2)};
+ const phases=emptyPhaseTotals();
+ for(const rally of arr(rows))if(rally.closed)recordPhase(phases,rally.serving,rally.winner,target,'normalized');
+ const calc=({attempts,won}:PhaseCounts):PointRate=>({n:attempts,won,pct:pct(won,attempts)});
+ return {closed:phases.closed,unknownServe:phases.unknownServe,k1:calc(phases.sideOut),k2:calc(phases.breakPoint)};
 }
 
 export function inspectAnalysisCoverage(data:NormalizedAnalysis):CoverageSummary{

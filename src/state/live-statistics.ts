@@ -1,9 +1,9 @@
-import {wholePercent as pct,attackRate} from '../domain/statistical-rates';
+import {wholePercent as pct,isRatedContact,isPerfect,isPositiveReception,isDirectError,isBlockedAttack,summarizeReception,summarizeAttack,emptyPhaseTotals,recordPhase} from '../domain/statistical-rates';
 /* V20.5.10 · Bounded and read-only live statistical projections.
  * Confirmed phase rates use closed rallies; provisional reception/attack may
  * include the current unfinished rally and are always labelled as such.
  */
-import {asList,asRecord,isTeam} from '../domain/model';
+import {asList,asRecord} from '../domain/model';
 
 const MAX_RALLIES=3000,MAX_ACTIONS=25000;
 export interface LiveRate{
@@ -51,26 +51,20 @@ const addContact=(counter:MutableContacts,raw:unknown)=>{
  const action=asRecord(raw);
  if(action?.team!=='ours')return;
  if(action.skill==='R'){
-  if(!['#','+','!','-','/','='].includes(String(action.evaluation)))return;
+  if(!isRatedContact(action.evaluation))return;
   counter.receptions++;
-  if(action.evaluation==='#')counter.perfect++;
-  if(action.evaluation==='#'||action.evaluation==='+')counter.positive++;
+  if(isPerfect(action.evaluation))counter.perfect++;
+  if(isPositiveReception(action.evaluation))counter.positive++;
  }else if(action.skill==='A'){
-  if(!['#','+','!','-','/','='].includes(String(action.evaluation)))return;
+  if(!isRatedContact(action.evaluation))return;
   counter.attacks++;
-  if(action.evaluation==='#')counter.kills++;
-  if(action.evaluation==='=')counter.errors++;
-  if(action.evaluation==='/')counter.blocked++;
+  if(isPerfect(action.evaluation))counter.kills++;
+  if(isDirectError(action.evaluation))counter.errors++;
+  if(isBlockedAttack(action.evaluation))counter.blocked++;
  }
 };
-const reception=(v:MutableContacts):Readonly<LiveReception>=>Object.freeze({
- attempts:v.receptions,perfect:v.perfect,positive:v.positive,
- positivePct:pct(v.positive,v.receptions),perfectPct:pct(v.perfect,v.receptions)
-});
-const attack=(v:MutableContacts):Readonly<LiveAttack>=>Object.freeze({
- attempts:v.attacks,kills:v.kills,errors:v.errors,blocked:v.blocked,
- efficiencyPct:attackRate(v.kills,v.errors,v.blocked,v.attacks)
-});
+const reception=(v:MutableContacts):Readonly<LiveReception>=>summarizeReception(v.receptions,v.perfect,v.positive);
+const attack=(v:MutableContacts):Readonly<LiveAttack>=>summarizeAttack(v.attacks,v.kills,v.errors,v.blocked);
 const rate=(attempts:number,successes:number):Readonly<LiveRate>=>Object.freeze({attempts,successes,percent:pct(successes,attempts)});
 
 /** Works on canonical facts only; no native parser, match writer or global state. */
@@ -78,16 +72,13 @@ export function inspectLiveSetStatistics(match:unknown):Readonly<LiveSetStatisti
  const m=asRecord(match),setNumber=Number.isSafeInteger(m?.currentSet)&&Number(m?.currentSet)>0?Number(m?.currentSet):null;
  const set=asRecord(asList(m?.sets).find(item=>setNumber!==null&&asRecord(item)?.number===setNumber));
  const rallies=asList(set?.rallies),confirmed=zeroContacts(),pending=zeroContacts();
- let soAttempts=0,soWon=0,bpAttempts=0,bpWon=0,examinedRallies=0,examinedActions=0,truncated=false;
+ const phases=emptyPhaseTotals();
+ let examinedRallies=0,examinedActions=0,truncated=false;
  if(set)for(const item of rallies){
   if(examinedRallies>=MAX_RALLIES){truncated=true;break;}
   const rally=asRecord(item);examinedRallies++;
   if(!rally)continue;
-  const winner=rally.winner,server=rally.servingBefore;
-  if(isTeam(winner)&&isTeam(server)){
-   if(server==='opponent'){soAttempts++;if(winner==='ours')soWon++;}
-   else{bpAttempts++;if(winner==='ours')bpWon++;}
-  }
+  recordPhase(phases,rally.servingBefore,rally.winner,'ours');
   for(const action of asList(rally.actions)){
    if(examinedActions>=MAX_ACTIONS){truncated=true;break;}
    examinedActions++;addContact(confirmed,action);
@@ -105,7 +96,7 @@ export function inspectLiveSetStatistics(match:unknown):Readonly<LiveSetStatisti
  };
  return Object.freeze({
   available:!!set,set:set?setNumber:null,completeRallies:rallies.length,examinedRallies,examinedActions,truncated,
-  sideOut:rate(soAttempts,soWon),breakPoint:rate(bpAttempts,bpWon),
+  sideOut:rate(phases.sideOut.attempts,phases.sideOut.won),breakPoint:rate(phases.breakPoint.attempts,phases.breakPoint.won),
   reception:reception(confirmed),attack:attack(confirmed),
   provisional:Object.freeze({actions:liveActions.length,receptions:pending.receptions,attacks:pending.attacks,
    reception:reception(preview),attack:attack(preview)})
