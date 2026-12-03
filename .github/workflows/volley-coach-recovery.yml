@@ -17,6 +17,8 @@ on:
       - "service-worker.js"
       - "package.json"
       - "package-lock.json"
+      - "vite.config.mjs"
+      - "vite.domain.config.mjs"
   workflow_dispatch:
 
 permissions:
