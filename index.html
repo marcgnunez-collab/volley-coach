@@ -3653,55 +3653,7 @@ setTimeout(()=>{if($('plan-equipo'))$('plan-equipo').value=EQUIPOS[equipoActivo]
 
 
 
-<script id="v610-workspace-script">
-(()=>{
-'use strict';
-const VIDEO_VIEWS=new Set(['scout-video-hub']);
-const SCOUT_VIEWS=new Set(['scout-dashboard','scout-workspace-v900','scout-match-mode','scouting','competicion','scout-season','scout-analysis','scout-plan','scout-matchup','v11-reports']);
-const savedWorkspace=localStorage.getItem('volley_workspace_v610');
-let currentWorkspace=['training','scouting','video'].includes(savedWorkspace)?savedWorkspace:'training';
-function applyWorkspace(mode){
-  currentWorkspace=['training','scouting','video'].includes(mode)?mode:'training';
-  localStorage.setItem('volley_workspace_v610',currentWorkspace);
-  document.getElementById('training-nav')?.classList.toggle('hidden',currentWorkspace!=='training');
-  document.getElementById('scouting-nav')?.classList.toggle('hidden',currentWorkspace!=='scouting');
-  document.getElementById('video-nav')?.classList.toggle('hidden',currentWorkspace!=='video');
-  document.getElementById('workspace-training-btn')?.classList.toggle('active',currentWorkspace==='training');
-  document.getElementById('workspace-scouting-btn')?.classList.toggle('active',currentWorkspace==='scouting');
-  document.getElementById('workspace-video-btn')?.classList.toggle('active',currentWorkspace==='video');
-  document.body.classList.toggle('workspace-scouting',currentWorkspace==='scouting');
-  document.body.classList.toggle('workspace-video',currentWorkspace==='video');
-}
-window.openWorkspace=function(mode){
-  /* V9.5.3: workspaces are independent. A live/saved scouting is protected by
-     Journal/local/cloud and no longer blocks Training or Planning navigation. */
-  applyWorkspace(mode);
-  const target=mode==='scouting'?'scout-dashboard':mode==='video'?'scout-video-hub':'dashboard';
-  showView(target,botonVista(target));
-};
-window.botonVista=function(id){return document.querySelector(`.tab-btn[data-view="${id}"]`)||null};
-const prevShow=window.showView;
-window.showView=function(id,btn){
-  /* V9.5.3: never redirect a Training/Planning button because a scouting exists. */
-  const mode=VIDEO_VIEWS.has(id)?'video':SCOUT_VIEWS.has(id)?'scouting':'training';
-  applyWorkspace(mode);
-  const out=prevShow(id,btn||botonVista(id));
-  if(window.VC_V930_UNIFIED?.afterView){window.VC_V930_UNIFIED.afterView(id)}
-  else{
-    if(id==='scout-dashboard'&&typeof window.scoutRenderHome==='function')window.scoutRenderHome();
-    if(id==='scout-match-mode'&&typeof window.v800Open==='function')window.v800Open();
-    if(id==='scout-video-hub'&&typeof window.v780Open==='function')window.v780Open();
-    if(id==='scout-season'&&typeof window.v790Open==='function')window.v790Open();
-    if(id==='scout-analysis'&&typeof window.scoutRenderAnalysis==='function')window.scoutRenderAnalysis();
-    if(id==='scout-plan'&&typeof window.scoutV660Render==='function')window.scoutV660Render();
-    if(id==='scout-matchup'&&typeof window.scoutV670Render==='function')window.scoutV670Render();
-  }
-  return out
-};
-/* V11.8: solo restaurar el área. La primera vista la decide el router profesional antes de revelar la interfaz. */
-applyWorkspace(currentWorkspace);
-})();
-</script>\n
+<script id="v610-workspace-script" src="./inline-v20745-10-v610-workspace-script.js?v=20.7.45"></script>\n
 \n
 <script id="v701-video-safe-module">
 (()=>{
@@ -4095,50 +4047,7 @@ window.scoutV701Diagnostics=()=>({module:'7.0.1-safe',bridge:!!bridge(),matches:
 
 
 
-<script id="v841-code-cheat-module">
-(()=>{
-'use strict';
-let v841Category='all';
-function norm841(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
-window.v841OpenCheatSheet=function(){
-  const m=document.getElementById('v841-cheat-modal');if(!m)return;
-  m.classList.remove('hidden');document.body.classList.add('v800-lock');
-  setTimeout(()=>document.getElementById('v841-cheat-search')?.focus(),20);
-  v841FilterCheatSheet(document.getElementById('v841-cheat-search')?.value||'');
-};
-window.v841CloseCheatSheet=function(){
-  document.getElementById('v841-cheat-modal')?.classList.add('hidden');
-  if(!document.fullscreenElement)document.body.classList.remove('v800-lock');
-  setTimeout(()=>document.getElementById('v800-code')?.focus(),20);
-};
-window.v841CheatTab=function(cat,btn){
-  v841Category=String(cat||'all');
-  document.querySelectorAll('.v841-cheat-tabs button').forEach(x=>x.classList.toggle('active',x===btn));
-  v841FilterCheatSheet(document.getElementById('v841-cheat-search')?.value||'');
-};
-window.v841FilterCheatSheet=function(q){
-  q=norm841(q);let shown=0,total=0;
-  document.querySelectorAll('.v841-cheat-section').forEach(sec=>{
-    total++;
-    const cat=sec.dataset.cat||'',txt=norm841((sec.dataset.search||'')+' '+sec.textContent);
-    const okCat=v841Category==='all'||cat===v841Category;
-    const okQ=!q||txt.includes(q);
-    const show=okCat&&okQ;sec.classList.toggle('hidden',!show);if(show)shown++;
-  });
-  const c=document.getElementById('v841-cheat-count');
-  if(c)c.textContent=q||v841Category!=='all'?`${shown} sección(es) encontradas.`:'Mostrando toda la chuleta.';
-};
-window.v841UseCode=function(code){
-  const input=document.getElementById('v800-code');
-  if(input){input.value=String(code||'');v841CloseCheatSheet();setTimeout(()=>{input.focus();input.select()},30)}
-};
-document.getElementById('v841-cheat-modal')?.addEventListener('click',e=>{if(e.target?.id==='v841-cheat-modal')v841CloseCheatSheet()});
-document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&!document.getElementById('v841-cheat-modal')?.classList.contains('hidden')){e.preventDefault();v841CloseCheatSheet()}
-  if(e.key==='?'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName||'')&&document.querySelector('#scout-match-mode.active')){e.preventDefault();v841OpenCheatSheet()}
-});
-})();
-</script>
+<script id="v841-code-cheat-module" src="./inline-v20745-12-v841-code-cheat-module.js?v=20.7.45"></script>
 
 
 
@@ -4484,104 +4393,7 @@ window.VC_V901_EDITOR={
 
 
 
-<script id="v902-performance-runtime-script">
-(()=>{
-'use strict';
-const VERSION='9.0.2';
-
-/* Integrity used to traverse the whole match on every render.
-   Keep the exact original checker, but throttle it instead of deleting it. */
-const fullIntegrity=window.scoutV680UpdateStatus;
-let lastIntegrity=0,integrityTimer=null;
-if(typeof fullIntegrity==='function'){
-  window.scoutV680UpdateStatus=function(force=false){
-    const now=Date.now();
-    const net=document.getElementById('scout-v680-network'),
-      local=document.getElementById('scout-v680-local'),
-      backup=document.getElementById('scout-v680-backup');
-    if(net){
-      const cloud=typeof cloudUser!=='undefined'&&cloudUser;
-      net.textContent=navigator.onLine?(cloud?'Online · nube disponible':'Online · local'):'Offline · local';
-      net.className='scout-v680-chip '+(navigator.onLine?'ok':'warn');
-    }
-    if(local){local.textContent='Local protegido';local.className='scout-v680-chip ok'}
-    if(backup&&window.VC_V902_PERFORMANCE?.lastJournalAt){
-      backup.textContent='Journal inmediato ✓';backup.className='scout-v680-chip ok';
-    }
-    if(force||now-lastIntegrity>3500){
-      lastIntegrity=now;
-      clearTimeout(integrityTimer);integrityTimer=null;
-      return fullIntegrity();
-    }
-    clearTimeout(integrityTimer);
-    integrityTimer=setTimeout(()=>{lastIntegrity=Date.now();try{fullIntegrity()}catch(_){}},900);
-  };
-}
-
-/* Cloud autosave remains exhaustive, but waits longer during rapid scouting input.
-   Manual cloud upload/download functions are unchanged. */
-if(typeof programarSubidaCloud==='function'){
-  const cloudScheduleBase=programarSubidaCloud;
-  let v902CloudTimer=null;
-  programarSubidaCloud=function(){
-    let active=false;
-    try{active=!!window.VC_SCOUT_VIDEO_BRIDGE?.getActive?.()}catch(_){}
-    if(!active)return cloudScheduleBase();
-    if(typeof cloudApplying!=='undefined'&&cloudApplying)return;
-    if(typeof cloudUser==='undefined'||!cloudUser)return;
-    clearTimeout(v902CloudTimer);
-    v902CloudTimer=setTimeout(()=>{
-      const send=()=>{try{void subirNube(false)}catch(_){}};
-      if('requestIdleCallback'in window)requestIdleCallback(send,{timeout:900});
-      else send();
-    },1400);
-  };
-}
-
-/* Force pending local commit before analysis/PDF/export paths.
-   The analytical calculations themselves are untouched. */
-function flush(){try{return window.scoutV902Flush?.()}catch(_){return null}}
-['scoutV752ExportAnalysisPDF','scoutV757ExportAnalysisPDF','scoutV752ExportOfficialPDF','scoutV757ExportOfficialPDF','scoutExportCSV','scoutExportJSON'].forEach(name=>{
-  const base=window[name];if(typeof base!=='function'||base.__v902wrapped)return;
-  const wrapped=function(...args){
-    const p=flush();
-    if(p&&typeof p.then==='function')return p.then(()=>base.apply(this,args));
-    return base.apply(this,args);
-  };
-  wrapped.__v902wrapped=true;window[name]=wrapped;
-});
-
-const showBase=window.showView;
-if(typeof showBase==='function'){
-  window.showView=function(id,btn){
-    if(id==='scout-analysis'||id==='scout-safe')try{void flush()}catch(_){}
-    const out=showBase.apply(this,arguments);
-    if(id==='scout-analysis'&&!window.VC_V930_UNIFIED)setTimeout(()=>{try{window.VC_SCOUT_RENDER_V92?.request?.('open-analysis')||window.scoutRenderAnalysis?.()}catch(_){}},0);
-    return out;
-  };
-}
-
-let lastJournalAt=0;
-const jr=window.scoutV902JournalReadAll;
-if(typeof jr==='function'){
-  const old=window.scoutV902JournalReadAll;
-  window.scoutV902JournalReadAll=async function(){const out=await old();return out};
-}
-window.VC_V902_PERFORMANCE={
-  version:VERSION,
-  get lastJournalAt(){return lastJournalAt},
-  exhaustiveAnalysis:true,
-  diagnostics:()=>({
-    version:VERSION,
-    exhaustiveAnalysis:true,
-    journal:typeof window.scoutV902JournalReadAll==='function',
-    flush:typeof window.scoutV902Flush==='function',
-    workspaceFastRender:typeof window.v900RenderFast==='function',
-    integrityThrottled:typeof fullIntegrity==='function'
-  })
-};
-})();
-</script>
+<script id="v902-performance-runtime-script" src="./inline-v20745-14-v902-performance-runtime-script.js?v=20.7.45"></script>
 
 
 
@@ -4655,109 +4467,7 @@ updateSurface();
 
 
 
-<script id="v920-fused-render-router">
-(()=>{
-'use strict';
-const VERSION='9.2.0';
-const homeRender=window.scoutRenderHome;
-const analysisRender=window.scoutRenderAnalysis;
-const matchRender=window.v800Render;
-const workspaceRender=window.v900Render;
-
-let frame=0,fastFrame=0,rendering=false,lastSurface='',lastDuration=0,lastReason='',renderCount=0,fastCount=0;
-const queuedReasons=new Set();
-
-function activeSurface(){
-  const ids=['scout-match-mode','scout-workspace-v900','scout-analysis','scout-dashboard','scout-video-hub','scout-safe','scout-plan','scout-matchup','scout-season','competicion'];
-  return ids.find(id=>document.getElementById(id)?.classList.contains('active'))||'';
-}
-function prepare(){
-  try{return window.VC_SCOUT_FAST_BRIDGE_V92?.prepare?.()||window.VC_SCOUT_CORE?.getActive?.()||null}
-  catch(_){return window.VC_SCOUT_CORE?.getActive?.()||null}
-}
-function renderNow(reason='manual'){
-  if(rendering)return;
-  rendering=true;
-  const t0=performance.now(),s=activeSurface();
-  lastSurface=s;lastReason=reason;renderCount++;
-  try{
-    prepare();
-    if(s==='scout-match-mode'){
-      matchRender?.();
-    }else if(s==='scout-workspace-v900'){
-      workspaceRender?.();
-    }else if(s==='scout-analysis'){
-      analysisRender?.();
-    }else if(s==='scout-dashboard'){
-      homeRender?.();
-    }else{
-      /* Other scouting views own their render lifecycle; do not repaint hidden UI. */
-    }
-  }catch(err){
-    console.error('V9.2 render router',err);
-  }finally{
-    lastDuration=Math.round((performance.now()-t0)*10)/10;
-    rendering=false;
-  }
-}
-function request(reason='mutation'){
-  queuedReasons.add(reason);
-  if(frame)return;
-  frame=requestAnimationFrame(()=>{
-    frame=0;
-    const why=[...queuedReasons].join(',');queuedReasons.clear();
-    renderNow(why||reason);
-  });
-}
-function renderFastNow(reason='action'){
-  const s=activeSurface();fastCount++;
-  try{
-    if(s==='scout-match-mode'){
-      window.v910MatchModeFastRender?.();
-    }else if(s==='scout-workspace-v900'){
-      window.v900RenderFast?.();
-    }
-  }catch(err){console.warn('V9.2 fast render',err)}
-}
-function requestFast(reason='action'){
-  if(fastFrame)return;
-  fastFrame=requestAnimationFrame(()=>{fastFrame=0;renderFastNow(reason)});
-}
-
-/* V12.5: modern surfaces use one fused render path; classic rendering has been retired. */
-window.scoutRender=function(){request('scoutRender');return window.VC_SCOUT_CORE?.getActive?.()||null};
-
-/* Public diagnostic/manual hooks. */
-window.VC_SCOUT_RENDER_V92={
-  version:VERSION,
-  request,
-  requestFast,
-  now:renderNow,
-  surface:activeSurface,
-  diagnostics:()=>({
-    version:VERSION,
-    surface:activeSurface(),
-    lastSurface,lastReason,lastDurationMs:lastDuration,
-    renderCount,fastCount,
-    classicRenderRetired:true,
-    journalMode:'full-on-critical + live-rally-delta-on-action'
-  })
-};
-
-/* Navigation gets one consolidated render request after the view settles. */
-const showBase=window.showView;
-if(typeof showBase==='function'&&!showBase.__v920){
-  const wrapped=function(id,btn){
-    const out=showBase.apply(this,arguments);
-    if(['scout-match-mode','scout-workspace-v900','scout-analysis','scout-dashboard'].includes(id)&&!window.VC_V930_UNIFIED?.ownsView?.(id)){
-      request('navigation:'+id);
-    }
-    return out;
-  };
-  wrapped.__v920=true;window.showView=wrapped;
-}
-})();
-</script>
+<script id="v920-fused-render-router" src="./inline-v20745-16-v920-fused-render-router.js?v=20.7.45"></script>
 
 
 
@@ -4773,117 +4483,11 @@ if(typeof showBase==='function'&&!showBase.__v920){
 
 
 
-<script id="v124-professional-route-compat">
-(()=>{
-'use strict';
-const VERSION='12.5.0';
-const owned=new Set(['scout-dashboard','scout-match-mode','scout-workspace-v900','scout-analysis','scout-video-hub','scout-safe','scout-plan','scout-matchup','scout-season','competicion']);
-const show=(id)=>{try{return window.showView?.(id,window.botonVista?.(id)||null)}catch(e){console.warn('V12.5 route',id,e)}};
-const workspace=(phase='scout')=>{show('scout-workspace-v900');try{window.v900SetPhase?.(phase)}catch(_){};return true};
-async function route(route){
-  switch(String(route||'')){
-    case 'inicio': case 'home': return show('scout-dashboard');
-    case 'partido': return show('scout-match-mode');
-    case 'directo': case 'codigo': case 'scouting': case 'clasico': return workspace('scout');
-    case 'preparar': return workspace('prepare');
-    case 'revisar': return workspace('review');
-    case 'video': show('scout-match-mode'); try{window.v910SetMatchView?.('video')}catch(_){}; return true;
-    case 'videoteca': return show('scout-video-hub');
-    case 'analisis': case 'post': return show('scout-analysis');
-    case 'seguridad': case 'gestion': try{return window.v11Navigate?.('management')}catch(_){return show('v11-management')}
-    case 'plan': return show('scout-plan');
-    case 'matchup': return show('scout-matchup');
-    case 'partidos': return show('competicion');
-    case 'temporada': return show('scout-season');
-    default: return workspace('scout');
-  }
-}
-function invalidateAnalysis(){try{window.VC_SCOUT_RENDER_V92?.request?.('v125-invalidate')}catch(_){try{window.scoutRenderAnalysis?.()}catch(__){}}}
-function afterView(id){
-  try{
-    switch(id){
-      case 'scout-dashboard': window.scoutRenderHome?.(); break;
-      case 'scout-match-mode': window.v800Open?.(); break;
-      case 'scout-workspace-v900': window.v900Open?.(); break;
-      case 'scout-video-hub': window.v780Open?.(); break;
-      case 'scout-season': window.v790Open?.(); break;
-      case 'scout-analysis': invalidateAnalysis(); window.scoutRenderAnalysis?.(); break;
-      case 'scout-safe': window.scoutV893RenderVault?.(); break;
-      case 'scout-plan': window.scoutV660Render?.(); break;
-      case 'scout-matchup': window.scoutV670Render?.(); break;
-      case 'competicion': window.renderCompetition?.(); break;
-    }
-  }catch(err){console.warn('V12.5 afterView',id,err)}
-}
-window.v930Open=route;
-window.v930InvalidateAnalysis=invalidateAnalysis;
-window.v940Open=route;
-window.v940Route=route;
-window.v940RefreshAnalysis=invalidateAnalysis;
-window.v940MatchView=window.v940MatchView||function(mode){try{return window.v910SetMatchView?.(mode)}catch(_){}};
-window.VC_V930_UNIFIED={version:VERSION,open:route,afterView,ownsView:id=>owned.has(id),invalidateAnalysis,diagnostics:()=>({version:VERSION,route:'v12-native',view:document.querySelector('.view.active')?.id||null})};
-window.VC_V940_PRO={version:VERSION,open:route,diagnostics:()=>({version:VERSION,legacyNavRemoved:true,view:document.querySelector('.view.active')?.id||null})};
-})();
-</script>
+<script id="v124-professional-route-compat" src="./inline-v20745-17-v124-professional-route-compat.js?v=20.7.45"></script>
 
 
 
-<script id="v931-fast-start-performance-runtime">
-(()=>{
-'use strict';
-const VERSION='9.3.1';
-const samples=[];
-let last={name:'',syncMs:0,paintMs:0,at:0};
-
-function badge(ms){
-  const b=document.getElementById('v931-perf-badge');if(!b)return;
-  const n=Math.max(0,Math.round(Number(ms)||0));
-  b.textContent=`⚡ ${n} ms`;
-  b.className='v931-perf-badge '+(n<80?'good':n<180?'warn':'bad');
-}
-function record(name,syncMs,paintMs){
-  last={name,syncMs:Math.round(syncMs*10)/10,paintMs:Math.round(paintMs*10)/10,at:Date.now()};
-  samples.push(last);if(samples.length>40)samples.shift();
-  badge(paintMs);
-}
-function wrap(name){
-  const base=window[name];
-  if(typeof base!=='function'||base.__v931perf)return;
-  const wrapped=function(...args){
-    const t0=performance.now();
-    let out;
-    try{out=base.apply(this,args)}
-    finally{
-      const sync=performance.now()-t0;
-      requestAnimationFrame(()=>requestAnimationFrame(()=>record(name,sync,performance.now()-t0)));
-    }
-    return out;
-  };
-  wrapped.__v931perf=true;window[name]=wrapped;
-}
-['scoutAddCode','scoutAddManualAction','scoutAwardPoint','scoutUndoRally','scoutRotate','scoutRotateOpponent'].forEach(wrap);
-
-window.VC_PERF_V931={
-  version:VERSION,
-  mark:(name,ms)=>{samples.push({name,syncMs:Number(ms)||0,paintMs:Number(ms)||0,at:Date.now()});if(samples.length>40)samples.shift()},
-  last:()=>({...last}),
-  report:()=>({
-    version:VERSION,
-    last:{...last},
-    averagePaintMs:samples.length?Math.round(samples.reduce((a,x)=>a+(Number(x.paintMs)||0),0)/samples.length):0,
-    slowest:samples.slice().sort((a,b)=>(b.paintMs||0)-(a.paintMs||0)).slice(0,8),
-    journal:window.scoutV902PerformanceDiagnostics?.()||null,
-    render:window.VC_SCOUT_RENDER_V92?.diagnostics?.()||null,
-    unified:window.VC_V930_UNIFIED?.diagnostics?.()||null
-  })
-};
-
-/* Warm the journal connection after first paint, not on the first scouting click. */
-const warm=()=>{try{void window.scoutV931WarmJournal?.()}catch(_){}};
-if('requestIdleCallback'in window)requestIdleCallback(warm,{timeout:1800});
-else setTimeout(warm,900);
-})();
-</script>
+<script id="v931-fast-start-performance-runtime" src="./inline-v20745-18-v931-fast-start-performance-runtime.js?v=20.7.45"></script>
 
 
 
@@ -5024,151 +4628,11 @@ window.VC_V950_SAVE={
 
 
 
-<script id="v951-analysis-navigation-runtime">
-(()=>{
-'use strict';
-const VERSION='9.5.1';
-
-/* Analysis reads the active/saved scouting and does not change team/session
-   ownership. It is safe to open while the match is live or merely saved. */
-const showBase=window.showView;
-if(typeof showBase==='function'&&!showBase.__v951){
-  const wrapped=function(id,btn){
-    if(id==='scout-analysis'){
-      /* Bypass historical "pending session" navigation wrappers by temporarily
-         marking this transition as an allowed scouting surface. The actual
-         showView chain already has scout-analysis in its allowlist above. */
-      const out=showBase.apply(this,arguments);
-      try{
-        window.VC_V930_UNIFIED?.invalidateAnalysis?.();
-        window.VC_SCOUT_RENDER_V92?.request?.('v951-open-analysis');
-      }catch(_){}
-      return out;
-    }
-    return showBase.apply(this,arguments);
-  };
-  wrapped.__v951=true;window.showView=wrapped;
-}
-
-/* If an old button routes directly through V9.4, Analysis still uses the same
-   exhaustive engine; this only fixes navigation state. */
-const open940=window.v940Open;
-if(typeof open940==='function'&&!open940.__v951){
-  const wrapped=async function(area,...rest){
-    if(area==='analisis'){
-      try{
-        document.getElementById('v940-professional-nav')?.classList.remove('hidden');
-      }catch(_){}
-    }
-    return open940.call(this,area,...rest);
-  };
-  wrapped.__v951=true;window.v940Open=wrapped;
-}
-
-window.VC_V951_FIX={
-  version:VERSION,
-  diagnostics:()=>({
-    version:VERSION,
-    videoTopLevel:!!document.getElementById('workspace-video-btn'),
-    videoRemovedFromScoutingNav:!document.querySelector('#v940-professional-nav [data-v940-area="video"]'),
-    managementVisible:!!document.querySelector('#v940-professional-nav [data-v940-area="gestion"]'),
-    analysisAllowedWhileOpen:true,
-    activeView:['scout-match-mode','scout-workspace-v900','scout-analysis','scout-video-hub']
-      .find(id=>document.getElementById(id)?.classList.contains('active'))||null
-  })
-};
-})();
-</script>
+<script id="v951-analysis-navigation-runtime" src="./inline-v20745-20-v951-analysis-navigation-runtime.js?v=20.7.45"></script>
 
 
 
-<script id="v952-save-exit-fix-runtime">
-(()=>{
-'use strict';
-const VERSION='9.5.2';
-
-function ts(v){const n=Date.parse(v||'');return Number.isFinite(n)?n:0}
-function activeById(){
-  try{
-    const id=Number(typeof scoutingActiveId!=='undefined'?scoutingActiveId:0)||0;
-    if(!id)return null;
-    return (scoutingMatches||[]).find(m=>Number(m.id)===id)||null;
-  }catch(_){return null}
-}
-function detach(){
-  try{
-    if(typeof window.scoutV6106DetachActive==='function')window.scoutV6106DetachActive();
-    else{
-      scoutingActiveId=null;
-      if(equiposData?.[equipoActivo])equiposData[equipoActivo].scoutingActiveId=null;
-      try{localStorage.removeItem('volleyScoutPinnedV6106:'+String(equipoActivo||'equipo'))}catch(_){}
-    }
-    return true;
-  }catch(err){console.warn('V9.5.2 detach',err);return false}
-}
-function migrateStuckSavedSession(){
-  const m=activeById();if(!m||m.status==='finished'||!m.manualSavedAt)return false;
-  /* A genuinely reopened saved scouting has reopenedAt newer than manualSavedAt.
-     The V9.5.1 bug had an active id/pin but no real reopen after Save. */
-  const saved=ts(m.manualSavedAt),reopened=ts(m.reopenedAt);
-  if(saved && (!reopened || saved>=reopened)){
-    detach();
-    try{
-      if(equiposData?.[equipoActivo]){
-        equiposData[equipoActivo].scoutingMatches=(scoutingMatches||[]).map(x=>JSON.parse(JSON.stringify(x)));
-        equiposData[equipoActivo].scoutingActiveId=null;
-      }
-      if(typeof guardarEstadoLocalSinCloud==='function')guardarEstadoLocalSinCloud();
-    }catch(_){}
-    return true;
-  }
-  return false;
-}
-
-/* Repair a session that V9.5.1 may have resurrected after pressing Guardar. */
-setTimeout(()=>migrateStuckSavedSession(),0);
-
-/* Last-line guard: once Save finishes, Training is immediately accessible.
-   We do not mark the match as finished; it remains saved/editable in the archive. */
-const saveBase=window.scoutV6102SaveAndExit;
-if(typeof saveBase==='function'&&!saveBase.__v952){
-  const wrapped=async function(...args){
-    const out=await saveBase.apply(this,args);
-    detach();
-    try{
-      if(typeof window.scoutV902Flush==='function')await window.scoutV902Flush();
-    }catch(_){}
-    detach();
-    return out;
-  };
-  wrapped.__v952=true;window.scoutV6102SaveAndExit=wrapped;
-}
-
-/* Pending-session check must remain side-effect free even if an older wrapper
-   overwrites it in an unusual cached load order. */
-window.scoutV6103HasPendingSession=function(){
-  try{
-    const id=Number(scoutingActiveId)||0;
-    if(!id)return false;
-    const m=(scoutingMatches||[]).find(x=>Number(x.id)===id)||null;
-    return !!(m&&m.status!=='finished');
-  }catch(_){return false}
-};
-
-window.VC_V952_SESSION_FIX={
-  version:VERSION,
-  detach,
-  migrateStuckSavedSession,
-  diagnostics:()=>({
-    version:VERSION,
-    activeId:(()=>{try{return Number(scoutingActiveId)||null}catch(_){return null}})(),
-    teamActiveId:(()=>{try{return Number(equiposData?.[equipoActivo]?.scoutingActiveId)||null}catch(_){return null}})(),
-    pending:window.scoutV6103HasPendingSession?.()||false,
-    pinned:(()=>{try{return localStorage.getItem('volleyScoutPinnedV6106:'+String(equipoActivo||'equipo'))||null}catch(_){return null}})()
-  })
-};
-})();
-</script>
+<script id="v952-save-exit-fix-runtime" src="./inline-v20745-21-v952-save-exit-fix-runtime.js?v=20.7.45"></script>
 
 
 
@@ -5995,31 +5459,7 @@ window.VC_V957_SYNC_CLOCK={
 
 
 
-<script id="v958-live-first-safety-runtime">
-(()=>{
-'use strict';
-const VERSION='9.5.8';
-
-/* V9.6.0: no se fuerza horizontal desde el ordenador.
-   La orientación sigue físicamente al móvil en modo Automático. */
-try{
-  const saved=localStorage.getItem('volley_remote_view_orientation');
-  if(!saved)localStorage.setItem('volley_remote_view_orientation','auto');
-}catch(_){}
-
-window.VC_V958_VIDEO_PIPELINE={
-  version:VERSION,
-  diagnostics:()=>({
-    version:VERSION,
-    remoteConnected:window.VC_REMOTE_CAMERA?.isConnected?.()||false,
-    liveRecording:window.VC_REMOTE_CAMERA?.getLiveRecordingDiagnostics?.()||null,
-    recording:window.vcRecordingDiagnostics?.()||null,
-    delay:window.liveDelayDiagnostics?.()||null,
-    rule:'MOBILE ORIENTATION -> RAW LIVE -> REC | RAW LIVE -> Delay buffer | Delay never -> REC'
-  })
-};
-})();
-</script>
+<script id="v958-live-first-safety-runtime" src="./inline-v20745-26-v958-live-first-safety-runtime.js?v=20.7.45"></script>
 
 
 
@@ -6029,29 +5469,7 @@ window.VC_V958_VIDEO_PIPELINE={
 
 
 
-<script id="v960-normal-camera-orientation-runtime">
-(()=>{
-'use strict';
-const VERSION='9.6.0';
-try{
-  if(!localStorage.getItem('v960_orientation_migrated')){
-    localStorage.setItem('volley_publisher_orientation','auto');
-    localStorage.setItem('volley_remote_view_orientation','auto');
-    localStorage.setItem('v960_orientation_migrated','1');
-  }
-}catch(_){}
-window.VC_V960_CAMERA_ORIENTATION={
-  version:VERSION,
-  diagnostics:()=>({
-    version:VERSION,
-    publisherPreference:window.VC_REMOTE_CAMERA?.getPublisherOrientationPreference?.()||null,
-    publisherOrientation:window.VC_REMOTE_CAMERA?.getPublisherOrientation?.()||null,
-    recording:window.VC_REMOTE_CAMERA?.getLiveRecordingDiagnostics?.()||null,
-    behavior:'AUTO sigue la orientación física del móvil. REC fija 16:9 o 9:16 al iniciar el archivo.'
-  })
-};
-})();
-</script>
+<script id="v960-normal-camera-orientation-runtime" src="./inline-v20745-27-v960-normal-camera-orientation-runtime.js?v=20.7.45"></script>
 
 
 

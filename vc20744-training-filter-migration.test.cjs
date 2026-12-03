@@ -7,7 +7,7 @@ const {spawnSync}=require('node:child_process');
 const root=__dirname;
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 
-test('Training filters execute in the TypeScript domain while native storage, save and recovery stay authoritative',()=>{
+test('Training filters use typed primary computation with native fallback and unchanged storage',()=>{
  const entry=read('src/vc2055-entry.ts');
  const native=read('002-core-training-v150-monolithic.js');
  const core=read('src/training/library-filter.ts');
@@ -18,7 +18,9 @@ test('Training filters execute in the TypeScript domain while native storage, sa
  assert.ok(!/\b(?:localStorage|indexedDB|supabase|fetch|document)\b/i.test(core));
  assert.ok(runtime.includes('verify:<T extends TrainingExerciseFilterRow>'));
  assert.ok(native.includes('const typed=window.VC_TRAINING_FILTER_20744;'));
- assert.ok(native.includes('if(typed.verify(d,next))d=next;'));
+ assert.ok(native.includes('if(Array.isArray(next))d=next;'));
+ assert.ok(native.includes('if(!d)d=baseDeDatos.filter(e=>{'));
+ assert.ok(native.includes('catch(_error){typed.noteFailure?.();}'));
  assert.ok(native.includes('catch(_error){typed.noteFailure?.();}'));
  assert.ok(native.includes("const APP_STORAGE_KEY='volleyCoachStateV43';"));
  assert.ok(native.includes('guardarEstadoLocalSinCloud()'));

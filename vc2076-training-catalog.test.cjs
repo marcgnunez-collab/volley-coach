@@ -13,11 +13,16 @@ const dataName='vc2076-training-catalog-data.js';
 const coreName='002-core-training-v150-monolithic.js';
 const data=read(dataName),core=read(coreName),html=read('index.html'),sw=read('service-worker.js');
 function stripTrainingFilterPort(source){
- const start='});\n // The typed module runs on the real library;';
- const finish='\n renderizar(d)}';
- const a=source.indexOf(start),b=source.indexOf(finish,a);
- assert.ok(a>=0&&b>a,'the new typed filter port is present and delimited');
- return source.slice(0,a)+'});renderizar(d)}'+source.slice(b+finish.length);
+ const a=source.indexOf('function filtrarEjercicios(){');
+ const b=source.indexOf('\nfunction renderizar(datos){',a);
+ assert.ok(a>=0&&b>a,'active typed filter and native fallback are present');
+ const fn=source.slice(a,b);
+ const sep='\n // The typed filter is the primary read-only calculator.';
+ const head=fn.slice(0,fn.indexOf(sep));
+ assert.ok(head.includes('const hayCriterio=')&&head.endsWith('return}'));
+ const predicate=fn.match(/if\(!d\)d=baseDeDatos\.filter\(e=>\{([\s\S]*?)\s*\}\);\n renderizar\(d\)\}$/);
+ assert.ok(predicate,'canonical native fallback is preserved');
+ return source.slice(0,a)+head+'let d=baseDeDatos.filter(e=>{'+predicate[1].trimEnd()+'});renderizar(d)}'+source.slice(b);
 }
 const coreBeforeFilterPort=stripTrainingFilterPort(core);
 const names=[
@@ -56,7 +61,7 @@ test('rejoining the seven exact catalog declarations reproduces the V20.7.5 core
  assert.equal(Buffer.byteLength(reconstructed),647727);
  assert.equal(sha(reconstructed),'df5f44ca68036a8a254f5eb54ca4dbe4f29674a3e82228fa68607b061fd51814');
  assert.equal(sha(coreBeforeFilterPort),'ea866a9289f9d882bf2e226fabb6464439d5c69dd26f288883823a342a7432e5');
- assert.ok(core.includes('VC_TRAINING_FILTER_20744'),'typed filter is a separate, reversible port');
+ assert.ok(core.includes('VC_TRAINING_FILTER_20744'),'typed filter stays reversible');
 });
 
 test('global lexical data remains available to later independent classic scripts',()=>{
