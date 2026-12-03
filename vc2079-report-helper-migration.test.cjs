@@ -70,7 +70,8 @@ test('Scouting passes only native read-only dependencies when requesting PDF rep
  assert.ok(core.includes('window.VC_SCOUT_VIDEO_BRIDGE='));
 });
 
-test('real report helper calculations and final HTML equal original with and without a closed rally',()=>{
+test('real report helper calculations and final HTML equal original with and without a closed rally',async()=>{
+ const {reportLayout}=await import('./src/reports/match-report-layout.mjs');
  const before=pdf.slice(0,pdf.indexOf('/* VC2078_SCOUT_REPORT_LAYOUT_END */'));
  const runtime={window:{}};vm.runInNewContext(before,runtime,{filename:'011-v5115-pdf-rosters-script.js'});
  for(const withRallies of [false,true]){
@@ -80,6 +81,7 @@ test('real report helper calculations and final HTML equal original with and wit
    const original=vm.runInNewContext(source,deps);
    const expected=original(match),actual=runtime.window.VC_SCOUT_REPORT_LAYOUT_2078[exported](match,deps);
    assert.equal(JSON.stringify(actual),JSON.stringify(expected),name+' preserved HTML for '+(withRallies?'closed rally':'empty match'));
+   assert.equal(JSON.stringify(reportLayout[exported](match,deps)),JSON.stringify(expected),name+' ESM output matches original HTML');
    assert.equal(JSON.stringify(match),snapshot,'report generation never edits saved scouting actions');
   }
  }

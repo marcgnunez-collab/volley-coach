@@ -6,6 +6,7 @@ import {defineConfig} from 'vite';
 import {readdir,readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
+import {REPORT_FILE,stripReportLayout} from './scripts/generate-report-video-adapters.mjs';
 
 const ROOT=fileURLToPath(new URL('.',import.meta.url));
 const STATIC_EXT=/\.(?:js|mjs|css|webmanifest|png|jpe?g|webp|gif|svg|ico|woff2?|html)$/i;
@@ -51,7 +52,11 @@ function preserveLegacyRuntime(){
     // Vite emits hashed modern bundles. Original filenames remain available
     // for active legacy scripts, video tools and the existing service worker.
     if(Object.values(bundle).some(asset=>asset.fileName===entry.name))continue;
-    this.emitFile({type:'asset',fileName:entry.name,source:await readFile(path.join(ROOT,entry.name))});
+    const source=entry.name===REPORT_FILE
+     ?stripReportLayout(await readFile(path.join(ROOT,entry.name),'utf8'),
+       await readFile(path.join(ROOT,'src/reports/match-report-layout.mjs'),'utf8'))
+     :await readFile(path.join(ROOT,entry.name));
+    this.emitFile({type:'asset',fileName:entry.name,source});
    }
    // Stable, on-demand catalog URL; only fetched if the new typed API is used.
    // Not included in the shell precache, and never injected into the domain lib.

@@ -81,7 +81,7 @@ test('compiled and classic SW both precache the stable root manifest',()=>{
   require('./package.json').version);
 });
 
-test('Vite publishes exactly one byte-identical copy of every still-active root asset',()=>{
+test('Vite publishes exactly the active root assets, with only the documented ESM report migration',async()=>{
  const retired=new Set(require('./scripts/retained-legacy-assets.json').groups.flatMap(group=>group.files));
  // These sources remain in the repository as classic/rollback fallbacks,
  // but Vite ships their compiled replacements rather than duplicate root assets.
@@ -108,11 +108,20 @@ test('Vite publishes exactly one byte-identical copy of every still-active root 
   'classic fallback is kept in source for rollback');
  assert.ok(!fs.existsSync(path.join(dist,'142-vc1661-runtime-stability.js')),
   'Vite must publish the TypeScript replacement, not the legacy diagnostic');
- for(const file of canonical)assert.deepEqual(fs.readFileSync(path.join(dist,file)),
-  fs.readFileSync(path.join(root,file)),file+' unchanged by Vite publication');
+ const {REPORT_FILE,stripReportLayout}=await import('./scripts/generate-report-video-adapters.mjs');
+ for(const file of canonical){
+  const expected=file===REPORT_FILE?Buffer.from(stripReportLayout(read(file),read('src/reports/match-report-layout.mjs'))):fs.readFileSync(path.join(root,file));
+  assert.deepEqual(fs.readFileSync(path.join(dist,file)),expected,file+' matches its expected publication bytes');
+ }
  const hashed=fs.readdirSync(path.join(dist,'assets'));
  assert.equal(hashed.length,1,'TypeScript/ESM has a single fingerprinted entry');
  assert.match(hashed[0],/^index-[\w-]+\.js$/);
+ assert.ok(read('dist/assets/'+hashed[0]).includes('VC_SCOUT_REPORT_LAYOUT_2078'),
+  'fingerprinted domain entry installs the migrated report API');
+ const {installMatchReportLayout}=await import('./vc2055-domain-core.mjs');
+ const modern={};const api=installMatchReportLayout(modern);
+ assert.equal(modern.VC_SCOUT_REPORT_LAYOUT_2078,api);
+ assert.equal(typeof api.officialHTML,'function');assert.equal(typeof api.proPages,'function');
 });
 
 test('Vite preserves all classic script and CSS links in the same execution/cascade order',()=>{
