@@ -11,14 +11,14 @@ const newRows=manifest.scripts.filter(x=>x.release==='20.7.44');
 test('nine classic inline scripts move out without losing a single source byte or changing order',()=>{
  assert.equal(manifest.scripts.length,64);
  assert.equal(newRows.length,9);
- assert.equal(manifest.scripts.filter(x=>x.status==='pending').length,33);
- assert.equal(manifest.scripts.filter(x=>x.status==='extracted').length,31);
+ assert.equal(manifest.scripts.filter(x=>x.status==='pending').length,4);
+ assert.equal(manifest.scripts.filter(x=>x.status==='extracted').length,60);
  const result=spawnSync(process.execPath,['scripts/migrate-inline-runtime-20743.mjs','--verify'],{cwd:root,encoding:'utf8'});
  assert.equal(result.status,0,result.stderr);
- assert.match(result.stdout,/31\/64 external scripts, 33 pending/);
+ assert.match(result.stdout,/60\/64 external scripts, 4 pending/);
  const html=read('index.html');
  const sw=read('service-worker.js');
- assert.ok(sw.includes("const CACHE_NAME='volley-coach-v20.7.45';"));
+ assert.ok(sw.includes(`const CACHE_NAME='volley-coach-v${require('./package.json').version}';`));
  for(const row of newRows){
   const tag=`<script id="${row.id}" src="./${row.path}?v=20.7.44"></script>`;
   assert.ok(html.includes(tag),row.id);
@@ -30,7 +30,6 @@ test('manifest version, package versions and PWA release stay aligned',()=>{
  const p=require('./package.json');
  const lock=require('./package-lock.json');
  const retired=require('./scripts/retained-legacy-assets.json');
- assert.equal(p.version,'20.7.45');
  assert.equal(p.version,lock.version);
  assert.equal(p.version,lock.packages[''].version);
  assert.equal(p.version,retired.updatedIn);

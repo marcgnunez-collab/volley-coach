@@ -200,10 +200,11 @@ test('public scouting push and every later video wrapper use guarded direct lane
  assert.ok(source.includes('push:(action)=>v20576CommitDirectAction(action)'));
  assert.ok(source.includes('commitDirect:(action,m=scoutActive()'));
  for(const file of ['077-v132-scouting-pro-workspace.js',
-  '089-v152-smart-rally-reports-exchange.js','index.html']){
+  '089-v152-smart-rally-reports-exchange.js','inline-v20746-41-v133-scouting-video-link-module.js']){
   const text=read(file);
   assert.ok(text.includes('window.VC_SCOUT_CORE.commitDirect(a)'),file);
  }
+ assert.ok(read('index.html').includes('src="./inline-v20746-41-v133-scouting-video-link-module.js?v=20.7.46"'));
  assert.equal((source.match(/scoutPushAction=function\(action\)/g)||[]).length,3);
  assert.ok(source.includes('const pushed=scoutPushAction(parsed.action)'));
  assert.ok(source.includes('return scoutPushAction(action);'));

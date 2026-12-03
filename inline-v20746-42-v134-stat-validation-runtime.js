@@ -1,0 +1,71 @@
+
+(()=>{
+'use strict';
+const VERSION='13.4.0',B=()=>window.VC_SCOUT_REPORT_BRIDGE||null,State=window.MatchState||window.VC_MATCH_STATE,arr=v=>Array.isArray(v)?v:[],$=id=>document.getElementById(id);
+const FORMULAS={
+  gp:'Puntos directos (# S/A/B) − pérdidas terminales (= y ataque /)',
+  receptionPos:'(# + +) / recepciones totales × 100',
+  receptionExc:'# / recepciones totales × 100',
+  attackPts:'Ataques # / ataques totales × 100',
+  sideout:'Rallies K1 ganados / rallies K1',
+  breakPoint:'Rallies K2 ganados / rallies K2'
+};
+function pct(n,d){return d?Math.round((Number(n)||0)*100/(Number(d)||0)):null}
+function playerKey(a){return a?.team==='ours'?`ours:${Number(a?.playerId)||0}`:`opponent:${String(a?.playerLabel||'Rival').trim().toLowerCase()}`}
+function terminalLoss(a){return !!a&&(a.evaluation==='='||(a.skill==='A'&&a.evaluation==='/'))}
+function canonicalImpact(rows,team,key='team'){
+  const all=arr(rows).filter(a=>a&&a.team===team&&!a.live),groups=new Map(),scope=a=>key==='team'||playerKey(a)===key,wonRows=[],lostRows=[];
+  all.forEach(a=>{const k=`${a.set}:${a.rallyIndex}`;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(a)});
+  groups.forEach(g=>{g.sort((a,b)=>(Number(a.actionIndex)||0)-(Number(b.actionIndex)||0));const winner=g.find(a=>a.winner)?.winner||'';if(winner===team){const p=[...g].reverse().find(a=>a.evaluation==='#'&&['S','A','B'].includes(a.skill));if(p&&scope(p))wonRows.push(p)}else if(winner&&winner!==team){const last=g[g.length-1];if(last&&terminalLoss(last)&&scope(last))lostRows.push(last)}});
+  const fp=wonRows.filter(a=>a.servingBefore===team).length;return {won:wonRows.length,lost:lostRows.length,fp,gp:wonRows.length-lostRows.length,wonRows,lostRows}
+}
+function directPointConflicts(m,team){const out=[];arr(m?.sets).forEach(s=>arr(s.rallies).forEach((r,ri)=>{if(r.winner!==team)return;const pts=arr(r.actions).filter(a=>a.team===team&&a.evaluation==='#'&&['S','A','B'].includes(a.skill));if(pts.length>1)out.push(`Set ${s.number} · rally ${ri+1}: ${pts.length} acciones # de punto directo`) }));return out}
+function scoreAudit(m){const warnings=[];arr(m?.sets).forEach(s=>{const ours=arr(s.rallies).filter(r=>r.winner==='ours').length,opp=arr(s.rallies).filter(r=>r.winner==='opponent').length,du=Number(s.scoreUs||0)-ours,dv=Number(s.scoreOpponent||0)-opp;if(du||dv)warnings.push(`Set ${s.number}: marcador ${s.scoreUs||0}-${s.scoreOpponent||0}, pero los rallies cerrados explican ${ours}-${opp}${du||dv?` (diferencia ${du>=0?'+':''}${du}/${dv>=0?'+':''}${dv})`:''}`) });return warnings}
+function teamAudit(m,team){
+  const bridge=B(),rows=bridge?.actionRows?.(m,false)||[],teamRows=rows.filter(a=>a.team===team),data=bridge?.fullStats?.(m,team,false),st=data?.teamStat,rec=st?bridge?.reception?.(st):null,att=st?bridge?.attack?.(st):null,pm=bridge?.pointMetrics?.(m,team,'team',teamRows),canon=canonicalImpact(rows,team,'team'),rr=bridge?.rallies?.(m,team,false)||[],perf=bridge?.performance?.(m,team,false),k1=rr.filter(x=>x.phase==='K1'),k2=rr.filter(x=>x.phase==='K2'),issues=[];
+  const add=(level,code,text)=>issues.push({level,code,text,team});
+  if(!data)add('error','STATS','No se ha podido construir la estadística cerrada del equipo.');
+  if(rec){const sk=bridge?.skill?.(st,'R'),ep=pct((sk?.perfect||0)+(Number(sk?.positive||0)-Number(sk?.perfect||0)),sk?.total||0),ee=pct(sk?.perfect||0,sk?.total||0);if(rec.posPct!==ep)add('error','REC POS',`Pos% ${rec.posPct}% ≠ ${ep}% esperado.`);if(rec.excPct!==ee)add('error','REC EXC',`Exc% ${rec.excPct}% ≠ ${ee}% esperado.`)}
+  if(att){const sk=bridge?.skill?.(st,'A'),ep=pct(sk?.perfect||0,sk?.total||0),eg=(sk?.perfect||0)-(sk?.error||0)-(sk?.blocked||0);if(att.ptsPct!==ep)add('error','ATQ %',`Pts% ${att.ptsPct}% ≠ ${ep}% esperado.`);if(att.gp!==eg)add('error','ATQ G-P',`G-P ataque ${att.gp} ≠ ${eg} esperado.`)}
+  if(pm){if(pm.won!==canon.won||pm.lost!==canon.lost||pm.fp!==canon.fp||pm.gp!==canon.gp)add('error','G-P',`Puntos ${pm.won}/${pm.lost}, FP ${pm.fp}, G-P ${pm.gp}; esperado ${canon.won}/${canon.lost}, FP ${canon.fp}, G-P ${canon.gp}.`);if(pm.gp!==pm.won-pm.lost)add('error','G-P','G-P no coincide con ganados − perdidos.')}
+  if(perf){const k1w=k1.filter(x=>x.win).length,k2w=k2.filter(x=>x.win).length;if(perf.sideOut!==k1w)add('error','K1',`Side-out ${perf.sideOut} ≠ ${k1w} rallies K1 ganados.`);if(perf.breakPoint!==k2w)add('error','K2',`Break point ${perf.breakPoint} ≠ ${k2w} rallies K2 ganados.`)}
+  const players=arr(data?.players),sumWon=players.reduce((n,p)=>n+(bridge?.pointMetrics?.(m,team,p.key,teamRows)?.won||0),0),sumLost=players.reduce((n,p)=>n+(bridge?.pointMetrics?.(m,team,p.key,teamRows)?.lost||0),0);if(pm&&(sumWon!==pm.won||sumLost!==pm.lost))add('error','SUMA JUG.',`Suma jugadores ${sumWon}/${sumLost} ≠ total equipo ${pm.won}/${pm.lost}.`);
+  if(rr.length!==k1.length+k2.length)add('error','FASES',`K1 + K2 (${k1.length+k2.length}) ≠ rallies (${rr.length}).`);
+  const k1WithRec=k1.filter(x=>arr(x.r?.actions).some(a=>a.team===team&&a.skill==='R')).length,k2WithServe=k2.filter(x=>arr(x.r?.actions).some(a=>a.team===team&&a.skill==='S')).length,recCoverage=k1.length?pct(k1WithRec,k1.length):100,serveCoverage=k2.length?pct(k2WithServe,k2.length):100;
+  if(k1.length&&recCoverage<100)add('warn','COBERTURA K1',`${k1.length-k1WithRec} rallies K1 no tienen recepción registrada (${recCoverage}% de cobertura).`);if(k2.length&&serveCoverage<100)add('warn','COBERTURA K2',`${k2.length-k2WithServe} rallies K2 no tienen saque registrado (${serveCoverage}% de cobertura).`);
+  directPointConflicts(m,team).forEach(x=>add('warn','PUNTO DUP.',x+'. El cálculo usa solo el último # terminal.'));
+  const invalid=teamRows.filter(a=>!['S','R','E','A','B','D','F','C'].includes(a.skill)||!['#','+','!','-','/','='].includes(a.evaluation));if(invalid.length)add('error','CÓDIGO',`${invalid.length} acciones con fundamento o valoración inválidos.`);
+  return {team,rows:teamRows.length,rec,att,pm,rr,k1,k2,perf,coverage:{reception:recCoverage,serve:serveCoverage},issues};
+}
+function selfTest(){const rows=[
+  {team:'ours',set:1,rallyIndex:1,actionIndex:1,winner:'ours',skill:'S',evaluation:'#',servingBefore:'ours'},
+  {team:'ours',set:1,rallyIndex:2,actionIndex:1,winner:'opponent',skill:'S',evaluation:'=',servingBefore:'ours'},
+  {team:'ours',set:1,rallyIndex:3,actionIndex:1,winner:'ours',skill:'R',evaluation:'#',servingBefore:'opponent'},{team:'ours',set:1,rallyIndex:3,actionIndex:2,winner:'ours',skill:'A',evaluation:'#',servingBefore:'opponent'},
+  {team:'ours',set:1,rallyIndex:4,actionIndex:1,winner:'opponent',skill:'R',evaluation:'=',servingBefore:'opponent'},
+  {team:'ours',set:1,rallyIndex:5,actionIndex:1,winner:'ours',skill:'A',evaluation:'#',servingBefore:'ours'},{team:'ours',set:1,rallyIndex:5,actionIndex:2,winner:'ours',skill:'B',evaluation:'#',servingBefore:'ours'}
+];const x=canonicalImpact(rows,'ours');return {ok:x.won===3&&x.lost===2&&x.fp===2&&x.gp===1,actual:x}}
+function selectedMatch(){const id=Number($('scout-analysis-match')?.value)||0,list=B()?.getMatches?.()||[];return list.find(m=>Number(m.id)===id)||B()?.getMatchForAnalysis?.()||State?.getActive?.()||null}
+function auditMatch(m=selectedMatch()){
+  const self=selfTest(),issues=[];if(!self.ok)issues.push({level:'error',code:'MOTOR',text:'El autotest interno de fórmulas no ha pasado.'});if(!m)return {ok:self.ok,errors:self.ok?0:1,warnings:0,issues,teams:[],self,m:null};
+  const teams=[teamAudit(m,'ours'),teamAudit(m,'opponent')];teams.forEach(t=>issues.push(...t.issues));scoreAudit(m).forEach(x=>issues.push({level:'warn',code:'MARCADOR',text:x}));
+  const all=B()?.actionRows?.(m,false)||[],live=(B()?.actionRows?.(m,true)||[]).filter(a=>a.live).length,rawRallies=arr(m.sets).reduce((n,s)=>n+arr(s.rallies).length,0),errors=issues.filter(i=>i.level==='error').length,warnings=issues.filter(i=>i.level==='warn').length;
+  return {ok:errors===0,errors,warnings,issues,teams,self,m,counts:{rallies:rawRallies,closed:all.length,live}};
+}
+function teamLabel(m,team){return team==='ours'?(B()?.teamName?.()||'Nuestro equipo'):(m?.opponent||'Rival')}
+function gp(v){v=Number(v)||0;return `${v>0?'+':''}${v}`}
+function ensureModal(){if($('v134-stat-audit-modal'))return;const el=document.createElement('div');el.id='v134-stat-audit-modal';el.className='v134-audit-modal';el.setAttribute('aria-hidden','true');el.innerHTML='<div class="v134-audit-card"><div class="v134-audit-head"><div><span class="v134-audit-kicker">STATISTICS ENGINE · V13.4</span><h2>Auditoría de cálculos estadísticos</h2><p id="v134-audit-subtitle">Comprobación del partido seleccionado.</p></div><div><span id="v134-audit-status" class="v134-audit-status">Comprobando</span> <button type="button" class="ghost" onclick="v134CloseStatAudit()">Cerrar</button></div></div><div id="v134-audit-body"></div></div>';el.addEventListener('click',e=>{if(e.target===el)window.v134CloseStatAudit()});document.body.appendChild(el)}
+function ensureButton(){const bar=$('v961-data-integrity');if(!bar||$('v134-audit-open'))return;const b=document.createElement('button');b.id='v134-audit-open';b.type='button';b.className='v134-audit-btn';b.textContent='Auditoría';b.onclick=()=>window.v134OpenStatAudit();const note=$('v961-integrity-note');bar.insertBefore(b,note||null)}
+function issueHtml(i){return `<div class="v134-issue ${i.level}"><b>${i.level==='error'?'ERROR':'AVISO'} · ${String(i.code||'')}</b><span>${String(i.text||'')}</span></div>`}
+function renderModal(a=auditMatch()){ensureModal();const m=a.m,body=$('v134-audit-body'),st=$('v134-audit-status');if(!body||!st)return;st.textContent=a.errors?`REVISAR · ${a.errors}`:a.warnings?`VÁLIDO · ${a.warnings} avisos`:'VALIDADO ✓';st.className='v134-audit-status '+(a.errors?'bad':a.warnings?'warn':'');$('v134-audit-subtitle').textContent=m?`${m.date||''} · ${B()?.teamName?.()||'Equipo'} vs ${m.opponent||'Rival'} · ${a.counts.rallies} rallies cerrados`:'Sin partido seleccionado';
+  const teams=a.teams.map(t=>`<section class="v134-audit-team"><h3>${teamLabel(m,t.team)}</h3><div class="v134-audit-metrics"><div class="v134-audit-metric"><span>G-P</span><b>${t.pm?gp(t.pm.gp):'—'}</b><small>${t.pm?`${t.pm.won} ganados · ${t.pm.lost} perdidos · FP ${t.pm.fp}`:'Sin datos'}</small></div><div class="v134-audit-metric"><span>Recepción</span><b>${t.rec?.total?t.rec.posPct+'%':'—'}</b><small>${t.rec?.total?`Exc ${t.rec.excPct}% · ${t.rec.total} tot.`:'Sin muestra'}</small></div><div class="v134-audit-metric"><span>Ataque</span><b>${t.att?.total?t.att.ptsPct+'%':'—'}</b><small>${t.att?.total?`${t.att.perfect}/${t.att.total} · G-P ${gp(t.att.gp)}`:'Sin muestra'}</small></div><div class="v134-audit-metric"><span>Side-out K1</span><b>${t.k1.length?pct(t.perf?.sideOut||0,t.k1.length)+'%':'—'}</b><small>${t.perf?.sideOut||0}/${t.k1.length}</small></div><div class="v134-audit-metric"><span>Break K2</span><b>${t.k2.length?pct(t.perf?.breakPoint||0,t.k2.length)+'%':'—'}</b><small>${t.perf?.breakPoint||0}/${t.k2.length}</small></div><div class="v134-audit-metric"><span>Cobertura</span><b>${Math.min(t.coverage.reception,t.coverage.serve)}%</b><small>K1 rec ${t.coverage.reception}% · K2 saq ${t.coverage.serve}%</small></div></div></section>`).join('');
+  const formulas=Object.entries(FORMULAS).map(([k,v])=>`<div class="v134-formula"><span>${k==='gp'?'G-P':k==='receptionPos'?'REC Pos%':k==='receptionExc'?'REC Exc%':k==='attackPts'?'ATQ Pts%':k==='sideout'?'Side-out':'Break point'}</span><code>${v}</code></div>`).join('');const issues=a.issues.length?a.issues.map(issueHtml).join(''):'<div class="v134-issue ok"><b>OK</b><span>No se han detectado incoherencias entre rallies, acciones y fórmulas.</span></div>';
+  body.innerHTML=`<div class="v134-audit-team-grid">${teams}</div><div class="v134-formulas">${formulas}</div><div class="v134-issues">${issues}</div><div class="v134-audit-foot"><span>Autotest motor: <b>${a.self.ok?'OK ✓':'ERROR'}</b> · Los porcentajes se redondean al entero más próximo.</span><span class="v134-coverage">Rally en curso: ${a.counts?.live||0} acciones excluidas</span></div>`
+}
+function renderBar(){if(!document.getElementById('scout-analysis')?.classList.contains('active')&&!document.getElementById('v134-stat-audit-modal')?.classList.contains('open'))return;ensureButton();const a=auditMatch(),st=$('v961-integrity-status'),note=$('v961-integrity-note');if(st){st.textContent=a.errors?`REVISAR · ${a.errors}`:a.warnings?`VALIDADO · ${a.warnings} avisos`:'VALIDADO ✓';st.className=a.errors?'warn':'ok'}if(note){const cov=a.teams.length?Math.min(...a.teams.map(t=>Math.min(t.coverage.reception,t.coverage.serve))):100;note.textContent=a.errors?`${a.errors} incoherencias de cálculo/datos. Abre Auditoría antes de usar el PDF.`:a.warnings?`Fórmulas correctas. ${a.warnings} avisos de calidad/cobertura · cobertura mínima ${cov}%.`:'Fórmulas, G-P, recepción, ataque, K1/K2 y totales coherentes con los rallies cerrados.'}const badge=$('scout-v753-pdf-ready');if(badge){badge.textContent=a.errors?'STATS · REVISAR':'STATS 13.4 ✓';badge.title=a.errors?'Hay incoherencias estadísticas pendientes':'Motor estadístico V13.4 validado'}}
+window.v134OpenStatAudit=function(){const a=auditMatch();renderModal(a);$('v134-stat-audit-modal')?.classList.add('open');$('v134-stat-audit-modal')?.setAttribute('aria-hidden','false')};window.v134CloseStatAudit=function(){$('v134-stat-audit-modal')?.classList.remove('open');$('v134-stat-audit-modal')?.setAttribute('aria-hidden','true')};
+const baseRender=window.scoutRenderAnalysis;if(typeof baseRender==='function'&&!baseRender.__v134){const w=function(){const out=baseRender.apply(this,arguments);scheduleAudit();return out};w.__v134=true;window.scoutRenderAnalysis=w}
+let auditTimer=0;function scheduleAudit(){clearTimeout(auditTimer);auditTimer=setTimeout(renderBar,120)}
+function boot(){ensureModal();ensureButton();scheduleAudit();try{State?.subscribe?.(scheduleAudit)}catch(_){}document.addEventListener('change',e=>{if(e.target?.id==='scout-analysis-match')scheduleAudit()})}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+window.VC_STATS_ENGINE={version:VERSION,formulas:FORMULAS,auditMatch,teamAudit,canonicalImpact,selfTest};if(State){State.version=VERSION;State.schema='vc.match-state/13.4'}
+})();

@@ -11,8 +11,8 @@ const run=()=>spawnSync(process.execPath,['scripts/migrate-inline-runtime-20743.
 test('64 classic inline scripts are indexed by a reproducible manifest',()=>{
  assert.equal(manifest.scripts.length,64);
  assert.deepEqual(manifest.scripts.map(s=>s.order),Array.from({length:64},(_,i)=>i+1));
- assert.equal(manifest.scripts.filter(s=>s.status==='extracted').length,31);
- const result=run();assert.equal(result.status,0,result.stderr);assert.match(result.stdout,/31\/64 external scripts/);
+ assert.equal(manifest.scripts.filter(s=>s.status==='extracted').length,60);
+ const result=run();assert.equal(result.status,0,result.stderr);assert.match(result.stdout,/60\/64 external scripts/);
 });
 test('migrated classic script bodies retain byte-for-byte source, order and IDs',()=>{
  const html=read('index.html');const scripts=[...html.matchAll(/<script\b[^>]*\bid="([^"]+)"[^>]*>/g)].map(m=>m[1]);
@@ -34,6 +34,6 @@ test('the legacy training boot order remains intact',()=>{
 });
 test('PWA release precaches every extracted runtime with a current cache key',()=>{
  const sw=read('service-worker.js');
- assert.ok(sw.includes("const CACHE_NAME='volley-coach-v20.7.45';"));
+ assert.ok(sw.includes(`const CACHE_NAME='volley-coach-v${require('./package.json').version}';`));
  assert.ok(!sw.includes("const CACHE_NAME='volley-coach-v20.7.41';"));
 });

@@ -7,9 +7,9 @@ const path=require('node:path');
 const read=name=>fs.readFileSync(path.join(__dirname,name),'utf8');
 const compiled=()=>import('./vc2055-domain-core.mjs');
 const source=read('index.html');
-const start=source.indexOf('<script id="v121-native-score-script">');
-const end=source.indexOf('</script>',start);
-const inline=source.slice(start+'<script id="v121-native-score-script">'.length,end);
+const nativeSlot='<script id="v121-native-score-script" src="./inline-v20746-37-v121-native-score-script.js?v=20.7.46"></script>';
+assert.ok(source.includes(nativeSlot),'native score writer must be loaded in its original slot');
+const inline=read('inline-v20746-37-v121-native-score-script.js');
 const clone=value=>JSON.parse(JSON.stringify(value));
 
 function fixture({writer,backup,diagnostics,bridge=true}={}){
@@ -172,10 +172,10 @@ test('out-of-order promise completions cannot replace a newer local save receipt
 test('HTML and build declarations surface the local receipt while retaining the original writer',()=>{
  const pkg=JSON.parse(read('package.json'));
  assert.equal(pkg.version,require('./scripts/retained-legacy-assets.json').updatedIn);
- assert.match(source,/id="v121-local-save-status"[^>]*role="status"/);
- assert.match(source,/window\.scoutV902Flush\(\)/);
- assert.match(source,/window\.scoutAwardPoint/);
- assert.match(source,/window\.scoutUndoRally/);
+ assert.match(inline,/id="v121-local-save-status"[^>]*role="status"/);
+ assert.match(inline,/window\.scoutV902Flush\(\)/);
+ assert.match(inline,/window\.scoutAwardPoint/);
+ assert.match(inline,/window\.scoutUndoRally/);
  assert.ok(pkg.scripts['test:foundation'].includes('vc20558-local-save-receipt.test.cjs'));
  assert.ok(read('src/vc2055-entry.ts').includes('installLocalSaveReceiptBridge(window)'));
 });

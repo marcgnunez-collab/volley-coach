@@ -10,11 +10,11 @@ const manifest=JSON.parse(read('scripts/inline-runtime-manifest-20743.json'));
 const version=require('./package.json').version;
 const migrated=manifest.scripts.filter(row=>row.release==='20.7.45');
 test('ten approved inline scripts are now exact classic external sources in original execution slots',()=>{
- assert.equal(version,'20.7.45');
+ assert.equal(version,require('./package-lock.json').version);
  assert.deepEqual(migrated.map(row=>row.order),[10,12,14,16,17,18,20,21,26,27]);
  assert.equal(manifest.scripts.length,64);
- assert.equal(manifest.scripts.filter(row=>row.status==='extracted').length,31);
- assert.equal(manifest.scripts.filter(row=>row.status==='pending').length,33);
+ assert.equal(manifest.scripts.filter(row=>row.status==='extracted').length,60);
+ assert.equal(manifest.scripts.filter(row=>row.status==='pending').length,4);
  const html=read('index.html');const sw=read('service-worker.js');
  for(const row of migrated){
   assert.match(row.path,/^inline-v20745-\d\d-[\w-]+\.js$/);
@@ -27,7 +27,7 @@ test('ten approved inline scripts are now exact classic external sources in orig
 test('all 64 original script bodies and their parser ordering reconstruct byte-for-byte',()=>{
  const r=spawnSync(process.execPath,['scripts/migrate-inline-runtime-20743.mjs','--verify'],{cwd:root,encoding:'utf8'});
  assert.equal(r.status,0,r.stderr||r.stdout);
- assert.match(r.stdout,/31\/64 external scripts, 33 pending/);
+ assert.match(r.stdout,/60\/64 external scripts, 4 pending/);
 });
 test('release scripts and retained asset inventory versions are synchronized',()=>{
  const lock=require('./package-lock.json');const retained=require('./scripts/retained-legacy-assets.json');

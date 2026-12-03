@@ -7,9 +7,9 @@ const path=require('node:path');
 const read=name=>fs.readFileSync(path.join(__dirname,name),'utf8');
 const compiled=()=>import('./vc2055-domain-core.mjs');
 const source=read('index.html');
-const marker='<script id="v121-native-score-script">';
-const start=source.indexOf(marker),end=source.indexOf('</script>',start);
-const inline=source.slice(start+marker.length,end);
+const nativeSlot='<script id="v121-native-score-script" src="./inline-v20746-37-v121-native-score-script.js?v=20.7.46"></script>';
+assert.ok(source.includes(nativeSlot),'native score writer must be loaded in its original slot');
+const inline=read('inline-v20746-37-v121-native-score-script.js');
 const clone=value=>JSON.parse(JSON.stringify(value));
 const match=()=>({id:803,opponent:'PRIVATE-RIVAL',status:'live',currentSet:1,
  servingTeam:'ours',rotationNo:3,opponentRotationNo:4,events:[],lineup:{ours:{p1:12}},
@@ -178,9 +178,9 @@ test('packaging and Vite include the verifier without changing cloud, journal or
  assert.equal(pkg.version,require('./scripts/retained-legacy-assets.json').updatedIn);
  assert.ok(pkg.scripts['test:foundation'].includes('vc20559-local-readback.test.cjs'));
  assert.ok(read('src/vc2055-entry.ts').includes('installLocalReadbackBridge(window)'));
- assert.ok(source.includes('scheduleLocalReadback(sequence)'));
- assert.ok(source.includes('VC_LOCAL_READBACK_20559'));
- assert.ok(source.includes('Guardado principal completado'));
- assert.ok(source.includes('window.scoutAwardPoint'));
- assert.ok(source.includes('window.scoutUndoRally'));
+ assert.ok(inline.includes('scheduleLocalReadback(sequence)'));
+ assert.ok(inline.includes('VC_LOCAL_READBACK_20559'));
+ assert.ok(inline.includes('Guardado principal completado'));
+ assert.ok(inline.includes('window.scoutAwardPoint'));
+ assert.ok(inline.includes('window.scoutUndoRally'));
 });

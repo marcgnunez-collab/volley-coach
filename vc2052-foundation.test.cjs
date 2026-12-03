@@ -15,9 +15,9 @@ test('architectural audit reports no missing assets and no duplicate script impo
  assert.deepEqual(report.assets.missingReferences,[]);
  assert.deepEqual(report.assets.duplicateScriptReferences,[]);
  const inlineManifest=require('./scripts/inline-runtime-manifest-20743.json');
- assert.equal(inlineManifest.scripts.filter(x=>x.status==='pending').length,33);
- assert.ok(report.assets.embeddedScriptBlocks>=33,'remaining pending inline scripts are still present');
- assert.equal(inlineManifest.scripts.filter(x=>x.status==='extracted').length,31);
+ assert.equal(inlineManifest.scripts.filter(x=>x.status==='pending').length,4);
+ assert.ok(report.assets.embeddedScriptBlocks>=4,'remaining pending inline scripts are still present');
+ assert.equal(inlineManifest.scripts.filter(x=>x.status==='extracted').length,60);
  // V20.7.37: el CSS salió de index.html; solo quedan los 2 estilos críticos de primer pintado.
  assert.ok(report.assets.embeddedStyleBlocks<=2);
  assert.ok(report.highestWrapperCandidates.some(x=>x.file.includes('scouting')));
