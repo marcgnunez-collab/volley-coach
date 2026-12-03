@@ -81,8 +81,9 @@
       "id": "v610-workspace-script",
       "bytes": 3090,
       "sha256": "4bceace7534fea9e82706df905a1b20a4efa2772ce1b86b33c069f29140e077a",
-      "path": "inline-v20743-10-v610-workspace-script.js",
-      "status": "pending"
+      "path": "inline-v20745-10-v610-workspace-script.js",
+      "status": "extracted",
+      "release": "20.7.45"
     },
     {
       "order": 11,
@@ -97,8 +98,9 @@
       "id": "v841-code-cheat-module",
       "bytes": 2331,
       "sha256": "a8124d24db756c501dac8166b29b2a8dfa6824db8f1f99a4a7619a22d4e6bef0",
-      "path": "inline-v20743-12-v841-code-cheat-module.js",
-      "status": "pending"
+      "path": "inline-v20745-12-v841-code-cheat-module.js",
+      "status": "extracted",
+      "release": "20.7.45"
     },
     {
       "order": 13,
@@ -113,8 +115,9 @@
       "id": "v902-performance-runtime-script",
       "bytes": 3962,
       "sha256": "d38e1f7d1b43c6171c4ee5bc4de46df204c183f66a9c5e70f265d3bbd13907d6",
-      "path": "inline-v20743-14-v902-performance-runtime-script.js",
-      "status": "pending"
+      "path": "inline-v20745-14-v902-performance-runtime-script.js",
+      "status": "extracted",
+      "release": "20.7.45"
     },
     {
       "order": 15,
@@ -129,24 +132,27 @@
       "id": "v920-fused-render-router",
       "bytes": 3322,
       "sha256": "e9499e3b34095dcf506fcc09acc6d8a34f25e2a4d27713154e0ec5a52b62cba0",
-      "path": "inline-v20743-16-v920-fused-render-router.js",
-      "status": "pending"
+      "path": "inline-v20745-16-v920-fused-render-router.js",
+      "status": "extracted",
+      "release": "20.7.45"
     },
     {
       "order": 17,
       "id": "v124-professional-route-compat",
       "bytes": 3007,
       "sha256": "c85f6d65d66fc7c4059e26c12eaeb60217af0427ccb513ca751c55619453904f",
-      "path": "inline-v20743-17-v124-professional-route-compat.js",
-      "status": "pending"
+      "path": "inline-v20745-17-v124-professional-route-compat.js",
+      "status": "extracted",
+      "release": "20.7.45"
     },
     {
       "order": 18,
       "id": "v931-fast-start-performance-runtime",
       "bytes": 2041,
       "sha256": "e2e83b39fe8fbddc393790ccc425cfcaa2542b6f842e6e833662e4ac73e6d022",
-      "path": "inline-v20743-18-v931-fast-start-performance-runtime.js",
-      "status": "pending"
+      "path": "inline-v20745-18-v931-fast-start-performance-runtime.js",
+      "status": "extracted",
+      "release": "20.7.45"
     },
     {
       "order": 19,
@@ -161,16 +167,18 @@
       "id": "v951-analysis-navigation-runtime",
       "bytes": 2002,
       "sha256": "5d66dc6e2ce603416e14e10b25413d52c31882f74e1a759df6c286199ef9802b",
-      "path": "inline-v20743-20-v951-analysis-navigation-runtime.js",
-      "status": "pending"
+      "path": "inline-v20745-20-v951-analysis-navigation-runtime.js",
+      "status": "extracted",
+      "release": "20.7.45"
     },
     {
       "order": 21,
       "id": "v952-save-exit-fix-runtime",
       "bytes": 3179,
       "sha256": "615bd9e2a94cbf5369511b9317c60ee461db230a4e224ff36c6e42a73303e303",
-      "path": "inline-v20743-21-v952-save-exit-fix-runtime.js",
-      "status": "pending"
+      "path": "inline-v20745-21-v952-save-exit-fix-runtime.js",
+      "status": "extracted",
+      "release": "20.7.45"
     },
     {
       "order": 22,
@@ -209,16 +217,18 @@
       "id": "v958-live-first-safety-runtime",
       "bytes": 795,
       "sha256": "9617f1d295e80dc615fccf639439bf7ee58699370342ae0076d6bbbc43bfd269",
-      "path": "inline-v20743-26-v958-live-first-safety-runtime.js",
-      "status": "pending"
+      "path": "inline-v20745-26-v958-live-first-safety-runtime.js",
+      "status": "extracted",
+      "release": "20.7.45"
     },
     {
       "order": 27,
       "id": "v960-normal-camera-orientation-runtime",
       "bytes": 789,
       "sha256": "34a2be8243ef618031cdd81dee319bb1b2e96c4000a747e7b33e81df2db26b64",
-      "path": "inline-v20743-27-v960-normal-camera-orientation-runtime.js",
-      "status": "pending"
+      "path": "inline-v20745-27-v960-normal-camera-orientation-runtime.js",
+      "status": "extracted",
+      "release": "20.7.45"
     },
     {
       "order": 28,

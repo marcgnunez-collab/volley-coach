@@ -47,12 +47,12 @@ export function verifyInlineRuntime(){
  assert.deepEqual(list.map(r=>r[1]),[...list].sort((a,b)=>a[0]-b[0]).map(r=>r[1]),'Classic execution order changed');
  const reconstructed=html.replace(scriptRE,(whole,attrs,body)=>{
   const id=attrs.match(idRE)?.[1];const original=recovered.get(id);
-  if(original===undefined||!/\bsrc="\.\/inline-v2074[34]-/.test(attrs))return whole;
+  if(original===undefined||!/\bsrc="\.\/inline-v2074[345]-/.test(attrs))return whole;
   return `<script id="${id}">${original}</script>`;
  });
  assert.equal(digest(reconstructed),manifest.sourceIndexSha256,'Reinserting the scripts must exactly restore pre-migration index.html');
  const sw=readFileSync(join(root,'service-worker.js'),'utf8');
- const cachePaths=Array.from(sw.matchAll(/'\.\/(inline-v2074[34]-[^']+\.js)'/g),m=>m[1]);
+ const cachePaths=Array.from(sw.matchAll(/'\.\/(inline-v2074[345]-[^']+\.js)'/g),m=>m[1]);
  assert.deepEqual(cachePaths,manifest.scripts.filter(r=>r.status==='extracted').map(r=>r.path),'PWA must precache all extracted scripts in order');
  assert.equal(new Set(cachePaths).size,cachePaths.length);
  return {total:manifest.scripts.length,extracted:cachePaths.length,pending:manifest.scripts.length-cachePaths.length,bytes:total};
