@@ -72,6 +72,8 @@ import {readCanonicalMatch,readCanonicalLiveActions,canonicalReaders} from './st
 import {mountRallyShadowPanel} from './domain/rally-shadow-runtime';
 import {installMultiDeviceAPI,mountMultiDevicePanel} from './domain/multi-device-runtime';
 import {mountVideoLibraryHealth} from './video/library-health';
+import {installMatchReportLayout} from './reports/report-runtime';
+export {installMatchReportLayout} from './reports/report-runtime';
 import {mountConfirmedStoragePanel} from './state/confirmed-storage-check-runtime';
 export {CONFIRMED_CLUB_STORAGE_KEY,CONFIRMED_CLUB_PACKED_PREFIX,
  readConfirmedClubState} from './state/confirmed-club-state';
@@ -260,6 +262,7 @@ export {findCanonicalMatchSource,readCanonicalSet} from './state/match-state-con
 
 if(typeof window!=='undefined'&&window.document){
  installStabilityDiagnostics(window);
+ installMatchReportLayout(window);
  const bootstrap=installBootstrapCoordinator(window,{
  installBridges:()=>{
  installTrainingPlanningBridge(window);
