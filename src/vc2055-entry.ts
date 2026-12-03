@@ -137,6 +137,7 @@ export {TRAINING_CATALOG_SCHEMA,TRAINING_GROUP_COUNTS,loadTrainingCatalog,loadTr
 export {installTrainingPlanningBridge} from './training/planning-runtime';
 export {installTrainingCatalogBridge} from './training/catalog-runtime';
 export {filterTrainingLibrary} from './training/library-filter';
+export {findSimilarExercises,auditSimilarExercises} from './training/library-similarity';
 export {installTrainingFilterBridge} from './training/library-filter-runtime';
 export {summarizeStability} from './diagnostics/stability-core';
 export {inspectStability,mountStability,installStabilityDiagnostics} from './diagnostics/stability-runtime';
