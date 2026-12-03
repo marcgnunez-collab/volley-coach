@@ -58,6 +58,11 @@ function preserveLegacyRuntime(){
      :await readFile(path.join(ROOT,entry.name));
     this.emitFile({type:'asset',fileName:entry.name,source});
    }
+   // Critical video bundle must exist as a root JavaScript asset, not HTML.
+   const clip='026-v720-clip-studio-module.js';
+   const emitted=Object.values(bundle).find(asset=>asset.fileName===clip);
+   if(!emitted||emitted.type!=='asset'||!String(Buffer.from(emitted.source)).includes('VC20710_SOURCE_BEGIN:026-v720-clip-studio-module.js'))
+    throw Error('Missing or invalid critical clip studio bundle: '+clip);
    // Stable, on-demand catalog URL; only fetched if the new typed API is used.
    // Not included in the shell precache, and never injected into the domain lib.
    const catalog='vc20742-training-catalog.json';

@@ -40,6 +40,7 @@ const state={
   delayFrameHandle:null,
   delayFrameMode:'',
   delayFrameLastDrawAt:0,
+  delayFrameFps:30,
   delayFrameGeneration:0,
   delayDrawnFrames:0,
   delaySkippedFrames:0,
@@ -499,12 +500,17 @@ function vcDelayCanvasSpec(video){
     height:landscape?720:1280
   };
 }
+function vcNextDelayFrame(timestamp,deadline,interval){
+  if(!deadline||timestamp>deadline+interval*2)return timestamp+interval;
+  if(timestamp+0.5<deadline)return null;
+  return deadline+interval;
+}
 function vcScheduleDelayFrame(video){
   if(!state.delayCanvas||!state.delayCtx||!state.delaySourceVideo)return;
   if(typeof video?.requestVideoFrameCallback==='function'){
     state.delayFrameMode='rvfc';
     const token=state.delayFrameGeneration;
-    state.delayFrameHandle=video.requestVideoFrameCallback(()=>{if(token===state.delayFrameGeneration)vcDrawDelayNormalizedFrame(undefined,video)});
+    state.delayFrameHandle=video.requestVideoFrameCallback(ts=>{if(token===state.delayFrameGeneration)vcDrawDelayNormalizedFrame(ts,video)});
   }else{
     state.delayFrameMode='raf';
     const token=state.delayFrameGeneration;
@@ -515,13 +521,13 @@ function vcDrawDelayNormalizedFrame(timestamp,expectedVideo){
   const canvas=state.delayCanvas,ctx=state.delayCtx,video=state.delaySourceVideo;
   // An old callback may run after a camera reconnect; it must not start a second loop.
   if(!canvas||!ctx||!video||(expectedVideo&&expectedVideo!==video))return;
-  // Only the RAF fallback needs pacing. requestVideoFrameCallback already follows
-  // actual decoded frames. canvas.captureStream(30) cannot use 60/120 redraws.
-  if(state.delayFrameMode==='raf'&&Number.isFinite(timestamp)){
-    if(state.delayFrameLastDrawAt&&timestamp-state.delayFrameLastDrawAt<1000/30){
-      state.delaySkippedFrames++;vcScheduleDelayFrame(video);return;
-    }
-    state.delayFrameLastDrawAt=timestamp;
+  // Pace both RVFC and RAF against the encoder profile, using a moving
+  // deadline rather than a strict last-frame gap (which can halve 30fps).
+  if(Number.isFinite(timestamp)){
+    const interval=1000/state.delayFrameFps;
+    const next=vcNextDelayFrame(timestamp,state.delayFrameLastDrawAt,interval);
+    if(next===null){state.delaySkippedFrames++;vcScheduleDelayFrame(video);return;}
+    state.delayFrameLastDrawAt=next;
   }
   try{
     const sw=Number(video.videoWidth)||0,sh=Number(video.videoHeight)||0;
@@ -610,6 +616,7 @@ async function vcCreateDelayNormalizedStream(source,profile={}){
   canvas.width=chosen.width;canvas.height=chosen.height;
   const ctx=canvas.getContext('2d',{alpha:false,desynchronized:true});
   if(!ctx)throw new Error('No se pudo crear el canvas de orientación.');
+  state.delayFrameFps=Number(chosen.fps)>0?Number(chosen.fps):30;
   state.delayCanvas=canvas;state.delayCtx=ctx;state.delaySourceVideo=video;
   vcDrawDelayNormalizedFrame();
   const stream=canvas.captureStream(chosen.fps);
@@ -843,8 +850,8 @@ function setPublisherOrientationBadge(orientation=publisherOrientation()){
   }
 }
 function qualityConfig(q,orientation=publisherOrientation()){
-  const hd=String(q)==='1080';
-  const long=hd?1920:1280,short=hd?1080:720,fps=30,bitrate=hd?5000:2800;
+  const hd=String(q)==='1080',fluid=String(q)==='540';
+  const long=hd?1920:fluid?960:1280,short=hd?1080:fluid?540:720,fps=fluid?24:30,bitrate=hd?5000:fluid?1200:2800;
   const width=orientation==='portrait'?short:long;
   const height=orientation==='portrait'?long:short;
   return {width,height,fps,bitrate,resolution:`${width}x${height}@${fps}`};
@@ -1057,11 +1064,13 @@ window.vcPublisherSwitchCamera=async function(){
   await vcPublisherReplaceVideoTrack('camera');
 };
 window.vcPublisherQualityChanged=async function(value){
-  state.publisherQuality=value==='1080'?'1080':'720';
+  state.publisherQuality=['540','720','1080'].includes(value)?value:'720';
   if(!state.publisher)return;
   try{
     const cfg=qualityConfig(state.publisherQuality,state.publisherOrientation||publisherOrientation());
-    await state.publisher.updatePublisherMedia?.({media:{video:{maxBitrate:cfg.bitrate,resolution:cfg.resolution}}});
+    const track=state.publisherStream?.getVideoTracks?.()[0];
+    try{await track?.applyConstraints?.({width:{ideal:cfg.width},height:{ideal:cfg.height},frameRate:{ideal:cfg.fps,max:cfg.fps}})}catch(err){console.warn('Camera quality constraints',err)}
+    await state.publisher.updatePublisherMedia?.({media:{video:{maxBitrate:cfg.bitrate,resolution:cfg.resolution,frameRate:cfg.fps}}});
   }catch(err){console.warn('Quality update',err)}
 };
 window.vcPublisherFullscreen=function(){
@@ -1071,7 +1080,7 @@ window.vcPublisherFullscreen=function(){
 function initPublisherMode(){
   const p=publisherParams();
   if(!p.streamId||!p.room||!p.key)return false;
-  state.publisherQuality=p.quality==='1080'?'1080':'720';
+  state.publisherQuality=['540','720','1080'].includes(p.quality)?p.quality:'720';
   try{
     const saved=localStorage.getItem('volley_publisher_orientation');
     if(['auto','horizontal','vertical'].includes(saved))state.publisherOrientationPreference=saved;
@@ -1083,7 +1092,7 @@ function initPublisherMode(){
   el.innerHTML=`<div class="vc-publisher-top"><div><div class="brand">VOLLEY COACH · CÁMARA REMOTA</div><small>Envía esta cámara al ordenador mediante WebRTC</small></div><div class="vc-publisher-top-status"><span id="vc-publisher-orientation" class="vc-publisher-orientation">—</span><span id="vc-publisher-state" class="vc-publisher-state">DETENIDA</span></div></div>
   <div class="vc-publisher-video"><video id="vc-publisher-video" autoplay muted playsinline></video><div id="vc-publisher-empty" class="vc-publisher-empty">Pulsa “Iniciar transmisión” y permite el acceso a la cámara.<br>Para menor latencia, mantén esta página visible.</div></div>
   <div class="vc-publisher-bottom">
-    <label>Calidad<select id="vc-publisher-quality" onchange="vcPublisherQualityChanged(this.value)"><option value="720">720p · 30 fps</option><option value="1080">1080p · 30 fps</option></select></label>
+    <label>Calidad<select id="vc-publisher-quality" onchange="vcPublisherQualityChanged(this.value)"><option value="540">Fluido · 540p / 24 fps</option><option value="720">720p · 30 fps</option><option value="1080">1080p · 30 fps</option></select></label>
     <label>Orientación<select id="vc-publisher-orientation-select" onchange="vcPublisherOrientationChanged(this.value)"><option value="auto">Automática · como la cámara del móvil</option><option value="horizontal">Forzar horizontal 16:9</option><option value="vertical">Forzar vertical 9:16</option></select></label>
     <div class="vc-publisher-buttons">
       <button id="vc-publisher-start" class="start" type="button" onclick="vcPublisherStart()">Iniciar transmisión</button>

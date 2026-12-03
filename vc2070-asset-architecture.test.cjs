@@ -218,6 +218,25 @@ test('a server 404 is never disguised as a valid cached old script',async()=>{
  assert.equal(app.seen.length,0,'must not consult the cache when server responds');
 });
 
+test('clip bundle retries a transient HTTP error once, but not a definitive 404',async()=>{
+ const good={ok:true,status:200},unavailable={ok:false,status:503};
+ let calls=0;
+ let app=workerHarness(async()=>++calls===1?unavailable:good);
+ assert.equal((await app.request('026-v720-clip-studio-module.js?hotfix=1')).value,good);
+ assert.equal(calls,2);
+ calls=0;app=workerHarness(async()=>{calls++;return unavailable});
+ assert.equal((await app.request('026-v720-clip-studio-module.js')).value,unavailable);
+ assert.equal(calls,2);
+ calls=0;const missing={ok:false,status:404};app=workerHarness(async()=>{calls++;return missing});
+ assert.equal((await app.request('026-v720-clip-studio-module.js')).value,missing);
+ assert.equal(calls,1);
+});
+test('clip transport retries once before using the existing offline fallback',async()=>{
+ let calls=0;const cached={ok:true};
+ const app=workerHarness(async()=>{calls++;throw Error('offline')},{'/volley/026-v720-clip-studio-module.js':cached});
+ assert.equal((await app.request('026-v720-clip-studio-module.js?hotfix=1')).value,cached);
+ assert.equal(calls,2);
+});
 test('offline files that were never cached fail closed instead of returning stale content',async()=>{
  const app=workerHarness(async()=>{throw Error('offline')});
  assert.equal((await app.request('not-present.js?v=20.7.0')).value,app.expected);

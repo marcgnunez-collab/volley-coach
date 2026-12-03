@@ -43,5 +43,5 @@ test('offline assets registered in service worker without changing network-first
  assert.ok(sw.includes(`'./${source}'`));
  assert.ok(sw.includes("'./inline-v962-cloud-efficient-runtime.js'"));
  assert.ok(sw.includes("const CACHE_NAME='volley-coach-v"+require('./package.json').version+"';"));
- assert.ok(sw.includes("const response=await fetch(request,{cache:'no-store'})"));
+ assert.ok(sw.includes("response=await fetch(request,{cache:'no-store'})"));
 });
