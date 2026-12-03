@@ -68,41 +68,57 @@ async function launch(profile,origin){
  fs.rmSync(portFile,{force:true});
  const flags=['--headless=new','--no-sandbox','--disable-gpu','--disable-dev-shm-usage',
   '--no-first-run','--no-default-browser-check','--disable-background-networking',
-  '--disable-extensions','--remote-debugging-port=0','--remote-debugging-address=127.0.0.1',
+  '--disable-extensions','--no-proxy-server','--disable-crash-reporter','--disable-breakpad',
+  '--remote-debugging-port=0','--remote-debugging-address=127.0.0.1',
   '--remote-allow-origins=*','--user-data-dir='+profile,'about:blank'];
- const processChild=spawn(CHROMIUM,flags,{detached:true,stdio:['ignore','ignore','pipe']});
- let stderr='';
- processChild.stderr.on('data',chunk=>{stderr=(stderr+String(chunk)).slice(-3000);});
- let lines=null;
- for(let tries=0;tries<80;tries++){
-  if(processChild.exitCode!==null)throw Error('Chrome exited before DevTools was available');
-  try{const data=fs.readFileSync(portFile,'utf8').trim().split('\n');
-   if(data.length>=2&&Number(data[0])>0){lines=data;break;}
-  }catch(_){}
-  await delay(100);
- }
- if(!lines){
-  try{process.kill(-processChild.pid,'SIGKILL');}catch(_){}
-  throw Error('Chrome did not expose DevToolsActivePort: '+stderr);
- }
- let cdp=null,connectionError=null;
- for(let attempt=0;attempt<12;attempt++){
-  try{cdp=await socket('ws://127.0.0.1:'+lines[0]+lines[1]);break;}
-  catch(error){
-   connectionError=error;
-   if(processChild.exitCode!==null)break;
-   await delay(150);
+ const processChild=spawn(CHROMIUM,flags,{detached:true,stdio:['ignore','pipe','pipe']});
+ let stderr='',stdout='',spawnError=null,cdp=null,devtoolsUrl=null;
+ processChild.on('error',error=>{spawnError=error;});
+ processChild.stdout.on('data',chunk=>{stdout=(stdout+String(chunk)).slice(-6000);});
+ processChild.stderr.on('data',chunk=>{
+  stderr=(stderr+String(chunk)).slice(-6000);
+  const match=stderr.match(/DevTools listening on (ws:\/\/127\.0\.0\.1:\d+\/devtools\/browser\/[^\s]+)/);
+  if(match)devtoolsUrl=match[1];
+ });
+ const diagnostics=()=>`browser=${CHROMIUM}; pid=${processChild.pid}; exit=${processChild.exitCode}; signal=${processChild.signalCode}; stdout=${stdout||'(empty)'}; stderr=${stderr||'(empty)'}`;
+ try{
+  const deadline=Date.now()+30000;
+  let url=null;
+  while(Date.now()<deadline){
+   if(spawnError||processChild.exitCode!==null||processChild.signalCode!==null)
+    throw Error('Chrome exited before DevTools was available: '+(spawnError?.message||'')+' '+diagnostics());
+   try{const data=fs.readFileSync(portFile,'utf8').trim().split('\n');
+    if(data.length>=2&&Number(data[0])>0){url='ws://127.0.0.1:'+data[0]+data[1];break;}
+   }catch(_){}
+   // Chrome also prints the endpoint; do not rely solely on the port file.
+   if(devtoolsUrl){url=devtoolsUrl;break;}
+   await delay(100);
   }
+  if(!url)throw Error('Chrome did not expose DevToolsActivePort: '+diagnostics());
+  let connectionError=null;
+  for(let attempt=0;attempt<4;attempt++){
+   try{cdp=await socket(url);break;}
+   catch(error){connectionError=error;if(processChild.exitCode!==null||processChild.signalCode!==null)break;await delay(200);}
+  }
+  if(!cdp)throw Error('Chrome CDP connection failed after retries: '+connectionError?.message+' '+diagnostics());
+  const {targetId}=await cdp.send('Target.createTarget',{url:'about:blank'});
+  const {sessionId}=await cdp.send('Target.attachToTarget',{targetId,flatten:true});
+  await cdp.send('Runtime.enable',{},sessionId);
+  const navigation=await cdp.send('Page.navigate',{url:origin+'/test-audit/vc20519-indexeddb-browser.html'},sessionId);
+  if(navigation.errorText)throw Error('IndexedDB browser navigation failed: '+navigation.errorText+' '+diagnostics());
+  // The target may still be about:blank. Wait for the actual fixture and journal.
+  const readyDeadline=Date.now()+15000;let lastState;
+  while(Date.now()<readyDeadline){
+   const state=await cdp.send('Runtime.evaluate',{expression:'({url:location.href,ready:document.readyState,journal:typeof window.VC_SYNC_2011_JOURNAL?.prepare===\"function\"})',returnByValue:true},sessionId);
+   const value=state.result?.value;lastState=value;
+   if(value?.url===origin+'/test-audit/vc20519-indexeddb-browser.html'&&value.ready==='complete'&&value.journal)return {processChild,cdp,sessionId};
+   await delay(100);
+  }
+  throw Error('IndexedDB browser fixture did not load the real journal: '+JSON.stringify(lastState)+' '+diagnostics());
+ }catch(error){
+  killChrome({processChild,cdp});
+  throw error;
  }
- if(!cdp){
-  try{process.kill(-processChild.pid,'SIGKILL');}catch(_){}
-  throw Error('Chrome CDP connection failed after retries: '+connectionError?.message+' '+stderr);
- }
- const {targetId}=await cdp.send('Target.createTarget',{url:origin+'/test-audit/vc20519-indexeddb-browser.html'});
- const {sessionId}=await cdp.send('Target.attachToTarget',{targetId,flatten:true});
- await cdp.send('Runtime.enable',{},sessionId);
- await delay(250);
- return {processChild,cdp,sessionId};
 }
 async function evaluate(browser,code){
  const payload=await browser.cdp.send('Runtime.evaluate',{
@@ -139,7 +155,7 @@ async function serve(){
 }
 
 test('real IndexedDB checkpoint survives SIGKILL and a second Chromium process inspects it read-only',
- {skip:!CHROMIUM&&!REQUIRED,timeout:80000},async t=>{
+ {skip:!CHROMIUM&&!REQUIRED,timeout:200000},async t=>{
   if(!CHROMIUM)throw Error('VC_BROWSER_REQUIRED: Chrome/Chromium no está instalado.');
   const profile=fs.mkdtempSync(path.join(os.tmpdir(),'vc20519-idb-'));
   const httpServer=await serve();
