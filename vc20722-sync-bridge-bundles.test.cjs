@@ -147,6 +147,25 @@ test('Vite publication excludes retained historical assets while source files su
   'Vite serves the domain through its compiled entry, not a duplicate module');
  const built=read('dist/index.html');
  assert.ok(built.includes(bundle+'?v=20.7.22'));
- assert.ok(fs.readdirSync(published).length<180,
-  'compiled version no longer ships the unnecessary historical files');
+ // Externalising inline scripts adds legitimate root assets without restoring
+ // any retired file. Check the exact publication inventory instead of the
+ // pre-extraction fixed limit of 179 directory entries.
+ const retiredNames=new Set(retired);
+ const replaced=new Set([
+  'vc2052-match-contract.mjs','vc2053-match-reader.mjs',
+  'vc2053-modular-core.mjs','vc2055-domain-core.mjs',
+  '142-vc1661-runtime-stability.js'
+ ]);
+ const eligible=/\.(?:js|mjs|css|webmanifest|png|jpe?g|webp|gif|svg|ico|woff2?|html)$/i;
+ const expected=fs.readdirSync(root,{withFileTypes:true})
+  .filter(entry=>entry.isFile()&&eligible.test(entry.name)&&
+   !retiredNames.has(entry.name)&&!replaced.has(entry.name))
+  .map(entry=>entry.name);
+ expected.push('vc20742-training-catalog.json');
+ const entries=fs.readdirSync(published,{withFileTypes:true});
+ assert.deepEqual(entries.filter(entry=>entry.isFile()).map(entry=>entry.name).sort(),
+  expected.sort(),'compiled root ships exactly the active assets, not historical duplicates');
+ assert.deepEqual(entries.filter(entry=>!entry.isFile()).map(entry=>entry.name).sort(),
+  ['assets'],'only the fingerprinted Vite assets directory is allowed');
+ assert.ok(fs.statSync(path.join(published,'assets')).isDirectory());
 });
