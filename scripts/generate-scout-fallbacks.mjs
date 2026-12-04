@@ -9,6 +9,8 @@ const ts=createRequire(import.meta.url)('typescript');
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
 export const CORE='021-core-scouting-v150-monolithic.js';
 const state='src/domain/scout-match-state.ts',records='src/domain/scout-record-normalization.ts';
+const summary='src/domain/scout-match-summary.ts',players='src/domain/scout-player-statistics.ts',tactics='src/domain/scout-tactical-sequences.ts',rates='src/domain/statistical-rates.ts';
+const rateDeps=['roundWholePercent','wholePercent'];
 // Explicit dependency closure, including all clock and native normalization ports.
 // A missing declaration or an unexpected free variable is rejected at generation.
 export const routes=Object.freeze([
@@ -24,12 +26,19 @@ export const routes=Object.freeze([
  ['v902MutationState','mutationState','20760',records,['arr'],'m,scoutSet(m)'],
  ['v902IsActionOnly','isActionOnly','20760',records,['sameCheckpoint'],'prev,next'],
  ['v902IsCritical','isCritical','20760',records,['sameCheckpoint'],'prev,next'],
- ['scoutClockRecordedMax','clockRecordedMax','20760',records,['arr'],'m']
+ ['scoutClockRecordedMax','clockRecordedMax','20760',records,['arr'],'m'],
+ ['scoutAnalysis','summarizeScoutMatch','20753',summary,['emptySkill','emptyRotations','recordRotation'],'scoutAllRallies(m),Object.keys(SCOUT_SKILLS)',[...rateDeps,'isPerfect','isPositiveReception','isDirectError']],
+ ['scoutBuildPlayerStats','buildScoutPlayerStats','20754',players,['list','empty','safeKey'],"m,team,scoutActionRows(m,true),{positions:SCOUT_POS,skills:Object.keys(SCOUT_SKILLS),player:scoutPlayer,playerName:scoutPlayerName,key:scoutPlayerKey,label:scoutActionPlayerLabel}"],
+ ['scoutSkillMetric','scoutPlayerSkillMetric','20754',players,['empty','safeKey'],'st,skill',[...rateDeps,'attackNetPoints','tenthPercent','attackRate']],
+ ['scoutSequenceRows','scoutTacticalSequenceRows','20754',tactics,['list'],'m,team,scoutActionPlayerLabel'],
+ ['scoutSequenceSummary','summarizeTacticalSequences','20754',tactics,[],'scoutSequenceRows(m,team)',rateDeps],
+ ['scoutDistributionRows','filterTacticalDistribution','20754',tactics,[],'scoutSequenceRows(m,team),evalFilter'],
+ ['scoutTacticalRotationProfiles','scoutRotationProfiles','20754',tactics,[],'scoutSequenceRows(m,team),team,SCOUT_POS']
 ]);
 function ast(name,source,kind=ts.ScriptKind.TS){const tree=ts.createSourceFile(name,source,ts.ScriptTarget.Latest,true,kind);if(tree.parseDiagnostics.length)throw Error('Cannot parse '+name);return tree;}
 function declarations(root,file,names){
  const tree=ast(file,readFileSync(path.join(root,file),'utf8'));
- if(tree.statements.some(ts.isImportDeclaration))throw Error(file+': compatibility module must be dependency-free');
+ for(const n of tree.statements.filter(ts.isImportDeclaration))if(![summary,players,tactics].includes(file)||n.moduleSpecifier.text!=='./statistical-rates')throw Error(file+': unsupported compatibility dependency');
  return names.map(name=>{
   const found=tree.statements.filter(n=>ts.isFunctionDeclaration(n)&&n.name?.text===name||ts.isVariableStatement(n)&&n.declarationList.declarations.length===1&&n.declarationList.declarations[0].name.getText(tree)===name);
   if(found.length!==1)throw Error(file+': expected one declaration '+name);
@@ -37,8 +46,8 @@ function declarations(root,file,names){
  }).join('\n');
 }
 export function renderFallback(root,route){
- const [native,method,,file,deps,args]=route;
- const source=declarations(root,file,[...deps,method]);
+ const [native,method,,file,deps,args,shared=[]]=route;
+ const source=(shared.length?declarations(root,rates,shared)+'\n':'')+declarations(root,file,[...deps,method]);
  const virtual=path.join(root,'src/domain/__vc2081_generated_check.ts');
  const opts={target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext,noEmit:true,types:[],lib:['lib.es2022.d.ts']};
  // Type aliases/interfaces are intentionally not copied into JS. Only check
