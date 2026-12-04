@@ -1,0 +1,652 @@
+
+
+/* Starting/changing gameplay invalidates a previously-entered global manual result. */
+const v861AwardBase=window.scoutAwardPoint;
+window.scoutAwardPoint=function(winner){
+  const m=scoutActive();
+  if(m?.manualFinalResult?.active)v861ClearManualResult(m);
+  return v861AwardBase(winner);
+};
+const v861UndoBase=window.scoutUndoRally;
+window.scoutUndoRally=function(){
+  const m=scoutActive();
+  if(m?.manualFinalResult?.active)v861ClearManualResult(m);
+  return v861UndoBase();
+};
+const v861NextSetBase=window.scoutNextSet;
+window.scoutNextSet=function(serving){
+  const m=scoutActive();
+  if(m?.manualFinalResult?.active)v861ClearManualResult(m);
+  return v861NextSetBase(serving);
+};
+
+/* Make the end-of-set area aware of a stored manual final result. */
+const v861RenderEndedBase=scoutRenderEnded;
+scoutRenderEnded=window.scoutRenderEnded=function(m){
+  const box=$('scout-set-ended');
+  if(m?.manualFinalResult?.active&&box){
+    box.classList.remove('hidden');
+    const r=m.manualFinalResult;
+    if(m.status==='finished'){
+      box.innerHTML=`<strong>Partido finalizado · resultado manual ${r.us}-${r.opponent} sets</strong><div class="scout-set-ended-actions"><button class="ghost" onclick="v120OpenFinalResult()">Ver resultado</button></div>`;
+    }else{
+      box.innerHTML=`<strong>Resultado final manual guardado · ${r.us}-${r.opponent} sets</strong><div class="scout-set-ended-actions"><button class="ghost" onclick="v120OpenFinalResult()">Editar resultado</button><button class="success" onclick="v120OpenFinalResult()">Finalizar scouting</button></div>`;
+    }
+    return;
+  }
+  return v861RenderEndedBase(m);
+};
+
+/* Add manual labels to set list while retaining professional rally editor. */
+window.scoutV861RenderSetList=function(m=scoutActive()){
+  const box=$('scout-set-list');if(!box||!m)return;
+  box.innerHTML=scoutArr(m.sets).map(s=>`
+    <div class="scout-set-row">
+      <strong>Set ${s.number}${s.manualFinished?'<span class="scout-v861-manual-tag">manual</span>':''}</strong>
+      <span>${s.finished?(s.winner==='ours'?'Ganado':s.winner==='opponent'?'Perdido':'Cerrado'):'En juego'} · ${s.rallies.length} rallies</span>
+      <b>${s.scoreUs}-${s.scoreOpponent}</b>
+      <button class="ghost scout-v680-set-edit" onclick="scoutV680OpenSetEditor(${s.number})">Editar rallies</button>
+    </div>`).join('');
+};
+
+
+/* Update public bridges. */
+if(window.VC_SCOUT_CORE){
+  window.VC_SCOUT_CORE.version=V861_VERSION;
+  window.VC_SCOUT_CORE.finishSet=()=>window.scoutV861OpenFinishSet();
+  window.VC_SCOUT_CORE.finalResult=()=>window.scoutV861OpenFinalResult();
+}
+if(window.VC_SCOUT_REPORT_BRIDGE){
+  window.VC_SCOUT_REPORT_BRIDGE.setsScore=(m)=>scoutSetsScore(m);
+}
+
+window.scoutV861Diagnostics=()=>({
+  version:V861_VERSION,
+  activeId:scoutActive()?.id||null,
+  currentSet:scoutSet(scoutActive())?.number||null,
+  recorded:v861RecordedScore(scoutActive()),
+  displayed:scoutActive()?scoutSetsScore(scoutActive()):null,
+  manualResult:scoutActive()?.manualFinalResult||null,
+  finishSet:typeof window.scoutV861FinishSet,
+  finalResult:typeof window.scoutV861SaveFinalResult
+});
+
+
+
+
+
+/* =====================================================================
+   V8.7.0 · DATAVOLLEY PRO CODING
+   ===================================================================== */
+const V870_VERSION='8.7.0';
+const V870_TEMPO={Q:'Quick',U:'Super',T:'Fast',M:'Medium',H:'High',O:'Other'};
+const V870_SETTYPE={F:'Front',C:'Centre',B:'Back',P:'Pipe',S:'Setter dump'};
+const V870_SUBTYPE={
+  A:{HSP:'Hard spike',SSP:'Soft spike/topspin',TIP:'Tip'},
+  E:{'1H':'1 hand set','2H':'2 hands set',BUMP:'Bump set',UND:'Underhand set',OTH:'Other set'},
+  R:{L:'On left',R:'On right',LOW:'Low',OH:'Overhand',MID:'Middle line'},
+  B:{AST:'Block assist',ATT:'Block attempt',SOFT:'Block on soft spike'},
+  D:{COV:'Spike cover',AB:'After block',EMG:'Emergency',TIP:'Tip',SOFT:'Soft spike'}
+};
+const V870_LEGACY_TEMPO={RAP:'T',MED:'M',ALT:'H'};
+
+function v870CleanToken(v,max=10){
+  return String(v||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,max);
+}
+function v870SkillFromRaw(raw){
+  return String(raw||'').trim().toUpperCase().replace(/\s+/g,'').match(/^(?:R)?\d+(S|R|E|A|B|D|F|C)/)?.[1]||'';
+}
+
+/* V20.5.48 · V8.7 field normalization is applied together with V8.8 below.
+ * Keep these token rules and constants for code editing and native fallback. */
+
+/* V20.5.43 · DV code, tempo, subtype, set type and custom modifiers are
+ * appended by the final single code builder below. */
+
+function v870LegacyExtension(original){
+  const skill=v870SkillFromRaw(original);
+  let cleaned=original;
+
+  let dvCode=cleaned.match(/::([A-Z0-9]{1,6})/)?.[1]||'';
+  cleaned=cleaned.replace(/::[A-Z0-9]{1,6}/,'');
+
+  if(!dvCode&&(skill==='A'||skill==='E')){
+    const single=cleaned.match(/:([A-Z0-9]{1,6})/)?.[1]||'';
+    const vcCombos=['Z4','Z2','Z1','Z6','1T','31','BACK','PIPE','2T','OTR'];
+    if(single&&!vcCombos.includes(single)){
+      dvCode=single;
+      cleaned=cleaned.replace(':'+single,'');
+    }
+  }
+
+  let tempo='';
+  if(skill==='A'||skill==='E'){
+    tempo=cleaned.match(/~([QUTMHO])/)?.[1]||'';
+    if(tempo)cleaned=cleaned.replace(/~[QUTMHO]/,'');
+  }
+
+  const subtype=cleaned.match(/%([A-Z0-9]{1,8})/)?.[1]||'';
+  if(subtype)cleaned=cleaned.replace(/%[A-Z0-9]{1,8}/,'');
+
+  const setType=cleaned.match(/\|([FCBPS])/)?.[1]||'';
+  if(setType)cleaned=cleaned.replace(/\|[FCBPS]/,'');
+
+  const special=cleaned.match(/\?([A-Z0-9]{1,10})/)?.[1]||'';
+  if(special)cleaned=cleaned.replace(/\?[A-Z0-9]{1,10}/,'');
+
+  const custom=cleaned.match(/\$([A-Z0-9]{1,5})/)?.[1]||'';
+  if(custom)cleaned=cleaned.replace(/\$[A-Z0-9]{1,5}/,'');
+  return {kind:'advanced',cleaned,skill,dvCode,tempo,subtype,setType,special,custom};
+}
+
+/* V20.5.39 · This former V8.7 parser wrapper is folded into the final
+ * extension pipeline; the typed/legacy modifier selectors remain unchanged. */
+
+function v870FillSubtype(skill){
+  const sel=$('scout-action-subtype');if(!sel)return;
+  const old=sel.value,data=V870_SUBTYPE[skill]||{};
+  sel.innerHTML='<option value="">— Sin especificar —</option>'+Object.entries(data)
+    .map(([k,v])=>`<option value="${k}">${k} · ${esc(v)}</option>`).join('');
+  if(data[old])sel.value=old;
+}
+function v870FieldValue(id){return String($(id)?.value||'').trim().toUpperCase()}
+
+window.scoutAddManualAction=function(){
+  const team=$('scout-action-team')?.value||'ours',
+    pv=$('scout-action-player')?.value||'',skill=$('scout-action-skill')?.value||'S',
+    combo=$('scout-action-combo')?.value||'',
+    start=v860ZoneToken($('scout-action-start')?.value||'',$('scout-action-start-sub')?.value||''),
+    end=v860ZoneToken($('scout-action-end')?.value||'',$('scout-action-end-sub')?.value||''),
+    serve=$('scout-action-serve-type')?.value||'',
+    direction=$('scout-action-direction')?.value||'',
+    blockers=$('scout-action-blockers')?.value??'',
+    target=String($('scout-v840-block-target')?.value||'').replace(/\D/g,'').slice(0,3),
+    dvCode=v870CleanToken(v870FieldValue('scout-action-dv-code'),6),
+    tempo=v870FieldValue('scout-action-tempo'),
+    subtype=v870FieldValue('scout-action-subtype'),
+    setType=v870FieldValue('scout-action-set-type'),
+    special=v870CleanToken(v870FieldValue('scout-action-special'),10),
+    custom=v870CleanToken(v870FieldValue('scout-action-custom'),5);
+
+  let zones=scoutV6108NormalizeZoneInput(skill,start,end);
+  if(skill==='B'){
+    const z=start||end;
+    zones={startZone:z,endZone:'',contactZone:z,sourceZone:'',zoneInferred:false};
+  }
+
+  scoutPushAction({
+    team,playerId:team==='ours'?Number(pv)||null:null,playerLabel:team==='opponent'?pv:'',
+    skill,evaluation:$('scout-action-eval')?.value||'!',...zones,
+    serveType:skill==='S'?serve:'',receivedServeType:skill==='R'?serve:'',
+    phase:$('scout-action-phase')?.value||'',setTarget:skill==='E'?combo:'',attackCombo:skill==='A'?combo:'',
+    attackCode:skill==='A'?dvCode:'',setterCall:skill==='E'?dvCode:'',
+    attackTempo:skill==='A'?tempo:'',setTempo:skill==='E'?tempo:'',
+    dvSetType:(skill==='A'||skill==='E')?setType:'',skillSubtype:subtype,
+    specialCode:special,customCode:custom,attackDirection:skill==='A'?direction:'',
+    blockers:(skill==='A'||skill==='B')?String(blockers):'',blockTargetNumber:skill==='B'?target:''
+  });
+};
+
+window.scoutUpdateAdvancedCodePreview=function(){
+  const skill=$('scout-action-skill')?.value||'S',ev=$('scout-action-eval')?.value||'!',
+    start=v860ZoneToken($('scout-action-start')?.value||'',$('scout-action-start-sub')?.value||''),
+    end=v860ZoneToken($('scout-action-end')?.value||'',$('scout-action-end-sub')?.value||''),
+    serve=$('scout-action-serve-type')?.value||'',phase=$('scout-action-phase')?.value||'',
+    combo=$('scout-action-combo')?.value||'',direction=$('scout-action-direction')?.value||'',
+    blockers=$('scout-action-blockers')?.value??'',
+    target=String($('scout-v840-block-target')?.value||'').replace(/\D/g,'').slice(0,3),
+    dvCode=v870CleanToken(v870FieldValue('scout-action-dv-code'),6),
+    tempo=v870FieldValue('scout-action-tempo'),subtype=v870FieldValue('scout-action-subtype'),
+    setType=v870FieldValue('scout-action-set-type'),
+    special=v870CleanToken(v870FieldValue('scout-action-special'),10),
+    custom=v870CleanToken(v870FieldValue('scout-action-custom'),5);
+
+  let sample={team:'opponent',playerLabel:'N',skill,evaluation:ev,startZone:start,endZone:end,
+    serveType:skill==='S'?serve:'',receivedServeType:skill==='R'?serve:'',phase,
+    setTarget:skill==='E'?combo:'',attackCombo:skill==='A'?combo:'',
+    attackCode:skill==='A'?dvCode:'',setterCall:skill==='E'?dvCode:'',
+    attackTempo:skill==='A'?tempo:'',setTempo:skill==='E'?tempo:'',
+    dvSetType:(skill==='A'||skill==='E')?setType:'',skillSubtype:subtype,
+    specialCode:special,customCode:custom,attackDirection:skill==='A'?direction:'',
+    blockers:(skill==='A'||skill==='B')?String(blockers):'',blockTargetNumber:skill==='B'?target:''};
+
+  if(skill==='R'||skill==='D'){sample.contactZone=end||start;sample.endZone=end||start;sample.startZone=start&&end?start:''}
+  if(skill==='B'){sample.contactZone=start||end;sample.startZone=start||end;sample.endZone=''}
+  sample=scoutNormalizeAction(sample);
+  let c=scoutBuildCode(sample).replace(/^RN/,'N');
+  if($('scout-advanced-code-preview'))$('scout-advanced-code-preview').textContent='Código: '+c;
+};
+
+const v870FieldsBase=window.scoutUpdateAdvancedFields;
+window.scoutUpdateAdvancedFields=function(){
+  const out=v870FieldsBase?.(),skill=$('scout-action-skill')?.value||'S',ea=skill==='E'||skill==='A';
+  $('scout-v870-dvcode-wrap')?.classList.toggle('hidden',!ea);
+  $('scout-adv-tempo-wrap')?.classList.toggle('hidden',!ea);
+  $('scout-v870-settype-wrap')?.classList.toggle('hidden',!ea);
+  $('scout-v870-subtype-wrap')?.classList.toggle('hidden',!V870_SUBTYPE[skill]);
+  v870FillSubtype(skill);
+  const dl=$('scout-v870-dvcode-label');if(dl)dl.textContent=skill==='A'?'Attack code DataVolley':skill==='E'?'Setter call DataVolley':'Código DataVolley';
+  const tl=$('scout-action-tempo-label');if(tl)tl.textContent=skill==='E'?'Tempo de colocación · DataVolley':'Tempo de ataque · DataVolley';
+  const sl=$('scout-v870-subtype-label');if(sl)sl.textContent=`Skill subtype · ${SCOUT_SKILLS[skill]||skill}`;
+  const ctx=$('scout-advanced-context');
+  if(ctx&&skill==='E')ctx.textContent='Destino + setter call DV + tempo Q/U/T/M/H/O + tipo de gesto';
+  if(ctx&&skill==='A')ctx.textContent='Attack code DV + tempo + subtype + set type + dirección + bloqueo';
+  scoutUpdateAdvancedCodePreview();
+  return out;
+};
+
+['scout-action-dv-code','scout-action-set-type','scout-action-subtype','scout-action-special','scout-action-custom'].forEach(id=>{
+  $(id)?.addEventListener('input',()=>scoutUpdateAdvancedCodePreview());
+  $(id)?.addEventListener('change',()=>scoutUpdateAdvancedCodePreview());
+});
+
+const v870MetaBase=scoutAdvancedMetaText;
+scoutAdvancedMetaText=function(a){
+  const parts=[],base=v870MetaBase(a);if(base)parts.push(base);
+  if(a?.skill==='A'&&a.attackCode)parts.push('DV ATQ '+a.attackCode);
+  if(a?.skill==='E'&&a.setterCall)parts.push('DV SET '+a.setterCall);
+  const tempo=a?.skill==='A'?a.attackTempo:(a?.skill==='E'?a.setTempo:'');
+  if(tempo)parts.push('Tempo '+tempo+' '+(V870_TEMPO[tempo]||''));
+  if(a?.dvSetType)parts.push('Set '+a.dvSetType+' '+(V870_SETTYPE[a.dvSetType]||''));
+  if(a?.skillSubtype)parts.push(V870_SUBTYPE[a.skill]?.[a.skillSubtype]||a.skillSubtype);
+  if(a?.specialCode)parts.push('Special '+a.specialCode);
+  if(a?.customCode)parts.push('Custom '+a.customCode);
+  return [...new Set(parts)].join(' · ');
+};
+
+/* V20.7.7 · Unreferenced overwritten view/export implementation retired: window.scoutExportCSV */
+
+window.VC_DATAVOLLEY={
+  version:V870_VERSION,tempo:{...V870_TEMPO},setType:{...V870_SETTYPE},subtype:scoutClone(V870_SUBTYPE),
+  syntax:{attackCode:'::X1',setterCall:'::K1',tempo:'~Q/~U/~T/~M/~H/~O',subtype:'%HSP',
+    setType:'|F',special:'?NET',custom:'$ABC'}
+};
+if(window.VC_SCOUT_CORE){
+  window.VC_SCOUT_CORE.version=V870_VERSION;
+  window.VC_SCOUT_CORE.datavolley=window.VC_DATAVOLLEY;
+  window.VC_SCOUT_CORE.parse=(raw,m=scoutActive(),oldAction=null)=>scoutV6108ParseRaw(raw,m,oldAction);
+  window.VC_SCOUT_CORE.register=(raw,m=scoutActive())=>v857RegisterRaw(raw,m);
+}
+scoutUpdateAdvancedFields();
+
+
+
+
+
+/* =====================================================================
+   V8.8.0 · DATAVOLLEY COURT SYSTEM
+   ===================================================================== */
+const V880_VERSION='8.8.0';
+const V880_ZONE_ORDER=[4,3,2,7,8,9,5,6,1];
+const V880_CONTACT_SKILLS=new Set(['R','D','B','C']);
+let v880OriginCoord=null,v880DestCoord=null,v880EndCone='';
+let v880CourtPrecision='subzone',v880AttackLocationMode='zones';
+
+function v880Clamp(v,min,max){return Math.max(min,Math.min(max,Number(v)||0))}
+function v880BaseToken(token){return String(token||'').match(/[1-9]/)?.[0]||''}
+function v880SubToken(token){return String(token||'').toUpperCase().match(/[A-D]/)?.[0]||''}
+function v880CoordClone(c){return c&&Number.isFinite(Number(c.x))&&Number.isFinite(Number(c.y))?{x:Number(c.x),y:Number(c.y)}:null}
+
+function v880XYToZone(x,y){
+  x=v880Clamp(x,0.5001,3.4999);y=v880Clamp(y,0.5001,3.4999);
+  const col=x<1.5?0:x<2.5?1:2,row=y>=2.5?0:y>=1.5?1:2;
+  return [[4,3,2],[7,8,9],[5,6,1]][row][col];
+}
+function v880ZoneBounds(zone){
+  const pos={4:[0.5,2.5],3:[1.5,2.5],2:[2.5,2.5],7:[0.5,1.5],8:[1.5,1.5],9:[2.5,1.5],5:[0.5,0.5],6:[1.5,0.5],1:[2.5,0.5]}[Number(zone)];
+  return pos?{x0:pos[0],y0:pos[1]}:null;
+}
+function v880XYToSubzone(x,y,zone=v880XYToZone(x,y)){
+  const b=v880ZoneBounds(zone);if(!b)return '';
+  const right=Number(x)>=b.x0+0.5,front=Number(y)>=b.y0+0.5;
+  if(front&&!right)return 'C';if(front&&right)return 'B';if(!front&&!right)return 'D';return 'A';
+}
+function v880XYToToken(x,y){const z=v880XYToZone(x,y);return String(z)+v880XYToSubzone(x,y,z)}
+function v880ZoneCenter(token){
+  const z=v880BaseToken(token),s=v880SubToken(token),b=v880ZoneBounds(z);if(!b)return null;
+  if(!s)return{x:b.x0+0.5,y:b.y0+0.5};
+  const off={C:[0.25,0.75],B:[0.75,0.75],D:[0.25,0.25],A:[0.75,0.25]}[s];
+  return{x:b.x0+off[0],y:b.y0+off[1]};
+}
+function v880FormatCoord(c){return c?`x ${Number(c.x).toFixed(2)} · y ${Number(c.y).toFixed(2)}`:'sin coordenada exacta'}
+
+function v880NativeDataVolleyFields(action,m=scoutActive()){
+  const skill=action?.skill||'',start=String(action?.startZone||''),end=String(action?.endZone||'');
+  const contact=String(action?.contactZone||((skill==='R'||skill==='D')?(end||start):'')||'');
+  let dvStart=v880BaseToken(action?.dvStartZone||start),dvEnd=v880BaseToken(action?.dvEndZone||end),
+      dvEndSub=v880SubToken(action?.dvEndSubzone||end),sourceId=action?.dvSourceActionId!=null?Number(action.dvSourceActionId):null;
+
+  if(skill==='R'||skill==='D'){
+    const wanted=skill==='R'?'S':'A',other=action.team==='ours'?'opponent':'ours';
+    const prev=[...scoutArr(m?.liveRally?.actions)].reverse().find(a=>a.team===other&&a.skill===wanted);
+    if(prev){dvStart=v880BaseToken(prev.startZone);dvEnd=v880BaseToken(prev.endZone);dvEndSub=v880SubToken(prev.endZone);sourceId=Number(prev.id)||null}
+  }
+  const serving=m?.servingTeam==='opponent'?'opponent':'ours';
+  const pointPhase=action?.team===serving?'Breakpoint':'Sideout';
+  const dvPhase=skill==='S'?'Serve':(action?.phase==='K1'?'Reception':'Transition');
+  let attackPhase='';
+  if(skill==='A')attackPhase=action?.phase==='K1'?'Reception':(pointPhase==='Breakpoint'?'Transition breakpoint':'Transition sideout');
+
+  return {contactZone:contact,dvStartZone:dvStart,dvEndZone:action?.endCone?'':dvEnd,dvEndSubzone:action?.endCone?'':dvEndSub,
+    dvEndCone:action?.endCone?Number(action.endCone):null,dvSourceActionId:sourceId,dvPointPhase:pointPhase,dvPhase,dvAttackPhase:attackPhase};
+}
+
+/* V20.5.45 · The native context projection stays the reference, while the
+ * Vite module is used only when it yields precisely the same nine fields.
+ * This function never writes rallies, changes video time or saves the match. */
+const v20545DvStats={typed:0,native:0,mismatches:0,exceptions:0};
+function v880DataVolleyFields(action,m=scoutActive()){
+  const native=v880NativeDataVolleyFields(action,m);
+  try{
+    const api=window.VC_SCOUT_ACTION_METADATA_20545;
+    if(api?.VERSION==='20.5.45'&&api.pureOnly===true&&typeof api.dvFields==='function'){
+      if(action&&typeof action==='object'&&
+        Object.values(Object.getOwnPropertyDescriptors(action)).some(d=>!('value' in d))){
+        v20545DvStats.native++;return native;
+      }
+      const typed=api.dvFields(action,m);
+      if(typed&&typeof typed==='object'&&Object.keys(typed).length===Object.keys(native).length&&
+        Object.keys(native).every(key=>Object.prototype.hasOwnProperty.call(typed,key)&&
+          (typed[key]===native[key]||(Number.isNaN(typed[key])&&Number.isNaN(native[key]))))){
+        v20545DvStats.typed++;return typed;
+      }
+      v20545DvStats.mismatches++;
+    }
+  }catch(_){v20545DvStats.exceptions++;}
+  v20545DvStats.native++;return native;
+}
+window.VC_SCOUT_DV_METADATA_DIAGNOSTICS_20545=()=>Object.freeze({...v20545DvStats});
+
+/* V20.5.48 · One field projection replaces V8.7/V8.8 normalize wrappers.
+ * Keep the existing native base and compare every TypeScript field before use. */
+const v20548NormBase=scoutNormalizeAction;
+const v20548AdvancedStats={typed:0,native:0,mismatches:0,exceptions:0};
+function v20548NativeAdvancedFields(a,x){
+  const rawTempo=v870CleanToken(a?.attackTempo||a?.setTempo||x.attackTempo||'',3);
+  const tempo=V870_TEMPO[rawTempo]?rawTempo:(V870_LEGACY_TEMPO[rawTempo]||'');
+  const attackTempo=x.skill==='A'?tempo:'';
+  const setTempo=x.skill==='E'?tempo:'';
+  const attackCode=x.skill==='A'?v870CleanToken(a?.attackCode||'',6):'';
+  const setterCall=x.skill==='E'?v870CleanToken(a?.setterCall||'',6):'';
+  const dvSetType=(x.skill==='A'||x.skill==='E')&&V870_SETTYPE[String(a?.dvSetType||'').toUpperCase()]?String(a.dvSetType).toUpperCase():'';
+  const subtype=v870CleanToken(a?.skillSubtype||'',8);
+  const skillSubtype=V870_SUBTYPE[x.skill]?.[subtype]?subtype:'';
+  const specialCode=v870CleanToken(a?.specialCode||'',10);
+  const customCode=v870CleanToken(a?.customCode||'',5);
+  const locationMode=a?.locationMode==='cones'?'cones':'zones';
+  const endCone=a?.endCone!=null&&/^[1-8]$/.test(String(a.endCone))?Number(a.endCone):null;
+  const startCoordinate=v880CoordClone(a?.startCoordinate);
+  const endCoordinate=v880CoordClone(a?.endCoordinate);
+  const contactCoordinate=v880CoordClone(a?.contactCoordinate);
+  const contactZone=String(a?.contactZone||x.contactZone||'');
+  const dvStartZone=String(a?.dvStartZone||'');
+  const dvEndZone=String(a?.dvEndZone||'');
+  const dvEndSubzone=String(a?.dvEndSubzone||'');
+  const dvEndCone=a?.dvEndCone!=null&&Number.isFinite(Number(a.dvEndCone))?Number(a.dvEndCone):null;
+  const dvSourceActionId=a?.dvSourceActionId!=null?Number(a.dvSourceActionId):null;
+  const dvPointPhase=String(a?.dvPointPhase||'');
+  const dvPhase=String(a?.dvPhase||'');
+  const dvAttackPhase=String(a?.dvAttackPhase||'');
+  return {attackTempo,setTempo,attackCode,setterCall,dvSetType,skillSubtype,specialCode,customCode,
+    locationMode,endCone,startCoordinate,endCoordinate,contactCoordinate,contactZone,
+    dvStartZone,dvEndZone,dvEndSubzone,dvEndCone,dvSourceActionId,dvPointPhase,dvPhase,dvAttackPhase};
+}
+function v20548HasAccessors(record){
+  return !!record&&typeof record==='object'&&
+    Object.values(Object.getOwnPropertyDescriptors(record)).some(desc=>!('value' in desc));
+}
+function v20548EqualField(a,b){
+  if(a===b||Object.is(a,b))return true;
+  return !!a&&!!b&&typeof a==='object'&&typeof b==='object'&&
+    Object.keys(a).length===2&&Object.keys(b).length===2&&
+    Object.prototype.hasOwnProperty.call(a,'x')&&Object.prototype.hasOwnProperty.call(a,'y')&&
+    Object.prototype.hasOwnProperty.call(b,'x')&&Object.prototype.hasOwnProperty.call(b,'y')&&
+    Object.is(a.x,b.x)&&Object.is(a.y,b.y);
+}
+function v20548ChooseAdvancedFields(a,x){
+  const native=v20548NativeAdvancedFields(a,x);
+  try{
+    const api=window.VC_SCOUT_ADVANCED_FIELDS_20548;
+    if(api?.VERSION==='20.5.48'&&api.pureOnly===true&&typeof api.normalize==='function'){
+      if([a,x,a?.startCoordinate,a?.endCoordinate,a?.contactCoordinate].some(v20548HasAccessors)){
+        v20548AdvancedStats.native++;return native;
+      }
+      const typed=api.normalize(a,x);
+      if(typed&&typeof typed==='object'&&Object.keys(typed).length===Object.keys(native).length&&
+        Object.keys(native).every(key=>Object.prototype.hasOwnProperty.call(typed,key)&&
+          v20548EqualField(typed[key],native[key]))){
+        v20548AdvancedStats.typed++;return typed;
+      }
+      v20548AdvancedStats.mismatches++;
+    }
+  }catch(_){v20548AdvancedStats.exceptions++;}
+  v20548AdvancedStats.native++;return native;
+}
+scoutNormalizeAction=function(a){
+  const x=v20548NormBase(a);
+  Object.assign(x,v20548ChooseAdvancedFields(a,x));
+  return x;
+};
+window.VC_SCOUT_ADVANCED_FIELDS_DIAGNOSTICS_20548=()=>Object.freeze({...v20548AdvancedStats});
+
+const v880PushBase=scoutPushAction;
+scoutPushAction=function(action){
+  const m=scoutActive();action={...action,...v880DataVolleyFields(action,m)};
+  const out=v880PushBase(action);
+  if(out&&m?.liveRally?.actions?.length){
+    const last=m.liveRally.actions[m.liveRally.actions.length-1];Object.assign(last,v880DataVolleyFields(last,m));
+    last.locationMode=last.endCone?'cones':(last.locationMode||'zones');
+    /* Base push already scheduled journal + consolidation. The journal clone
+       happens asynchronously and therefore sees these final DV fields. */
+  }
+  return out;
+};
+
+/* V20.5.43 · Consolidated V8.4 -> V8.7 -> V8.8 final code builder.
+ * Retains the V8.3 code builder and player resolution, with one invocation.
+ * The TypeScript decisions are checked against the historical operations;
+ * native output wins if a bridge is missing, throws or differs. */
+const v20543BuildBase=scoutBuildCode;
+const v20543CodeStats={typed:0,native:0,mismatches:0,exceptions:0};
+function v20543NativeInput(a){
+  if(a?.skill!=='B')return a;
+  const z=String(a.startZone||a.contactZone||'');
+  return {...a,startZone:z,endZone:z||''};
+}
+function v20543NativeFinish(base,a){
+  let code=base;
+  if(a?.skill==='B'){
+    const z=String(a.startZone||a.contactZone||'');
+    if(z)code=code.replace(`.${z}>${z}`,`.${z}`);
+    if(a.blockTargetNumber)code+=`&${String(a.blockTargetNumber).replace(/\D/g,'').slice(0,3)}`;
+  }
+  const dvCode=a?.skill==='A'?a.attackCode:(a?.skill==='E'?a.setterCall:'');
+  const tempo=a?.skill==='A'?a.attackTempo:(a?.skill==='E'?a.setTempo:'');
+  if(dvCode)code+=`::${v870CleanToken(dvCode,6)}`;
+  if(tempo&&V870_TEMPO[tempo])code+=`~${tempo}`;
+  if(a?.skillSubtype)code+=`%${v870CleanToken(a.skillSubtype,8)}`;
+  if(a?.dvSetType&&V870_SETTYPE[a.dvSetType])code+=`|${a.dvSetType}`;
+  if(a?.specialCode)code+=`?${v870CleanToken(a.specialCode,10)}`;
+  if(a?.customCode)code+=`$${v870CleanToken(a.customCode,5)}`;
+  if(a?.skill==='A'&&a?.endCone&&a?.startZone){
+    const loc=`.${a.startZone}>C${a.endCone}`,prefixRe=/^((?:R)?(?:\d+|P)(?:S|R|E|A|B|D|F|C)[#\+!\-\/=])/;
+    if(!code.includes('>C'+a.endCone))code=code.replace(prefixRe,`$1${loc}`);
+  }
+  return code;
+}
+scoutBuildCode=function(a){
+  const api=window.VC_SCOUT_CODE_BUILDER_20543;
+  const active=api?.VERSION==='20.5.43'&&api.pureOnly===true&&
+    typeof api.prepare==='function'&&typeof api.finish==='function';
+  const nativeInput=v20543NativeInput(a);
+  let chosen=nativeInput;
+  if(active){
+    try{
+      const typedInput=api.prepare(a);
+      const nativeFields=Object.keys(nativeInput),typedFields=Object.keys(typedInput);
+      if(nativeFields.length===typedFields.length&&nativeFields.every(k=>Object.prototype.hasOwnProperty.call(typedInput,k)&&typedInput[k]===nativeInput[k])){
+        chosen=typedInput;
+      }else v20543CodeStats.mismatches++;
+    }catch(_){v20543CodeStats.exceptions++;}
+  }
+  const base=v20543BuildBase(chosen);
+  const nativeCode=v20543NativeFinish(base,a);
+  if(active){
+    try{
+      const typedCode=api.finish(base,a);
+      if(typedCode===nativeCode){v20543CodeStats.typed++;return typedCode;}
+      v20543CodeStats.mismatches++;
+    }catch(_){v20543CodeStats.exceptions++;}
+  }
+  v20543CodeStats.native++;
+  return nativeCode;
+};
+window.VC_SCOUT_CODE_BUILDER_DIAGNOSTICS_20543=()=>Object.freeze({...v20543CodeStats});
+
+function v880LegacyExtension(original){
+  const cm=original.match(/^((?:R)?\d+A[#\+!\-\/=]?)\.([1-9][A-D]?)>C([1-8])(.*)$/);
+  if(!cm)return {kind:'pass'};
+  return {kind:'cone',cleaned:cm[1]+cm[4],startZone:cm[2],endCone:Number(cm[3])};
+}
+/* V20.5.39 · One canonical extension wrapper replaces three chained parser
+ * reassignments (V8.6 subzones -> V8.7 modifiers -> V8.8 cones).
+ * The old action-building order is preserved: native V8.4 parse, optional
+ * subzone restoration, advanced fields, optional cone restoration. */
+window.VC_SCOUT_CANONICAL_20539=Object.freeze({
+  VERSION:'20.5.39',extensionWrappers:1,actionWriter:'native'
+});
+const v20539ParserBase=scoutV6108ParseRaw;
+scoutV6108ParseRaw=function(raw,m,oldAction=null){
+  const original=String(raw||'').trim().toUpperCase().replace(/\s+/g,'');
+  const cone=v20538CheckedExtension('cone',original,v880LegacyExtension(original));
+  const beforeAdvanced=cone.kind==='cone'?cone.cleaned:original;
+  const advanced=v20538CheckedExtension('advanced',beforeAdvanced,v870LegacyExtension(beforeAdvanced));
+  const subzone=v20538CheckedExtension('subzone',advanced.cleaned,v860LegacyExtension(advanced.cleaned));
+  const parsed=v20539ParserBase(subzone.kind==='subzone'?subzone.cleaned:advanced.cleaned,m,oldAction);
+  if(parsed?.error||!parsed?.action)return parsed;
+
+  let a=parsed.action;
+  if(subzone.kind==='subzone'){
+    const full1=subzone.startZone,full2=subzone.endZone;
+    if(a.skill==='R'||a.skill==='D'){
+      if(full2){
+        a.startZone=full1;a.endZone=full2;a.contactZone=full2;a.sourceZone=full1;a.zoneInferred=false;
+      }else{
+        a.startZone='';a.endZone=full1;a.contactZone=full1;a.sourceZone='';a.zoneInferred=false;
+      }
+    }else if(a.skill==='B'){
+      a.startZone=full1;a.endZone='';a.contactZone=full1;
+    }else{
+      a.startZone=full1;a.endZone=full2;
+    }
+    a=scoutNormalizeAction(a);a.code=scoutBuildCode(a);
+  }
+
+  const {dvCode,tempo,subtype,setType,special,custom}=advanced;
+  if(a.skill==='A'){
+    a.attackCode=dvCode||String(oldAction?.attackCode||'');
+    a.attackTempo=tempo||String(oldAction?.attackTempo||'');
+  }else{
+    a.attackCode='';
+    if(a.skill==='E'){
+      a.setterCall=dvCode||String(oldAction?.setterCall||'');
+      a.setTempo=tempo||String(oldAction?.setTempo||'');
+    }else{
+      a.setterCall='';a.setTempo='';
+    }
+  }
+  a.skillSubtype=subtype||String(oldAction?.skillSubtype||'');
+  a.dvSetType=setType||String(oldAction?.dvSetType||'');
+  a.specialCode=special||String(oldAction?.specialCode||'');
+  a.customCode=custom||String(oldAction?.customCode||'');
+  a=scoutNormalizeAction(a);a.code=scoutBuildCode(a);
+
+  if(cone.kind==='cone'){
+    a.startZone=cone.startZone;a.endZone='';a.contactZone='';a.locationMode='cones';a.endCone=cone.endCone;
+    a=scoutNormalizeAction({...a,...v880DataVolleyFields(a,m)});a.code=scoutBuildCode(a);
+  }
+  return {action:a};
+};
+window.v680ParseCode=(raw,m,oldAction=null)=>scoutV6108ParseRaw(raw,m,oldAction);
+
+window.scoutAddManualAction=function(){
+  const expectedMatch=scoutActive(),expectedSet=scoutSet(expectedMatch);
+  const team=$('scout-action-team')?.value||'ours',pv=$('scout-action-player')?.value||'',skill=$('scout-action-skill')?.value||'S',
+    combo=$('scout-action-combo')?.value||'',start=v860ZoneToken($('scout-action-start')?.value||'',$('scout-action-start-sub')?.value||''),
+    end=v860ZoneToken($('scout-action-end')?.value||'',$('scout-action-end-sub')?.value||''),serve=$('scout-action-serve-type')?.value||'',
+    direction=$('scout-action-direction')?.value||'',blockers=$('scout-action-blockers')?.value??'',
+    target=String($('scout-v840-block-target')?.value||'').replace(/\D/g,'').slice(0,3),
+    dvCode=v870CleanToken(v870FieldValue('scout-action-dv-code'),6),tempo=v870FieldValue('scout-action-tempo'),
+    subtype=v870FieldValue('scout-action-subtype'),setType=v870FieldValue('scout-action-set-type'),
+    special=v870CleanToken(v870FieldValue('scout-action-special'),10),custom=v870CleanToken(v870FieldValue('scout-action-custom'),5),
+    locationMode=skill==='A'?($('scout-action-location-mode')?.value||'zones'):'zones',
+    endCone=skill==='A'&&($('scout-action-location-mode')?.value==='cones')?Number($('scout-action-end-cone')?.value)||null:null;
+
+  let zones=scoutV6108NormalizeZoneInput(skill,start,end);
+  if(skill==='B'){const z=start||end;zones={startZone:z,endZone:'',contactZone:z,sourceZone:'',zoneInferred:false}}
+  if(skill==='A'&&locationMode==='cones'){
+    zones={...zones,startZone:start,endZone:'',contactZone:'',sourceZone:'',zoneInferred:false};
+    if(!start||!endCone){alert('Para ataque por conos selecciona zona de origen y cono de destino.');return}
+  }
+
+  const action={team,playerId:team==='ours'?Number(pv)||null:null,playerLabel:team==='opponent'?pv:'',skill,
+    evaluation:$('scout-action-eval')?.value||'!',...zones,serveType:skill==='S'?serve:'',receivedServeType:skill==='R'?serve:'',
+    phase:$('scout-action-phase')?.value||'',setTarget:skill==='E'?combo:'',attackCombo:skill==='A'?combo:'',
+    attackCode:skill==='A'?dvCode:'',setterCall:skill==='E'?dvCode:'',attackTempo:skill==='A'?tempo:'',setTempo:skill==='E'?tempo:'',
+    dvSetType:(skill==='A'||skill==='E')?setType:'',skillSubtype:subtype,specialCode:special,customCode:custom,
+    attackDirection:skill==='A'?direction:'',blockers:(skill==='A'||skill==='B')?String(blockers):'',blockTargetNumber:skill==='B'?target:'',
+    locationMode,endCone,startCoordinate:v880OriginCoord,endCoordinate:locationMode==='zones'?v880DestCoord:null,
+    contactCoordinate:V880_CONTACT_SKILLS.has(skill)?(v880DestCoord||v880OriginCoord):null};
+  Object.assign(action,v880DataVolleyFields(action,expectedMatch));
+  return v20576CommitDirectAction(action,expectedMatch,expectedSet);
+};
+
+const v880FieldsBase=window.scoutUpdateAdvancedFields;
+window.scoutUpdateAdvancedFields=function(){
+  const out=v880FieldsBase?.(),skill=$('scout-action-skill')?.value||'S',mode=$('scout-action-location-mode')?.value||'zones';
+  $('scout-v880-location-mode-wrap')?.classList.toggle('hidden',skill!=='A');
+  $('scout-v880-cone-wrap')?.classList.toggle('hidden',!(skill==='A'&&mode==='cones'));
+  $('scout-action-end-wrap')?.classList.toggle('hidden',skill==='A'&&mode==='cones');
+  $('scout-action-end-sub-wrap')?.classList.toggle('hidden',skill==='A'&&mode==='cones');
+  const ctx=$('scout-advanced-context');if(ctx&&skill==='A'&&mode==='cones')ctx.textContent='Ataque DataVolley por conos · origen + end_cone; no se guarda end_zone';
+  return out;
+};
+$('scout-action-location-mode')?.addEventListener('change',()=>{scoutUpdateAdvancedFields();scoutUpdateAdvancedCodePreview()});
+$('scout-action-end-cone')?.addEventListener('change',()=>scoutUpdateAdvancedCodePreview());
+
+const v880PreviewBase=window.scoutUpdateAdvancedCodePreview;
+window.scoutUpdateAdvancedCodePreview=function(){
+  const skill=$('scout-action-skill')?.value||'S',mode=$('scout-action-location-mode')?.value||'zones';
+  if(skill!=='A'||mode!=='cones')return v880PreviewBase?.();
+  const start=v860ZoneToken($('scout-action-start')?.value||'',$('scout-action-start-sub')?.value||''),cone=Number($('scout-action-end-cone')?.value)||null,
+    ev=$('scout-action-eval')?.value||'!',combo=$('scout-action-combo')?.value||'',direction=$('scout-action-direction')?.value||'',
+    phase=$('scout-action-phase')?.value||'',blockers=$('scout-action-blockers')?.value??'',
+    dvCode=v870CleanToken(v870FieldValue('scout-action-dv-code'),6),tempo=v870FieldValue('scout-action-tempo'),
+    subtype=v870FieldValue('scout-action-subtype'),setType=v870FieldValue('scout-action-set-type'),
+    special=v870CleanToken(v870FieldValue('scout-action-special'),10),custom=v870CleanToken(v870FieldValue('scout-action-custom'),5);
+  let sample={team:'opponent',playerLabel:'N',skill:'A',evaluation:ev,startZone:start,endZone:'',attackCombo:combo,
+    attackCode:dvCode,attackTempo:tempo,dvSetType:setType,skillSubtype:subtype,specialCode:special,customCode:custom,
+    attackDirection:direction,phase,blockers:String(blockers),locationMode:'cones',endCone:cone};
+  sample=scoutNormalizeAction(sample);let c=scoutBuildCode(sample).replace(/^RN/,'N');
+  if($('scout-advanced-code-preview'))$('scout-advanced-code-preview').textContent='Código: '+c;
+};
+
+function v880Selection(which){return which==='origin'?v6100Origin:v6100Dest}
+function v880SetSelection(which,val){if(which==='origin')v6100Origin=String(val||'');else v6100Dest=String(val||'')}
+function v880SetCoord(which,c){if(which==='origin')v880OriginCoord=v880CoordClone(c);else v880DestCoord=v880CoordClone(c)}
+function v880SelectedCoord(which){return which==='origin'?v880OriginCoord:v880DestCoord}
+function v880ZoneCell(zone,which){
+  const selected=v880Selection(which),base=v880BaseToken(selected);
+  if(v880CourtPrecision==='zone')return `<div class="v880-zone-cell ${String(base)===String(zone)?'selected':''}"><button type="button" class="v880-zone-main ${String(base)===String(zone)?'selected':''}" onclick="scoutV880PickLocation('${which}','${zone}')">Z${zone}</button></div>`;
+  const letters=['C','B','D','A'];
+  return `<div class="v880-zone-cell ${String(base)===String(zone)?'selected':''}"><span class="v880-zone-number">${zone}</span><div class="v880-subgrid">${letters.map(s=>`<button type="button" class="${selected===String(zone)+s?'selected':''}" onclick="scoutV880PickLocation('${which}','${zone+s}')">${s}</button>`).join('')}</div></div>`;
+}
+function v880RenderCoordinateLayer(box,which){
+  const layer=document.createElement('div');layer.className='v880-coordinate-layer';
+  layer.addEventListener('click',ev=>{
+    const r=layer.getBoundingClientRect(),xf=v880Clamp((ev.clientX-r.left)/Math.max(1,r.width),0,1),yf=v880Clamp((ev.clientY-r.top)/Math.max(1,r.height),0,1);
+    const c={x:0.5+3*xf,y:3.5-3*yf};v880SetCoord(which,c);v880SetSelection(which,v880XYToToken(c.x,c.y));scoutV6100RenderPath();
+  });
+  const c=v880SelectedCoord(which);if(c){const marker=document.createElement('span');marker.className='v880-coordinate-marker';marker.style.left=`${((c.x-0.5)/3)*100}%`;marker.style.top=`${((3.5-c.y)/3)*100}%`;layer.appendChild(marker)}
+  box.appendChild(layer);
+}

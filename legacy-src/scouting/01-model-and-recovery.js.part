@@ -1,0 +1,592 @@
+
+
+(()=>{
+'use strict';
+const SCOUT_SKILLS={S:'Saque',R:'Recepción',E:'Colocación',A:'Ataque',B:'Bloqueo',D:'Defensa',F:'Freeball',C:'Cobertura'};
+const SCOUT_POS=['p1','p2','p3','p4','p5','p6'];
+const scoutClone=v=>{try{return JSON.parse(JSON.stringify(v))}catch(_){return v}};
+const scoutArr=v=>Array.isArray(v)?v:[];
+const scoutNow=()=>new Date().toISOString();
+/* V20.5.53 · One rally normalizer, with the historical V7.0 video phase. */
+let v20553RallyVideoReady=false;
+const v20553RallyVideoStats={typed:0,native:0,mismatches:0,exceptions:0};
+function v20553SelectRallyVideoBounds(r){
+  const native={videoStart:r?.videoStart==null?null:Number(r.videoStart),
+    videoEnd:r?.videoEnd==null?null:Number(r.videoEnd)};
+  try{
+    const api=window.VC_SCOUT_RALLY_VIDEO_20553;
+    if(api?.VERSION==='20.5.53'&&api.pureOnly===true&&typeof api.normalize==='function'){
+      if(r&&typeof r==='object'&&
+        Object.values(Object.getOwnPropertyDescriptors(r)).some(d=>!('value' in d))){
+        v20553RallyVideoStats.native++;return native;
+      }
+      const typed=api.normalize(r);
+      if(typed&&typeof typed==='object'&&Object.keys(typed).length===2&&
+        Object.prototype.hasOwnProperty.call(typed,'videoStart')&&
+        Object.prototype.hasOwnProperty.call(typed,'videoEnd')&&
+        Object.is(typed.videoStart,native.videoStart)&&
+        Object.is(typed.videoEnd,native.videoEnd)){
+        v20553RallyVideoStats.typed++;return typed;
+      }
+      v20553RallyVideoStats.mismatches++;
+    }
+  }catch(_){v20553RallyVideoStats.exceptions++;}
+  v20553RallyVideoStats.native++;return native;
+}
+window.VC_SCOUT_RALLY_VIDEO_DIAGNOSTICS_20553=()=>Object.freeze({...v20553RallyVideoStats,
+  videoEnabled:v20553RallyVideoReady});
+function scoutEmptyLineup(){/* VC2081_GENERATED_scoutEmptyLineup_BEGIN */
+return (()=>{
+function emptyLineup() {
+    return { ours: { p1: null, p2: null, p3: null, p4: null, p5: null, p6: null }, opponent: { p1: '', p2: '', p3: '', p4: '', p5: '', p6: '' } };
+}
+return emptyLineup();
+})();
+/* VC2081_GENERATED_scoutEmptyLineup_END */}
+function scoutEmptySet(n){return {number:n,scoreUs:0,scoreOpponent:0,finished:false,winner:null,rallies:[],startedAt:scoutNow(),endedAt:null}}
+function scoutNormalizeLineup(raw){/* VC2081_GENERATED_scoutNormalizeLineup_BEGIN */
+return (()=>{
+const positions = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
+function emptyLineup() {
+    return { ours: { p1: null, p2: null, p3: null, p4: null, p5: null, p6: null }, opponent: { p1: '', p2: '', p3: '', p4: '', p5: '', p6: '' } };
+}
+function normalizeLineup(raw) {
+    const base = emptyLineup();
+    for (const p of positions) {
+        base.ours[p] = raw?.ours?.[p] != null && raw?.ours?.[p] !== '' ? Number(raw.ours[p]) : null;
+        base.opponent[p] = String(raw?.opponent?.[p] || '');
+    }
+    return base;
+}
+return normalizeLineup(raw);
+})();
+/* VC2081_GENERATED_scoutNormalizeLineup_END */}
+function scoutNormalizeRoles(raw){/* VC2081_GENERATED_scoutNormalizeRoles_BEGIN */
+return (()=>{
+const positions = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
+function normalizeRoles(raw) {
+    const base = { ours: {}, opponent: {} };
+    for (const p of positions) {
+        base.ours[p] = String(raw?.ours?.[p] || '');
+        base.opponent[p] = String(raw?.opponent?.[p] || '');
+    }
+    return base;
+}
+return normalizeRoles(raw);
+})();
+/* VC2081_GENERATED_scoutNormalizeRoles_END */}
+function scoutNormalizeLibero(raw){/* VC2081_GENERATED_scoutNormalizeLibero_BEGIN */
+return (()=>{
+const arr = (v) => Array.isArray(v) ? v : [];
+function normalizeLibero(raw) {
+    const id = (x) => x != null && x !== '' && Number.isFinite(Number(x)) && Number(x) > 0 ? Number(x) : null;
+    const mode = ['central', 'phase'].includes(raw?.mode) ? raw.mode : 'single';
+    return { ...(raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}), enabled: !!raw?.enabled, auto: raw?.auto !== false,
+        playerId: id(raw?.playerId), secondPlayerId: id(raw?.secondPlayerId), mode,
+        centralAssignments: { first: id(raw?.centralAssignments?.first), second: id(raw?.centralAssignments?.second) },
+        phaseAssignments: { K1: id(raw?.phaseAssignments?.K1), K2: id(raw?.phaseAssignments?.K2) },
+        centralIds: [...new Set(arr(raw?.centralIds).map(id).filter(Boolean))], activeForId: id(raw?.activeForId), activePosition: String(raw?.activePosition || ''),
+        activePlayerId: id(raw?.activePlayerId) || ((raw?.activeForId && raw?.activePosition) ? id(raw?.playerId) : null),
+        lastReplacementAt: Number.isFinite(Number(raw?.lastReplacementAt)) ? Number(raw?.lastReplacementAt) : -1, pendingReason: String(raw?.pendingReason || '') };
+}
+return normalizeLibero(raw);
+})();
+/* VC2081_GENERATED_scoutNormalizeLibero_END */}
+function scoutNormalizeAction(a){return {...(a&&typeof a==='object'&&!Array.isArray(a)?a:{}),id:Number(a?.id)||Date.now(),seq:Number(a?.seq)||1,team:a?.team==='opponent'?'opponent':'ours',playerId:a?.playerId!=null&&a?.playerId!==''?Number(a.playerId):null,playerLabel:String(a?.playerLabel||''),playerNameSnapshot:String(a?.playerNameSnapshot||''),playerNumberSnapshot:a?.playerNumberSnapshot??'',skill:SCOUT_SKILLS[a?.skill]?a.skill:'S',evaluation:['#','+','!','-','/','='].includes(a?.evaluation)?a.evaluation:'!',startZone:String(a?.startZone||''),endZone:String(a?.endZone||''),serveType:['F','JF','JP','U'].includes(a?.serveType)?a.serveType:'',phase:['K1','K2','FB','TR'].includes(a?.phase)?a.phase:'',setTarget:['Z4','Z2','Z1','Z6','1T','31','BACK','PIPE','2T','OTR'].includes(a?.setTarget)?a.setTarget:'',attackCombo:['Z4','Z2','Z1','Z6','1T','31','BACK','PIPE','2T','OTR'].includes(a?.attackCombo)?a.attackCombo:'',attackTempo:['RAP','MED','ALT'].includes(a?.attackTempo)?a.attackTempo:'',blockers:['0','1','2','3'].includes(String(a?.blockers))?String(a.blockers):'',code:String(a?.code||''),validationWarnings:scoutArr(a?.validationWarnings).map(String).slice(0,8),createdAt:String(a?.createdAt||scoutNow()),scoutMs:Math.max(0,Number(a?.scoutMs)||0),videoTime:a?.videoTime==null?null:Number(a.videoTime),videoSource:String(a?.videoSource||'')}}
+function scoutNormalizeRally(r){/* VC2081_GENERATED_scoutNormalizeRally_BEGIN */
+return (()=>{
+const arr = (v) => Array.isArray(v) ? v : [];
+function normalizeRally(r, port) {
+    const x = { ...(r && typeof r === 'object' && !Array.isArray(r) ? r : {}), id: Number(r?.id) || port.nowId(), setNumber: Number(r?.setNumber) || 1, servingBefore: r?.servingBefore === 'opponent' ? 'opponent' : 'ours', rotationBefore: Math.min(6, Math.max(1, Number(r?.rotationBefore) || 1)), opponentRotationBefore: Math.min(6, Math.max(1, Number(r?.opponentRotationBefore) || 1)), lineupBefore: port.normalizeLineup(r?.lineupBefore), baseLineupBefore: r?.baseLineupBefore ? port.normalizeLineup(r.baseLineupBefore) : null, liberoBefore: r?.liberoBefore ? port.normalizeLibero(r.liberoBefore) : null, lineupRolesBefore: r?.lineupRolesBefore ? port.normalizeRoles(r.lineupRolesBefore) : null, scoreBefore: { us: Number(r?.scoreBefore?.us) || 0, opponent: Number(r?.scoreBefore?.opponent) || 0 }, scoreAfter: { us: Number(r?.scoreAfter?.us) || 0, opponent: Number(r?.scoreAfter?.opponent) || 0 }, winner: r?.winner === 'opponent' ? 'opponent' : 'ours', actions: arr(r?.actions).map(port.normalizeAction), startedAt: String(r?.startedAt || port.now()), endedAt: String(r?.endedAt || port.now()), scoutStartMs: Math.max(0, Number(r?.scoutStartMs) || 0), scoutEndMs: Math.max(0, Number(r?.scoutEndMs) || 0), editedAt: r?.editedAt ? String(r.editedAt) : null, editCount: Math.max(0, Number(r?.editCount) || 0) };
+    if (port.videoReady) {
+        const video = port.videoBounds(r);
+        x.videoStart = video.videoStart;
+        x.videoEnd = video.videoEnd;
+    }
+    return x;
+}
+return normalizeRally(r,{nowId:()=>Date.now(),now:scoutNow,normalizeLineup:scoutNormalizeLineup,normalizeLibero:scoutNormalizeLibero,normalizeRoles:scoutNormalizeRoles,normalizeAction:scoutNormalizeAction,videoReady:v20553RallyVideoReady,videoBounds:v20553SelectRallyVideoBounds});
+})();
+/* VC2081_GENERATED_scoutNormalizeRally_END */}
+function scoutNormalizeSet(s,i=0){/* VC2081_GENERATED_scoutNormalizeSet_BEGIN */
+return (()=>{
+const arr = (v) => Array.isArray(v) ? v : [];
+function normalizeSet(s, i, port) {
+    return { ...(s && typeof s === 'object' && !Array.isArray(s) ? s : {}), number: Number(s?.number) || i + 1, scoreUs: Number(s?.scoreUs) || 0, scoreOpponent: Number(s?.scoreOpponent) || 0, finished: !!s?.finished, winner: s?.winner === 'opponent' ? 'opponent' : s?.winner === 'ours' ? 'ours' : null, rallies: arr(s?.rallies).map(port.normalizeRally), startedAt: String(s?.startedAt || port.now()), endedAt: s?.endedAt ? String(s.endedAt) : null };
+}
+return normalizeSet(s,i,{now:scoutNow,normalizeRally:scoutNormalizeRally});
+})();
+/* VC2081_GENERATED_scoutNormalizeSet_END */}
+function scoutNormalizeMatch(m){/* VC2081_GENERATED_scoutNormalizeMatch_BEGIN */
+return (()=>{
+const arr = (v) => Array.isArray(v) ? v : [];
+function normalizeEvent(e, port) {
+    return { ...(e && typeof e === 'object' && !Array.isArray(e) ? e : {}), id: Number(e?.id) || port.nowId(), type: ['libero', 'libero_auto', 'substitution', 'timeout_ours', 'timeout_opponent', 'challenge_ours', 'challenge_opponent', 'card', 'injury', 'interruption', 'note'].includes(e?.type) ? e.type : 'substitution', team: e?.team === 'opponent' ? 'opponent' : 'ours', setNumber: Number(e?.setNumber) || 1, scoreUs: Number(e?.scoreUs) || 0, scoreOpponent: Number(e?.scoreOpponent) || 0, position: String(e?.position || ''), uid: String(e?.uid || ''), action: String(e?.action || ''), rallyId: e?.rallyId != null ? (Number(e.rallyId) || null) : null, rotationNo: Number(e?.rotationNo) || null, opponentRotationNo: Number(e?.opponentRotationNo) || null, videoTime: e?.videoTime == null ? null : Number(e.videoTime), videoSource: String(e?.videoSource || ''), videoExact: !!e?.videoExact, outPlayerId: e?.outPlayerId != null ? Number(e.outPlayerId) : null, inPlayerId: e?.inPlayerId != null ? Number(e.inPlayerId) : null, outLabel: String(e?.outLabel || ''), inLabel: String(e?.inLabel || ''), createdAt: String(e?.createdAt || port.now()), scoutMs: Math.max(0, Number(e?.scoutMs) || 0) };
+}
+function normalizeLiveRally(m, port) {
+    return { ...(m?.liveRally && typeof m.liveRally === 'object' && !Array.isArray(m.liveRally) ? m.liveRally : {}), id: Number(m?.liveRally?.id) || port.nowId(), actions: arr(m?.liveRally?.actions).map(port.normalizeAction), startedAt: String(m?.liveRally?.startedAt || port.now()), scoutStartMs: Math.max(0, Number(m?.liveRally?.scoutStartMs) || 0), startSnapshot: m?.liveRally?.startSnapshot ? port.clone(m.liveRally.startSnapshot) : null };
+}
+function normalizeMatch(m, port) {
+    const sets = arr(m?.sets).map(port.normalizeSet);
+    return { ...(m && typeof m === 'object' && !Array.isArray(m) ? m : {}), dataVersion: String(m?.dataVersion || '6.8.0'), id: Number(m?.id) || port.nowId(), linkedMatchId: m?.linkedMatchId ? Number(m.linkedMatchId) : null, date: String(m?.date || port.localDate()), opponent: String(m?.opponent || 'Rival'), competition: String(m?.competition || ''), status: m?.status === 'finished' ? 'finished' : 'live', currentSet: Math.max(1, Number(m?.currentSet) || 1), servingTeam: m?.servingTeam === 'opponent' ? 'opponent' : 'ours', rotationNo: Math.min(6, Math.max(1, Number(m?.rotationNo) || 1)), opponentRotationNo: Math.min(6, Math.max(1, Number(m?.opponentRotationNo) || 1)), lineup: port.normalizeLineup(m?.lineup), baseLineup: port.normalizeLineup(m?.baseLineup || m?.lineup), lineupRoles: port.normalizeRoles(m?.lineupRoles), libero: port.normalizeLibero(m?.libero), sets: sets.length ? sets : [port.emptySet(1)], events: arr(m?.events).map(e => normalizeEvent(e, port)), clockStartedAt: String(m?.clockStartedAt || m?.createdAt || port.now()), clockAccumulatedMs: Math.max(0, Number(m?.clockAccumulatedMs) || 0), clockMode: 'active-only', liveRally: normalizeLiveRally(m, port), createdAt: String(m?.createdAt || port.now()), updatedAt: String(m?.updatedAt || port.now()), endedAt: m?.endedAt ? String(m.endedAt) : null };
+}
+return normalizeMatch(m,{nowId:()=>Date.now(),now:scoutNow,localDate:fechaLocalISO,normalizeSet:scoutNormalizeSet,normalizeLineup:scoutNormalizeLineup,normalizeRoles:scoutNormalizeRoles,normalizeLibero:scoutNormalizeLibero,emptySet:scoutEmptySet,normalizeAction:scoutNormalizeAction,clone:scoutClone});
+})();
+/* VC2081_GENERATED_scoutNormalizeMatch_END */}
+/* V20.5.46 · The existing V6.8 normalizer owns IDs and timestamps exactly
+ * once. A pure TypeScript projection may replace its result only after every
+ * field agrees; all V6.9–V8.8 enrichments and MatchState writers stay native. */
+const v20546NativeNormalizeAction=scoutNormalizeAction;
+const v20546BaseNormalizeStats={typed:0,native:0,mismatches:0,exceptions:0};
+scoutNormalizeAction=function(a){
+  const native=v20546NativeNormalizeAction(a);
+  try{
+    const api=window.VC_SCOUT_ACTION_NORMALIZER_20546;
+    if(api?.VERSION==='20.5.46'&&api.pureOnly===true&&typeof api.normalizeBase==='function'){
+      if(a&&typeof a==='object'&&Object.values(Object.getOwnPropertyDescriptors(a)).some(d=>!('value' in d))){
+        v20546BaseNormalizeStats.native++;return native;
+      }
+      const typed=api.normalizeBase(a,native.id,native.createdAt);
+      if(typed&&typeof typed==='object'&&Object.keys(typed).length===Object.keys(native).length&&
+        Object.keys(native).every(key=>Object.prototype.hasOwnProperty.call(typed,key)&&
+          (typed[key]===native[key]||(Number.isNaN(typed[key])&&Number.isNaN(native[key]))||
+            (key==='validationWarnings'&&Array.isArray(typed[key])&&Array.isArray(native[key])&&
+              typed[key].length===native[key].length&&
+              typed[key].every((value,i)=>value===native[key][i]))))){
+        v20546BaseNormalizeStats.typed++;return typed;
+      }
+      v20546BaseNormalizeStats.mismatches++;
+    }
+  }catch(_){v20546BaseNormalizeStats.exceptions++;}
+  v20546BaseNormalizeStats.native++;return native;
+};
+window.VC_SCOUT_ACTION_NORMALIZER_DIAGNOSTICS_20546=()=>Object.freeze({...v20546BaseNormalizeStats});
+let scoutingMatches=scoutArr(equiposData?.[equipoActivo]?.scoutingMatches).map(scoutNormalizeMatch);
+let scoutingActiveId=Number(equiposData?.[equipoActivo]?.scoutingActiveId)||null;
+function scoutActive(){return scoutingMatches.find(m=>Number(m.id)===Number(scoutingActiveId))||null}
+function scoutSet(m){return m?.sets?.find(s=>Number(s.number)===Number(m.currentSet))||null}
+function scoutPlayer(id){return (jugadoresEquipo||[]).find(p=>Number(p.id)===Number(id))||null}
+function scoutPlayerName(id){const p=scoutPlayer(id);if(!p)return 'Sin asignar';const num=p.number!==''&&p.number!=null?`#${p.number} · `:'';return num+(p.name||'Jugador')}
+function scoutOpponentLabel(v,pos=''){return String(v||'').trim()||`Rival ${pos.toUpperCase()}`}
+
+/* ===== V9.0.2 · PERFORMANCE SAFE SAVE ENGINE =====
+   - Every change: small independent IndexedDB journal of the active match.
+   - Action-only change: lightweight UI render, no full app serialization.
+   - Full state commit: after idle, and immediately on points/set/status changes.
+   - Exhaustive analysis is NOT simplified; it remains on analysis/PDF paths. */
+const V902_JOURNAL_DB='VolleyCoachScoutJournalV902',V902_JOURNAL_STORE='liveMatches',V920_JOURNAL_LIVE_STORE='liveRallies';
+let v902CommitTimer=null,v902CommitBusy=false,v902CommitQueued=false,v902LastMutation=null,v902LastFullAt=0,v902RenderFrame=0;
+let v902JournalFailures=0,v902LastJournalError='';
+/* V20.5.60 · Only successful IDB transaction completions count as typed writes. */
+let v20560TypedCheckpoints=0,v20560TypedDeltas=0,v20560NativeCheckpoints=0,v20560NativeDeltas=0,v20560TypedFailures=0;
+
+function v902MutationState(m){/* VC2081_GENERATED_v902MutationState_BEGIN */
+return (()=>{
+const arr = (v) => Array.isArray(v) ? v : [];
+function mutationState(m, s) {
+    const rallies = arr(m?.sets).reduce((n, x) => n + arr(x?.rallies).length, 0), liveActions = arr(m?.liveRally?.actions).length;
+    return {
+        id: Number(m?.id) || 0, currentSet: Number(m?.currentSet) || 1, status: String(m?.status || ''),
+        scoreUs: Number(s?.scoreUs) || 0, scoreOpponent: Number(s?.scoreOpponent) || 0, rallies, liveActions,
+        rotationNo: Number(m?.rotationNo) || 1, opponentRotationNo: Number(m?.opponentRotationNo) || 1,
+        servingTeam: String(m?.servingTeam || ''), lineup: JSON.stringify(m?.lineup || {})
+    };
+}
+return mutationState(m,scoutSet(m));
+})();
+/* VC2081_GENERATED_v902MutationState_END */}
+function v902IsActionOnly(prev,next){/* VC2081_GENERATED_v902IsActionOnly_BEGIN */
+return (()=>{
+function sameCheckpoint(prev, next) {
+    return !!prev && !!next && prev.id === next.id &&
+        prev.currentSet === next.currentSet && prev.status === next.status &&
+        prev.scoreUs === next.scoreUs && prev.scoreOpponent === next.scoreOpponent &&
+        prev.rallies === next.rallies && prev.rotationNo === next.rotationNo &&
+        prev.opponentRotationNo === next.opponentRotationNo &&
+        prev.servingTeam === next.servingTeam && prev.lineup === next.lineup;
+}
+function isActionOnly(prev, next) {
+    return sameCheckpoint(prev, next) && prev.liveActions !== next.liveActions;
+}
+return isActionOnly(prev,next);
+})();
+/* VC2081_GENERATED_v902IsActionOnly_END */}
+function v902IsCritical(prev,next){/* VC2081_GENERATED_v902IsCritical_BEGIN */
+return (()=>{
+function sameCheckpoint(prev, next) {
+    return !!prev && !!next && prev.id === next.id &&
+        prev.currentSet === next.currentSet && prev.status === next.status &&
+        prev.scoreUs === next.scoreUs && prev.scoreOpponent === next.scoreOpponent &&
+        prev.rallies === next.rallies && prev.rotationNo === next.rotationNo &&
+        prev.opponentRotationNo === next.opponentRotationNo &&
+        prev.servingTeam === next.servingTeam && prev.lineup === next.lineup;
+}
+function isCritical(prev, next) {
+    return !sameCheckpoint(prev, next);
+}
+return isCritical(prev,next);
+})();
+/* VC2081_GENERATED_v902IsCritical_END */}
+let v931JournalDBPromise=null;
+function v902OpenJournal(){
+  if(v931JournalDBPromise)return v931JournalDBPromise;
+  v931JournalDBPromise=new Promise((resolve,reject)=>{
+    if(!('indexedDB'in window)){v931JournalDBPromise=null;reject(new Error('IndexedDB no disponible'));return}
+    const req=indexedDB.open(V902_JOURNAL_DB,2);
+    req.onupgradeneeded=()=>{
+      const db=req.result;
+      if(!db.objectStoreNames.contains(V902_JOURNAL_STORE))db.createObjectStore(V902_JOURNAL_STORE,{keyPath:'key'});
+      if(!db.objectStoreNames.contains(V920_JOURNAL_LIVE_STORE))db.createObjectStore(V920_JOURNAL_LIVE_STORE,{keyPath:'key'});
+    };
+    req.onsuccess=()=>{
+      const db=req.result;
+      db.onversionchange=()=>{try{db.close()}catch(_){}v931JournalDBPromise=null};
+      resolve(db);
+    };
+    req.onerror=()=>{v931JournalDBPromise=null;reject(req.error||new Error('No se pudo abrir journal'))};
+  });
+  return v931JournalDBPromise;
+}
+window.scoutV931WarmJournal=async function(){try{await v902OpenJournal();return true}catch(_){return false}};
+async function v902JournalWrite(m,reason='change'){
+  if(!m||!Number(m.id))return false;
+  /* V16.1.5.8: capture the change BEFORE awaiting IndexedDB.  Otherwise a
+     subsequent mutation could replace the rally state while a write waits. */
+  const key=`${equipoActivo}:${Number(m.id)}`,savedAt=new Date().toISOString();
+  const liveOnly=reason==='action';
+  const payload=liveOnly?{
+    key,version:'9.2.0',teamId:String(equipoActivo),matchId:Number(m.id),savedAt,
+    reason:'action-delta',currentSet:Number(m.currentSet)||1,status:String(m.status||'live'),
+    liveRally:scoutClone(m.liveRally||{actions:[]})
+  }:{
+    key,version:'9.2.0',teamId:String(equipoActivo),matchId:Number(m.id),savedAt,reason,
+    match:scoutClone(m)
+  };
+  try{
+    const db=await v902OpenJournal();
+    const typed=window.VC_SCOUT_INDEXED_JOURNAL_20560;
+    const typedAvailable=typed?.VERSION==='20.5.60'&&
+      typed.ownsDatabase===false&&typed.usesExistingStores===true&&typeof typed.write==='function';
+    if(typedAvailable){
+      /* The old owner still creates the payload and opens the database.
+         Once the typed transaction starts, errors are reported; NEVER retry a
+         possibly partial transaction through the legacy branch. */
+      try{
+        await typed.write({db,fullStore:V902_JOURNAL_STORE,liveStore:V920_JOURNAL_LIVE_STORE,
+          key,payload,mode:liveOnly?'action-delta':'checkpoint',
+          captureAnchor:liveOnly?()=>({savedAt:scoutNow(),
+            liveRally:scoutClone(m.liveRally||{actions:[]}),
+            currentSet:Number(m.currentSet)||1,status:String(m.status||'live'),
+            match:scoutClone(m)}):undefined});
+      }catch(error){v20560TypedFailures++;throw error}
+      if(liveOnly)v20560TypedDeltas++;else v20560TypedCheckpoints++;
+    }else if(liveOnly){
+      /* An action delta without a base full snapshot cannot be recovered.
+         Read/create the base and write the delta in ONE transaction.  This is
+         relevant for newly created matches and slow IndexedDB startups. */
+      await new Promise((resolve,reject)=>{
+        const tx=db.transaction([V902_JOURNAL_STORE,V920_JOURNAL_LIVE_STORE],'readwrite');
+        const full=tx.objectStore(V902_JOURNAL_STORE);
+        const live=tx.objectStore(V920_JOURNAL_LIVE_STORE);
+        const read=full.get(key);
+        read.onsuccess=()=>{
+          if(!read.result?.match){
+            // Anchor and delta must describe the SAME latest state. The match
+            // may have advanced while IndexedDB was opening.
+            const current={...payload,savedAt:scoutNow(),
+              liveRally:scoutClone(m.liveRally||{actions:[]}),
+              currentSet:Number(m.currentSet)||1,status:String(m.status||'live')};
+            full.put({...current,reason:'initial-action-anchor',match:scoutClone(m)});
+            live.put(current);
+            return;
+          }
+          // Never replay an older action over a more recent full checkpoint.
+          if(Date.parse(read.result.savedAt||0)>Date.parse(payload.savedAt))return;
+          const prior=live.get(key);
+          prior.onsuccess=()=>{
+            if(!prior.result||Date.parse(prior.result.savedAt||0)<=Date.parse(payload.savedAt)){
+              live.put(payload);
+            }
+          };
+        };
+        read.onerror=()=>{try{tx.abort()}catch(_){} };
+        tx.oncomplete=()=>resolve(true);
+        tx.onerror=()=>reject(tx.error||new Error('No se pudo guardar la acción'));
+        tx.onabort=()=>reject(tx.error||new Error('Guardado parcial cancelado'));
+      });
+      v20560NativeDeltas++;
+    }else{
+      await new Promise((resolve,reject)=>{
+        const tx=db.transaction([V902_JOURNAL_STORE,V920_JOURNAL_LIVE_STORE],'readwrite');
+        tx.objectStore(V902_JOURNAL_STORE).put(payload);
+        tx.objectStore(V920_JOURNAL_LIVE_STORE).delete(key);
+        tx.oncomplete=()=>resolve(true);
+        tx.onerror=()=>reject(tx.error||new Error('No se pudo completar el checkpoint'));
+        tx.onabort=()=>reject(tx.error||new Error('Checkpoint cancelado'));
+      });
+      v20560NativeCheckpoints++;
+    }
+    return true;
+  }catch(err){v902JournalFailures++;v902LastJournalError=String(err?.message||err);console.warn('V9.3.1 journal',err);return false}
+}
+window.scoutV902JournalReadAll=async function(){
+  try{
+    const db=await v902OpenJournal();
+    const [fullRows,liveRows]=await Promise.all([
+      new Promise((resolve,reject)=>{
+        const tx=db.transaction(V902_JOURNAL_STORE,'readonly'),req=tx.objectStore(V902_JOURNAL_STORE).getAll();
+        req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error);
+      }),
+      new Promise((resolve,reject)=>{
+        const tx=db.transaction(V920_JOURNAL_LIVE_STORE,'readonly'),req=tx.objectStore(V920_JOURNAL_LIVE_STORE).getAll();
+        req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error);
+      })
+    ]);
+    const byKey=new Map(fullRows.map(r=>[r.key,r]));
+    liveRows.forEach(delta=>{
+      const base=byKey.get(delta.key);
+      if(!base?.match)return;
+      const match=scoutClone(base.match);
+      match.currentSet=Number(delta.currentSet)||Number(match.currentSet)||1;
+      match.status=delta.status||match.status;
+      match.liveRally=scoutClone(delta.liveRally||match.liveRally||{actions:[]});
+      match.updatedAt=delta.savedAt||match.updatedAt;
+      byKey.set(delta.key,{...base,version:'9.2.0',savedAt:delta.savedAt||base.savedAt,reason:'action-delta',match});
+    });
+    return [...byKey.values()];
+  }catch(_){return[]}
+};
+function v902FastRender(m){
+  if(!m)return;
+  if(window.VC_SCOUT_RENDER_V92?.requestFast){
+    window.VC_SCOUT_RENDER_V92.requestFast('action-save');
+    return;
+  }
+  const workspace=$('scout-workspace-v900')?.classList.contains('active'),
+    matchMode=$('scout-match-mode')?.classList.contains('active');
+  if(matchMode){
+    try{window.v910MatchModeFastRender?.()}catch(_){}
+  }else if(workspace){
+    try{window.v900RenderFast?.()}catch(_){}
+  }
+}
+function v902RequestFullRender(){
+  if(window.VC_SCOUT_RENDER_V92?.request){window.VC_SCOUT_RENDER_V92.request('critical-save');return}
+  if(v902RenderFrame)return;
+  v902RenderFrame=requestAnimationFrame(()=>{
+    v902RenderFrame=0;
+    try{scoutRender()}catch(err){console.warn('V9.2 full render',err)}
+  });
+}
+async function v902FullCommit(reason='idle',withCloud=true){
+  clearTimeout(v902CommitTimer);v902CommitTimer=null;
+  if(v902CommitBusy){v902CommitQueued=true;return false}
+  v902CommitBusy=true;
+  const t0=performance.now();
+  try{
+    if(!equiposData[equipoActivo])equiposData[equipoActivo]=estadoEquipoVacio(equipoActivo);
+    /* V9.3.1: scouting changes do not require cloning training history,
+       planning, templates, players, season, competition, goals, etc. */
+    const team=equiposData[equipoActivo];
+    team.scoutingMatches=scoutClone(scoutingMatches);
+    team.scoutingActiveId=scoutingActiveId||null;
+    guardarEstadoLocalSinCloud();
+    v902LastFullAt=Date.now();
+    try{void window.scoutV680Backup?.('v931-'+reason)}catch(_){}
+    if(withCloud)try{programarSubidaCloud()}catch(_){}
+    const b=$('scout-save-badge');if(b)b.textContent='Sesión abierta · auto-protección ✓';
+    try{window.VC_PERF_V931?.mark?.('full-save',performance.now()-t0)}catch(_){}
+    return true;
+  }finally{
+    v902CommitBusy=false;
+    if(v902CommitQueued){v902CommitQueued=false;setTimeout(()=>v902FullCommit('queued',withCloud),0)}
+  }
+}
+function v902ScheduleCommit(reason='idle',delay=1100){
+  clearTimeout(v902CommitTimer);
+  v902CommitTimer=setTimeout(()=>v902FullCommit(reason,true),Math.max(250,Number(delay)||1100));
+}
+window.scoutV902Flush=()=>v902FullCommit('manual-flush',true);
+window.scoutV902PerformanceDiagnostics=()=>({
+  version:'9.3.1',lastFullAt:v902LastFullAt,commitPending:!!v902CommitTimer,commitBusy:v902CommitBusy,
+  lastMutation:v902LastMutation,journalDb:V902_JOURNAL_DB,journalFailures:v902JournalFailures,lastJournalError:v902LastJournalError,
+  typedCheckpoints:v20560TypedCheckpoints,typedDeltas:v20560TypedDeltas,
+  nativeCheckpoints:v20560NativeCheckpoints,nativeDeltas:v20560NativeDeltas,typedFailures:v20560TypedFailures
+});
+
+function scoutSave(render=true){
+  const m=scoutActive();
+  if(m){m.updatedAt=scoutNow();m.dataVersion='9.3.1'}
+  const next=v902MutationState(m),prev=v902LastMutation,actionOnly=v902IsActionOnly(prev,next),critical=v902IsCritical(prev,next);
+  v902LastMutation=next;
+
+  /* Immediate independent safety layer. Never waits for the full application save. */
+  if(m)void v902JournalWrite(m,actionOnly?'action':'critical').then(ok=>{
+    if(ok)return;
+    const badge=$('scout-save-badge');
+    if(badge){badge.title='El diario IndexedDB no ha confirmado este cambio. Comprueba el guardado principal o exporta una copia JSON.';
+      badge.textContent='Diario local no disponible · revisar respaldo';}
+  });
+
+  if(critical){
+    /* V9.3.1: the full match is already being written to IndexedDB journal above.
+       Defer the expensive whole-app localStorage serialization so the point /
+       rotation / lineup button can respond immediately. */
+    v902ScheduleCommit('critical-idle',750);
+    if(render)v902RequestFullRender();
+    const b=$('scout-save-badge');if(b)b.textContent='Protegido · consolidando…';
+  }else{
+    /* Action within the same rally: fast UI now, full state after a short idle period. */
+    v902ScheduleCommit('action-idle',2600);
+    if(render)v902FastRender(m);
+  }
+}
+
+/* Flush pending full state whenever the page is backgrounded or closed. */
+window.addEventListener('pagehide',()=>{try{void v902FullCommit('pagehide',false)}catch(_){}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')try{void v902FullCommit('background',true)}catch(_){}});
+
+
+/* V7.0.1 · stable public bridge for video module */
+window.VC_SCOUT_VIDEO_BRIDGE={
+  getMatches:()=>scoutingMatches,
+  getActiveId:()=>scoutingActiveId,
+  getActive:()=>scoutActive(),
+  getCurrentSet:(m)=>scoutSet(m),
+  save:()=>scoutSave(false),
+  render:()=>scoutRender(),
+  teamName:()=>EQUIPOS?.[equipoActivo]?.nombre||'Equipo',
+  getTeamId:()=>String(equipoActivo||'equipo'),
+  getPlayers:()=>scoutClone(jugadoresEquipo||[]),
+  elapsedMs:(m=scoutActive())=>scoutElapsed(m),
+  resumeClock:(m=scoutActive())=>scoutClockResume(m),
+  pauseClock:(m=scoutActive())=>scoutClockPause(m),
+  replaceMatches:(list,activeId=scoutingActiveId)=>{
+    const current=scoutActive();if(current)scoutClockPause(current);
+    scoutingMatches=scoutArr(list).map(scoutNormalizeMatch);
+    const wanted=Number(activeId)||0;
+    scoutingActiveId=wanted&&scoutingMatches.some(x=>Number(x.id)===wanted&&x.status!=='finished')?wanted:null;
+    if(!equiposData[equipoActivo])equiposData[equipoActivo]=estadoEquipoVacio(equipoActivo);
+    equiposData[equipoActivo].scoutingMatches=scoutClone(scoutingMatches);
+    equiposData[equipoActivo].scoutingActiveId=scoutingActiveId;
+    return scoutClone(scoutingMatches);
+  },
+  activateMatch:(id)=>{
+    const m=scoutingMatches.find(x=>Number(x.id)===Number(id));
+    if(!m||m.status==='finished')return null;
+    const current=scoutActive();
+    if(current&&Number(current.id)!==Number(m.id)){scoutClockPause(current);scoutSave(false)}
+    scoutingActiveId=m.id;
+    m.status='live';m.endedAt=null;m.reopenedAt=scoutNow();m.updatedAt=scoutNow();
+    scoutClockResume(m);
+    scoutSave(false);
+    return m;
+  },
+  // V16.0.2.4: API pública para la interfaz V11.9, que vive en otro IIFE.
+  // No exportar ni reasignar las variables privadas del motor de scouting.
+  getPlannedMatches:()=>scoutClone(scoutArr(equiposData?.[equipoActivo]?.partidos||partidosEquipo)),
+  prepareProMatch:(m=scoutActive())=>m?vcEnsureProMatch(m):null,
+  refreshLineup:(m=scoutActive(),record=false)=>{
+    if(!m)return null;
+    vcEnsureProMatch(m);
+    const target=vcApplyAutoLibero(m,!!record);
+    scoutSave(false);
+    return target;
+  },
+  createProMatch:(options={})=>{
+    const opponent=String(options.opponent||'').trim();
+    if(!opponent)throw new Error('Escribe el rival.');
+    const now=scoutNow();
+    let id=Date.now();
+    while(scoutingMatches.some(m=>Number(m.id)===id))id++;
+    const servingTeam=options.servingTeam==='opponent'?'opponent':'ours';
+    const rotationNo=Math.min(6,Math.max(1,Number(options.rotationNo)||1));
+    const m=scoutNormalizeMatch({
+      id,linkedMatchId:Number(options.linkedMatchId)||null,
+      date:String(options.date||fechaLocalISO()),opponent,
+      competition:String(options.competition||'').trim(),
+      servingTeam,rotationNo,opponentRotationNo:1,
+      lineup:scoutEmptyLineup(),sets:[scoutEmptySet(1)],events:[],
+      currentSet:1,status:'live',clockStartedAt:now,
+      clockAccumulatedMs:0,clockMode:'active-only',createdAt:now,updatedAt:now
+    });
+    const previous=scoutActive();
+    if(previous)scoutClockPause(previous);
+    scoutingMatches.push(m);
+    scoutingActiveId=id;
+    vcEnsureProMatch(m);
+    scoutClockResume(m);
+    scoutSave(false);
+    return m;
+  },
+  finalizePreset:(m=scoutActive())=>{
+    if(!m||Number(m.id)!==Number(scoutActive()?.id))return false;
+    vcEnsureProMatch(m);
+    vcApplyAutoLibero(m,false);
+    scoutV6107SyncOpponentLineup(m);
+    scoutV690EnsureMatch(m);
+    scoutSave(false);
+    return true;
+  },
+  saveProLineup:(patch={})=>{
+    const m=scoutActive();
+    if(!m)throw new Error('No hay un scouting activo.');
+    const ids=SCOUT_POS.map(p=>Number(patch.ours?.[p])||null);
+    if(ids.filter(Boolean).length!==6||new Set(ids).size!==6){
+      throw new Error('Debes asignar seis jugadores distintos.');
+    }
+    const libId=Number(patch.liberoId)||null;
+    if(libId&&ids.includes(libId))throw new Error('El líbero no puede ocupar una posición rotacional.');
+    const mode=['central','phase'].includes(patch.liberoMode)?patch.liberoMode:'single';
+    const otherId=Number(patch.secondLiberoId)||null;
+    const centerA=Number(patch.firstCentralId)||null,centerB=Number(patch.secondCentralId)||null;
+    if(mode!=='single'&&(!libId||!otherId||libId===otherId||ids.includes(otherId))){
+      throw new Error('Elige dos líberos distintos, fuera de los seis rotacionales.');
+    }
+    if(mode==='central'&&(!centerA||!centerB||centerA===centerB||!ids.includes(centerA)||!ids.includes(centerB))){
+      throw new Error('Selecciona dos centrales distintos de la alineación.');
+    }
+    const nextBase=scoutNormalizeLineup(m.baseLineup||m.lineup);
+    const nextRoles=scoutNormalizeRoles(m.lineupRoles);
+    SCOUT_POS.forEach((pos,i)=>{
+      nextBase.ours[pos]=ids[i];
+      nextBase.opponent[pos]=String(patch.opponent?.[pos]||'').trim();
+      nextRoles.ours[pos]=vcPlayerRole(ids[i]);
+      nextRoles.opponent[pos]=String(patch.opponentRoles?.[pos]||'');
+    });
+    m.baseLineup=nextBase;
+    m.lineupRoles=nextRoles;
+    m.rotationNo=Math.min(6,Math.max(1,Number(patch.rotationNo)||1));
+    m.opponentRotationNo=Math.min(6,Math.max(1,Number(patch.opponentRotationNo)||1));
+    m.libero=scoutNormalizeLibero(m.libero);
+    m.libero.playerId=libId;
+    m.libero.secondPlayerId=mode!=='single'?otherId:null;
+    m.libero.mode=mode;
+    m.libero.centralAssignments={first:mode==='central'?centerA:null,second:mode==='central'?centerB:null};
+    m.libero.phaseAssignments={K1:mode==='phase'?libId:null,K2:mode==='phase'?otherId:null};
+    m.libero.enabled=!!libId;
+    m.libero.auto=patch.liberoAuto!==false;
+    const requestedCentrals=scoutArr(patch.centralIds).map(Number).filter(id=>ids.includes(id));
+    m.libero.centralIds=mode==='central'?[centerA,centerB]:(Array.isArray(patch.centralIds)?[...new Set(requestedCentrals)]:ids.filter(id=>vcHasRole(scoutPlayer(id),'Central')));
+    m.libero.activeForId=null;
+    m.libero.activePosition='';
+    m.libero.activePlayerId=null;
+    m.libero.pendingReason='';
+    m.libero.lastReplacementAt=-1;
+    m.lineup=scoutClone(m.baseLineup);
+    vcApplyAutoLibero(m,false);
+    scoutV6107SyncOpponentLineup(m);
+    scoutV690EnsureMatch(m);
+    const set=scoutSet(m);
+    if(set&&!scoutArr(set.rallies).length&&!m.workflow?.setLineups?.[String(m.currentSet)]){
+      m.workflow.setLineups[String(m.currentSet)]={
+        baseLineup:scoutClone(m.baseLineup),lineup:scoutClone(m.lineup),
+        lineupRoles:scoutClone(m.lineupRoles),libero:scoutClone(m.libero),
+        rotationNo:m.rotationNo,opponentRotationNo:m.opponentRotationNo,savedAt:scoutNow()
+      };
+    }
+    scoutSave(false);
+    return m;
+  },
+  playerLabel:(a)=>{try{return scoutActionPlayerLabel(a)}catch(_){return String(a?.playerLabel||a?.playerNameSnapshot||a?.playerNumberSnapshot||'Jugador')}}
+};

@@ -1,0 +1,23 @@
+{
+  "schema": "vc-scouting-source/1",
+  "output": "021-core-scouting-v150-monolithic.js",
+  "parts": [
+    {"file":"01-model-and-recovery.js.part","anchor":null},
+    {"file":"02-team-state-and-match.js.part","anchor":"scoutPrevEmpty"},
+    {"file":"03-player-analysis-and-pdf.js.part","anchor":"scoutPlayerDetailContext"},
+    {"file":"04-rotation-and-tactical-sequences.js.part","anchor":"vcRotateBase"},
+    {"file":"05-statistics-presentation-and-game-plans.js.part","anchor":"scoutV630ActionMetricRows"},
+    {"file":"06-staff-planning-and-historical-editor.js.part","anchor":"scoutV660ReadStaff"},
+    {"file":"07-match-workflow-and-events.js.part","anchor":"V690_VERSION"},
+    {"file":"08-rival-roster-video-and-recovery.js.part","anchor":"v6100RivalDraft"},
+    {"file":"09-cloud-and-action-registration.js.part","anchor":"v6106ApplyCloudBase"},
+    {"file":"10-action-migration-and-statistics.js.part","anchor":"scoutV6108MigrateAction"},
+    {"file":"11-postmatch-and-report-bridge.js.part","anchor":"v61010Active"},
+    {"file":"12-performance-and-block-analysis.js.part","anchor":"v830PerformanceBase"},
+    {"file":"13-scouting-workspace.js.part","anchor":"v850PlayerLabel"},
+    {"file":"14-undo-and-live-commands.js.part","anchor":"V857_VERSION"},
+    {"file":"15-score-and-datavolley-metadata.js.part","anchor":"v861AwardBase"},
+    {"file":"16-court-path-and-analysis.js.part","anchor":"v880RenderGrid"},
+    {"file":"17-recovery-and-statistics-api.js.part","anchor":"v892OpenDB"}
+  ]
+}

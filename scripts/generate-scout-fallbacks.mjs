@@ -5,6 +5,7 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {createRequire} from 'node:module';
+import {readScoutingParts,writeScoutingParts} from './assemble-legacy-scouting.mjs';
 const ts=createRequire(import.meta.url)('typescript');
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
 export const CORE='021-core-scouting-v150-monolithic.js';
@@ -78,7 +79,7 @@ export function rewriteFallbacks(root=ROOT,source=readFileSync(path.join(root,CO
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const args=process.argv.slice(2);if(args.length!==1||!['--write','--check'].includes(args[0]))throw Error('Use --write or --check');
- const file=path.join(ROOT,CORE),source=readFileSync(file,'utf8'),{output,changes}=rewriteFallbacks(ROOT,source);
- if(args[0]==='--write')writeFileSync(file,output,'utf8');else if(source!==output)throw Error('Generated scout fallbacks differ; run node scripts/generate-scout-fallbacks.mjs --write');
+ const file=path.join(ROOT,CORE),source=readScoutingParts(ROOT),{output,changes}=rewriteFallbacks(ROOT,source);
+ if(args[0]==='--write')writeScoutingParts(ROOT,output);else if(source!==readFileSync(file,'utf8')||source!==output)throw Error('Generated scout fallbacks differ; run node scripts/generate-scout-fallbacks.mjs --write');
  console.log(`${changes.length} canonical synchronous scout fallbacks verified`);
 }

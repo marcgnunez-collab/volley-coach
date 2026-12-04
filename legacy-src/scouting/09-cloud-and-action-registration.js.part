@@ -1,0 +1,657 @@
+
+
+// Una descarga de Supabase nunca debe borrar una sesión que el usuario está
+// editando en ese momento. Conservamos el match local y lo reinyectamos después.
+const v6106ApplyCloudBase=window.aplicarEstadoCloud;
+if(typeof v6106ApplyCloudBase==='function')window.aplicarEstadoCloud=function(state){
+  const active=scoutActive();
+  const snapshot=active&&active.status!=='finished'?scoutClone(active):null;
+  const activeId=snapshot?.id||null;
+  const out=v6106ApplyCloudBase(state);
+  const v1526LocalDirty=(()=>{try{return window.VC_V962_CLOUD_EFFICIENT?.diagnostics?.().dirty===true||localStorage.getItem('v1523_cloud_dirty')==='1'}catch(_){return localStorage.getItem('v1523_cloud_dirty')==='1'}})();
+  if(snapshot&&activeId&&!v6106SuppressActiveRecovery&&v1526LocalDirty){
+    const idx=scoutingMatches.findIndex(x=>Number(x.id)===Number(activeId));
+    if(idx>=0){
+      const remote=scoutingMatches[idx];
+      const localTs=Date.parse(snapshot.updatedAt||snapshot.createdAt||0)||0;
+      const remoteTs=Date.parse(remote?.updatedAt||remote?.createdAt||0)||0;
+      if(localTs>=remoteTs)scoutingMatches[idx]=snapshot;
+    }else scoutingMatches.push(snapshot);
+    scoutingActiveId=activeId;
+    if(!equiposData[equipoActivo])equiposData[equipoActivo]=estadoEquipoVacio(equipoActivo);
+    equiposData[equipoActivo].scoutingMatches=scoutClone(scoutingMatches);
+    equiposData[equipoActivo].scoutingActiveId=activeId;
+    scoutV6106Pin(activeId);
+    guardarEquipoEnMemoria();
+    guardarEstadoLocalSinCloud();
+    if(typeof scoutRender==='function')scoutRender();
+    if(typeof programarSubidaCloud==='function')programarSubidaCloud();
+  }
+  return out;
+};
+
+// Si ya había una sesión válida al cargar esta versión, la dejamos anclada.
+{const m=scoutActive();if(m)scoutV6106Pin(m.id)}
+
+/* ===== V6.10.5 · BUTTON AUDIT FIX =====
+   Guardado final unificado: evita depender de la cadena de wrappers histórica. */
+window.scoutSaveLineup=function(){
+  const m=scoutV6106ResolveLineupMatch();
+  if(!m){alert('No se ha podido recuperar la sesión de scouting activa. Vuelve a abrir el partido desde Partidos guardados.');return false}
+  scoutingActiveId=m.id;scoutV6106Pin(m.id);
+  if(m.status==='finished'){alert('Este scouting está finalizado y no se puede modificar.');return false}
+  vcEnsureProMatch(m);
+
+  const missing=[];
+  const ids=[];
+  SCOUT_POS.forEach(pos=>{
+    const id=Number($(`scout-own-${pos}`)?.value)||null;
+    if(!id)missing.push(pos.toUpperCase());
+    else ids.push(id);
+  });
+  if(missing.length){
+    alert(`Faltan jugadores por asignar en: ${missing.join(', ')}.\n\nDebes tener seis jugadores rotacionales antes de guardar la alineación.`);
+    return false;
+  }
+  if(new Set(ids).size!==6){
+    alert('Un mismo jugador no puede ocupar dos posiciones a la vez. Revisa P1–P6.');
+    return false;
+  }
+
+  const libId=Number($('scout-lineup-libero')?.value)||null;
+  if(libId&&ids.includes(libId)){
+    alert('El líbero no puede estar también entre los seis jugadores rotacionales.');
+    return false;
+  }
+  const badLib=ids.map(scoutPlayer).find(p=>p&&vcHasRole(p,'Líbero')&&vcRoleForPlayer(p)==='Líbero');
+  if(badLib){
+    alert(`${badLib.name||'El líbero'} está asignado como uno de los seis rotacionales. Selecciónalo únicamente en “Líbero automático”.`);
+    return false;
+  }
+
+  // Leer primero todo el formulario; solo mutamos el partido tras superar las validaciones.
+  const nextBase=scoutNormalizeLineup(m.baseLineup||m.lineup);
+  const nextRoles=scoutNormalizeRoles(m.lineupRoles);
+  SCOUT_POS.forEach(pos=>{
+    const id=Number($(`scout-own-${pos}`)?.value)||null;
+    nextBase.ours[pos]=id;
+    const rival=String($(`scout-rival-${pos}`)?.value||'').trim();
+    nextBase.opponent[pos]=rival;
+    nextRoles.ours[pos]=id?vcPlayerRole(id):'';
+    nextRoles.opponent[pos]=String($(`scout-rival-role-${pos}`)?.value||'');
+  });
+  const rotationNo=Math.min(6,Math.max(1,Number($('scout-lineup-rotation')?.value)||1));
+  const opponentRotationNo=Math.min(6,Math.max(1,Number($('scout-lineup-rival-rotation')?.value)||1));
+  const autoLib=$('scout-lineup-libero-auto')?.checked!==false;
+
+  m.baseLineup=nextBase;
+  m.lineupRoles=nextRoles;
+  m.rotationNo=rotationNo;
+  m.opponentRotationNo=opponentRotationNo;
+  m.libero=scoutNormalizeLibero(m.libero);
+  m.libero.playerId=libId;
+  m.libero.enabled=!!libId;
+  m.libero.auto=autoLib;
+  m.libero.centralIds=ids.filter(id=>vcHasRole(scoutPlayer(id),'Central'));
+  m.libero.activeForId=null;
+  m.libero.activePosition='';
+  vcApplyAutoLibero(m,false);
+
+  // Guardar fotografía inicial del set si aún no existe y todavía no se ha cerrado ningún rally.
+  scoutV690EnsureMatch(m);
+  const s=scoutSet(m);
+  if(s&&!s.rallies.length&&!m.workflow.setLineups[String(m.currentSet)]){
+    m.workflow.setLineups[String(m.currentSet)]={
+      baseLineup:scoutClone(m.baseLineup),
+      lineup:scoutClone(m.lineup),
+      lineupRoles:scoutClone(m.lineupRoles),
+      libero:scoutClone(m.libero),
+      rotationNo:m.rotationNo,
+      opponentRotationNo:m.opponentRotationNo,
+      savedAt:scoutNow()
+    };
+  }
+
+  // Mantener sincronizados los roles conocidos de la plantilla rival.
+  try{
+    const profile=scoutV6100Profile(m.opponent);
+    if(profile){
+      SCOUT_POS.forEach(pos=>{
+        const label=String(m.lineup?.opponent?.[pos]||''),role=String(m.lineupRoles?.opponent?.[pos]||'');
+        if(!label||!role)return;
+        const num=(label.match(/#?\s*(\d+)/)||[])[1]||'';
+        const name=label.replace(/#?\s*\d+\s*[·\-]?\s*/,'').trim();
+        const player=profile.players.find(v=>num&&String(v.number)===num)||profile.players.find(v=>name&&String(v.name||'').toLowerCase()===name.toLowerCase());
+        if(player&&!player.role)player.role=role;
+      });
+    }
+  }catch(err){console.warn('V6.10.7 rival lineup profile sync',err)}
+
+  m.updatedAt=scoutNow();
+  m.dataVersion='6.10.7';
+  scoutCloseLineup();
+  scoutRefreshActionPlayers();
+  scoutSave(false);
+  scoutRender();
+  scoutV690RenderWorkflow();
+  scoutV690RenderTemplates();
+  const badge=$('scout-save-badge');
+  if(badge)badge.textContent='Alineación guardada · sesión abierta';
+  setTimeout(()=>{const b=$('scout-save-badge');if(b&&b.textContent.startsWith('Alineación guardada'))b.textContent='Sesión abierta · auto-protección'},2200);
+  return true;
+};
+
+
+/* ===== V6.10.8 · CONTACT ZONES =====
+   - Rotación reglamentaria: R1 → R6 → R5 → R4 → R3 → R2 → R1 al recuperar saque.
+   - Mantiene sincronizadas baseLineup.opponent y lineup.opponent para que la
+     alineación rival persista, se vea en pista y al reabrir el modal.
+*/
+const V6107_VERSION='6.10.7';
+function scoutV6107NextRotation(value,dir=1){
+  const r=Math.min(6,Math.max(1,Number(value)||1));
+  // dir >= 0 = giro reglamentario de los jugadores (P2→P1, P1→P6).
+  // Con la nomenclatura de rotaciones del colocador esto es R1→R6→...→R2→R1.
+  const native=((r-1+(dir>=0?-1:1)+6)%6)+1;
+  const lane=typeof window==='undefined'?null:window.VC_NATIVE_RALLY_PLAN_2060;
+  if(lane?.VERSION==='20.6.0'&&lane.nativeOnly===true&&lane.singleNativeWriter===true&&typeof lane.nextRotation==='function'){
+    try{const typed=lane.nextRotation(value,dir);if(Object.is(typed,native))return typed}catch(_){}
+  }
+  return native;
+}
+function scoutV6107OpponentHasData(obj){
+  return !!obj&&SCOUT_POS.some(p=>String(obj[p]??'').trim());
+}
+function scoutV6107SyncOpponentLineup(m,preferBase=false){
+  if(!m)return;
+  vcEnsureProMatch(m);
+  const live=m.lineup?.opponent||{};
+  const base=m.baseLineup?.opponent||{};
+  const liveHas=scoutV6107OpponentHasData(live),baseHas=scoutV6107OpponentHasData(base);
+  // El rival no usa sustitución automática de líbero: baseLineup es la fuente estable.
+  // En V6.10.6 podía actualizarse baseLineup sin copiarse a lineup, por eso siempre
+  // preferimos la base cuando contiene datos.
+  if(baseHas)m.lineup.opponent=scoutClone(base);
+  else if(liveHas)m.baseLineup.opponent=scoutClone(live);
+}
+
+// Abrir alineación siempre con la alineación rival actual visible.
+const v6107OpenLineupBase=window.scoutOpenLineup;
+window.scoutOpenLineup=function(){
+  const m=scoutActive();if(m)scoutV6107SyncOpponentLineup(m);
+  return v6107OpenLineupBase();
+};
+
+// Guardar alineación: además de la base, copiar explícitamente la rival a la pista actual.
+const v6107SaveLineupBase=window.scoutSaveLineup;
+window.scoutSaveLineup=function(){
+  const ok=v6107SaveLineupBase();
+  if(ok===false)return false;
+  const m=scoutActive();
+  if(!m)return ok;
+  vcEnsureProMatch(m);
+  // La función base V6.10.7 ya ha leído el formulario en baseLineup.opponent.
+  m.lineup.opponent=scoutClone(m.baseLineup.opponent);
+  SCOUT_POS.forEach(pos=>{
+    if(!m.lineupRoles.opponent[pos])m.lineupRoles.opponent[pos]=String($(`scout-rival-role-${pos}`)?.value||'');
+  });
+  m.dataVersion=V6107_VERSION;m.updatedAt=scoutNow();
+  scoutRefreshActionPlayers();
+  scoutSave(false);
+  scoutRender();
+  return true;
+};
+
+// Renderizado defensivo: nunca dejar la pista rival vacía si la base está guardada.
+const v6107RenderCourtBase=window.scoutRenderCourt;
+window.scoutRenderCourt=function(m){
+  if(m)scoutV6107SyncOpponentLineup(m);
+  return v6107RenderCourtBase(m);
+};
+const v6107RefreshPlayersBase=window.scoutRefreshActionPlayers;
+window.scoutRefreshActionPlayers=function(){
+  const m=scoutActive();if(m)scoutV6107SyncOpponentLineup(m);
+  return v6107RefreshPlayersBase();
+};
+
+// Rotación manual: el movimiento físico ya era correcto; corregimos la etiqueta R1–R6.
+window.scoutRotate=function(dir=1){
+  if(typeof scoutV6103WarnMidRally==='function'&&!scoutV6103WarnMidRally('Rotar nuestro equipo'))return;
+  const m=scoutActive();if(!m||m.status==='finished')return;
+  vcEnsureProMatch(m);vcRotateBase(m,dir);
+  m.rotationNo=scoutV6107NextRotation(m.rotationNo,dir);
+  vcApplyAutoLibero(m,true);m.dataVersion=V6107_VERSION;scoutSave();
+};
+window.scoutRotateOpponent=function(dir=1){
+  if(typeof scoutV6103WarnMidRally==='function'&&!scoutV6103WarnMidRally('Rotar al rival'))return;
+  const m=scoutActive();if(!m||m.status==='finished')return;
+  vcEnsureProMatch(m);scoutV6107SyncOpponentLineup(m);
+  m.lineup=scoutRotateTeamLineup(m.lineup,'opponent',dir);
+  m.baseLineup.opponent=scoutClone(m.lineup.opponent);
+  m.opponentRotationNo=scoutV6107NextRotation(m.opponentRotationNo,dir);
+  m.dataVersion=V6107_VERSION;scoutSave();
+};
+
+// Cierre de rally: corregimos la rotación automática de ambos equipos.
+window.scoutAwardPoint=function(winner){
+  const m=scoutActive(),s=scoutSet(m);
+  if(!m||!s||m.status==='finished'||s.finished)return;
+  if(typeof window.scoutV680ValidateBeforePoint==='function'&&!window.scoutV680ValidateBeforePoint(m))return;
+  vcEnsureProMatch(m);scoutV6107SyncOpponentLineup(m);vcApplyAutoLibero(m,false);scoutEnsureRallyStart(m);
+  const before=m.liveRally.startSnapshot||scoutCurrentRallySnapshot(m),
+        baseBefore=scoutClone(m.baseLineup),liberoBefore=scoutClone(m.libero),rolesBefore=scoutClone(m.lineupRoles);
+  /* V20.6.0: live writer applies TypeScript plans only after exact parity. */
+  const nativePlan={scoreUs:winner==='ours'?Number(s.scoreUs)+1:s.scoreUs,
+    scoreOpponent:winner==='ours'?s.scoreOpponent:Number(s.scoreOpponent)+1,
+    winner:winner==='opponent'?'opponent':'ours',
+    servingTeam:winner==='ours'?'ours':'opponent',
+    rotateOurs:winner==='ours'&&before.servingBefore==='opponent',
+    rotateOpponent:winner!=='ours'&&before.servingBefore==='ours',
+    rotationNo:winner==='ours'&&before.servingBefore==='opponent'?scoutV6107NextRotation(m.rotationNo,1):m.rotationNo,
+    opponentRotationNo:winner!=='ours'&&before.servingBefore==='ours'?scoutV6107NextRotation(m.opponentRotationNo,1):m.opponentRotationNo};
+  let typedPlan=null;
+  const nativePlanBridge=window.VC_NATIVE_RALLY_PLAN_2060;
+  if(nativePlanBridge?.VERSION==='20.6.0'&&nativePlanBridge.nativeOnly===true&&
+     nativePlanBridge.singleNativeWriter===true&&typeof nativePlanBridge.point==='function'){
+    try{
+      const candidate=nativePlanBridge.point({winner,scoreUs:s.scoreUs,scoreOpponent:s.scoreOpponent,
+        servingBefore:before.servingBefore,rotationNo:m.rotationNo,opponentRotationNo:m.opponentRotationNo});
+      if(candidate&&Object.keys(nativePlan).every(key=>Object.is(candidate[key],nativePlan[key])))typedPlan=candidate;
+    }catch(_){}
+  }
+  if(typedPlan){s.scoreUs=typedPlan.scoreUs;s.scoreOpponent=typedPlan.scoreOpponent}
+  else if(winner==='ours')s.scoreUs++;else s.scoreOpponent++;
+  const lineupBefore=scoutClone(before.lineupBefore),scoreBefore=scoutClone(before.scoreBefore),
+        actions=scoutClone(m.liveRally.actions),endedAt=scoutNow(),scoutEndMs=scoutElapsed(m);
+  const closeSource={live:m.liveRally,before,setNumber:s.number,baseBefore,liberoBefore,rolesBefore,
+    lineupBefore,scoreBefore,scoreUs:s.scoreUs,scoreOpponent:s.scoreOpponent,
+    winner,actions,endedAt,scoutEndMs};
+  const nativeRally={id:m.liveRally.id,setNumber:s.number,servingBefore:before.servingBefore,
+    rotationBefore:before.rotationBefore,opponentRotationBefore:before.opponentRotationBefore,
+    lineupBefore,baseLineupBefore:baseBefore,liberoBefore,lineupRolesBefore:rolesBefore,
+    scoreBefore,scoreAfter:{us:s.scoreUs,opponent:s.scoreOpponent},
+    winner:winner==='opponent'?'opponent':'ours',actions,startedAt:m.liveRally.startedAt,
+    endedAt,scoutStartMs:Number(m.liveRally.scoutStartMs)||0,scoutEndMs};
+  const rally=typeof scoutV20557SelectRecord==='function'?
+    scoutV20557SelectRecord('close',closeSource,nativeRally):nativeRally;
+  s.rallies.push(rally);
+  if(winner==='ours'){
+    if(typedPlan?typedPlan.rotateOurs:before.servingBefore==='opponent'){
+      vcRotateBase(m,1);
+      m.rotationNo=typedPlan?typedPlan.rotationNo:scoutV6107NextRotation(m.rotationNo,1);
+    }
+    m.servingTeam=typedPlan?typedPlan.servingTeam:'ours';
+  }else{
+    if(typedPlan?typedPlan.rotateOpponent:before.servingBefore==='ours'){
+      m.lineup=scoutRotateTeamLineup(m.lineup,'opponent',1);
+      m.baseLineup.opponent=scoutClone(m.lineup.opponent);
+      m.opponentRotationNo=typedPlan?typedPlan.opponentRotationNo:scoutV6107NextRotation(m.opponentRotationNo,1);
+    }
+    m.servingTeam=typedPlan?typedPlan.servingTeam:'opponent';
+  }
+  const vcIntegrityEventsBefore=scoutArr(m.events).length;
+  vcApplyAutoLibero(m,true);
+  // Associate automatic libero transitions with this exact rally for reliable undo.
+  scoutArr(m.events).slice(vcIntegrityEventsBefore).forEach(e=>{
+    if(e?.type==='libero_auto')e.rallyId=Number(rally.id)||null;
+  });
+  scoutV6107SyncOpponentLineup(m);scoutResetLiveRally(m);
+  if(scoutSetHasWinner(s)){
+    s.finished=true;s.winner=s.scoreUs>s.scoreOpponent?'ours':'opponent';s.endedAt=scoutNow();
+    const sets=scoutSetsScore(m);m.resultComplete=sets.us>=3||sets.opponent>=3;if(m.resultComplete&&!m.resultCompleteAt)m.resultCompleteAt=scoutNow();
+  }
+  m.status='live';m.endedAt=null;m.dataVersion=V6107_VERSION;
+  scoutSave();
+};
+
+// Reparación única de la numeración histórica de rotaciones creada con la lógica anterior.
+function scoutV6107RepairRotationHistory(m){
+  if(!m||m.rotationDirectionFixedV6107)return;
+  scoutArr(m.sets).forEach(set=>{
+    const rallies=scoutArr(set.rallies);
+    if(!rallies.length)return;
+    const snap=m.workflow?.setLineups?.[String(set.number)]||null;
+    let own=Math.min(6,Math.max(1,Number(snap?.rotationNo||rallies[0]?.rotationBefore)||1));
+    let opp=Math.min(6,Math.max(1,Number(snap?.opponentRotationNo||rallies[0]?.opponentRotationBefore)||1));
+    let serve=rallies[0]?.servingBefore==='opponent'?'opponent':'ours';
+    rallies.forEach(r=>{
+      r.rotationBefore=own;r.opponentRotationBefore=opp;r.servingBefore=serve;
+      if(r.winner==='ours'){
+        if(serve==='opponent')own=scoutV6107NextRotation(own,1);
+        serve='ours';
+      }else if(r.winner==='opponent'){
+        if(serve==='ours')opp=scoutV6107NextRotation(opp,1);
+        serve='opponent';
+      }
+    });
+    if(Number(set.number)===Number(m.currentSet)){
+      m.rotationNo=own;m.opponentRotationNo=opp;m.servingTeam=serve;
+    }
+  });
+  m.rotationDirectionFixedV6107=true;
+}
+
+// Al cargar partidos antiguos, recuperar la alineación rival y reparar las etiquetas R1–R6.
+scoutingMatches.forEach(m=>{try{scoutV6107SyncOpponentLineup(m,true);scoutV6107RepairRotationHistory(m);m.dataVersion=V6107_VERSION}catch(_){}});
+if(scoutActive()){scoutV6107SyncOpponentLineup(scoutActive(),true);scoutV6107RepairRotationHistory(scoutActive())}
+// Persistir la migración sin forzar un cambio de pantalla.
+try{if(scoutingMatches.length)scoutSave(false)}catch(_){}
+
+
+/* ===== V6.10.8 · CONTACT ZONES =====
+   Permite codificar Recepción y Defensa con una sola zona de contacto:
+   7R#.6 / 6D+.5. Mantiene .1>6 para trayectoria completa y conserva
+   compatibilidad con todos los códigos anteriores.
+*/
+const V6108_VERSION='6.10.8';
+function scoutV6108IsContactSkill(skill){return skill==='R'||skill==='D'}
+function scoutV6108ContactZone(a){return String(a?.contactZone||((scoutV6108IsContactSkill(a?.skill))?(a?.endZone||a?.startZone||''):'')||'')}
+function scoutV6108ZoneText(a){
+  if(a?.startZone&&a?.endZone)return `Z${a.startZone} → Z${a.endZone}`;
+  const z=scoutV6108ContactZone(a);return z?`Z${z}`:'—';
+}
+function scoutV6108NormalizeZoneInput(skill,start,end){
+  start=String(start||'');end=String(end||'');
+  if(scoutV6108IsContactSkill(skill)){
+    if(start&&end)return {startZone:start,endZone:end,contactZone:end,sourceZone:start,zoneInferred:false};
+    const z=end||start;
+    return {startZone:'',endZone:z,contactZone:z,sourceZone:'',zoneInferred:false};
+  }
+  return {startZone:start,endZone:end,contactZone:'',sourceZone:'',zoneInferred:false};
+}
+function scoutV6108InferSource(action,m=scoutActive()){
+  if(!action||!m||!scoutV6108IsContactSkill(action.skill)||!action.contactZone||action.sourceZone)return action;
+  const wanted=action.skill==='R'?'S':'A';
+  const other=action.team==='ours'?'opponent':'ours';
+  const prev=[...scoutArr(m.liveRally?.actions)].reverse().find(a=>a.team===other&&a.skill===wanted&&a.startZone&&(a.endZone?String(a.endZone)===String(action.contactZone):true));
+  if(prev){action.sourceZone=String(prev.startZone||'');action.zoneInferred=!!action.sourceZone;action.sourceActionId=Number(prev.id)||null}
+  return action;
+}
+
+// Preserve the new zone metadata through normalization / persistence.
+/* V20.5.42 · Pure contact normalization from Vite/TS, checked against the
+ * historical shape. Native normalization still runs ONCE on the real action. */
+const v6108FormatStats={typedContact:0,typedCode:0,native:0,mismatches:0,exceptions:0};
+function v6108NativeContactFields(a,x){
+  const contactSkill=scoutV6108IsContactSkill(x.skill);
+  const contact=String(a?.contactZone||((contactSkill)?(x.endZone||x.startZone||''):'')||'');
+  const source=String(a?.sourceZone||((contactSkill&&x.startZone&&x.endZone)?x.startZone:'')||'');
+  return {contactZone:contact,sourceZone:source,zoneInferred:!!a?.zoneInferred,
+    sourceActionId:a?.sourceActionId!=null?Number(a.sourceActionId):null,
+    migratedEndZone:contactSkill&&contact&&!x.endZone&&!x.startZone?contact:null};
+}
+function v6108SelectFormat(mode,args,native){
+  try{
+    const api=window.VC_SCOUT_CODE_FORMAT_20542;
+    const method=mode==='contact'?'contact':'buildCode';
+    if(api?.VERSION==='20.5.42'&&api.pureOnly===true&&typeof api[method]==='function'){
+      if(mode==='contact'&&args.some(a=>a&&typeof a==='object'&&
+        Object.values(Object.getOwnPropertyDescriptors(a)).some(d=>!('value' in d)))){
+        v6108FormatStats.native++;return native;
+      }
+      const typed=api[method](...args);
+      const same=mode==='code'?typed===native:
+        typed&&typeof typed==='object'&&Object.keys(typed).length===Object.keys(native).length&&
+        Object.keys(native).every(key=>Object.prototype.hasOwnProperty.call(typed,key)&&
+          (typed[key]===native[key]||(Number.isNaN(typed[key])&&Number.isNaN(native[key]))));
+      if(same){v6108FormatStats[mode==='code'?'typedCode':'typedContact']++;return typed;}
+      v6108FormatStats.mismatches++;
+    }
+  }catch(_){v6108FormatStats.exceptions++;}
+  v6108FormatStats.native++;return native;
+}
+window.VC_SCOUT_CODE_FORMAT_DIAGNOSTICS_20542=()=>Object.freeze({...v6108FormatStats});
+const v6108NormalizeActionBase=scoutNormalizeAction;
+scoutNormalizeAction=function(a){
+  const x=v6108NormalizeActionBase(a);
+  const contact=v6108SelectFormat('contact',[a,x],v6108NativeContactFields(a,x));
+  x.contactZone=contact.contactZone;
+  x.sourceZone=contact.sourceZone;
+  x.zoneInferred=contact.zoneInferred;
+  x.sourceActionId=contact.sourceActionId;
+  // Old reception/defense records with a single start zone are migrated to contact zone.
+  if(contact.migratedEndZone!==null)x.endZone=contact.migratedEndZone;
+  return x;
+};
+
+// Code builder: R/D can use .6; detailed trajectories remain .1>6.
+scoutBuildCode=function(a){
+  let token='';
+  if(a.team==='opponent'){
+    const n=String(a.playerLabel||'').match(/\d+/)?.[0]||String(a.playerNumberSnapshot||'').match(/\d+/)?.[0]||String(a.playerLabel||'').replace(/\s+/g,'').slice(0,4)||'?';
+    token='R'+n;
+  }else{
+    const p=scoutPlayer(a.playerId);token=p?.number!==''&&p?.number!=null?String(p.number):(a.playerNumberSnapshot!==''&&a.playerNumberSnapshot!=null?String(a.playerNumberSnapshot):'P');
+  }
+  token+=a.skill+(a.evaluation||'!');
+  if(a.startZone&&a.endZone)token+=`.${a.startZone}>${a.endZone}`;
+  else if(scoutV6108IsContactSkill(a.skill)&&scoutV6108ContactZone(a))token+=`.${scoutV6108ContactZone(a)}`;
+  if(a.serveType)token+=`~${a.serveType}`;
+  const combo=a.setTarget||a.attackCombo;if(combo)token+=`:${combo}`;
+  if(a.phase)token+=`^${a.phase}`;
+  if(a.blockers!==''&&a.blockers!=null)token+=`@${a.blockers}`;
+  return token;
+};
+
+// Enrich R/D with the source action already typed in the same rally, without
+// forcing that inferred information into the visible short code.
+/* V20.5.44 · R/D contact preparation runs in the single registration
+ * preparation layer below, preserving the original source inference. */
+
+/* V20.5.37 · Lexical grammar is now available from a pure Vite/TS module.
+ * Keep this narrow reference lexer as a parity and offline fallback. It does
+ * not resolve a player or create an action; no second parser/writer exists. */
+function v6108NativeLex(raw){
+  const mt=raw.match(/^(R)?(\d+)(S|R|E|A|B|D|F|C)([#\+!\-\/=])?(?:\.([1-9])(?:>([1-9]))?)?(.*)$/);
+  if(!mt)return {kind:'error',error:'Código no reconocido.'};
+  let rest=mt[7]||'';
+  const serveType=rest.match(/~(JF|JP|F|U)/)?.[1]||'';rest=rest.replace(/~(JF|JP|F|U)/,'');
+  const combo=rest.match(/:(Z4|Z2|Z1|Z6|1T|31|BACK|PIPE|2T|OTR)/)?.[1]||'';rest=rest.replace(/:(Z4|Z2|Z1|Z6|1T|31|BACK|PIPE|2T|OTR)/,'');
+  const phase=rest.match(/\^(K1|K2|FB|TR)/)?.[1]||'';rest=rest.replace(/\^(K1|K2|FB|TR)/,'');
+  const blockers=rest.match(/@([0-3])/)?.[1]||'';rest=rest.replace(/@([0-3])/,'');
+  if(rest)return {kind:'error',error:'Parte avanzada no reconocida: '+rest};
+  return {kind:'code',rival:!!mt[1],number:mt[2],skill:mt[3],evaluation:mt[4]||'!',
+    startZone:mt[5]||'',endZone:mt[6]||'',serveType,combo,phase,blockers};
+}
+const v6108LexerStats={typed:0,native:0,mismatches:0,exceptions:0};
+function v6108CheckedLex(raw){
+  const native=v6108NativeLex(raw);
+  try{
+    const bridge=window.VC_SCOUT_LEXER_20537;
+    if(bridge?.VERSION==='20.5.37'&&bridge.syntaxOnly===true&&typeof bridge.lex==='function'){
+      const typed=bridge.lex(raw);
+      if(JSON.stringify(typed)===JSON.stringify(native)){
+        v6108LexerStats.typed++;return typed;
+      }
+      v6108LexerStats.mismatches++;
+    }
+  }catch(_){v6108LexerStats.exceptions++;}
+  v6108LexerStats.native++;return native;
+}
+window.VC_SCOUT_LEXER_DIAGNOSTICS_20537=()=>Object.freeze({...v6108LexerStats});
+
+/* V20.5.40 · Resolve one roster lookup and let pure TS select the unchanged
+ * player reference or an exact previous-action fallback. Native result wins
+ * if the bridge differs; no second roster lookup or mutation is introduced. */
+const v6108PlayerStats={typed:0,native:0,mismatches:0,exceptions:0,lookups:0};
+function v6108ChooseOwnPlayer(num,oldAction){
+  v6108PlayerStats.lookups++;
+  const candidate=scoutFindOwnByNumber(num);
+  let legacy=candidate;
+  if(!legacy&&oldAction&&String(oldAction.playerNumberSnapshot)===String(num)){
+    legacy={id:oldAction.playerId,name:oldAction.playerNameSnapshot,number:num};
+  }
+  try{
+    const bridge=window.VC_SCOUT_PLAYER_RESOLVER_20540;
+    if(bridge?.VERSION==='20.5.40'&&bridge.pureOnly===true&&typeof bridge.resolveOwn==='function'){
+      const selected=bridge.resolveOwn(num,candidate,oldAction),modern=selected?.player;
+      const valid=candidate?selected.found===true&&selected.fromPreviousAction===false&&modern===candidate:
+        legacy?selected?.found===true&&selected.fromPreviousAction===true&&
+          modern?.id===legacy.id&&modern?.name===legacy.name&&modern?.number===legacy.number:
+          selected?.found===false&&modern==null;
+      if(valid){v6108PlayerStats.typed++;return modern;}
+      v6108PlayerStats.mismatches++;
+    }
+  }catch(_){v6108PlayerStats.exceptions++;}
+  v6108PlayerStats.native++;return legacy;
+}
+window.VC_SCOUT_PLAYER_DIAGNOSTICS_20540=()=>Object.freeze({...v6108PlayerStats});
+
+/* V20.5.41 · Match original base/identity fields before trusting the pure TS
+ * builder. This is a single action draft, still passed to the SINGLE native
+ * infer/normalize/build pipeline and the existing rally writer. */
+const v6108BuildStats={base:0,own:0,opponent:0,native:0,mismatches:0,exceptions:0};
+function v6108SameDraft(a,b){
+  if(!a||!b||typeof a!=='object'||typeof b!=='object')return false;
+  const left=Object.keys(a),right=Object.keys(b);
+  if(left.length!==right.length)return false;
+  for(let i=0;i<left.length;i++){
+    if(left[i]!==right[i])return false;
+    if(left[i]==='validationWarnings'){
+      if(!Array.isArray(a[left[i]])||!Array.isArray(b[right[i]])||
+        a[left[i]].length!==0||b[right[i]].length!==0)return false;
+    }else if(a[left[i]]!==b[right[i]])return false;
+  }
+  return true;
+}
+function v6108SelectDraft(phase,args,native){
+  try{
+    const bridge=window.VC_SCOUT_ACTION_BUILDER_20541;
+    const method=phase==='base'?'buildBase':phase==='own'?'ownFields':'opponentFields';
+    if(bridge?.VERSION==='20.5.41'&&bridge.pureOnly===true&&typeof bridge[method]==='function'){
+      // An edited action may have accessors; do not evaluate those twice.
+      if(phase==='base'&&args[0]&&typeof args[0]==='object'&&
+        Object.values(Object.getOwnPropertyDescriptors(args[0])).some(d=>!('value' in d))){
+        v6108BuildStats.native++;return native;
+      }
+      const typed=bridge[method](...args);
+      if(v6108SameDraft(native,typed)){v6108BuildStats[phase]++;return typed;}
+      v6108BuildStats.mismatches++;
+    }
+  }catch(_){v6108BuildStats.exceptions++;}
+  v6108BuildStats.native++;return native;
+}
+window.VC_SCOUT_ACTION_BUILD_DIAGNOSTICS_20541=()=>Object.freeze({...v6108BuildStats});
+
+function scoutV6108ParseRaw(raw,m,oldAction=null){
+  raw=String(raw||'').trim().toUpperCase().replace(/\s+/g,'');
+  const lexical=v6108CheckedLex(raw);
+  if(lexical.kind==='error')return {error:lexical.error};
+  const rival=lexical.rival,num=lexical.number,skill=lexical.skill,
+    evaluation=lexical.evaluation,z1=lexical.startZone,z2=lexical.endZone,
+    serve=lexical.serveType,combo=lexical.combo,phase=lexical.phase,blockers=lexical.blockers;
+  if(z1&&!z2&&!scoutV6108IsContactSkill(skill))return {error:'La zona única (.6) solo se usa en recepción o defensa. Para saque/ataque usa origen>destino, por ejemplo .1>6.'};
+  const zones=scoutV6108NormalizeZoneInput(skill,z1,z2);
+  const nativeBase={...(oldAction||{}),team:rival?'opponent':'ours',skill,evaluation,...zones,serveType:serve,phase,setTarget:skill==='E'?combo:'',attackCombo:skill==='A'?combo:'',blockers:skill==='A'?blockers:'',validationWarnings:[]};
+  const base=v6108SelectDraft('base',[oldAction,{rival,skill,evaluation,zones,serve,phase,combo,blockers}],nativeBase);
+  if(rival){
+    const label=scoutFindOpponentByNumber(m,num);
+    const opponent={playerId:null,playerLabel:label,playerNumberSnapshot:num,
+      playerNameSnapshot:base.playerNameSnapshot||String(label||'').replace(/^#?\d+\s*[·-]?\s*/,'')};
+    Object.assign(base,v6108SelectDraft('opponent',[label,base.playerNameSnapshot,num],opponent));
+  }else{
+    const p=v6108ChooseOwnPlayer(num,oldAction);
+    if(!p)return {error:`No encuentro el dorsal ${num} en la plantilla actual.`};
+    const own={playerId:p.id,playerLabel:'',playerNameSnapshot:p.name||base.playerNameSnapshot||'',
+      playerNumberSnapshot:p.number??num};
+    Object.assign(base,v6108SelectDraft('own',[p,base.playerNameSnapshot,num],own));
+  }
+  scoutV6108InferSource(base,m);
+  const a=scoutNormalizeAction(base);a.code=scoutBuildCode(a);return {action:a};
+}
+
+// Quick-code console, now accepting 7R#.6 / 6D+.5 / R7R-.5.
+window.scoutAddCode=function(){
+  const input=$('scout-code-input');let raw=String(input?.value||'');
+  if(typeof scoutV690PreprocessCode==='function')raw=scoutV690PreprocessCode(raw);
+  if(!String(raw).trim())return;
+  const m=scoutActive();if(!m){alert('No hay un scouting activo.');return}
+  const parsed=scoutV6108ParseRaw(raw,m,null);
+  if(parsed.error){alert(parsed.error+'\n\nEjemplos: 7R#.6 · 6D+.5 · 4S+.1>5 · 12A#.4>5');return}
+  scoutPushAction(parsed.action);
+  if(input){input.value='';if(!scoutV690Settings||scoutV690Settings().autoFocus!==false)input.focus()}
+};
+
+// Rally editor uses exactly the same grammar as the live console.
+window.v680ParseCode=function(raw,m,oldAction=null){return scoutV6108ParseRaw(raw,m,oldAction)};
+
+// Manual form: in R/D, one selected zone becomes the contact zone.
+window.scoutAddManualAction=function(){
+  const team=$('scout-action-team')?.value||'ours',pv=$('scout-action-player')?.value||'',skill=$('scout-action-skill')?.value||'S',combo=$('scout-action-combo')?.value||'';
+  const zones=scoutV6108NormalizeZoneInput(skill,$('scout-action-start')?.value||'',$('scout-action-end')?.value||'');
+  scoutPushAction({team,playerId:team==='ours'?Number(pv)||null:null,playerLabel:team==='opponent'?pv:'',skill,evaluation:$('scout-action-eval')?.value||'!',...zones,serveType:$('scout-action-serve-type')?.value||'',phase:$('scout-action-phase')?.value||'',setTarget:skill==='E'?combo:'',attackCombo:skill==='A'?combo:'',attackTempo:skill==='A'?($('scout-action-tempo')?.value||''):'',blockers:skill==='A'?($('scout-action-blockers')?.value||''):''});
+};
+
+window.scoutUpdateAdvancedCodePreview=function(){
+  const skill=$('scout-action-skill')?.value||'S',ev=$('scout-action-eval')?.value||'!',start=$('scout-action-start')?.value||'',end=$('scout-action-end')?.value||'',serve=$('scout-action-serve-type')?.value||'',phase=$('scout-action-phase')?.value||'',combo=$('scout-action-combo')?.value||'',blockers=$('scout-action-blockers')?.value??'';
+  let c='N'+skill+ev;
+  if(start&&end)c+=`.${start}>${end}`;
+  else if(scoutV6108IsContactSkill(skill)&&(end||start))c+=`.`+(end||start);
+  if(serve)c+=`~${serve}`;if((skill==='E'||skill==='A')&&combo)c+=`:${combo}`;if(phase)c+=`^${phase}`;if(skill==='A'&&blockers!=='')c+=`@${blockers}`;
+  if($('scout-advanced-code-preview'))$('scout-advanced-code-preview').textContent='Código: '+c;
+};
+
+const v6108AdvancedFieldsBase=window.scoutUpdateAdvancedFields;
+window.scoutUpdateAdvancedFields=function(){
+  const out=v6108AdvancedFieldsBase();
+  const skill=$('scout-action-skill')?.value||'S',contact=scoutV6108IsContactSkill(skill);
+  const sl=$('scout-action-start-label'),el=$('scout-action-end-label');
+  if(sl)sl.textContent=contact?'Origen (opcional)':'Zona origen';
+  if(el)el.textContent=contact?(skill==='R'?'Zona de recepción':'Zona de defensa'):'Zona destino';
+  scoutUpdateAdvancedCodePreview();return out;
+};
+['scout-action-start','scout-action-end','scout-action-skill'].forEach(id=>$(id)?.addEventListener('change',()=>scoutUpdateAdvancedCodePreview()));
+
+// Interactive court: a single zone in R/D is treated as contact. Both zones keep
+// the detailed trajectory. The visible explanation changes according to skill.
+function scoutV6108CourtSkill(){return $('scout-v6100-court-skill')?.value||$('scout-action-skill')?.value||'A'}
+const v6108CourtRenderBase=scoutV6100RenderPath;
+scoutV6100RenderPath=function(){
+  v6108CourtRenderBase();
+  const skill=scoutV6108CourtSkill(),contact=scoutV6108IsContactSkill(skill),path=$('scout-v6100-path');
+  const panels=document.querySelectorAll('#scout-v6100-court-modal .scout-v6100-zone-panel h3');
+  if(panels[0])panels[0].textContent=contact?'Origen opcional':'Zona de origen';
+  if(panels[1])panels[1].textContent=contact?(skill==='R'?'Zona de recepción':'Zona de defensa'):'Zona de destino';
+  if(contact&&path){const z=(v6100Origin&&v6100Dest)?'':(v6100Dest||v6100Origin);path.textContent=z?`${skill==='R'?'Recepción':'Defensa'} en Z${z}`:`${v6100Origin&&v6100Dest?`Origen ${v6100Origin} → Destino ${v6100Dest}`:'Selecciona una zona; para trayectoria completa marca origen y destino'}`}
+};
+const v6108CourtApplyBase=window.scoutV6100CourtApply;
+window.scoutV6100CourtApply=function(register){
+  const skill=scoutV6108CourtSkill();
+  if(scoutV6108IsContactSkill(skill)&&!(v6100Origin&&v6100Dest)){
+    const z=v6100Dest||v6100Origin;v6100Origin='';v6100Dest=z;
+  }
+  return v6108CourtApplyBase(register);
+};
+$('scout-v6100-court-skill')?.addEventListener('change',()=>scoutV6100RenderPath());
+
+// Show contact zones in the live rally instead of hiding them when no origin exists.
+const v6108CurrentActionsBase=scoutRenderCurrentActions;
+scoutRenderCurrentActions=function(m){
+  v6108CurrentActionsBase(m);
+  document.querySelectorAll('#scout-current-actions .scout-action-item').forEach((row,i)=>{
+    const a=m?.liveRally?.actions?.[i];if(!a)return;
+    const small=row.querySelector('.scout-action-copy small'),z=scoutV6108ZoneText(a);
+    if(small&&z!=='—'&&!small.textContent.includes(z))small.textContent+=(small.textContent?' · ':'')+z;
+  });
+};
+
+// Rival-plan reception zones now use the real contact zone (destination for a
+// detailed R .1>6, or the single zone in R#.6).
+scoutV660ReceptionZones=function(matches){
+  const rows=scoutV650AllActions(matches).filter(a=>a.skill==='R'&&scoutV6108ContactZone(a));
+  return scoutV660GroupRows(rows,a=>'Z'+scoutV6108ContactZone(a)).map(([zone,zrows])=>({zone,total:zrows.length,negative:zrows.filter(a=>['-','/','='].includes(a.evaluation)).length,negativePct:scoutV660Pct(zrows.filter(a=>['-','/','='].includes(a.evaluation)).length,zrows.length),perfectPct:scoutV660Pct(zrows.filter(a=>a.evaluation==='#').length,zrows.length)})).sort((a,b)=>b.negativePct-a.negativePct||b.total-a.total);
+};
+
+// Better code-reference help.
+const v6108CodeRefBase=window.scoutOpenCodeReference;
+window.scoutOpenCodeReference=function(){
+  const modal=$('scout-code-reference-modal');
+  if(modal){
+    const examples=modal.querySelector('.scout-example-list');
+    if(examples&&!modal.dataset.contactZoneHelp){
+      examples.insertAdjacentHTML('afterbegin',`<div class="scout-example"><code>7R#.6</code>Recepción perfecta del #7 realizada en Z6. No necesitas indicar de dónde venía el saque.</div><div class="scout-example"><code>6D+.5</code>Defensa positiva del #6 realizada en Z5.</div><div class="scout-example"><code>7R#.1&gt;6</code>Formato detallado: recepción en Z6 de un balón procedente de Z1.</div>`);
+      modal.dataset.contactZoneHelp='1';
+    }
+  }
+  return v6108CodeRefBase();
+};

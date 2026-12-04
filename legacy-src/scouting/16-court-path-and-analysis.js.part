@@ -1,0 +1,465 @@
+
+function v880RenderGrid(target,which){
+  const box=$(target);if(!box)return;box.innerHTML=V880_ZONE_ORDER.map(z=>v880ZoneCell(z,which)).join('');
+  if(v880CourtPrecision==='coordinate')v880RenderCoordinateLayer(box,which);
+}
+function v880RenderCones(){const box=$('scout-v880-cone-grid');if(!box)return;box.innerHTML=[1,2,3,4,5,6,7,8].map(c=>`<button type="button" class="${Number(v880EndCone)===c?'selected':''}" onclick="scoutV880PickCone(${c})">C${c}${c===8?'<small>central</small>':''}</button>`).join('')}
+window.scoutV880PickCone=function(c){v880EndCone=String(c);scoutV6100RenderPath()};
+window.scoutV880PickLocation=function(which,token){v880SetSelection(which,token);v880SetCoord(which,null);scoutV6100RenderPath()};
+
+scoutV6100RenderPath=function(){
+  const skill=$('scout-v6100-court-skill')?.value||'A';v880CourtPrecision=$('scout-v880-court-precision')?.value||'subzone';v880AttackLocationMode=$('scout-v880-court-attack-mode')?.value||'zones';
+  const isAttack=skill==='A',isRD=skill==='R'||skill==='D',isContact=V880_CONTACT_SKILLS.has(skill);
+  $('scout-v880-court-attack-mode-wrap')?.classList.toggle('hidden',!isAttack);
+  $('scout-v880-origin-panel')?.classList.toggle('hidden',isRD);
+  $('scout-v6100-dest-grid')?.classList.toggle('hidden',isAttack&&v880AttackLocationMode==='cones');
+  $('scout-v880-cone-grid')?.classList.toggle('hidden',!(isAttack&&v880AttackLocationMode==='cones'));
+  const heads=document.querySelectorAll('#scout-v6100-court-modal .v880-zone-panel h3');
+  if(heads[0])heads[0].textContent=skill==='B'?'Zona de bloqueo':isContact?'Zona de contacto / origen':'Zona de origen';
+  if(heads[1])heads[1].textContent=isRD?'Zona física de contacto':(isAttack&&v880AttackLocationMode==='cones'?'Dirección por cono':'Zona de destino');
+  v880RenderGrid('scout-v6100-origin-grid','origin');if(!(isAttack&&v880AttackLocationMode==='cones'))v880RenderGrid('scout-v6100-dest-grid','dest');else v880RenderCones();
+  const od=$('scout-v880-origin-detail'),dd=$('scout-v880-dest-detail'),path=$('scout-v6100-path');
+  if(od)od.textContent=`Origen ${v6100Origin||'—'} · ${v880FormatCoord(v880OriginCoord)}`;
+  if(dd)dd.textContent=isAttack&&v880AttackLocationMode==='cones'?`Destino DataVolley · ${v880EndCone?'cono '+v880EndCone:'—'}`:`Destino ${v6100Dest||'—'} · ${v880FormatCoord(v880DestCoord)}`;
+  if(path){
+    if(isRD)path.textContent=`Contacto físico ${v6100Dest||v6100Origin||'—'} · trayectoria DataVolley heredada del ${skill==='R'?'saque':'ataque'} anterior`;
+    else if(isAttack&&v880AttackLocationMode==='cones')path.textContent=`Origen ${v6100Origin||'—'} → Cono ${v880EndCone||'—'}`;
+    else if(skill==='B')path.textContent=`Bloqueo en ${v6100Origin||v6100Dest||'—'}`;
+    else path.textContent=`Origen ${v6100Origin||'—'} → Destino ${v6100Dest||'—'}`;
+  }
+  const help=$('scout-v880-court-help');if(help)help.textContent=v880CourtPrecision==='coordinate'?'Haz clic en el punto exacto. Volley Coach calcula automáticamente zona y subzona y conserva las coordenadas.':v880CourtPrecision==='subzone'?'Selecciona una de las 36 subzonas A–D.':'Selecciona una de las 9 zonas DataVolley.';
+};
+
+window.scoutV6100CourtClear=function(){v6100Origin='';v6100Dest='';v880OriginCoord=null;v880DestCoord=null;v880EndCone='';scoutV6100RenderPath()};
+window.scoutV6100OpenCourt=function(){
+  if(!scoutActive()){alert('Crea primero un scouting.');return}
+  v6100Origin=v860ZoneToken($('scout-action-start')?.value||'',$('scout-action-start-sub')?.value||'');v6100Dest=v860ZoneToken($('scout-action-end')?.value||'',$('scout-action-end-sub')?.value||'');
+  v880OriginCoord=null;v880DestCoord=null;v880EndCone=String($('scout-action-end-cone')?.value||'');
+  $('scout-v6100-court-skill').value=$('scout-action-skill')?.value||'A';$('scout-v6100-court-eval').value=$('scout-action-eval')?.value||'!';
+  $('scout-v880-court-attack-mode').value=$('scout-action-location-mode')?.value||'zones';scoutV6100RenderPath();$('scout-v6100-court-modal')?.classList.add('open');
+};
+window.scoutV6100CourtApply=function(register){
+  const skill=$('scout-v6100-court-skill')?.value||'A';
+  if(skill==='R'||skill==='D'){const z=v6100Dest||v6100Origin;v6100Origin='';v6100Dest=z}
+  if(skill==='B'&&!v6100Origin){v6100Origin=v6100Dest;v6100Dest=''}
+  const sp=v860SplitZone(v6100Origin),ep=v860SplitZone(v6100Dest);
+  $('scout-action-start').value=sp.zone;$('scout-action-start-sub').value=sp.sub;$('scout-action-end').value=ep.zone;$('scout-action-end-sub').value=ep.sub;
+  $('scout-action-skill').value=skill;$('scout-action-eval').value=$('scout-v6100-court-eval')?.value||'!';
+  $('scout-action-location-mode').value=skill==='A'?v880AttackLocationMode:'zones';$('scout-action-end-cone').value=skill==='A'&&v880AttackLocationMode==='cones'?v880EndCone:'';
+  scoutUpdateAdvancedFields();scoutUpdateAdvancedCodePreview();scoutV6100CloseCourt();if(register)scoutAddManualAction();
+};
+$('scout-v880-court-precision')?.addEventListener('change',()=>scoutV6100RenderPath());
+$('scout-v880-court-attack-mode')?.addEventListener('change',()=>scoutV6100RenderPath());
+$('scout-v6100-court-skill')?.addEventListener('change',()=>scoutV6100RenderPath());
+
+scoutV6100LiveIssues=function(m=scoutActive()){
+  if(!m)return[];const a=scoutArr(m.liveRally?.actions),issues=[];if(!a.length)return issues;
+  const receiver=m.servingTeam==='ours'?'opponent':'ours',hasR=a.some(x=>x.team===receiver&&x.skill==='R'),hasE=a.some(x=>x.team===receiver&&x.skill==='E'),atts=a.filter(x=>x.team===receiver&&x.skill==='A');
+  if((hasE||atts.length)&&!hasR)issues.push('Hay colocación/ataque sin recepción registrada en el equipo receptor.');
+  atts.forEach(x=>{if(!x.playerId&&!x.playerLabel)issues.push('Hay un ataque sin atacante identificado.');if(!x.startZone||(!x.endZone&&!x.endCone))issues.push('Hay un ataque sin destino: zona o cono.')});
+  if(a.filter(x=>x.skill==='S').length>1)issues.push('Hay más de un saque en el mismo rally.');return[...new Set(issues)];
+};
+
+window.scoutExportCSV=function(id){
+  const m=scoutExportMatch(id);if(!m){alert('No hay scouting seleccionado.');return}
+  const rows=scoutExportRows(m);
+  const headers=['fecha','equipo','rival','competicion','set','rally','marcador_antes','marcador_despues','saque_antes','rotacion_nuestra','rotacion_rival','secuencia','equipo_accion','jugador','fundamento','valoracion',
+    'contact_zone_vc','zona_origen_vc','zona_destino_vc','location_mode','dv_start_zone','dv_end_zone','dv_end_subzone','dv_end_cone',
+    'start_x','start_y','end_x','end_y','contact_x','contact_y','tipo_saque','tipo_saque_recibido','fase_vc','dv_phase','dv_point_phase','dv_attack_phase',
+    'destino_combinacion_vc','attack_code_dv','set_code_dv','tempo_dv','set_type_dv','skill_subtype_dv','special_code_dv','custom_code_dv','direccion_ataque_vc','bloqueadores','atacante_objetivo_vc','codigo','tiempo_scout','video_time'];
+  const data=rows.map(a=>{
+    const tempo=a.skill==='A'?a.attackTempo:(a.skill==='E'?a.setTempo:'');
+    return [m.date,EQUIPOS[equipoActivo].nombre,m.opponent,m.competition,a.set,a.rallyIndex,a.scoreBefore,a.scoreAfter,a.servingBefore==='ours'?'Nuestro':'Rival',a.rotation,a.opponentRotation,a.actionIndex,
+      a.team==='ours'?'Nuestro':'Rival',scoutActionPlayerLabel(a),SCOUT_SKILLS[a.skill]||a.skill,a.evaluation,a.contactZone||'',a.startZone||'',a.endZone||'',a.locationMode||'zones',
+      a.dvStartZone||'',a.dvEndZone||'',a.dvEndSubzone||'',a.dvEndCone??'',a.startCoordinate?.x??'',a.startCoordinate?.y??'',a.endCoordinate?.x??'',a.endCoordinate?.y??'',a.contactCoordinate?.x??'',a.contactCoordinate?.y??'',
+      V620_SERVE_LABELS[a.serveType]||a.serveType||'',V830_SERVE?.[a.receivedServeType]||a.receivedServeType||'',V620_PHASE_LABELS[a.phase]||a.phase||'',a.dvPhase||'',a.dvPointPhase||'',a.dvAttackPhase||'',
+      V620_COMBO_LABELS[a.setTarget||a.attackCombo]||a.setTarget||a.attackCombo||'',a.attackCode||'',a.setterCall||'',tempo||'',a.dvSetType||'',a.skillSubtype||'',a.specialCode||'',a.customCode||'',
+      V830_ATTACK_DIR?.[a.attackDirection]||a.attackDirection||'',a.blockers??'',a.blockTargetNumber||'',a.code,scoutFormatTime(a.scoutMs),a.videoTime==null?'':Number(a.videoTime)];
+  });
+  const csv='\uFEFF'+[headers,...data].map(r=>r.map(scoutCSVCell).join(';')).join('\r\n');scoutDownloadBlob(csv,'text/csv;charset=utf-8',`${scoutSafeFilename(m.date+'_'+m.opponent)}_acciones_datavolley_v880.csv`);
+};
+
+window.VC_DATAVOLLEY_COURT={version:V880_VERSION,zones:[...V880_ZONE_ORDER],subzones:['A','B','C','D'],
+  subzoneOrientation:{A:'rear-right',B:'front-right',C:'front-left',D:'rear-left'},xyToZone:v880XYToZone,xyToSubzone:v880XYToSubzone,xyToToken:v880XYToToken,zoneCenter:v880ZoneCenter,
+  coneSyntax:'>C1 ... >C8',note:'contactZone is separate from DataVolley trajectory for reception/dig'};
+if(window.VC_SCOUT_CORE){window.VC_SCOUT_CORE.version=V880_VERSION;window.VC_SCOUT_CORE.datavolleyCourt=window.VC_DATAVOLLEY_COURT;window.VC_SCOUT_CORE.parse=(raw,m=scoutActive(),oldAction=null)=>scoutV6108ParseRaw(raw,m,oldAction);window.VC_SCOUT_CORE.register=(raw,m=scoutActive())=>v857RegisterRaw(raw,m)}
+scoutUpdateAdvancedFields();
+
+
+
+
+
+/* =====================================================================
+   V8.9.0 · DATAVOLLEY TECHNICAL ANALYSIS
+   ===================================================================== */
+const V890_VERSION='8.9.0';
+const V890_REC_LABEL={L:'On left · izquierda',R:'On right · derecha',LOW:'Low · baja',OH:'Overhand · dedos',MID:'Middle line · línea media'};
+const V890_ATK_LABEL={HSP:'Hard spike · remate fuerte',SSP:'Soft spike / topspin',TIP:'Tip · finta'};
+const V890_SET_SUB_LABEL={'1H':'1 hand · una mano','2H':'2 hands · dos manos',BUMP:'Bump set · antebrazos',UND:'Underhand',OTH:'Other'};
+const V890_BLOCK_LABEL={AST:'Block assist',ATT:'Block attempt',SOFT:'Block on soft spike'};
+const V890_TEMPO_LABEL={Q:'Quick',U:'Super',T:'Fast',M:'Medium',H:'High',O:'Other'};
+const V890_SETTYPE_LABEL={F:'Front',C:'Centre',B:'Back',P:'Pipe',S:'Setter dump'};
+
+function v890Pct(n,d){return d?Math.round(Number(n||0)*100/d):0}
+function v890Rows(m,team,skill=''){return scoutActionRows(m,false).filter(a=>a.team===team&&(!skill||a.skill===skill))}
+function v890Gp(n){n=Number(n)||0;return n>0?`+${n}`:String(n)}
+function v890Top(rows,getter){
+  const map=new Map();
+  rows.forEach(a=>{const k=String(getter(a)||'').trim();if(k)map.set(k,(map.get(k)||0)+1)});
+  return [...map.entries()].sort((a,b)=>b[1]-a[1])[0]?.[0]||'—';
+}
+function v890ActionOutcome(rows){
+  const pts=rows.filter(a=>a.evaluation==='#').length,
+    err=rows.filter(a=>a.evaluation==='=').length,
+    blocked=rows.filter(a=>a.evaluation==='/').length;
+  return {pts,err,blocked,killPct:v890Pct(pts,rows.length),eff:rows.length?Math.round((pts-err-blocked)*100/rows.length):0};
+}
+function v890ReceptionGroups(m,team){
+  const rows=v890Rows(m,team,'R');
+  const keys=['L','R','LOW','OH','MID',''];
+  return keys.map(key=>{
+    const rr=rows.filter(a=>String(a.skillSubtype||'')===key);
+    const pos=rr.filter(a=>['#','+'].includes(a.evaluation)).length,
+      exc=rr.filter(a=>a.evaluation==='#').length,
+      err=rr.filter(a=>a.evaluation==='=').length,
+      so=rr.filter(a=>a.winner===team).length;
+    return {
+      key,label:key?(V890_REC_LABEL[key]||key):'Sin tipo especificado',
+      total:rr.length,pos,exc,err,so,posPct:v890Pct(pos,rr.length),excPct:v890Pct(exc,rr.length),
+      errPct:v890Pct(err,rr.length),soPct:v890Pct(so,rr.length),
+      contact:v890Top(rr,a=>a.contactZone||a.endZone||a.startZone),
+      source:v890Top(rr,a=>a.dvStartZone),
+      serve:v890Top(rr,a=>a.receivedServeType)
+    };
+  }).filter(x=>x.total);
+}
+function v890ReceptionZoneGroups(m,team){
+  const rows=v890Rows(m,team,'R'),map=new Map();
+  rows.forEach(a=>{
+    const k=String(a.contactZone||a.endZone||a.startZone||'Sin zona');
+    if(!map.has(k))map.set(k,[]);map.get(k).push(a);
+  });
+  return [...map.entries()].map(([key,rr])=>{
+    const pos=rr.filter(a=>['#','+'].includes(a.evaluation)).length,exc=rr.filter(a=>a.evaluation==='#').length,
+      err=rr.filter(a=>a.evaluation==='=').length,so=rr.filter(a=>a.winner===team).length;
+    return {key,total:rr.length,posPct:v890Pct(pos,rr.length),excPct:v890Pct(exc,rr.length),err,soPct:v890Pct(so,rr.length),
+      source:v890Top(rr,a=>a.dvStartZone),serve:v890Top(rr,a=>a.receivedServeType)};
+  }).sort((a,b)=>b.total-a.total);
+}
+function v890SetTempoGroups(m,team){
+  const rows=v890Rows(m,team,'E'),keys=['Q','U','T','M','H','O',''];
+  return keys.map(key=>{
+    const rr=rows.filter(a=>String(a.setTempo||'')===key);
+    const good=rr.filter(a=>['#','+'].includes(a.evaluation)).length,bad=rr.filter(a=>['-','/','='].includes(a.evaluation)).length;
+    return {key,label:key?`${key} · ${V890_TEMPO_LABEL[key]||key}`:'Sin tempo',total:rr.length,use:v890Pct(rr.length,rows.length),gp:good-bad,
+      topCall:v890Top(rr,a=>a.setterCall),topTarget:v890Top(rr,a=>a.setTarget),topType:v890Top(rr,a=>a.dvSetType)};
+  }).filter(x=>x.total);
+}
+function v890SetterCalls(m,team){
+  const rows=v890Rows(m,team,'E'),map=new Map();
+  rows.forEach(a=>{const k=String(a.setterCall||'Sin set_code');if(!map.has(k))map.set(k,[]);map.get(k).push(a)});
+  return [...map.entries()].map(([key,rr])=>({key,total:rr.length,use:v890Pct(rr.length,rows.length),
+    tempo:v890Top(rr,a=>a.setTempo),target:v890Top(rr,a=>a.setTarget),type:v890Top(rr,a=>a.dvSetType),
+    gesture:v890Top(rr,a=>a.skillSubtype)})).sort((a,b)=>b.total-a.total);
+}
+function v890SetSubtypes(m,team){
+  const rows=v890Rows(m,team,'E'),map=new Map();
+  rows.forEach(a=>{const k=String(a.skillSubtype||'');if(!k)return;if(!map.has(k))map.set(k,[]);map.get(k).push(a)});
+  return [...map.entries()].map(([key,rr])=>({key,label:V890_SET_SUB_LABEL[key]||key,total:rr.length,use:v890Pct(rr.length,rows.length)})).sort((a,b)=>b.total-a.total);
+}
+function v890AttackTempoGroups(m,team){
+  const rows=v890Rows(m,team,'A'),keys=['Q','U','T','M','H','O',''];
+  return keys.map(key=>{
+    const rr=rows.filter(a=>String(a.attackTempo||'')===key),o=v890ActionOutcome(rr);
+    return {key,label:key?`${key} · ${V890_TEMPO_LABEL[key]||key}`:'Sin tempo',total:rr.length,use:v890Pct(rr.length,rows.length),
+      ...o,topCode:v890Top(rr,a=>a.attackCode),topType:v890Top(rr,a=>a.skillSubtype),topSetType:v890Top(rr,a=>a.dvSetType)};
+  }).filter(x=>x.total);
+}
+function v890AttackCodes(m,team){
+  const rows=v890Rows(m,team,'A'),map=new Map();
+  rows.forEach(a=>{const k=String(a.attackCode||'Sin attack_code');if(!map.has(k))map.set(k,[]);map.get(k).push(a)});
+  return [...map.entries()].map(([key,rr])=>({key,total:rr.length,use:v890Pct(rr.length,rows.length),...v890ActionOutcome(rr),
+    tempo:v890Top(rr,a=>a.attackTempo),subtype:v890Top(rr,a=>a.skillSubtype),setType:v890Top(rr,a=>a.dvSetType),
+    route:v890Top(rr,a=>a.endCone?`C${a.endCone}`:(a.startZone&&a.endZone?`${a.startZone}→${a.endZone}`:a.endZone||''))})).sort((a,b)=>b.total-a.total);
+}
+function v890AttackSubtypes(m,team){
+  const rows=v890Rows(m,team,'A'),keys=['HSP','SSP','TIP',''];
+  return keys.map(key=>{
+    const rr=rows.filter(a=>String(a.skillSubtype||'')===key),o=v890ActionOutcome(rr);
+    return {key,label:key?(V890_ATK_LABEL[key]||key):'Sin tipo especificado',total:rr.length,...o};
+  }).filter(x=>x.total);
+}
+function v890AttackLocation(m,team){
+  const rows=v890Rows(m,team,'A'),zones=rows.filter(a=>!a.endCone),cones=rows.filter(a=>a.endCone);
+  const coneMap=new Map();cones.forEach(a=>{const k=`C${a.endCone}`;if(!coneMap.has(k))coneMap.set(k,[]);coneMap.get(k).push(a)});
+  return {
+    zones:{total:zones.length,pct:v890Pct(zones.length,rows.length),top:v890Top(zones,a=>a.startZone&&a.endZone?`${a.startZone}→${a.endZone}`:a.endZone)},
+    cones:{total:cones.length,pct:v890Pct(cones.length,rows.length),top:v890Top(cones,a=>`C${a.endCone}`),
+      rows:[...coneMap.entries()].map(([key,rr])=>({key,total:rr.length,...v890ActionOutcome(rr)})).sort((a,b)=>b.total-a.total)}
+  };
+}
+function v890BlockGroups(m,team){
+  const rows=v890Rows(m,team,'B'),map=new Map();
+  rows.forEach(a=>{const k=String(a.skillSubtype||'Sin subtipo');if(!map.has(k))map.set(k,[]);map.get(k).push(a)});
+  return [...map.entries()].map(([key,rr])=>({key,label:V890_BLOCK_LABEL[key]||key,total:rr.length,points:rr.filter(a=>a.evaluation==='#').length,
+    zone:v890Top(rr,a=>a.contactZone||a.startZone),size:v890Top(rr,a=>a.blockers),target:v890Top(rr,a=>a.blockTargetNumber)})).sort((a,b)=>b.total-a.total);
+}
+function v890PhaseGroups(m,team){
+  const rows=scoutActionRows(m,false).filter(a=>a.team===team),map=new Map();
+  rows.forEach(a=>{const k=[a.dvPointPhase||'—',a.dvPhase||'—',a.dvAttackPhase||'—'].join('|');if(!map.has(k))map.set(k,[]);map.get(k).push(a)});
+  return [...map.entries()].map(([key,rr])=>{const [point,phase,attack]=key.split('|');return {point,phase,attack,total:rr.length}}).sort((a,b)=>b.total-a.total);
+}
+
+function v890Table(headers,rows,empty='Sin datos codificados'){
+  return rows.length?`<div class="v890-table-wrap"><table class="v890-table"><thead><tr>${headers.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`:`<div class="v890-empty">${esc(empty)}</div>`;
+}
+function v890Card(title,sub,body,wide=false,count=''){
+  return `<section class="v890-card ${wide?'wide':''}"><div class="v890-card-head"><div><h4>${esc(title)}</h4><p>${esc(sub)}</p></div>${count!==''?`<span>${esc(count)}</span>`:''}</div>${body}</section>`;
+}
+
+window.scoutV890RenderDataVolleyAnalysis=function(){
+  const box=$('scout-v890-datavolley-detail'),m=scoutMatchForAnalysis();if(!box||!m)return;
+  const team=$('scout-v890-team')?.value||'ours',name=team==='ours'?(EQUIPOS[equipoActivo]?.nombre||'Nuestro equipo'):(m.opponent||'Rival');
+  const rec=v890ReceptionGroups(m,team),recZones=v890ReceptionZoneGroups(m,team),
+    st=v890SetTempoGroups(m,team),calls=v890SetterCalls(m,team),setSubs=v890SetSubtypes(m,team),
+    at=v890AttackTempoGroups(m,team),ac=v890AttackCodes(m,team),as=v890AttackSubtypes(m,team),
+    loc=v890AttackLocation(m,team),blocks=v890BlockGroups(m,team),ph=v890PhaseGroups(m,team);
+  const recRows=rec.map(x=>`<tr><td><b>${esc(x.label)}</b></td><td>${x.total}</td><td class="${x.posPct>=60?'v890-good':''}">${x.posPct}%</td><td>${x.excPct}%</td><td class="${x.errPct>=20?'v890-bad':''}">${x.err}</td><td>${x.soPct}%</td><td>${x.contact==='—'?'—':'Z'+esc(x.contact)}</td><td>${x.source==='—'?'—':'Z'+esc(x.source)}</td><td>${esc(V830_SERVE?.[x.serve]||x.serve||'—')}</td></tr>`);
+  const recZoneRows=recZones.slice(0,16).map(x=>`<tr><td><b>${x.key==='Sin zona'?'—':'Z'+esc(x.key)}</b></td><td>${x.total}</td><td>${x.posPct}%</td><td>${x.excPct}%</td><td>${x.err}</td><td>${x.soPct}%</td><td>${x.source==='—'?'—':'Z'+esc(x.source)}</td><td>${esc(V830_SERVE?.[x.serve]||x.serve||'—')}</td></tr>`);
+  const setTempoRows=st.map(x=>`<tr><td><b>${esc(x.label)}</b></td><td>${x.total}</td><td>${x.use}%</td><td>${v890Gp(x.gp)}</td><td>${esc(x.topCall)}</td><td>${esc(x.topTarget)}</td><td>${esc(V890_SETTYPE_LABEL[x.topType]||x.topType)}</td></tr>`);
+  const callRows=calls.slice(0,16).map(x=>`<tr><td><b class="v890-code">${esc(x.key)}</b></td><td>${x.total}</td><td>${x.use}%</td><td>${esc(x.tempo||'—')}</td><td>${esc(x.target||'—')}</td><td>${esc(V890_SETTYPE_LABEL[x.type]||x.type||'—')}</td><td>${esc(V890_SET_SUB_LABEL[x.gesture]||x.gesture||'—')}</td></tr>`);
+  const atkTempoRows=at.map(x=>`<tr><td><b>${esc(x.label)}</b></td><td>${x.total}</td><td>${x.use}%</td><td class="${x.killPct>=45?'v890-good':''}">${x.killPct}%</td><td>${x.err}</td><td>${x.blocked}</td><td class="${x.eff<0?'v890-bad':x.eff>=20?'v890-good':''}">${x.eff}%</td><td>${esc(x.topCode)}</td><td>${esc(V890_ATK_LABEL[x.topType]||x.topType||'—')}</td></tr>`);
+  const codeRows=ac.slice(0,18).map(x=>`<tr><td><b class="v890-code">${esc(x.key)}</b></td><td>${x.total}</td><td>${x.use}%</td><td>${x.killPct}%</td><td>${x.err}</td><td>${x.blocked}</td><td class="${x.eff<0?'v890-bad':x.eff>=20?'v890-good':''}">${x.eff}%</td><td>${esc(x.tempo||'—')}</td><td>${esc(x.route||'—')}</td></tr>`);
+  const atkSubtypeRows=as.map(x=>`<tr><td><b>${esc(x.label)}</b></td><td>${x.total}</td><td>${x.killPct}%</td><td>${x.err}</td><td>${x.blocked}</td><td class="${x.eff<0?'v890-bad':x.eff>=20?'v890-good':''}">${x.eff}%</td></tr>`);
+  const blockRows=blocks.map(x=>`<tr><td><b>${esc(x.label)}</b></td><td>${x.total}</td><td>${x.points}</td><td>${x.zone==='—'?'—':'Z'+esc(x.zone)}</td><td>${esc(x.size||'—')}</td><td>${esc(x.target||'—')}</td></tr>`);
+  const phaseRows=ph.slice(0,14).map(x=>`<tr><td><b>${esc(x.point)}</b></td><td>${esc(x.phase)}</td><td>${esc(x.attack)}</td><td>${x.total}</td></tr>`);
+  const setSubRows=setSubs.map(x=>`<tr><td><b>${esc(x.label)}</b></td><td>${x.total}</td><td>${x.use}%</td></tr>`);
+  const coneRows=loc.cones.rows.map(x=>`<tr><td><b>${esc(x.key)}</b></td><td>${x.total}</td><td>${x.killPct}%</td><td>${x.err}</td><td>${x.blocked}</td><td>${x.eff}%</td></tr>`);
+
+  box.innerHTML=`<div class="v890-kpis">
+      <div><span>Equipo</span><b>${esc(name)}</b><small>filtro actual</small></div>
+      <div><span>Recepciones</span><b>${v890Rows(m,team,'R').length}</b><small>${rec.filter(x=>x.key).reduce((n,x)=>n+x.total,0)} con subtype</small></div>
+      <div><span>Colocaciones</span><b>${v890Rows(m,team,'E').length}</b><small>${st.filter(x=>x.key).reduce((n,x)=>n+x.total,0)} con tempo</small></div>
+      <div><span>Ataques</span><b>${v890Rows(m,team,'A').length}</b><small>${at.filter(x=>x.key).reduce((n,x)=>n+x.total,0)} con tempo</small></div>
+      <div><span>Destino ATQ</span><b>${loc.zones.total}/${loc.cones.total}</b><small>zonas / conos</small></div>
+    </div>
+    <div class="v890-grid">
+      ${v890Card('Recepción · tipo DataVolley','On left / On right / Low / Overhand / Middle line',v890Table(['Tipo','Tot','Pos%','Exc%','Err','SO%','Contacto','Origen DV','Saque'],recRows),true)}
+      ${v890Card('Recepción · contacto físico','Zona donde la receptora tocó realmente el balón; el origen DV se hereda del saque rival.',v890Table(['Contacto','Tot','Pos%','Exc%','Err','SO%','Origen DV','Saque'],recZoneRows),true)}
+      ${v890Card('Colocación · tempo','Q Quick · U Super · T Fast · M Medium · H High · O Other',v890Table(['Tempo','Tot','Uso','G-P técnico','Set code','Destino VC','Set type'],setTempoRows))}
+      ${v890Card('Colocación · setter calls','Set codes DataVolley y contexto más frecuente.',v890Table(['Set code','Tot','Uso','Tempo','Destino','Set type','Gesto'],callRows))}
+      ${v890Card('Colocación · tipo de gesto','1 hand, 2 hands, bump, underhand…',v890Table(['Gesto','Tot','Uso'],setSubRows))}
+      ${v890Card('Ataque · tempo','Rendimiento del ataque según velocidad/altura.',v890Table(['Tempo','Tot','Uso','Kill%','Err','Bloq','EFF','Attack code','Tipo'],atkTempoRows),true)}
+      ${v890Card('Ataque · attack codes','Combinaciones DataVolley realmente utilizadas.',v890Table(['Attack code','Tot','Uso','Kill%','Err','Bloq','EFF','Tempo','Destino'],codeRows),true)}
+      ${v890Card('Ataque · tipo de golpe','Hard spike / soft spike / tip.',v890Table(['Tipo','Tot','Kill%','Err','Bloq','EFF'],atkSubtypeRows))}
+      ${v890Card('Ataque · zonas vs conos',`Zonas ${loc.zones.total} (${loc.zones.pct}%) · conos ${loc.cones.total} (${loc.cones.pct}%). Zona dominante ${loc.zones.top}; cono dominante ${loc.cones.top}.`,v890Table(['Cono','Tot','Kill%','Err','Bloq','EFF'],coneRows,'No hay ataques por conos'))}
+      ${v890Card('Bloqueo · subtype DataVolley','Intento, asistencia, soft spike; además zona, tamaño y atacante objetivo.',v890Table(['Tipo','Tot','Pts','Zona','Tamaño','Objetivo'],blockRows))}
+      ${v890Card('Fases DataVolley','Point phase, phase y attack_phase guardados por acción.',v890Table(['Point phase','Phase','Attack phase','Acciones'],phaseRows))}
+    </div>
+    <div class="v890-legend"><b>Importante:</b> si un campo aparece como “Sin tipo” o “Sin tempo”, no se inventa. Solo se analiza lo que hayas codificado. En recepción, <b>contact_zone</b> es el contacto físico; <b>Origen DV</b> procede del saque rival enlazado.</div>`;
+};
+
+/* Extend the existing V8.3 reception analysis with DataVolley reception subtype. */
+const v890ReceptionBase=window.scoutV830RenderReception;
+window.scoutV830RenderReception=function(){
+  v890ReceptionBase?.();
+  const m=scoutMatchForAnalysis(),box=$('scout-v830-reception');if(!m||!box||box.querySelector('.v890-rec-detail'))return;
+  const team=$('scout-v830-rec-team')?.value||'ours',groups=v890ReceptionGroups(m,team);
+  if(!groups.length)return;
+  const rows=groups.map(x=>`<tr><td><b>${esc(x.label)}</b></td><td>${x.total}</td><td>${x.posPct}%</td><td>${x.excPct}%</td><td>${x.err}</td><td>${x.soPct}%</td><td>${x.contact==='—'?'—':'Z'+esc(x.contact)}</td></tr>`);
+  box.insertAdjacentHTML('beforeend',`<div class="v890-rec-detail"><h4>Tipo de recepción DataVolley</h4>${v890Table(['Tipo','Total','Pos%','Exc%','Errores','Side-out%','Contacto habitual'],rows)}</div>`);
+};
+
+/* Final analysis hook inside the shared scouting engine. */
+const v890AnalysisBase=window.scoutRenderAnalysis;
+window.scoutRenderAnalysis=function(){
+  const out=v890AnalysisBase?.();
+  if(window.VC_PERF_TAB_ENABLED?.('context')!==false){try{window.scoutV890RenderDataVolleyAnalysis()}catch(err){console.warn('V8.9 DataVolley analysis',err)}}
+  return out;
+};
+if(window.VC_SCOUT_CORE){
+  window.VC_SCOUT_CORE.version=V890_VERSION;
+  window.VC_SCOUT_CORE.datavolleyAnalysis=()=>window.scoutV890RenderDataVolleyAnalysis();
+}
+
+
+
+
+
+/* =====================================================================
+   V8.9.1 · SCOUTING DATA-SAFETY + AUTOMATIC SNAPSHOT RESCUE
+   ===================================================================== */
+const V891_VERSION='8.9.1';
+let v891LastRescue={rescued:0,replaced:0,teams:[],items:[],checkedAt:null};
+
+function v891MatchCounts(m){
+  const sets=scoutArr(m?.sets),rallies=sets.reduce((n,s)=>n+scoutArr(s?.rallies).length,0),
+    actions=sets.reduce((n,s)=>n+scoutArr(s?.rallies).reduce((x,r)=>x+scoutArr(r?.actions).length,0),0)+scoutArr(m?.liveRally?.actions).length;
+  return {rallies,actions};
+}
+function v891SnapshotScore(snap){
+  if(!snap?.match)return -1;
+  const c=v891MatchCounts(snap.match),t=Date.parse(snap.savedAt||snap.match.updatedAt||snap.match.createdAt||0)||0;
+  return c.actions*1000000+c.rallies*10000+Math.floor(t/1000);
+}
+function v891IsSnapshotBetter(snap,existing){
+  if(!snap?.match)return false;
+  const sc=v891MatchCounts(snap.match),ec=v891MatchCounts(existing);
+  if(sc.actions!==ec.actions)return sc.actions>ec.actions;
+  if(sc.rallies!==ec.rallies)return sc.rallies>ec.rallies;
+  const st=Date.parse(snap.savedAt||snap.match.updatedAt||0)||0,et=Date.parse(existing?.updatedAt||0)||0;
+  return st>et+1500;
+}
+function v891Banner(result,automatic=false){
+  const box=$('scout-v891-rescue-banner');if(!box)return;
+  if(!result||(!result.rescued&&!result.replaced)){
+    if(automatic){box.classList.add('hidden');return}
+    box.className='scout-v891-rescue-banner';
+    box.innerHTML='<strong>No se ha encontrado ningún scouting adicional para rescatar.</strong><span>Se han revisado las copias de recuperación de este navegador. Si borraste los datos del sitio o cambiaste de dispositivo, necesitarás una copia JSON/nube.</span>';
+    return;
+  }
+  box.className='scout-v891-rescue-banner ok';
+  const total=result.rescued+result.replaced;
+  box.innerHTML=`<strong>✓ ${total} ${total===1?'scouting recuperado':'scoutings recuperados'} desde la autoprotección local.</strong>
+    <span>${result.items.map(x=>`${esc(x.teamName)} · ${esc(x.opponent||'Rival')} · ${x.rallies} rallies · ${x.actions} acciones`).join('<br>')}</span>
+    <div class="actions"><button class="ghost" onclick="scoutV891RecoverLostScoutings(true)">Volver a comprobar</button><button class="primary" onclick="scoutRenderHome()">Actualizar lista</button></div>`;
+}
+async function v891ScanTeam(teamId){
+  const teamName=EQUIPOS?.[teamId]?.nombre||teamId;
+  if(!equiposData?.[teamId])equiposData[teamId]=estadoEquipoVacio(teamId);
+  const list=scoutArr(equiposData[teamId].scoutingMatches).map(scoutNormalizeMatch);
+  const byId=new Map(list.map((m,i)=>[Number(m.id),i]));
+  const snaps=[];
+  for(const which of ['current','previous']){
+    const s=await v680DBGet(v680Key(which,teamId));
+    if(s?.match&&(!s.teamId||String(s.teamId)===String(teamId)))snaps.push({...s,_which:which});
+  }
+  /* Keep best snapshot for each match id. */
+  const best=new Map();
+  snaps.forEach(s=>{
+    const id=Number(s.match?.id);if(!id)return;
+    const prev=best.get(id);if(!prev||v891SnapshotScore(s)>v891SnapshotScore(prev))best.set(id,s);
+  });
+
+  const changes=[];
+  for(const [id,snap] of best){
+    const restored=scoutNormalizeMatch(snap.match),idx=byId.get(id),counts=v891MatchCounts(restored);
+    if(idx==null){
+      list.push(restored);byId.set(id,list.length-1);
+      changes.push({type:'rescued',teamId,teamName,id,opponent:restored.opponent,date:restored.date,...counts,savedAt:snap.savedAt});
+    }else if(v891IsSnapshotBetter(snap,list[idx])){
+      list[idx]=restored;
+      changes.push({type:'replaced',teamId,teamName,id,opponent:restored.opponent,date:restored.date,...counts,savedAt:snap.savedAt});
+    }
+  }
+  equiposData[teamId].scoutingMatches=scoutClone(list);
+
+  /* Restore an active id only when no active match is currently known. */
+  if(!Number(equiposData[teamId].scoutingActiveId)){
+    const live=changes.map(x=>list.find(m=>Number(m.id)===Number(x.id))).filter(m=>m&&m.status!=='finished')
+      .sort((a,b)=>(Date.parse(b.updatedAt||b.createdAt||0)||0)-(Date.parse(a.updatedAt||a.createdAt||0)||0))[0];
+    if(live)equiposData[teamId].scoutingActiveId=Number(live.id)||null;
+  }
+  return changes;
+}
+
+window.scoutV891RecoverLostScoutings=async function(manual=false){
+  const result={rescued:0,replaced:0,teams:[],items:[],checkedAt:new Date().toISOString()};
+  try{
+    for(const teamId of Object.keys(EQUIPOS||{})){
+      const changes=await v891ScanTeam(teamId);
+      if(changes.length){
+        result.teams.push(teamId);result.items.push(...changes);
+        result.rescued+=changes.filter(x=>x.type==='rescued').length;
+        result.replaced+=changes.filter(x=>x.type==='replaced').length;
+      }
+    }
+
+    if(result.rescued||result.replaced){
+      /* Rebind active-team globals after rescuing. */
+      scoutingMatches=scoutArr(equiposData?.[equipoActivo]?.scoutingMatches).map(scoutNormalizeMatch);
+      scoutingActiveId=Number(equiposData?.[equipoActivo]?.scoutingActiveId)||null;
+      guardarEstadoLocalSinCloud();
+      try{scoutRender()}catch(_){}
+      try{scoutRenderHome()}catch(_){}
+    }
+    v891LastRescue=result;
+    v891Banner(result,!manual);
+    if(manual){
+      if(result.rescued||result.replaced){
+        alert(`Recuperación completada: ${result.rescued} scoutings restaurados y ${result.replaced} actualizados desde copias de autoprotección.`);
+      }else{
+        alert('No se han encontrado más scoutings en las copias de autoprotección de este navegador.');
+      }
+    }
+    return result;
+  }catch(err){
+    console.error('V8.9.1 recovery',err);
+    if(manual)alert('No se pudo completar la recuperación: '+err.message);
+    return result;
+  }
+};
+
+/* Safer delete: create a checkpoint before deleting a scouting. */
+const v891DeleteBase=window.scoutDeleteSaved;
+window.scoutDeleteSaved=async function(id){
+  const m=scoutingMatches.find(x=>Number(x.id)===Number(id));
+  if(m){
+    try{
+      const snap={type:'volley-coach-scout-recovery',version:V891_VERSION,teamId:equipoActivo,teamName:EQUIPOS?.[equipoActivo]?.nombre||equipoActivo,
+        savedAt:new Date().toISOString(),reason:'before-delete',activeId:Number(m.id),match:scoutClone(m)};
+      await v680DBPut(v680Key('previous',equipoActivo),snap);
+    }catch(_){}
+  }
+  return v891DeleteBase(id);
+};
+
+/* Public diagnostics. */
+window.scoutV891Diagnostics=async function(){
+  const snapshots={};
+  for(const teamId of Object.keys(EQUIPOS||{})){
+    snapshots[teamId]={current:await v680DBGet(v680Key('current',teamId)),previous:await v680DBGet(v680Key('previous',teamId))};
+  }
+  return {
+    version:V891_VERSION,
+    activeTeam:equipoActivo,
+    storedTeams:Object.fromEntries(Object.keys(EQUIPOS||{}).map(t=>[t,scoutArr(equiposData?.[t]?.scoutingMatches).length])),
+    lastRescue:v891LastRescue,
+    snapshots:Object.fromEntries(Object.entries(snapshots).map(([t,x])=>[t,{
+      current:x.current?.match?{id:x.current.match.id,opponent:x.current.match.opponent,savedAt:x.current.savedAt,counts:v891MatchCounts(x.current.match)}:null,
+      previous:x.previous?.match?{id:x.previous.match.id,opponent:x.previous.match.opponent,savedAt:x.previous.savedAt,counts:v891MatchCounts(x.previous.match)}:null
+    }]))
+  };
+};
+
+if(window.VC_SCOUT_CORE)window.VC_SCOUT_CORE.version=V891_VERSION;
+
+/* Run once after all startup migrations in this IIFE. */
+/* V8.9.2 supersedes the limited automatic V8.9.1 recovery. */
+
+
+
+
+
+/* =====================================================================
+   V8.9.2 · MULTI-SOURCE RECOVERY CENTER
+   ===================================================================== */
+const V892_VERSION='8.9.2';
+let v892Candidates=new Map(),v892Inventory={sources:{},candidates:[],scannedAt:null};
+
+function v892Counts(m){const sets=scoutArr(m?.sets),rallies=sets.reduce((n,s)=>n+scoutArr(s?.rallies).length,0),actions=sets.reduce((n,s)=>n+scoutArr(s?.rallies).reduce((x,r)=>x+scoutArr(r?.actions).length,0),0)+scoutArr(m?.liveRally?.actions).length;return{sets:sets.length,rallies,actions}}
+function v892Stamp(m){for(const v of [m?.updatedAt,m?.manualSavedAt,m?.resultCompleteAt,m?.endedAt,m?.createdAt,m?.date]){const t=Date.parse(v||'');if(Number.isFinite(t))return t}return 0}
+function v892TeamName(t){return EQUIPOS?.[t]?.nombre||String(t||'Equipo')}
+function v892Existing(team,id){return scoutArr(equiposData?.[team]?.scoutingMatches).find(m=>Number(m.id)===Number(id))||null}
+function v892State(candidate){const ex=v892Existing(candidate.teamId,candidate.match.id);if(!ex)return'missing';const c=v892Counts(candidate.match),e=v892Counts(ex);if(c.actions>e.actions||c.rallies>e.rallies)return'richer';if(c.actions===e.actions&&c.rallies===e.rallies&&v892Stamp(candidate.match)>v892Stamp(ex)+1500)return'richer';return'duplicate'}
+function v892AddCandidate(source,teamId,raw,meta={}){if(!raw||typeof raw!=='object')return;let m;try{m=scoutNormalizeMatch(raw)}catch(_){return}if(!Number(m.id))return;const team=EQUIPOS?.[teamId]?teamId:(meta.teamHint&&EQUIPOS?.[meta.teamHint]?meta.teamHint:equipoActivo),counts=v892Counts(m),key=`${source}|${team}|${m.id}|${meta.slot||''}`;const c={key,source,teamId:team,teamName:v892TeamName(team),match:m,counts,meta,state:'duplicate'};c.state=v892State(c);v892Candidates.set(key,c)}
+function v892ExtractMatches(obj,source,teamHint='',depth=0,path='root'){
+  if(depth>7||obj==null)return;
+  if(Array.isArray(obj)){if(obj.length&&obj.every(x=>x&&typeof x==='object')&&obj.some(x=>Number(x?.id)&&Array.isArray(x?.sets))){obj.forEach((m,i)=>v892AddCandidate(source,teamHint,m,{slot:`${path}[${i}]`,teamHint}));return}obj.forEach((x,i)=>v892ExtractMatches(x,source,teamHint,depth+1,`${path}[${i}]`));return}
+  if(typeof obj!=='object')return;
+  if(obj.match&&Number(obj.match?.id)&&Array.isArray(obj.match?.sets))v892AddCandidate(source,obj.teamId||teamHint,obj.match,{slot:path+'.match',teamHint});
+  if(Array.isArray(obj.scoutingMatches))obj.scoutingMatches.forEach((m,i)=>v892AddCandidate(source,teamHint,m,{slot:`${path}.scoutingMatches[${i}]`,teamHint}));
+  if(Array.isArray(obj.matches)&&obj.matches.some(m=>Number(m?.id)&&Array.isArray(m?.sets)))obj.matches.forEach((m,i)=>v892AddCandidate(source,obj.teamId||teamHint,m,{slot:`${path}.matches[${i}]`,teamHint}));
+  if(obj.equiposData&&typeof obj.equiposData==='object')Object.entries(obj.equiposData).forEach(([t,v])=>v892ExtractMatches(v,source,t,depth+1,`${path}.equiposData.${t}`));
+  for(const t of Object.keys(EQUIPOS||{}))if(obj[t]&&typeof obj[t]==='object')v892ExtractMatches(obj[t],source,t,depth+1,`${path}.${t}`);
+}

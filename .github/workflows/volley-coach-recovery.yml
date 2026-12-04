@@ -5,6 +5,7 @@ on:
     paths:
       - ".github/workflows/volley-coach-recovery.yml"
       - "src/**"
+      - "legacy-src/**"
       - "scripts/**"
       - "test-audit/**"
       - "tests/**"

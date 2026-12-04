@@ -8,6 +8,7 @@ Requisitos: Node.js 24 o superior, npm. `npm ci`, `npm run dev`. Para comprobar 
 
 ## Estructura
 
+- `legacy-src/scouting/`: 17 fragmentos ordenados del código clásico de Scouting. El archivo raíz `021-core-scouting-v150-monolithic.js` es una salida generada, no una segunda fuente editable.
 - `src/`: módulos TypeScript y ESM de dominio, estado, interfaz e infraestructura.
 - `tests/foundation/`: suites de arquitectura y regresión, ejecutadas explícitamente por `test:foundation`.
 - `test-audit/`: ensayos de sincronización, fixtures y recuperación real (se mantienen las rutas de navegador en esta fase).
@@ -17,3 +18,9 @@ Requisitos: Node.js 24 o superior, npm. `npm ci`, `npm run dev`. Para comprobar 
 - Raíz: archivos de configuración y runtime clásico todavía necesario. No eliminar estos archivos sin migrar sus consumidores y validar recuperación.
 
 [Plan de arquitectura definitiva](docs/migracion/V20.8_ARCHITECTURE_ROADMAP.md) · [Historial de versiones anteriores](docs/history/README-V20.7.md)
+
+## Código clásico de Scouting
+
+Editar los fragmentos registrados en `legacy-src/scouting/manifest.json`. Para modificar una de las veinte funciones canónicas, editar su TypeScript en `src/domain/`. Ejecutar `npm run generate:scout-fallbacks` para regenerar los fragmentos y el archivo raíz, y `npm run prebuild` para verificar la correspondencia exacta. Para ensamblar únicamente el archivo raíz: `npm run generate:scouting-source`. Los fragmentos conservan una sola clausura léxica; todavía no son módulos ESM independientes.
+
+Para modificar los cálculos canónicos de sesión de entrenamiento y clips: editar `src/training/session-core.ts` o `src/video/clip-read-core.ts` y ejecutar `npm run generate:training-video`. No editar manualmente los bloques `VC2083_GENERATED`.

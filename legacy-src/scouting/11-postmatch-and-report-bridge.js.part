@@ -1,0 +1,368 @@
+const v61010Active=scoutActive();if(v61010Active)v61010Active.dataVersion='7.0.0';
+
+/* ===== V7.0.1 · VIDEO SCOUTING ENGINE ===== */
+(()=>{
+'use strict';
+const V700_VERSION='7.0.1';
+let v700ObjectUrl=null,v700FileMatchId=null,v700StopAt=null,v700SelectedKey='';
+const v700$=id=>document.getElementById(id);
+const v700Num=(v,d=0)=>Number.isFinite(Number(v))?Number(v):d;
+const v700Clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+function v700Video(){return v700$('scout-v700-player')}
+function v700Match(){const id=Number(v700$('scout-v700-match')?.value)||0;return scoutingMatches.find(m=>Number(m.id)===id)||null}
+function v700Meta(m){if(!m)return null;const raw=m.video&&typeof m.video==='object'?m.video:{};m.video={syncOffset:raw.syncOffset==null?null:Number(raw.syncOffset),source:String(raw.source||''),fileSize:Math.max(0,Number(raw.fileSize)||0),lastModified:Math.max(0,Number(raw.lastModified)||0),mimeType:String(raw.mimeType||''),duration:raw.duration==null?null:Number(raw.duration),syncedAt:raw.syncedAt?String(raw.syncedAt):null,anchor:raw.anchor&&typeof raw.anchor==='object'?raw.anchor:null,preRoll:Math.max(0,Number(raw.preRoll ?? 2)),postRoll:Math.max(0,Number(raw.postRoll ?? 2)),clips:scoutArr(raw.clips)};return m.video}
+function v700Persist(){try{scoutSave(false)}catch(err){console.error('V7 video persist',err)}}
+function v700Fmt(sec){if(sec==null||!Number.isFinite(Number(sec)))return '—';sec=Math.max(0,Number(sec));const m=Math.floor(sec/60),s=sec-m*60;return `${String(m).padStart(2,'0')}:${s.toFixed(1).padStart(4,'0')}`}
+/* V12.5 removed unreachable function: v700FileSize */
+function v700Mapped(m,ms){const meta=v700Meta(m);if(meta?.syncOffset==null)return null;return Math.max(0,(Number(ms)||0)/1000+Number(meta.syncOffset))}
+function v700RallyStartMs(r){const a=scoutArr(r?.actions);return a.length?(Number(a[0].scoutMs)||Number(r?.scoutStartMs)||0):(Number(r?.scoutStartMs)||0)}
+function v700RallyEndMs(r){const a=scoutArr(r?.actions);return a.length?(Number(a[a.length-1].scoutMs)||Number(r?.scoutEndMs)||v700RallyStartMs(r)):(Number(r?.scoutEndMs)||v700RallyStartMs(r))}
+function v700ApplyMapping(m){const meta=v700Meta(m);if(!m||meta.syncOffset==null)return;scoutArr(m.sets).forEach(set=>scoutArr(set.rallies).forEach(r=>{r.videoStart=v700Mapped(m,v700RallyStartMs(r));r.videoEnd=v700Mapped(m,v700RallyEndMs(r));scoutArr(r.actions).forEach(a=>{a.videoAction=v700Mapped(m,a.scoutMs);a.videoStart=a.videoAction==null?null:Math.max(0,a.videoAction-meta.preRoll);a.videoEnd=a.videoAction==null?null:a.videoAction+meta.postRoll})}));scoutArr(m.liveRally?.actions).forEach(a=>{a.videoAction=v700Mapped(m,a.scoutMs);a.videoStart=a.videoAction==null?null:Math.max(0,a.videoAction-meta.preRoll);a.videoEnd=a.videoAction==null?null:a.videoAction+meta.postRoll});scoutArr(m.workflow?.events).forEach(e=>{if(e.videoTime==null)e.videoTime=v700Mapped(m,e.scoutMs)});scoutArr(m.events).forEach(e=>e.videoTime=v700Mapped(m,e.scoutMs))}
+function v700FindRaw(type,id,setNo,actionId){const m=v700Match();if(!m)return null;if(type==='rally'){const s=scoutArr(m.sets).find(x=>Number(x.number)===Number(setNo));const r=scoutArr(s?.rallies).find(x=>Number(x.id)===Number(id));return r?{type,ms:v700RallyStartMs(r),set:s.number,id:r.id,r}:null}if(type==='action'){const s=scoutArr(m.sets).find(x=>Number(x.number)===Number(setNo));let r=scoutArr(s?.rallies).find(x=>Number(x.id)===Number(id)),live=false;if(!r&&Number(m.liveRally?.id)===Number(id)){r=m.liveRally;live=true}const a=scoutArr(r?.actions).find(x=>Number(x.id)===Number(actionId));return a?{type,ms:a.scoutMs,set:s?.number||m.currentSet,id:r.id,actionId:a.id,r,a,live}:null}if(type==='event'){const e=[...scoutArr(m.workflow?.events),...scoutArr(m.events)].find(x=>String(x.uid||x.id)===String(id));return e?{type,ms:e.scoutMs,set:e.setNumber,id:String(e.uid||e.id),e}:null}return null}
+function v700Timeline(m){const out=[];scoutArr(m?.sets).forEach(set=>scoutArr(set.rallies).forEach((r,ri)=>{const key=`r:${set.number}:${r.id}`;out.push({key,type:'rally',ms:v700RallyStartMs(r),set:set.number,rallyId:r.id,label:`Set ${set.number} · Rally ${ri+1} · ${r.scoreAfter.us}–${r.scoreAfter.opponent}`,copy:`R${r.rotationBefore} vs R${r.opponentRotationBefore||1} · ${r.winner==='ours'?'Punto nuestro':'Punto rival'} · ${r.actions.length} acciones`,team:r.winner});scoutArr(r.actions).forEach((a,ai)=>out.push({key:`a:${set.number}:${r.id}:${a.id}`,type:'action',ms:Number(a.scoutMs)||0,set:set.number,rallyId:r.id,actionId:a.id,skill:a.skill,team:a.team,label:`${a.code||SCOUT_SKILLS[a.skill]||'Acción'}`,copy:`S${set.number} · Rally ${ri+1} · ${a.team==='ours'?'Nuestro equipo':'Rival'} · ${scoutActionPlayerLabel(a)}`,evaluation:a.evaluation}))}));const liveSet=scoutSet(m),liveIndex=(scoutArr(liveSet?.rallies).length||0)+1;scoutArr(m?.liveRally?.actions).forEach(a=>out.push({key:`a:${m.currentSet}:${m.liveRally.id}:${a.id}`,type:'action',ms:Number(a.scoutMs)||0,set:m.currentSet,rallyId:m.liveRally.id,actionId:a.id,skill:a.skill,team:a.team,label:`${a.code||SCOUT_SKILLS[a.skill]||'Acción'}`,copy:`S${m.currentSet} · Rally ${liveIndex} en curso · ${a.team==='ours'?'Nuestro equipo':'Rival'} · ${scoutActionPlayerLabel(a)}`,evaluation:a.evaluation,live:true}));scoutArr(m?.workflow?.events).forEach(e=>out.push({key:`e:${String(e.uid||e.id)}`,type:'event',ms:Number(e.scoutMs)||0,set:e.setNumber,id:String(e.uid||e.id),label:typeof V690_EVENT_LABELS!=='undefined'?(V690_EVENT_LABELS[e.type]||e.type):e.type,copy:`S${e.setNumber} · ${e.scoreUs}–${e.scoreOpponent}${e.note?' · '+e.note:''}`}));scoutArr(m?.events).forEach(e=>out.push({key:`e:${String(e.uid||e.id)}`,type:'event',ms:Number(e.scoutMs)||0,set:e.setNumber,id:String(e.uid||e.id),label:e.type==='libero_auto'?'Líbero automático':'Cambio',copy:`S${e.setNumber} · ${e.scoreUs}–${e.scoreOpponent} · ${e.outLabel||'—'} → ${e.inLabel||'—'}`}));return out.sort((a,b)=>a.ms-b.ms||String(a.key).localeCompare(String(b.key)))}
+function v700ParseKey(key){const p=String(key||'').split(':');if(p[0]==='r')return v700FindRaw('rally',Number(p[2]),Number(p[1]));if(p[0]==='a')return v700FindRaw('action',Number(p[2]),Number(p[1]),Number(p[3]));if(p[0]==='e')return v700FindRaw('event',p.slice(1).join(':'));return null}
+function v700ItemMapped(m,item){if(!item)return null;return v700Mapped(m,item.ms)}
+function v700SetCurrent(label,time){if(v700$('scout-v700-current-label'))v700$('scout-v700-current-label').textContent=label||'Sin segmento seleccionado';if(v700$('scout-v700-current-time'))v700$('scout-v700-current-time').textContent=v700Fmt(time)}
+function v700ReleaseUrl(){if(v700ObjectUrl){try{URL.revokeObjectURL(v700ObjectUrl)}catch(_){ }v700ObjectUrl=null}v700FileMatchId=null;const v=v700Video();if(v){v.pause();v.removeAttribute('src');v.load()}v700StopAt=null}
+function v700PopulateMatches(preferred){const sel=v700$('scout-v700-match');if(!sel)return;const sorted=scoutArr(scoutingMatches).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||Number(b.id)-Number(a.id));sel.innerHTML=sorted.length?sorted.map(m=>`<option value="${m.id}">${esc(m.date||'')} · ${esc(EQUIPOS[equipoActivo]?.nombre||'Equipo')} vs ${esc(m.opponent||'Rival')}</option>`).join(''):'<option value="">Sin scoutings</option>';const id=Number(preferred)||Number(scoutingActiveId)||Number(v700$('scout-analysis-match')?.value)||Number(sorted[0]?.id)||0;if(id&&sorted.some(m=>Number(m.id)===id))sel.value=String(id)}
+function v700RenderMeta(){const m=v700Match(),meta=v700Meta(m),v=v700Video();if(!m){['scout-v700-meta-file','scout-v700-meta-duration','scout-v700-meta-sync','scout-v700-meta-rallies'].forEach(id=>{if(v700$(id))v700$(id).textContent='—'});return}const attached=Number(v700FileMatchId)===Number(m.id)&&v?.src;v700$('scout-v700-meta-file').textContent=attached?(meta.source||'Vídeo local'):(meta.source?`${meta.source} · volver a seleccionar`:'—');v700$('scout-v700-meta-file').title=meta.source||'';v700$('scout-v700-meta-duration').textContent=v700Fmt(attached&&Number.isFinite(v.duration)?v.duration:meta.duration);v700$('scout-v700-meta-sync').textContent=meta.syncOffset==null?'Sin sincronizar':`${meta.syncOffset>=0?'+':''}${Number(meta.syncOffset).toFixed(2)} s`;const rallies=scoutArr(m.sets).reduce((n,s)=>n+scoutArr(s.rallies).filter(r=>r.videoStart!=null||meta.syncOffset!=null).length,0);v700$('scout-v700-meta-rallies').textContent=String(rallies);const st=v700$('scout-v700-sync-state');if(st){st.textContent=meta.syncOffset==null?'SIN SINCRONIZAR':'SINCRONIZADO';st.classList.toggle('ok',meta.syncOffset!=null)}if(v700$('scout-v700-preroll'))v700$('scout-v700-preroll').value=String(meta.preRoll);if(v700$('scout-v700-postroll'))v700$('scout-v700-postroll').value=String(meta.postRoll);v700$('scout-v700-video-empty')?.classList.toggle('scout-v700-hidden',!!attached)}
+window.scoutV700RenderTimeline=function(){const box=v700$('scout-v700-timeline'),m=v700Match();if(!box)return;if(!m){box.innerHTML='<div class="match-empty">No hay scouting seleccionado.</div>';return}const kind=v700$('scout-v700-kind')?.value||'all',skill=v700$('scout-v700-skill')?.value||'',q=String(v700$('scout-v700-search')?.value||'').trim().toLowerCase(),meta=v700Meta(m);let rows=v700Timeline(m).filter(x=>(kind==='all'||x.type===kind)&&(!skill||(x.type==='action'&&x.skill===skill)));if(q)rows=rows.filter(x=>`${x.label} ${x.copy} ${x.set}`.toLowerCase().includes(q));box.innerHTML=rows.length?rows.map(x=>{const mapped=v700ItemMapped(m,x),canPlay=mapped!=null;return `<div class="scout-v700-item ${x.key===v700SelectedKey?'active':''}" data-key="${esc(x.key)}"><div class="time">${canPlay?v700Fmt(mapped):scoutV6100FmtMs(x.ms)}</div><div><span class="scout-v700-pill ${x.team==='ours'?'ours':x.team==='opponent'?'opponent':''}">${x.type==='rally'?'RALLY':x.type==='action'?(SCOUT_SKILLS[x.skill]||x.skill):'EVENTO'}</span><strong>${esc(x.label)}</strong><small>${esc(x.copy||'')}</small></div><div class="actions"><button class="ghost" onclick="scoutV700SyncKey('${esc(x.key)}')">Sincronizar aquí</button><button class="${canPlay?'primary':'ghost'}" ${canPlay?'':'disabled'} onclick="scoutV700PlayKey('${esc(x.key)}')">▶</button></div></div>`}).join(''):'<div class="match-empty">No hay elementos para estos filtros.</div>';v700RenderMeta()};
+function v700Render(){const m=v700Match();v700RenderMeta();scoutV700RenderTimeline();if(v700$('scout-v700-subtitle'))v700$('scout-v700-subtitle').textContent=m?`${m.date||''} · ${EQUIPOS[equipoActivo]?.nombre||'Equipo'} vs ${m.opponent||'Rival'}`:'Carga o selecciona un scouting para empezar.'}
+window.scoutV700OpenVideo=function(context=''){let id=Number(scoutingActiveId)||0;if(context==='analysis')id=Number(v700$('scout-analysis-match')?.value)||id;v700PopulateMatches(id);v700$('scout-v700-video-modal')?.classList.add('open');v700Render()};
+window.scoutV700CloseVideo=function(){v700$('scout-v700-video-modal')?.classList.remove('open');v700StopAt=null;const v=v700Video();if(v&&!v.paused)v.pause()};
+window.scoutV700MatchChanged=function(){const active=typeof window.scoutV6103HasPendingSession==='function'&&window.scoutV6103HasPendingSession();if(active&&Number(v700$('scout-v700-match')?.value)!==Number(scoutingActiveId)){alert('Hay un scouting en directo. El vídeo debe permanecer vinculado al partido activo hasta que guardes o finalices la sesión.');v700$('scout-v700-match').value=String(scoutingActiveId);return}if(Number(v700FileMatchId)!==Number(v700$('scout-v700-match')?.value))v700ReleaseUrl();v700SelectedKey='';v700Render()};
+window.scoutV700LoadFile=function(ev){const file=ev?.target?.files?.[0];const m=v700Match();if(!file||!m)return;if(!String(file.type||'').startsWith('video/')&&!/\.(mp4|mov|m4v|webm|ogv|avi)$/i.test(file.name)){alert('Selecciona un archivo de vídeo.');return}const meta=v700Meta(m),different=!!meta.source&&(meta.source!==file.name||(meta.fileSize&&Number(meta.fileSize)!==Number(file.size))||(meta.lastModified&&Number(meta.lastModified)!==Number(file.lastModified)));if(different&&meta.syncOffset!=null){if(!confirm(`Este scouting estaba sincronizado con “${meta.source}”. El archivo seleccionado es diferente. ¿Reemplazarlo y borrar la sincronización anterior?`)){if(ev?.target)ev.target.value='';return}meta.syncOffset=null;meta.syncedAt=null;meta.anchor=null;scoutArr(m.sets).forEach(s=>scoutArr(s.rallies).forEach(r=>{r.videoStart=null;r.videoEnd=null;scoutArr(r.actions).forEach(a=>{a.videoStart=null;a.videoAction=null;a.videoEnd=null})}));scoutArr(m.workflow?.events).forEach(e=>e.videoTime=null);scoutArr(m.events).forEach(e=>e.videoTime=null)}v700ReleaseUrl();const v=v700Video();v700ObjectUrl=URL.createObjectURL(file);v700FileMatchId=m.id;meta.source=file.name;meta.fileSize=file.size||0;meta.lastModified=file.lastModified||0;meta.mimeType=file.type||'';v.src=v700ObjectUrl;v.load();v.onloadedmetadata=()=>{meta.duration=Number.isFinite(v.duration)?v.duration:null;v700Persist();v700Render();};v.onerror=()=>alert('El navegador no ha podido reproducir este formato de vídeo. Prueba con MP4/H.264 o WebM.');v700Persist();v700Render()};
+window.scoutV700DetachFile=function(){v700ReleaseUrl();if(v700$('scout-v700-file'))v700$('scout-v700-file').value='';v700Render()};
+window.scoutV700RangeChanged=function(){const m=v700Match(),meta=v700Meta(m);if(!meta)return;meta.preRoll=v700Clamp(v700Num(v700$('scout-v700-preroll')?.value,2),0,15);meta.postRoll=v700Clamp(v700Num(v700$('scout-v700-postroll')?.value,2),0,15);if(meta.syncOffset!=null)v700ApplyMapping(m);v700Persist();v700RenderMeta()};
+window.scoutV700SyncKey=function(key){const m=v700Match(),v=v700Video(),item=v700ParseKey(key);if(!m||!item)return;if(!v?.src||Number(v700FileMatchId)!==Number(m.id)){alert('Carga primero el archivo de vídeo de este partido.');return}const meta=v700Meta(m);meta.syncOffset=Number(v.currentTime)-(Number(item.ms)||0)/1000;meta.syncedAt=new Date().toISOString();meta.anchor={key,type:item.type,set:item.set||null,scoutMs:Number(item.ms)||0,videoTime:Number(v.currentTime)};v700ApplyMapping(m);v700SelectedKey=key;v700Persist();v700Render();v700SetCurrent('Ancla sincronizada',v.currentTime)};
+window.scoutV700Nudge=function(delta){const m=v700Match(),meta=v700Meta(m);if(!m||meta.syncOffset==null){alert('Sincroniza primero el vídeo con un rally o una acción.');return}meta.syncOffset=Number(meta.syncOffset)+Number(delta||0);v700ApplyMapping(m);v700Persist();v700Render()};
+window.scoutV700ClearSync=function(){const m=v700Match(),meta=v700Meta(m);if(!m)return;if(!confirm('¿Quitar la sincronización de vídeo de este scouting? El archivo asociado se conservará como referencia.'))return;meta.syncOffset=null;meta.syncedAt=null;meta.anchor=null;scoutArr(m.sets).forEach(s=>scoutArr(s.rallies).forEach(r=>{r.videoStart=null;r.videoEnd=null;scoutArr(r.actions).forEach(a=>{a.videoStart=null;a.videoAction=null;a.videoEnd=null})}));scoutArr(m.workflow?.events).forEach(e=>e.videoTime=null);scoutArr(m.events).forEach(e=>e.videoTime=null);v700Persist();v700Render()};
+window.scoutV700PlayKey=function(key){const m=v700Match(),meta=v700Meta(m),v=v700Video(),item=v700ParseKey(key);if(!m||!item)return;if(!v?.src||Number(v700FileMatchId)!==Number(m.id)){alert(meta?.source?`Este scouting está vinculado a “${meta.source}”. Vuelve a seleccionar ese archivo de vídeo para reproducirlo.`:'Carga primero el vídeo del partido.');return}if(meta.syncOffset==null){alert('Sincroniza primero el vídeo usando “Sincronizar aquí”.');return}v700SelectedKey=key;let start=v700Mapped(m,item.ms),end=start+meta.postRoll;if(item.type==='rally'&&item.r){const rs=v700Mapped(m,v700RallyStartMs(item.r)),re=v700Mapped(m,v700RallyEndMs(item.r));start=Math.max(0,(rs??start)-meta.preRoll);end=(re??start)+meta.postRoll}else{start=Math.max(0,start-meta.preRoll);end=start+meta.preRoll+meta.postRoll}if(Number.isFinite(v.duration))end=Math.min(end,v.duration);v.currentTime=Math.max(0,start);v700StopAt=end;const label=item.type==='rally'?`Set ${item.set} · Rally ${scoutArr(scoutArr(m.sets).find(s=>Number(s.number)===Number(item.set))?.rallies).findIndex(r=>Number(r.id)===Number(item.id))+1}`:item.type==='action'?(item.a?.code||'Acción'):'Evento';v700SetCurrent(label,start);v.play().catch(()=>{});scoutV700RenderTimeline()};
+window.scoutV700PlayRally=function(setNo,rallyId){const m=v700Match()||scoutActive();if(!m)return;if(v700$('scout-v700-match'))v700$('scout-v700-match').value=String(m.id);window.scoutV700PlayKey(`r:${setNo}:${rallyId}`)};
+function v700OnTimeUpdate(){const v=v700Video();if(!v)return;if(v700$('scout-v700-current-time'))v700$('scout-v700-current-time').textContent=v700Fmt(v.currentTime);if(v700StopAt!=null&&v.currentTime>=v700StopAt-.04){v.pause();v700StopAt=null}}
+setTimeout(()=>{const v=v700Video();if(v){v.addEventListener('timeupdate',v700OnTimeUpdate);v.addEventListener('seeking',()=>{if(v700StopAt!=null&&v.currentTime>v700StopAt+1)v700StopAt=null})}},0);
+
+/* V20.5.53 · Enable V7.0 rally video timestamps at their original installation
+ * point; the base rally normalizer is now the only writer of these two fields. */
+v20553RallyVideoReady=true;
+/* V20.5.51 · Preserve V7.0's installation moment without another wrapper.
+ * V700_VERSION is private to this video runtime; pass its value to the shared layer. */
+v20551VideoOverlayVersion=V700_VERSION;
+v20551VideoOverlayReady=true;
+scoutingMatches=scoutingMatches.map(scoutNormalizeMatch);scoutingMatches.forEach(m=>{if(m.video?.syncOffset!=null)v700ApplyMapping(m)});
+
+// Add a direct video jump beside closed rallies in the live screen.
+/* V12.5 removed unreachable function: v700DecorateRallies */
+
+// Keep V7 version in saved state without changing session behavior.
+const v700SaveBase=scoutSave;scoutSave=function(render=true){const m=scoutActive();if(m)m.dataVersion=V700_VERSION;const out=v700SaveBase(render);if(m)m.dataVersion=V700_VERSION;return out};
+
+window.scoutV700Diagnostics=function(){const m=v700Match()||scoutActive(),meta=m?v700Meta(m):null;return {version:V700_VERSION,match:m?.id||null,videoSource:meta?.source||'',syncOffset:meta?.syncOffset??null,rallies:scoutArr(m?.sets).reduce((n,s)=>n+scoutArr(s.rallies).length,0),mappedRallies:scoutArr(m?.sets).reduce((n,s)=>n+scoutArr(s.rallies).filter(r=>r.videoStart!=null).length,0)}};
+})();
+
+
+/* V7.5.2 · stable public bridge for professional reports/PDFs.
+   This is intentionally created inside the scouting closure, where all
+   statistical helpers and private match state are actually accessible. */
+window.VC_SCOUT_REPORT_BRIDGE={
+  getMatches:()=>scoutingMatches,
+  getActiveId:()=>scoutingActiveId,
+  getActive:()=>scoutActive(),
+  getMatchForAnalysis:()=>scoutMatchForAnalysis(),
+  getExportMatch:(id)=>scoutExportMatch(id),
+  setsScore:(m)=>scoutSetsScore(m),
+  actionRows:(m,includeLive=true)=>scoutActionRows(m,includeLive),
+  distributionRows:(m,team,evalFilter='')=>scoutDistributionRows(m,team,evalFilter),
+  stats630:(m,team)=>scoutV630Stats(m,team),
+  fullStats:(m,team,includeLive=false)=>scoutV61010FullStats(m,team,includeLive),
+  skill:(st,skill)=>scoutV61010Skill(st,skill),
+  reception:(st)=>scoutV61010Reception(st),
+  attack:(st)=>scoutV61010Attack(st),
+  pointMetrics:(m,team,key='team',rows=null)=>scoutV61010PointMetrics(m,team,key,rows),
+  initialPos:(m,team,st,setNo)=>scoutV6109InitialPos(m,team,st,setNo),
+  setStat:(m,team,setNo)=>scoutV61010SetStat(m,team,setNo),
+  officialName:(st,isTeam=false)=>scoutV61010OfficialName(st,isTeam),
+  breakdown:(rallies,team)=>scoutV61010Breakdown(rallies,team),
+  performance:(m,team,applyFilters=false)=>scoutV61010Performance(m,team,applyFilters),
+  rallies:(m,team,applyFilters=false)=>scoutV61010Rallies(m,team,applyFilters),
+  linkedMatch:(m)=>scoutV61010LinkedMatch(m),
+  safeFilename:(v)=>scoutSafeFilename(v),
+  exportNotice:(show,text='Preparando informe…')=>scoutExportNotice(show,text),
+  teamName:()=>EQUIPOS?.[equipoActivo]?.nombre||'Equipo',
+  comboLabel:(key)=>V620_COMBO_LABELS?.[key]||key||'',
+  skillLabel:(key)=>SCOUT_SKILLS?.[key]||key||'',
+  metricRows:(m,team,key,metric)=>scoutV630ActionMetricRows(m,team,key,metric),
+  metricSequences:(m,team,key,metric)=>scoutV630SequenceMetricRows(m,team,key,metric),
+  metricLabel:(metric)=>scoutV630MetricLabel(metric),
+  playerKey:(a)=>scoutPlayerKey(a),
+  playerLabel:(a)=>scoutActionPlayerLabel(a),
+  rotationForAction:(a,team)=>scoutV630RotationForAction(a,team),
+  phaseForAction:(a,team)=>scoutV630PhaseForAction(a,team),
+  zoneText:(a)=>scoutV6108ZoneText(a),
+  advancedMetaText:(a)=>scoutAdvancedMetaText(a)
+};
+
+/* Compatibility exports for the V7.5 report module. These functions used to
+   be private to this IIFE, which was the reason both PDF buttons failed. */
+Object.assign(window,{
+  scoutExportMatch,
+  scoutMatchForAnalysis,
+  scoutSetsScore,
+  scoutActionRows,
+  scoutDistributionRows,
+  scoutV630Stats,
+  scoutV61010FullStats,
+  scoutV61010Skill,
+  scoutV61010Reception,
+  scoutV61010Attack,
+  scoutV61010PointMetrics,
+  scoutV6109InitialPos,
+  scoutV61010SetStat,
+  scoutV61010OfficialName,
+  scoutV61010Breakdown,
+  scoutV61010Performance,
+  scoutV61010Rallies,
+  scoutV61010LinkedMatch,
+  scoutSafeFilename,
+  scoutExportNotice
+});
+window.V620_COMBO_LABELS=V620_COMBO_LABELS;
+
+
+
+/* ===== INTEGRATED V8.3 TACTICAL ===== */
+const V830_ATTACK_DIR={LIN:'Línea',DC:'Diagonal corta',DL:'Diagonal larga'};
+const V830_SERVE={F:'Flotante',JF:'Flotante salto',JP:'Salto potente',U:'Seguridad'};
+const $v=id=>document.getElementById(id);
+const arr830=v=>Array.isArray(v)?v:[];
+const pct830=(n,d)=>d?Math.round(Number(n||0)*100/Number(d||0)):0;
+
+/* ---------- Persist new tactical metadata ---------- */
+/* V20.5.47 · Direction and reception metadata run in the same V8.4
+ * normalization layer as block target fields, preserving V8.3 -> V8.4 order. */
+
+function v830InferReceptionMeta(action,m=scoutActive()){
+  if(!action||action.skill!=='R'||!m)return action;
+  const other=action.team==='ours'?'opponent':'ours';
+  const prev=[...arr830(m.liveRally?.actions)].reverse().find(a=>a.team===other&&a.skill==='S');
+  if(prev){
+    if(!action.receivedServeType&&prev.serveType)action.receivedServeType=prev.serveType;
+    if(!action.sourceZone&&prev.startZone)action.sourceZone=String(prev.startZone);
+    if(!action.sourceActionId)action.sourceActionId=Number(prev.id)||null;
+  }
+  return action;
+}
+/* V20.5.44 · Reception source/serve enrichment is installed together with
+ * contact and blocking preparation, before the same native action writer. */
+
+/* ---------- Code builder/parser ---------- */
+function v830NativeBuildCode(a,ownPlayer){
+  let token='';
+  if(a.team==='opponent'){
+    const n=String(a.playerLabel||'').match(/\d+/)?.[0]||String(a.playerNumberSnapshot||'').match(/\d+/)?.[0]||String(a.playerLabel||'').replace(/\s+/g,'').slice(0,4)||'?';
+    token='R'+n;
+  }else{
+    const p=ownPlayer;
+    token=p?.number!==''&&p?.number!=null?String(p.number):(a.playerNumberSnapshot!==''&&a.playerNumberSnapshot!=null?String(a.playerNumberSnapshot):'P');
+  }
+  token+=a.skill+(a.evaluation||'!');
+  if(a.startZone&&a.endZone)token+=`.${a.startZone}>${a.endZone}`;
+  else if(typeof scoutV6108IsContactSkill==='function'&&scoutV6108IsContactSkill(a.skill)&&scoutV6108ContactZone(a))token+=`.${scoutV6108ContactZone(a)}`;
+  const serveMeta=a.skill==='R'?a.receivedServeType:a.serveType;
+  if(serveMeta)token+=`~${serveMeta}`;
+  const combo=a.setTarget||a.attackCombo;if(combo)token+=`:${combo}`;
+  if(a.skill==='A'&&a.attackDirection)token+=`*${a.attackDirection}`;
+  if(a.phase)token+=`^${a.phase}`;
+  if(a.blockers!==''&&a.blockers!=null)token+=`@${a.blockers}`;
+  return token;
+}
+scoutBuildCode=function(a){
+  // The roster lookup remains native, exactly once, and the final output
+  // passes through the original blocking/DV wrappers unchanged.
+  const player=a.team==='opponent'?null:scoutPlayer(a.playerId);
+  return v6108SelectFormat('code',[a,player],v830NativeBuildCode(a,player));
+};
+
+/* V20.5.40 · The V8.3 directional parser wrapper is now the first phase of
+ * the single V8.4 direction/blocking wrapper installed below. */
+
+/* ---------- Manual form ---------- */
+window.scoutAddManualAction=function(){
+  const team=$v('scout-action-team')?.value||'ours',pv=$v('scout-action-player')?.value||'',skill=$v('scout-action-skill')?.value||'S',combo=$v('scout-action-combo')?.value||'';
+  const zones=scoutV6108NormalizeZoneInput(skill,$v('scout-action-start')?.value||'',$v('scout-action-end')?.value||'');
+  const serve=$v('scout-action-serve-type')?.value||'';
+  scoutPushAction({
+    team,playerId:team==='ours'?Number(pv)||null:null,playerLabel:team==='opponent'?pv:'',
+    skill,evaluation:$v('scout-action-eval')?.value||'!',...zones,
+    serveType:skill==='S'?serve:'',
+    receivedServeType:skill==='R'?serve:'',
+    phase:$v('scout-action-phase')?.value||'',
+    setTarget:skill==='E'?combo:'',
+    attackCombo:skill==='A'?combo:'',
+    attackTempo:skill==='A'?($v('scout-action-tempo')?.value||''):'',
+    attackDirection:skill==='A'?($v('scout-action-direction')?.value||''):'',
+    blockers:skill==='A'?($v('scout-action-blockers')?.value||''):''
+  });
+};
+
+window.scoutUpdateAdvancedCodePreview=function(){
+  const skill=$v('scout-action-skill')?.value||'S',ev=$v('scout-action-eval')?.value||'!',start=$v('scout-action-start')?.value||'',end=$v('scout-action-end')?.value||'',
+    serve=$v('scout-action-serve-type')?.value||'',phase=$v('scout-action-phase')?.value||'',combo=$v('scout-action-combo')?.value||'',
+    direction=$v('scout-action-direction')?.value||'',blockers=$v('scout-action-blockers')?.value??'';
+  let c='N'+skill+ev;
+  if(start&&end)c+=`.${start}>${end}`;
+  else if(typeof scoutV6108IsContactSkill==='function'&&scoutV6108IsContactSkill(skill)&&(end||start))c+=`.`+(end||start);
+  if((skill==='S'||skill==='R')&&serve)c+=`~${serve}`;
+  if((skill==='E'||skill==='A')&&combo)c+=`:${combo}`;
+  if(skill==='A'&&direction)c+=`*${direction}`;
+  if(phase)c+=`^${phase}`;
+  if(skill==='A'&&blockers!=='')c+=`@${blockers}`;
+  if($v('scout-advanced-code-preview'))$v('scout-advanced-code-preview').textContent='Código: '+c;
+};
+
+const v830AdvancedBase=window.scoutUpdateAdvancedFields;
+window.scoutUpdateAdvancedFields=function(){
+  const out=v830AdvancedBase?.();
+  const skill=$v('scout-action-skill')?.value||'S';
+  $v('scout-adv-direction-wrap')?.classList.toggle('hidden',skill!=='A');
+  const lab=$v('scout-action-serve-label');
+  if(lab)lab.textContent=skill==='R'?'Tipo de saque recibido':'Tipo de saque';
+  const ctx=$v('scout-advanced-context');
+  if(ctx&&skill==='R')ctx.textContent='Zona de contacto + valoración + tipo de saque recibido';
+  if(ctx&&skill==='A')ctx.textContent='Combinación + dirección + fase + tempo + bloqueo';
+  scoutUpdateAdvancedCodePreview();
+  return out;
+};
+['scout-action-direction','scout-action-serve-type'].forEach(id=>$v(id)?.addEventListener('change',scoutUpdateAdvancedCodePreview));
+
+const v830MetaBase=scoutAdvancedMetaText;
+scoutAdvancedMetaText=function(a){
+  const parts=[];
+  const base=v830MetaBase(a);if(base)parts.push(base);
+  if(a?.skill==='R'&&a.receivedServeType)parts.push('Recibe '+(V830_SERVE[a.receivedServeType]||a.receivedServeType));
+  if(a?.skill==='A'&&a.attackDirection)parts.push(V830_ATTACK_DIR[a.attackDirection]||a.attackDirection);
+  return [...new Set(parts)].join(' · ');
+};
+
+/* ---------- Reception serve inference for saved rallies ---------- */
+function v830ReceptionServeType(m,row){
+  if(row?.receivedServeType)return row.receivedServeType;
+  if(row?.skill==='R'&&row?.serveType)return row.serveType;
+  const set=arr830(m?.sets).find(s=>Number(s.number)===Number(row?.set));
+  const rally=arr830(set?.rallies)[Math.max(0,Number(row?.rallyIndex||1)-1)];
+  if(!rally)return '';
+  const acts=arr830(rally.actions),idx=Math.max(0,Number(row?.actionIndex||1)-1),other=row.team==='ours'?'opponent':'ours';
+  const prev=acts.slice(0,idx).reverse().find(a=>a.team===other&&a.skill==='S');
+  return prev?.serveType||'';
+}
+function v830ReceptionSourceZone(m,row){
+  if(row?.sourceZone)return String(row.sourceZone);
+  const set=arr830(m?.sets).find(s=>Number(s.number)===Number(row?.set));
+  const rally=arr830(set?.rallies)[Math.max(0,Number(row?.rallyIndex||1)-1)];
+  if(!rally)return '';
+  const acts=arr830(rally.actions),idx=Math.max(0,Number(row?.actionIndex||1)-1),other=row.team==='ours'?'opponent':'ours';
+  const prev=acts.slice(0,idx).reverse().find(a=>a.team===other&&a.skill==='S');
+  return String(prev?.startZone||'');
+}
+
+/* ---------- Enhanced setter distribution ---------- */
+function v830SetterRows(m,team){
+  return scoutSequenceRows(m,team).filter(x=>x.target);
+}
+function v830PopulateSetterFilter(m,team){
+  const sel=$v('scout-distribution-setter-filter');if(!sel)return;
+  const old=sel.value,setters=[...new Set(v830SetterRows(m,team).map(x=>x.setter).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+  sel.innerHTML='<option value="">Todos</option>'+setters.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
+  if(setters.includes(old))sel.value=old;
+}
+function scoutV830RenderSetterDistribution(){
+  const m=scoutMatchForAnalysis(),box=$v('scout-analysis-distribution');if(!m||!box)return;
+  const team=$v('scout-sequence-team-scope')?.value||'ours';
+  v830PopulateSetterFilter(m,team);
+  const setter=$v('scout-distribution-setter-filter')?.value||'',phase=$v('scout-distribution-phase-filter')?.value||'',rec=$v('scout-distribution-reception-filter')?.value||'';
+  let rows=v830SetterRows(m,team);
+  if(setter)rows=rows.filter(x=>x.setter===setter);
+  if(phase)rows=rows.filter(x=>x.phase===phase);
+  if(rec)rows=rows.filter(x=>x.receptionEval===rec);
+  const targets=['Z4','Z2','Z1','Z6','1T','31','BACK','PIPE','2T','OTR'];
+  const data=targets.map(t=>{
+    const rr=rows.filter(x=>x.target===t),kills=rr.filter(x=>x.attackEval==='#').length,err=rr.filter(x=>x.attackEval==='=').length,blk=rr.filter(x=>x.attackEval==='/').length,att=rr.filter(x=>x.attackEval).length,wins=rr.filter(x=>x.win).length;
+    const rot=[1,2,3,4,5,6].map(n=>rr.filter(x=>Number(x.rotation)===n).length);
+    return {t,n:rr.length,kills,err,blk,att,wins,usage:pct830(rr.length,rows.length),killPct:pct830(kills,att),eff:att?Math.round((kills-err-blk)*100/att):0,winPct:pct830(wins,rr.length),rot};
+  }).filter(x=>x.n);
+  const top=data.slice().sort((a,b)=>b.n-a.n)[0],best=data.filter(x=>x.att>=3).slice().sort((a,b)=>b.eff-a.eff)[0];
+  box.innerHTML=data.length?`
+    <div class="scout-v830-kpis">
+      <div><span>Distribuciones</span><b>${rows.length}</b><small>${setter||'Todos los colocadores'}</small></div>
+      <div><span>Destino más usado</span><b>${top?esc(V620_COMBO_LABELS[top.t]||top.t):'—'}</b><small>${top?top.usage+'% · '+top.n+' balones':'—'}</small></div>
+      <div><span>Mejor EFF ataque</span><b>${best?best.eff+'%':'—'}</b><small>${best?esc(V620_COMBO_LABELS[best.t]||best.t)+' · n='+best.att:'muestra < 3'}</small></div>
+      <div><span>Rallies ganados</span><b>${rows.length?pct830(rows.filter(x=>x.win).length,rows.length)+'%':'—'}</b><small>${rows.filter(x=>x.win).length}/${rows.length}</small></div>
+    </div>
+    <div class="scout-v830-table-wrap"><table class="scout-v830-table scout-v830-matrix"><thead><tr><th>Destino</th>${[1,2,3,4,5,6].map(n=>`<th>R${n}</th>`).join('')}<th>Total</th><th>Uso</th><th>Kill%</th><th>EFF</th><th>Rally%</th></tr></thead><tbody>
+      ${data.map(x=>`<tr><td><b>${esc(V620_COMBO_LABELS[x.t]||x.t)}</b></td>${x.rot.map(v=>`<td class="rotation">${v||'—'}</td>`).join('')}<td><b>${x.n}</b></td><td>${x.usage}%</td><td>${x.att?x.killPct+'%':'—'}</td><td class="${x.eff>=20?'good':x.eff<0?'bad':''}">${x.att?x.eff+'%':'—'}</td><td>${x.winPct}%</td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="scout-v830-note">Ejemplo de código de colocación: <b>3E+:Z1^K1</b>. El destino va después de <b>:</b>. Z1/Z6 quedan separados de PIPE/1T/31 para poder analizar la distribución real por rotación.</div>`
+    :'<div class="match-empty">No hay colocaciones con destino codificado para este filtro.</div>';
+}
+
+/* ---------- Attack directions ---------- */
+function v830PhaseForAction(a,team){return team==='ours'?(a.servingBefore==='ours'?'K2':'K1'):(a.servingBefore==='opponent'?'K2':'K1')}
+function v830RotationForAction(a,team){return team==='ours'?Number(a.rotation)||1:Number(a.opponentRotation)||1}
+function v830PopulatePlayers(selectId,m,team,skill){
+  const sel=$v(selectId);if(!sel)return;
+  const old=sel.value,rows=scoutActionRows(m,false).filter(a=>a.team===team&&a.skill===skill),map=new Map();
+  rows.forEach(a=>map.set(scoutPlayerKey(a),scoutActionPlayerLabel(a)));
+  sel.innerHTML='<option value="">Todos</option>'+[...map.entries()].sort((a,b)=>a[1].localeCompare(b[1],'es')).map(([k,l])=>`<option value="${esc(k)}">${esc(l)}</option>`).join('');
+  if(map.has(old))sel.value=old;
+}
+window.scoutV830RenderAttackDirections=function(){
+  const m=scoutMatchForAnalysis(),box=$v('scout-v830-attack-directions');if(!m||!box)return;
+  const team=$v('scout-v830-attack-team')?.value||'ours';v830PopulatePlayers('scout-v830-attack-player',m,team,'A');
+  const player=$v('scout-v830-attack-player')?.value||'',rot=Number($v('scout-v830-attack-rotation')?.value)||0,phase=$v('scout-v830-attack-phase')?.value||'';
+  let rows=scoutActionRows(m,false).filter(a=>a.team===team&&a.skill==='A');
+  if(player)rows=rows.filter(a=>scoutPlayerKey(a)===player);
+  if(rot)rows=rows.filter(a=>v830RotationForAction(a,team)===rot);
+  if(phase)rows=rows.filter(a=>v830PhaseForAction(a,team)===phase);
+  const coded=rows.filter(a=>a.attackDirection);
+  const data=['LIN','DC','DL'].map(dir=>{
+    const rr=coded.filter(a=>a.attackDirection===dir),kill=rr.filter(a=>a.evaluation==='#').length,err=rr.filter(a=>a.evaluation==='=').length,blk=rr.filter(a=>a.evaluation==='/').length;
+    const routeMap={};rr.forEach(a=>{const k=a.startZone&&a.endZone?`Z${a.startZone}→Z${a.endZone}`:'Sin trayectoria';routeMap[k]=(routeMap[k]||0)+1});
+    const top=Object.entries(routeMap).sort((a,b)=>b[1]-a[1])[0];
+    return {dir,n:rr.length,kill,err,blk,killPct:pct830(kill,rr.length),eff:rr.length?Math.round((kill-err-blk)*100/rr.length):0,top:top?.[0]||'—'};
+  }).filter(x=>x.n);
+  const uncoded=rows.length-coded.length;
+  box.innerHTML=data.length?`
+    <div class="scout-v830-kpis"><div><span>Ataques</span><b>${rows.length}</b><small>filtro actual</small></div><div><span>Dirección codificada</span><b>${pct830(coded.length,rows.length)}%</b><small>${coded.length}/${rows.length}</small></div><div><span>Sin dirección</span><b>${uncoded}</b><small>se pueden editar después</small></div><div><span>Dirección dominante</span><b>${esc(V830_ATTACK_DIR[data.slice().sort((a,b)=>b.n-a.n)[0]?.dir]||'—')}</b><small>por volumen</small></div></div>
+    <div class="scout-v830-table-wrap"><table class="scout-v830-table"><thead><tr><th>Dirección</th><th>Total</th><th>Kill</th><th>Error</th><th>Bloq.</th><th>Kill%</th><th>EFF</th><th>Trayectoria más usada</th></tr></thead><tbody>${data.map(x=>`<tr><td><b>${esc(V830_ATTACK_DIR[x.dir])}</b></td><td>${x.n}</td><td>${x.kill}</td><td>${x.err}</td><td>${x.blk}</td><td>${x.killPct}%</td><td class="${x.eff>=20?'good':x.eff<0?'bad':''}">${x.eff}%</td><td>${esc(x.top)}</td></tr>`).join('')}</tbody></table></div>
+    <div class="scout-v830-codeguide"><div><code>12A#.4&gt;5*DL</code><span>Punto desde Z4 a Z5 · diagonal larga.</span></div><div><code>12A+.4&gt;1*LIN</code><span>Ataque positivo · línea.</span></div><div><code>12A/.4&gt;4*DC</code><span>Ataque bloqueado · diagonal corta.</span></div></div>`
+    :'<div class="match-empty">Todavía no hay ataques con dirección *LIN / *DC / *DL en este filtro.</div>';
+};
+
+/* ---------- Professional reception ---------- */
+window.scoutV830RenderReception=function(){
+  const m=scoutMatchForAnalysis(),box=$v('scout-v830-reception');if(!m||!box)return;
+  const team=$v('scout-v830-rec-team')?.value||'ours';v830PopulatePlayers('scout-v830-rec-player',m,team,'R');
+  const player=$v('scout-v830-rec-player')?.value||'',serve=$v('scout-v830-rec-serve')?.value||'',zone=$v('scout-v830-rec-zone')?.value||'';
+  let rows=scoutActionRows(m,false).filter(a=>a.team===team&&a.skill==='R').map(a=>({...a,_serve:v830ReceptionServeType(m,a),_source:v830ReceptionSourceZone(m,a),_contact:String(a.contactZone||a.endZone||a.startZone||'')}));
+  if(player)rows=rows.filter(a=>scoutPlayerKey(a)===player);
+  if(serve)rows=rows.filter(a=>a._serve===serve);
+  if(zone)rows=rows.filter(a=>zone.length===1?String(a._contact||'').startsWith(zone):String(a._contact||'')===zone);
+  const groups=new Map();
+  rows.forEach(a=>{
+    const key=`${a._serve||'UNK'}|${a._contact||'?'}`;
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push(a);
+  });
+  const data=[...groups.entries()].map(([key,rr])=>{
+    const [st,z]=key.split('|'),perfect=rr.filter(a=>a.evaluation==='#').length,pos=rr.filter(a=>['#','+'].includes(a.evaluation)).length,neg=rr.filter(a=>['-','/','='].includes(a.evaluation)).length,err=rr.filter(a=>a.evaluation==='=').length,so=rr.filter(a=>a.winner===team).length;
+    const src={};rr.forEach(a=>{if(a._source)src[a._source]=(src[a._source]||0)+1});const topSrc=Object.entries(src).sort((a,b)=>b[1]-a[1])[0]?.[0]||'—';
+    return {st,z,n:rr.length,perfect,pos,neg,err,so,posPct:pct830(pos,rr.length),excPct:pct830(perfect,rr.length),errPct:pct830(err,rr.length),soPct:pct830(so,rr.length),topSrc};
+  }).sort((a,b)=>b.n-a.n);
+  const perfect=rows.filter(a=>a.evaluation==='#').length,pos=rows.filter(a=>['#','+'].includes(a.evaluation)).length,err=rows.filter(a=>a.evaluation==='=').length,so=rows.filter(a=>a.winner===team).length;
+  box.innerHTML=rows.length?`
+    <div class="scout-v830-kpis"><div><span>Recepciones</span><b>${rows.length}</b><small>muestra filtrada</small></div><div><span>Positiva +/#</span><b>${pct830(pos,rows.length)}%</b><small>${pos}/${rows.length}</small></div><div><span>Excelente #</span><b>${pct830(perfect,rows.length)}%</b><small>${perfect}/${rows.length}</small></div><div><span>Side-out</span><b>${pct830(so,rows.length)}%</b><small>${so}/${rows.length} rallies ganados</small></div></div>
+    <div class="scout-v830-table-wrap"><table class="scout-v830-table"><thead><tr><th>Saque recibido</th><th>Zona</th><th>Origen saq.</th><th>Total</th><th>Pos%</th><th>Exc%</th><th>Errores</th><th>Err%</th><th>Side-out%</th></tr></thead><tbody>${data.map(x=>`<tr><td><b>${esc(V830_SERVE[x.st]||'No especificado')}</b></td><td>${x.z==='?'?'—':'Z'+esc(x.z)}</td><td>${x.topSrc==='—'?'—':'Z'+esc(x.topSrc)}</td><td>${x.n}</td><td class="${x.posPct>=60?'good':''}">${x.posPct}%</td><td>${x.excPct}%</td><td>${x.err}</td><td class="${x.errPct>=20?'bad':''}">${x.errPct}%</td><td class="${x.soPct>=60?'good':x.soPct<40?'bad':''}">${x.soPct}%</td></tr>`).join('')}</tbody></table></div>
+    <div class="scout-v830-codeguide"><div><code>7R#.6~JF</code><span>Perfecta en Z6 ante flotante en salto.</span></div><div><code>7R+.5~JP</code><span>Positiva en Z5 ante salto potente.</span></div><div><code>7R-.1~F</code><span>Negativa en Z1 ante flotante.</span></div></div>
+    <div class="scout-v830-note">Si antes registras el saque rival, por ejemplo <b>R4S+.1&gt;6~JF</b>, y después escribes <b>7R#.6</b>, Volley Coach intenta inferir automáticamente que la recepción llegó desde Z1 y que el saque era JF.</div>`
+    :'<div class="match-empty">No hay recepciones para este filtro.</div>';
+};

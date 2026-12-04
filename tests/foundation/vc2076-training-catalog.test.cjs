@@ -40,7 +40,7 @@ function stripTrainingSimilarityPort(source){
  assert.ok(audit,'original pair audit fallback retained');
  return source.slice(0,c)+'function revisarBibliotecaSimilares(){'+audit[1]+'pares.sort((x,y)=>y.score-x.score);'+source.slice(d+'function revisarBibliotecaSimilares(){const pares=calcularParesSimilaresBiblioteca();'.length);
 }
-const coreBeforeSessionPort=core.replace(/\/\* VC20761_ADAPTER:VC_TRAINING_SESSION_20761:[^\n]+?\/\* VC20761_ADAPTER_END \*\//g,'');
+const coreBeforeSessionPort=require('../../test-audit/fixtures/training-video-historic.cjs').restoreHistoricTrainingVideo(core);
 const coreBeforeFilterPort=stripTrainingFilterPort(stripTrainingSimilarityPort(coreBeforeSessionPort));
 const names=[
   ['defaults',379],['EJERCICIOS_PROPIOS_183',158],['EJERCICIOS_PROPIOS_287_NUEVOS',215],
@@ -65,7 +65,7 @@ test('V20.7.6 extracts seven pure training catalogs without altering any origina
   assert.equal(core.includes('const '+name+'='),false,'removed literal from core: '+name);
  }
  assert.ok(Buffer.byteLength(coreBeforeSessionPort)<170000,'original training core remains below 170 KB');
- assert.ok(Buffer.byteLength(core)-Buffer.byteLength(coreBeforeSessionPort)<2500,'new training adapters stay below 2.5 KB');
+ assert.ok(Buffer.byteLength(core)-Buffer.byteLength(coreBeforeSessionPort)<5000,'canonical generated training routes stay below 5 KB of added code');
  assert.ok(Buffer.byteLength(data)>475000,'data is retained in a single independent file');
 });
 

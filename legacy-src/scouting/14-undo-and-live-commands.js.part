@@ -1,0 +1,913 @@
+
+
+
+
+/* =====================================================================
+   V8.5.7 · REBUILT SHARED SCOUT CORE
+   This code intentionally lives INSIDE scouting-pro-v600-script.
+   ===================================================================== */
+const V857_VERSION='8.5.7';
+let v857PointBusy=false,v857UndoBusy=false,v857CodeBusy=false;
+
+function v857Status(msg,type=''){
+  const el=document.getElementById('v855-match-status');
+  if(!el)return;
+  el.textContent=msg;
+  el.className='v855-match-status'+(type?' '+type:'');
+}
+function v857CodeStatus(msg,type=''){
+  const el=document.getElementById('v852-code-status');
+  if(!el)return;
+  el.textContent=msg;
+  el.className='v852-code-status'+(type?' '+type:'');
+}
+function v857SelectedMatch(){
+  const id=Number(document.getElementById('v800-match-select')?.value)||0;
+  let m=scoutActive();
+  if(id&&Number(m?.id)!==id){
+    try{window.VC_SCOUT_VIDEO_BRIDGE?.activateMatch?.(id)}catch(_){}
+    m=scoutActive();
+  }
+  return m||scoutActive();
+}
+function v857Set(m){return m?scoutSet(m):null}
+function v857LiveCount(m){return scoutArr(m?.liveRally?.actions).length}
+function v857RallyCount(s){return scoutArr(s?.rallies).length}
+function v857Score(s){return {us:Number(s?.scoreUs)||0,op:Number(s?.scoreOpponent)||0}}
+
+function v857RenderMatchState(m=v857SelectedMatch(),s=v857Set(m)){
+  if(!m||!s)return;
+  const actions=scoutArr(m.liveRally?.actions);
+  const title=document.getElementById('v855-live-rally-title');
+  const saveTxt=document.getElementById('v855-live-rally-save');
+  const box=document.getElementById('v855-live-actions');
+  if(title)title.textContent=`Rally actual · ${actions.length} acción${actions.length===1?'':'es'}`;
+  if(saveTxt)saveTxt.textContent=actions.length?'Guardadas en la sesión':'Sin acciones pendientes';
+  if(box){
+    box.innerHTML=actions.length
+      ? actions.map(a=>`<span class="action">${esc(a.code||scoutBuildCode(a)||'Acción')}</span>`).join('')
+      : '<span class="empty">Añade acciones antes de cerrar el punto.</span>';
+  }
+}
+window.v857RenderMatchState=v857RenderMatchState;
+window.v855RenderMatchState=v857RenderMatchState;
+
+function v857Refresh(){
+  // Scouting's saving pipeline already schedules rendering. Coalesce with its
+  // existing frame router rather than repainting Match Mode synchronously,
+  // including when the user is working in a different screen.
+  try{
+    if(window.VC_SCOUT_RENDER_V92?.request){
+      window.VC_SCOUT_RENDER_V92.request('v857-refresh');
+    }else{
+      scoutRender();
+      if(document.getElementById('scout-match-mode')?.classList.contains('active'))window.v800Render?.();
+    }
+  }catch(err){console.warn('V16.0.4.2 render',err)}
+  if(document.getElementById('scout-match-mode')?.classList.contains('active')){
+    try{v857RenderMatchState()}catch(_){}
+  }
+}
+
+function v857Preprocess(raw){
+  raw=String(raw||'');
+  try{if(typeof scoutV690PreprocessCode==='function')raw=scoutV690PreprocessCode(raw)}catch(_){}
+  return String(raw||'').trim();
+}
+
+/* V20.5.35 · The original writer still owns every command and score change.
+   TypeScript may decide ONLY the same three precondition messages, after a
+   strict agreement check. Missing/failed/differing modules use native text. */
+const v857GuardStats={typed:0,classic:0,differences:0,exceptions:0};
+function v857CheckedGuard(nativeError,conditions){
+  try{
+    const api=window.VC_SCOUT_REG_GUARD_20535;
+    if(api?.VERSION==='20.5.35'&&api?.preconditionsOnly===true&&typeof api.inspect==='function'){
+      const outcome=api.inspect(conditions);
+      if(outcome===nativeError){v857GuardStats.typed++;return outcome;}
+      v857GuardStats.differences++;
+    }
+  }catch(_){v857GuardStats.exceptions++;}
+  v857GuardStats.classic++;return nativeError;
+}
+window.VC_SCOUT_REG_GUARD_DIAGNOSTICS_20535=()=>Object.freeze({...v857GuardStats});
+
+/* V20.5.36 · Preparation is a distinct phase, with the SINGLE native parser.
+   TS can orchestrate that call; only its identical original result is trusted.
+   It never receives authority to push, score, save or synchronize actions. */
+const v857PreparationStats={typed:0,classic:0,differences:0,exceptions:0,nativeCalls:0};
+function v857PrepareNativeOnce(raw,m){
+  let api;
+  try{api=window.VC_SCOUT_PREPARE_20536;}catch(_){v857PreparationStats.exceptions++;}
+  if(api?.VERSION!=='20.5.36'||api?.nativeOnly!==true||typeof api.prepare!=='function'){
+    v857PreparationStats.classic++;v857PreparationStats.nativeCalls++;
+    return scoutV6108ParseRaw(raw,m,null);
+  }
+  let called=false,nativeResult,parserFailed=false,parserError;
+  const nativeOnce=(code,match,oldAction)=>{
+    if(code!==raw||match!==m||oldAction!==null)throw Error('Preparación nativa: argumentos inesperados.');
+    if(called){if(parserFailed)throw parserError;return nativeResult;}
+    called=true;v857PreparationStats.nativeCalls++;
+    try{nativeResult=scoutV6108ParseRaw(code,match,oldAction);return nativeResult;}
+    catch(error){parserFailed=true;parserError=error;throw error;}
+  };
+  try{
+    const envelope=api.prepare(raw,m,nativeOnce);
+    if(!called){v857PreparationStats.classic++;return nativeOnce(raw,m,null);}
+    if(envelope?.mode==='native-once'&&envelope.nativeResult===nativeResult){
+      v857PreparationStats.typed++;return nativeResult;
+    }
+    v857PreparationStats.differences++;return nativeResult;
+  }catch(error){
+    v857PreparationStats.exceptions++;
+    if(parserFailed)throw parserError; // Never hide an error from the original parser.
+    if(called)return nativeResult; // Never parse the same action twice.
+    v857PreparationStats.classic++;return nativeOnce(raw,m,null);
+  }
+}
+window.VC_SCOUT_PREPARE_DIAGNOSTICS_20536=()=>Object.freeze({...v857PreparationStats});
+
+/* V20.5.75 · Typed orchestration of the live parser→writer boundary.
+ * The final native scoutPushAction (including all video and DV wrappers)
+ * stays the ONLY action writer. Never fall back after a parser or push call. */
+const v20575RegistrationStats={typed:0,native:0,exceptions:0,
+  rejected:0,nativeParses:0,nativePushes:0};
+window.VC_SCOUT_REG_LANE_DIAGNOSTICS_20575=()=>Object.freeze({...v20575RegistrationStats});
+/* V20.5.76 · Same native writer for manual form, interactive court and
+ * VC_SCOUT_CORE.push. A changed match/set is never silently redirected. */
+const v20576DirectStats={typed:0,native:0,rejected:0,exceptions:0,nativePushes:0};
+window.VC_SCOUT_DIRECT_DIAGNOSTICS_20576=()=>Object.freeze({...v20576DirectStats});
+function v20576CommitDirectAction(action,m=scoutActive(),s=scoutSet(m)){
+  if(!m||m.status==='finished'){
+    alert('No hay un scouting activo.');return false;
+  }
+  if(!s||s.finished){
+    alert('Este set está cerrado. Inicia el siguiente set.');return false;
+  }
+  const current=()=>scoutActive()===m&&scoutSet(m)===s&&
+    m.status!=='finished'&&!s.finished;
+  if(!current()){
+    v20576DirectStats.rejected++;
+    alert('El partido o set ha cambiado. Vuelve a registrar la acción.');return false;
+  }
+  const lane=window.VC_SCOUT_DIRECT_LANE_20576;
+  if(lane?.VERSION==='20.5.76'&&lane.nativeOnly===true&&
+     lane.singleNativeWriter===true&&typeof lane.dispatch==='function'){
+    let pushed=false;
+    try{
+      const result=lane.dispatch({action,expectedMatch:m,expectedSet:s,port:{
+        current:()=>({match:scoutActive(),set:scoutSet(m),open:current()}),
+        push(candidate){
+          if(pushed)throw Error('La acción manual ya se ha enviado al escritor.');
+          pushed=true;
+          if(!current()){v20576DirectStats.rejected++;return false;}
+          v20576DirectStats.nativePushes++;
+          return scoutPushAction(candidate);
+        }
+      }});
+      if(!pushed&&current())throw Error('El adaptador no llamó al escritor nativo.');
+      v20576DirectStats.typed++;return result;
+    }catch(error){
+      v20576DirectStats.exceptions++;
+      if(pushed)throw error; // Never retry after dispatch, even on a late throw.
+    }
+  }
+  if(!current()){
+    v20576DirectStats.rejected++;
+    alert('El partido o set ha cambiado. Vuelve a registrar la acción.');return false;
+  }
+  v20576DirectStats.native++;v20576DirectStats.nativePushes++;
+  return scoutPushAction(action);
+}
+function v857RegisterRaw(raw,m=scoutActive()){
+  raw=v857Preprocess(raw);
+  if(!raw)return {ok:false,error:v857CheckedGuard('Código vacío.',
+    {hasCode:false,hasMatch:!!m,matchFinished:false,hasSet:false,setFinished:false})};
+  if(!m||m.status==='finished')return {ok:false,error:v857CheckedGuard('No hay un scouting activo.',
+    {hasCode:true,hasMatch:!!m,matchFinished:!!m,hasSet:false,setFinished:false})};
+  const s=scoutSet(m);
+  const setFinished=!!s&&!!s.finished;
+  const guard=v857CheckedGuard(!s||setFinished?'El set está cerrado.':null,
+    {hasCode:true,hasMatch:true,matchFinished:false,hasSet:!!s,setFinished});
+  if(guard)return {ok:false,error:guard};
+
+  const before=v857LiveCount(m);
+  const stillCurrent=()=>scoutActive()===m&&
+    (m.currentSet==null||scoutSet(m)===s)&&
+    m.status!=='finished'&&!s.finished;
+  const lane=window.VC_SCOUT_REG_LANE_20575;
+  if(lane?.VERSION==='20.5.75'&&lane.nativeOnly===true&&
+     lane.singleNativeWriter===true&&typeof lane.register==='function'){
+    let parsedCalled=false,pushedCalled=false;
+    try{
+      const outcome=lane.register({raw,match:m,before,port:{
+        parse(){
+          if(parsedCalled)throw Error('El parser nativo ya se invocó: no repetir.');
+          parsedCalled=true;v20575RegistrationStats.nativeParses++;
+          return v857PrepareNativeOnce(raw,m);
+        },
+        isCurrent:stillCurrent,
+        push(action){
+          if(pushedCalled)throw Error('La acción ya se envió al escritor nativo.');
+          pushedCalled=true;
+          if(!stillCurrent())return false;
+          v20575RegistrationStats.nativePushes++;
+          return scoutPushAction(action);
+        },
+        countAfter:()=>v857LiveCount(m),
+        lastAction:()=>scoutArr(m.liveRally?.actions).slice(-1)[0]
+      }});
+      if(!outcome||typeof outcome.ok!=='boolean'||outcome.before!==before||
+         typeof outcome.after!=='number'||!parsedCalled||
+         (outcome.ok&&(!pushedCalled||outcome.match!==m||outcome.after!==before+1))){
+        v20575RegistrationStats.rejected++;
+        throw Error('Resultado incompatible del registro tipado. No se repite la acción.');
+      }
+      v20575RegistrationStats.typed++;return outcome;
+    }catch(error){
+      v20575RegistrationStats.exceptions++;
+      // Native parser / writer already invoked: retrying could duplicate a point.
+      if(parsedCalled||pushedCalled)throw error;
+    }
+  }
+  v20575RegistrationStats.native++;
+  const parsed=v857PrepareNativeOnce(raw,m);
+  if(parsed?.error||!parsed?.action){
+    return {ok:false,error:parsed?.error||'Código no reconocido.',before,after:before};
+  }
+  if(!stillCurrent())return {ok:false,
+    error:'El partido o set ha cambiado. Vuelve a registrar la acción.',before,after:before};
+
+  const pushed=scoutPushAction(parsed.action);
+  const after=v857LiveCount(m);
+  if(pushed===false||after!==before+1){
+    return {ok:false,error:'La acción no se ha añadido al rally.',before,after};
+  }
+  return {
+    ok:true,before,after,match:m,
+    action:scoutArr(m.liveRally?.actions).slice(-1)[0],
+    raw:String(raw).toUpperCase().replace(/\s+/g,'')
+  };
+}
+
+function v857StampVideo(action){
+  if(!action)return;
+  const media=window.VC_MATCH_MODE_MEDIA;
+  try{
+    if(media?.isReview?.()&&media?.loaded?.()){
+      action.videoTime=Number(media.current?.())||0;
+      action.videoSource=String(media.source?.()||'video');
+      scoutSave(false);
+      return;
+    }
+  }catch(_){}
+  try{
+    const d=typeof window.vcRecordingDiagnostics==='function'?window.vcRecordingDiagnostics():null;
+    if(d?.active){
+      action.videoTime=Math.max(0,Number(d.elapsedMs||0)/1000);
+      action.videoSource=`recording:${d.source||'live'}`;
+      scoutSave(false);
+    }
+  }catch(_){}
+}
+
+/* COMPLETE SCOUTING: canonical quick-code function. */
+window.scoutAddCode=function(){
+  const input=document.getElementById('scout-code-input');
+  const result=v857RegisterRaw(input?.value||'',scoutActive());
+  if(!result.ok){
+    if(result.error!=='Código vacío.'){
+      alert(result.error+'\n\nAbre “Chuleta” para revisar la sintaxis.');
+    }
+    input?.focus();
+    return false;
+  }
+  if(input){
+    input.value='';
+    try{
+      if(typeof scoutV690Settings!=='function'||scoutV690Settings().autoFocus!==false)input.focus();
+    }catch(_){input.focus()}
+  }
+  return true;
+};
+
+/* MATCH MODE: same parser + same scoutPushAction, no alternate parser. */
+window.v857AddCode=function(){
+  if(v857CodeBusy)return false;
+  v857CodeBusy=true;
+  try{
+    const input=document.getElementById('v800-code');
+    const raw=String(input?.value||'');
+    if(!raw.trim()){
+      v857CodeStatus('Escribe un código o usa la chuleta.','wait');
+      input?.focus();
+      return false;
+    }
+
+    const m=v857SelectedMatch();
+    const result=v857RegisterRaw(raw,m);
+    if(!result.ok){
+      v857CodeStatus('✕ '+result.error,'bad');
+      input?.focus();
+      v857Refresh();
+      return false;
+    }
+
+    v857StampVideo(result.action);
+    if(input)input.value='';
+    v857CodeStatus(`✓ ${result.raw} guardado · rally actual: ${result.after} ${result.after===1?'acción':'acciones'}.`,'ok');
+    v857Status(`Acción guardada: ${result.raw}`,'ok');
+    v857Refresh();
+    input?.focus();
+    return true;
+  } finally {
+    setTimeout(()=>{v857CodeBusy=false},80);
+  }
+};
+window.v800AddCode=window.v857AddCode;
+window.v852AddCode=window.v857AddCode;
+window.v853AddCode=window.v857AddCode;
+window.v855AddCode=window.v857AddCode;
+window.v856AddCode=window.v857AddCode;
+
+/* The old strict lineup gate had become a scoring blocker after several
+   versions. Keep integrity reporting, but do not block the actual rally. */
+const v857StrictPointValidator=window.scoutV680ValidateBeforePoint;
+window.scoutV680ValidateBeforePoint=function(m){
+  if(!m)return false;
+  const ids=['p1','p2','p3','p4','p5','p6']
+    .map(p=>Number(m.baseLineup?.ours?.[p]||m.lineup?.ours?.[p])||null)
+    .filter(Boolean);
+  if(ids.length!==6){
+    v857Status('Alineación incompleta: el marcador funciona, pero conviene completar P1–P6.','warn');
+  }else if(new Set(ids).size!==6){
+    v857Status('Hay un jugador repetido en P1–P6: revisa la alineación.','warn');
+  }
+  if(!(Number(m.rotationNo)>=1&&Number(m.rotationNo)<=6))m.rotationNo=1;
+  if(!(Number(m.opponentRotationNo)>=1&&Number(m.opponentRotationNo)<=6))m.opponentRotationNo=1;
+  return true;
+};
+
+/* V20.5.79: typed command lane owns preflight and verification, never scoring.
+ * A missing/broken bridge may fall back only BEFORE any native dispatch. */
+function v20579RunRallyCommand(kind,m,s,before,winner,native){
+  const lane=window.VC_RALLY_COMMAND_LANE_20579;
+  if(!lane||lane.VERSION!=='20.5.79'||lane.nativeOnly!==true||
+     lane.singleNativeWriter!==true||typeof lane.run!=='function')return null;
+  let dispatched=false;
+  try{
+    const result=lane.run({kind,winner,expectedMatch:m,expectedSet:s,before,port:{
+      current:()=>({match:scoutActive(),set:scoutSet(m)}),
+      dispatch:()=>{if(dispatched)throw Error('V20.5.79 duplicate native dispatch');dispatched=true;return native()},
+      read:()=>({score:v857Score(s),rallies:v857RallyCount(s)})
+    }});
+    if(result&&typeof result.ok==='boolean'&&result.dispatched===dispatched&&
+       result.after&&result.after.score&&Number.isFinite(result.after.rallies))return result;
+    console.error('V20.5.79 unexpected command outcome',result);
+    return dispatched?{ok:false,dispatched:true,after:{score:v857Score(s),rallies:v857RallyCount(s)},reason:'unverified'}:null;
+  }catch(error){
+    console.error('V20.5.79 command bridge error',error);
+    return dispatched?{ok:false,dispatched:true,after:{score:v857Score(s),rallies:v857RallyCount(s)},reason:'native-error',error}:null;
+  }
+}
+
+/* V20.5.80: TypeScript owns the live controller on the primary Vite path.
+ * The V20.5.79 wrapper below remains a reversible fallback before dispatch. */
+let v20580RallyController=null;
+function v20580LiveController(){
+  const lane=window.VC_RALLY_CONTROLLER_20580;
+  if(!lane||lane.VERSION!=='20.5.80'||lane.nativeOnly!==true||
+    lane.singleNativeWriter!==true||typeof lane.create!=='function')return null;
+  if(v20580RallyController)return v20580RallyController;
+  try{
+    const controller=lane.create({
+      selectedMatch:()=>v857SelectedMatch()||scoutActive(),
+      activeMatch:()=>scoutActive(),
+      selectedSet:m=>v857Set(m),
+      activeSet:m=>scoutSet(m),
+      score:s=>v857Score(s),
+      rallies:s=>v857RallyCount(s),
+      nativePoint:w=>v857AwardBase(w),
+      nativeUndo:()=>v857UndoBase(),
+      status:(message,level)=>v857Status(message,level),
+      refresh:()=>v857Refresh(),
+      scheduleUnlock:callback=>setTimeout(callback,120),
+      logError:(...args)=>console.error(...args)
+    });
+    if(controller&&typeof controller.awardPoint==='function'&&
+       typeof controller.undoRally==='function'&&typeof controller.diagnostics==='function'){
+      v20580RallyController=controller;
+      window.VC_RALLY_CONTROLLER_DIAGNOSTICS_20580=()=>controller.diagnostics();
+      return controller;
+    }
+  }catch(error){console.error('V20.5.80 controller installation failed',error)}
+  return null;
+}
+
+/* POINTS: call the mature internal chain exactly once, then verify +1. */
+const v857AwardBase=window.scoutAwardPoint;
+window.scoutAwardPoint=function(winner){
+  const controller=v20580LiveController();
+  if(controller){
+    try{return controller.awardPoint(winner)}catch(error){
+      console.error('V20.5.80 point controller failed',error);return false;
+    }
+  }
+  winner=winner==='opponent'?'opponent':'ours';
+  if(v857PointBusy)return false;
+  v857PointBusy=true;
+  try{
+    const m=v857SelectedMatch()||scoutActive(),s=v857Set(m);
+    if(!m||!s||m.status==='finished'||s.finished){
+      v857Status('No hay un set abierto para añadir el punto.','warn');
+      return false;
+    }
+    const beforeScore=v857Score(s),beforeRallies=v857RallyCount(s);
+    let err=null;
+    const result=v20579RunRallyCommand('point',m,s,{score:beforeScore,rallies:beforeRallies},winner,()=>v857AwardBase(winner));
+    if(!result){
+      if(scoutActive()!==m||scoutSet(m)!==s){
+        v857Status('El partido o set ha cambiado; no se añadió ningún punto.','warn');
+        return false;
+      }
+      try{v857AwardBase(winner)}catch(e){err=e}
+    }else err=result.error||null;
+
+    const afterScore=result?result.after.score:v857Score(s),afterRallies=result?result.after.rallies:v857RallyCount(s);
+    const expectedUs=beforeScore.us+(winner==='ours'?1:0);
+    const expectedOp=beforeScore.op+(winner==='opponent'?1:0);
+    const verified=afterScore.us===expectedUs&&afterScore.op===expectedOp&&afterRallies===beforeRallies+1;
+    const ok=result?result.ok===true&&verified:verified;
+
+    if(!ok){
+      console.error('V8.5.7 point verification failed',err,{beforeScore,afterScore,beforeRallies,afterRallies});
+      v857Status('No se ha podido guardar el punto correctamente. No se hará un segundo intento automático.','bad');
+      v857Refresh();
+      return false;
+    }
+
+    v857Status(`✓ Punto guardado ${afterScore.us}-${afterScore.op} · rally ${afterRallies}.`,'ok');
+    v857Refresh();
+    return true;
+  }finally{
+    setTimeout(()=>{v857PointBusy=false},120);
+  }
+};
+
+/* UNDO: same mature undo chain, once, with verification. */
+const v857UndoBase=window.scoutUndoRally;
+window.scoutUndoRally=function(){
+  const controller=v20580LiveController();
+  if(controller){
+    try{return controller.undoRally()}catch(error){
+      console.error('V20.5.80 undo controller failed',error);return false;
+    }
+  }
+  if(v857UndoBusy)return false;
+  v857UndoBusy=true;
+  try{
+    const m=v857SelectedMatch()||scoutActive(),s=v857Set(m);
+    if(!m||!s){v857Status('No hay un scouting activo.','bad');return false}
+    const before=v857RallyCount(s),scoreBefore=v857Score(s);
+    if(!before){v857Status('No hay rallies cerrados para deshacer.','warn');return false}
+
+    let err=null;
+    const result=v20579RunRallyCommand('undo',m,s,{score:scoreBefore,rallies:before},undefined,()=>v857UndoBase());
+    if(!result){
+      if(scoutActive()!==m||scoutSet(m)!==s){
+        v857Status('El partido o set ha cambiado; no se deshizo ningún rally.','warn');
+        return false;
+      }
+      try{v857UndoBase()}catch(e){err=e}
+    }else err=result.error||null;
+    const after=result?result.after.rallies:v857RallyCount(s),scoreAfter=result?result.after.score:v857Score(s);
+    if(!(result?result.ok===true&&after===before-1:after===before-1)){
+      console.error('V8.5.7 undo verification failed',err,{before,after});
+      v857Status('No se ha podido deshacer el rally correctamente.','bad');
+      v857Refresh();
+      return false;
+    }
+    v857Status(`↶ Rally deshecho · ${scoreBefore.us}-${scoreBefore.op} → ${scoreAfter.us}-${scoreAfter.op}.`,'ok');
+    v857Refresh();
+    return true;
+  }finally{
+    setTimeout(()=>{v857UndoBusy=false},120);
+  }
+};
+
+/* Professional rally editor, directly from the real private editor. */
+window.v857OpenRallyEditor=function(){
+  const m=v857SelectedMatch()||scoutActive();
+  if(!m){alert('No hay un scouting activo.');return false}
+  const setNo=Number(m.currentSet)||1;
+  if(typeof window.scoutV680OpenSetEditor!=='function'){
+    alert('El editor profesional de rallies no está disponible.');
+    return false;
+  }
+  window.scoutV680OpenSetEditor(setNo);
+  return true;
+};
+window.v853OpenRallyEditor=window.v857OpenRallyEditor;
+
+/* Stable public bridge. Future external UI must use this, not private names. */
+window.VC_SCOUT_CORE={
+  version:V857_VERSION,
+  getActive:()=>scoutActive(),
+  getSet:(m=scoutActive())=>scoutSet(m),
+  parse:(raw,m=scoutActive(),oldAction=null)=>scoutV6108ParseRaw(raw,m,oldAction),
+  // V20.2.4: read-only bridge to the FINAL canonical code builder. No writes.
+  build:(action)=>scoutBuildCode(action),
+  push:(action)=>v20576CommitDirectAction(action),
+  commitDirect:(action,m=scoutActive(),s=scoutSet(m))=>v20576CommitDirectAction(action,m,s),
+  register:(raw,m=scoutActive())=>v857RegisterRaw(raw,m),
+  addFromFull:()=>window.scoutAddCode(),
+  addFromMatch:()=>window.v857AddCode(),
+  point:(winner)=>window.scoutAwardPoint(winner),
+  undo:()=>window.scoutUndoRally(),
+  openRallyEditor:()=>window.v857OpenRallyEditor(),
+  liveActions:(m=scoutActive())=>scoutClone(scoutArr(m?.liveRally?.actions)),
+  strictLineupValidator:v857StrictPointValidator
+};
+
+window.v857Diagnostics=()=>({
+  version:V857_VERSION,
+  activeId:scoutActive()?.id||null,
+  parser:'function',
+  push:'function',
+  core:!!window.VC_SCOUT_CORE,
+  fullCode:typeof window.scoutAddCode,
+  matchCode:typeof window.v857AddCode,
+  point:typeof window.scoutAwardPoint,
+  undo:typeof window.scoutUndoRally,
+  rallyEditor:typeof window.scoutV680OpenSetEditor
+});
+
+
+
+
+
+/* =====================================================================
+   V8.6.0 · 36 SUBZONES (1A–9D)
+   Lives inside scouting-pro-v600-script to share the real parser/state.
+   ===================================================================== */
+const V860_VERSION='8.6.0';
+const V860_SUBZONES=['A','B','C','D'];
+
+function v860ZoneToken(zone,sub=''){
+  zone=String(zone||'').trim().toUpperCase();
+  sub=String(sub||'').trim().toUpperCase();
+  if(!/^[1-9]$/.test(zone))return '';
+  return zone+(V860_SUBZONES.includes(sub)?sub:'');
+}
+function v860SplitZone(token){
+  const m=String(token||'').trim().toUpperCase().match(/^([1-9])([A-D])?$/);
+  return m?{zone:m[1],sub:m[2]||''}:{zone:'',sub:''};
+}
+function v860BaseZone(token){return v860SplitZone(token).zone}
+function v860SubZone(token){return v860SplitZone(token).sub}
+
+/* V20.5.38 · Native reference selectors remain as a parity/offline fallback.
+ * Grammar-only TypeScript cannot resolve players or write any scouting data. */
+const v20538ExtensionStats={subzone:0,advanced:0,cone:0,native:0,mismatches:0,exceptions:0};
+function v20538CheckedExtension(method,raw,reference){
+  try{
+    const bridge=window.VC_SCOUT_EXTENSIONS_20538;
+    if(bridge?.VERSION==='20.5.38'&&bridge.grammarOnly===true&&typeof bridge[method]==='function'){
+      const modern=bridge[method](raw);
+      if(JSON.stringify(modern)===JSON.stringify(reference)){
+        v20538ExtensionStats[method]++;return modern;
+      }
+      v20538ExtensionStats.mismatches++;
+    }
+  }catch(_){v20538ExtensionStats.exceptions++;}
+  v20538ExtensionStats.native++;return reference;
+}
+window.VC_SCOUT_EXTENSIONS_DIAGNOSTICS_20538=()=>Object.freeze({...v20538ExtensionStats});
+function v860LegacyExtension(original){
+  const zm=original.match(/^((?:R)?\d+(?:S|R|E|A|B|D|F|C)(?:[#\+!\-\/=])?)\.([1-9])([A-D]?)(?:>([1-9])([A-D]?))?(.*)$/);
+  if(!zm||(!zm[3]&&!zm[5]))return {kind:'pass'};
+  const prefix=zm[1],z1=zm[2],s1=zm[3]||'',z2=zm[4]||'',s2=zm[5]||'',rest=zm[6]||'';
+  return {kind:'subzone',cleaned:prefix+'.'+z1+(z2?('>'+z2):'')+rest,
+    startZone:z1+s1,endZone:z2?(z2+s2):''};
+}
+
+/* V20.5.39 · This former V8.6 parser wrapper is now a phase of the single
+ * extension pipeline installed after the V8.8 grammar declarations. */
+
+/* Manual form: optional subzone selector is concatenated to the numeric zone. */
+window.scoutAddManualAction=function(){
+  const team=$('scout-action-team')?.value||'ours',
+    pv=$('scout-action-player')?.value||'',
+    skill=$('scout-action-skill')?.value||'S',
+    combo=$('scout-action-combo')?.value||'',
+    start=v860ZoneToken($('scout-action-start')?.value||'',$('scout-action-start-sub')?.value||''),
+    end=v860ZoneToken($('scout-action-end')?.value||'',$('scout-action-end-sub')?.value||''),
+    serve=$('scout-action-serve-type')?.value||'',
+    direction=$('scout-action-direction')?.value||'',
+    blockers=$('scout-action-blockers')?.value??'',
+    target=String($('scout-v840-block-target')?.value||'').replace(/\D/g,'').slice(0,3);
+
+  let zones=scoutV6108NormalizeZoneInput(skill,start,end);
+  if(skill==='B'){
+    const z=start||end;
+    zones={startZone:z,endZone:'',contactZone:z,sourceZone:'',zoneInferred:false};
+  }
+
+  scoutPushAction({
+    team,playerId:team==='ours'?Number(pv)||null:null,playerLabel:team==='opponent'?pv:'',
+    skill,evaluation:$('scout-action-eval')?.value||'!',...zones,
+    serveType:skill==='S'?serve:'',
+    receivedServeType:skill==='R'?serve:'',
+    phase:$('scout-action-phase')?.value||'',
+    setTarget:skill==='E'?combo:'',
+    attackCombo:skill==='A'?combo:'',
+    attackTempo:skill==='A'?($('scout-action-tempo')?.value||''):'',
+    attackDirection:skill==='A'?direction:'',
+    blockers:(skill==='A'||skill==='B')?String(blockers):'',
+    blockTargetNumber:skill==='B'?target:''
+  });
+};
+
+/* Precise manual preview. */
+window.scoutUpdateAdvancedCodePreview=function(){
+  const skill=$('scout-action-skill')?.value||'S',
+    ev=$('scout-action-eval')?.value||'!',
+    start=v860ZoneToken($('scout-action-start')?.value||'',$('scout-action-start-sub')?.value||''),
+    end=v860ZoneToken($('scout-action-end')?.value||'',$('scout-action-end-sub')?.value||''),
+    serve=$('scout-action-serve-type')?.value||'',
+    phase=$('scout-action-phase')?.value||'',
+    combo=$('scout-action-combo')?.value||'',
+    direction=$('scout-action-direction')?.value||'',
+    blockers=$('scout-action-blockers')?.value??'',
+    target=String($('scout-v840-block-target')?.value||'').replace(/\D/g,'').slice(0,3);
+
+  let c='N'+skill+ev;
+  if(skill==='B'){
+    const z=start||end;if(z)c+='.'+z;
+  }else if(start&&end)c+=`.${start}>${end}`;
+  else if(scoutV6108IsContactSkill(skill)&&(end||start))c+='.'+(end||start);
+
+  if((skill==='S'||skill==='R')&&serve)c+=`~${serve}`;
+  if((skill==='E'||skill==='A')&&combo)c+=`:${combo}`;
+  if(skill==='A'&&direction)c+=`*${direction}`;
+  if(phase)c+=`^${phase}`;
+  if((skill==='A'||skill==='B')&&blockers!=='')c+=`@${blockers}`;
+  if(skill==='B'&&target)c+=`&${target}`;
+  if($('scout-advanced-code-preview'))$('scout-advanced-code-preview').textContent='Código: '+c;
+};
+
+/* Labels/visibility for subzone selectors. */
+const v860FieldsBase=window.scoutUpdateAdvancedFields;
+window.scoutUpdateAdvancedFields=function(){
+  const out=v860FieldsBase?.();
+  const skill=$('scout-action-skill')?.value||'S';
+  const contact=scoutV6108IsContactSkill(skill);
+  const block=skill==='B';
+
+  const ss=$('scout-action-start-sub-wrap'),es=$('scout-action-end-sub-wrap');
+  if(ss)ss.classList.toggle('hidden',false);
+  if(es)es.classList.toggle('hidden',block);
+
+  const sl=$('scout-action-start-sub-label'),el=$('scout-action-end-sub-label');
+  if(sl)sl.textContent=block?'Subzona bloqueo':(contact?'Subzona origen (opc.)':'Subzona origen');
+  if(el)el.textContent=contact?(skill==='R'?'Subzona recepción':'Subzona defensa'):'Subzona destino';
+
+  scoutUpdateAdvancedCodePreview();
+  return out;
+};
+
+['scout-action-start-sub','scout-action-end-sub'].forEach(id=>{
+  $(id)?.addEventListener('change',()=>scoutUpdateAdvancedCodePreview());
+});
+['scout-action-start','scout-action-end','scout-action-skill','scout-action-eval','scout-action-serve-type','scout-action-phase','scout-action-combo','scout-action-tempo','scout-action-direction','scout-action-blockers','scout-v840-block-target'].forEach(id=>{
+  $(id)?.addEventListener('change',()=>scoutUpdateAdvancedCodePreview());
+});
+
+/* Base-zone filters also accept all four subzones; exact subzone filters can
+   be selected from the dynamically-added entries. */
+function v860AddSubzoneFilterOptions(id,bases){
+  const sel=$(id);if(!sel||sel.dataset.v860Subzones)return;
+  bases.forEach(z=>{
+    const group=document.createElement('optgroup');
+    group.label='Z'+z+' · subzonas';
+    V860_SUBZONES.forEach(s=>{
+      const o=document.createElement('option');
+      o.value=String(z)+s;o.textContent='Z'+z+s;group.appendChild(o);
+    });
+    sel.appendChild(group);
+  });
+  sel.dataset.v860Subzones='1';
+}
+v860AddSubzoneFilterOptions('scout-v830-rec-zone',['1','2','3','4','5','6','7','8','9']);
+v860AddSubzoneFilterOptions('scout-v840-block-zone',['2','3','4']);
+
+/* Helpful API for later heatmaps / exports. */
+window.VC_SUBZONES={
+  version:V860_VERSION,
+  letters:[...V860_SUBZONES],
+  parse:v860SplitZone,
+  compose:v860ZoneToken,
+  base:v860BaseZone,
+  sub:v860SubZone,
+  examples:[
+    '7R#.6C~JF',
+    '3E+.2B>4C:Z4^K1',
+    '12A#.4B>5D:Z4*DL^K1@2',
+    '4B#.3C@2&12'
+  ]
+};
+
+/* Refresh public core so external UI always reaches the FINAL parser. */
+if(window.VC_SCOUT_CORE){
+  window.VC_SCOUT_CORE.version=V860_VERSION;
+  window.VC_SCOUT_CORE.parse=(raw,m=scoutActive(),oldAction=null)=>scoutV6108ParseRaw(raw,m,oldAction);
+  window.VC_SCOUT_CORE.register=(raw,m=scoutActive())=>v857RegisterRaw(raw,m);
+}
+scoutUpdateAdvancedFields();
+
+
+
+
+
+/* =====================================================================
+   V8.6.1 · MANUAL SET END + FINAL MATCH RESULT
+   ===================================================================== */
+const V861_VERSION='8.6.1';
+
+function v861Int(id,max=99){
+  const n=Number.parseInt(String($(id)?.value??''),10);
+  return Number.isFinite(n)?Math.max(0,Math.min(max,n)):0;
+}
+function v861RecordedScore(m){
+  const done=scoutArr(m?.sets).filter(s=>s.finished);
+  return {
+    us:done.filter(s=>s.winner==='ours').length,
+    opponent:done.filter(s=>s.winner==='opponent').length
+  };
+}
+function v861SetDetail(m){
+  return scoutArr(m?.sets).map(s=>{
+    const suffix=s.manualFinished?' · cierre manual':'';
+    return `Set ${s.number}: ${s.scoreUs}-${s.scoreOpponent}${s.finished?suffix:' · en curso'}`;
+  }).join(' · ');
+}
+function v861ClearManualResult(m){
+  if(!m?.manualFinalResult?.active)return;
+  m.manualFinalResult={...m.manualFinalResult,active:false,clearedAt:scoutNow()};
+  m.resultComplete=false;
+  m.resultCompleteAt=null;
+}
+
+/* Preserve manual result metadata through every later normalization/reload. */
+v20552ManualResultVersion=V861_VERSION;
+v20552ManualResultReady=true;
+
+/* Result override affects match result only. Technical stats still read actual
+   rallies/actions and actual set objects. */
+const v861SetsScoreBase=scoutSetsScore;
+scoutSetsScore=function(m){
+  if(m?.manualFinalResult?.active){
+    return {
+      us:Math.max(0,Number(m.manualFinalResult.us)||0),
+      opponent:Math.max(0,Number(m.manualFinalResult.opponent)||0)
+    };
+  }
+  return v861SetsScoreBase(m);
+};
+window.scoutSetsScore=scoutSetsScore;
+
+window.scoutV861OpenFinishSet=function(){
+  const m=scoutActive(),s=scoutSet(m);
+  if(!m||!s){alert('No hay un scouting activo.');return}
+  if(m.status==='finished'){alert('El scouting está finalizado. Ábrelo de nuevo antes de corregir un set.');return}
+
+  $('scout-v861-set-title').textContent=`Finalizar Set ${s.number}`;
+  $('scout-v861-set-us-label').textContent=EQUIPOS?.[equipoActivo]?.nombre||'Nuestro equipo';
+  $('scout-v861-set-op-label').textContent=m.opponent||'Rival';
+  $('scout-v861-set-us').value=String(Number(s.scoreUs)||0);
+  $('scout-v861-set-op').value=String(Number(s.scoreOpponent)||0);
+
+  const pending=scoutArr(m.liveRally?.actions).length;
+  const warning=$('scout-v861-set-warning');
+  if(warning){
+    if(pending){
+      warning.className='scout-v861-notice bad';
+      warning.innerHTML=`Hay <b>${pending}</b> ${pending===1?'acción':'acciones'} en el rally actual sin cerrar. Marca el punto o borra esas acciones antes de finalizar el set.`;
+    }else{
+      warning.className='scout-v861-notice';
+      warning.innerHTML=s.finished
+        ? `El Set ${s.number} ya estaba cerrado en <b>${s.scoreUs}-${s.scoreOpponent}</b>. Puedes corregir aquí su marcador final.`
+        : `Marcador registrado actualmente: <b>${s.scoreUs}-${s.scoreOpponent}</b>. Puedes corregirlo si te falta algún punto.`;
+    }
+  }
+  $('scout-v861-finish-set-modal')?.classList.add('open');
+};
+window.scoutV861CloseFinishSet=function(){$('scout-v861-finish-set-modal')?.classList.remove('open')};
+
+window.scoutV861FinishSet=function(){
+  const m=scoutActive(),s=scoutSet(m);
+  if(!m||!s)return;
+  const pending=scoutArr(m.liveRally?.actions).length;
+  if(pending){
+    alert(`Hay ${pending} ${pending===1?'acción':'acciones'} en el rally actual. Cierra el rally con un punto o borra esas acciones antes de finalizar el set.`);
+    return;
+  }
+
+  const us=v861Int('scout-v861-set-us'),op=v861Int('scout-v861-set-op');
+  if(us===op){alert('Un set finalizado no puede quedar empatado.');return}
+  if(us===0&&op===0){alert('Introduce el marcador final del set.');return}
+
+  const regulatory=scoutSetHasWinner({number:s.number,scoreUs:us,scoreOpponent:op});
+  if(!regulatory&&!confirm(`El marcador ${us}-${op} no corresponde al cierre reglamentario habitual del Set ${s.number}. ¿Guardarlo igualmente como resultado final manual?`))return;
+
+  const prev={us:Number(s.scoreUs)||0,opponent:Number(s.scoreOpponent)||0};
+  s.scoreUs=us;
+  s.scoreOpponent=op;
+  s.finished=true;
+  s.winner=us>op?'ours':'opponent';
+  s.endedAt=scoutNow();
+  s.manualFinished=true;
+  s.manualFinishedAt=scoutNow();
+  s.manualScorePrevious=prev;
+
+  v861ClearManualResult(m);
+  const recorded=v861RecordedScore(m);
+  m.resultComplete=recorded.us>=3||recorded.opponent>=3;
+  m.resultCompleteAt=m.resultComplete?scoutNow():null;
+  m.status='live';
+  m.endedAt=null;
+  m.dataVersion=V861_VERSION;
+
+  scoutResetLiveRally(m);
+  scoutSave(false);
+  window.scoutV861CloseFinishSet();
+  scoutRender();
+  try{window.v800Render?.()}catch(_){}
+};
+
+window.scoutV861OpenFinalResult=function(){
+  const m=scoutActive();
+  if(!m){alert('No hay un scouting activo.');return}
+
+  const recorded=v861RecordedScore(m);
+  const current=m.manualFinalResult?.active
+    ? {us:Number(m.manualFinalResult.us)||0,opponent:Number(m.manualFinalResult.opponent)||0}
+    : recorded;
+
+  $('scout-v861-result-title').textContent=`${EQUIPOS?.[equipoActivo]?.nombre||'Equipo'} vs ${m.opponent||'Rival'}`;
+  $('scout-v861-result-us-label').textContent=EQUIPOS?.[equipoActivo]?.nombre||'Nuestro equipo';
+  $('scout-v861-result-op-label').textContent=m.opponent||'Rival';
+  $('scout-v861-result-us').value=String(current.us);
+  $('scout-v861-result-op').value=String(current.opponent);
+
+  const detail=v861SetDetail(m);
+  const info=$('scout-v861-result-recorded');
+  if(info){
+    info.innerHTML=`<strong>Registrado en el scouting: ${recorded.us}-${recorded.opponent} sets</strong>${detail?`<span>${esc(detail)}</span>`:''}${m.manualFinalResult?.active?`<span class="scout-v861-manual-tag">Resultado manual actual ${m.manualFinalResult.us}-${m.manualFinalResult.opponent}</span>`:''}`;
+  }
+  $('scout-v861-final-result-modal')?.classList.add('open');
+};
+window.scoutV861CloseFinalResult=function(){$('scout-v861-final-result-modal')?.classList.remove('open')};
+
+window.scoutV861SaveFinalResult=async function(finalize=false){
+  const m=scoutActive();
+  if(!m){alert('No hay un scouting activo.');return}
+  const us=v861Int('scout-v861-result-us',5),op=v861Int('scout-v861-result-op',5);
+  if(us===op){alert('El resultado final del partido no puede quedar empatado.');return}
+  if(us===0&&op===0){alert('Introduce el resultado final en sets.');return}
+
+  const now=scoutNow();
+  m.manualFinalResult={active:true,us,opponent:op,savedAt:now,finalizedAt:finalize?now:null,clearedAt:null};
+  m.resultComplete=true;
+  m.resultCompleteAt=now;
+  m.dataVersion=V861_VERSION;
+
+  if(finalize){
+    const pending=scoutArr(m.liveRally?.actions).length;
+    if(pending&&!confirm(`Hay ${pending} ${pending===1?'acción':'acciones'} en el rally actual sin cerrar. No se convertirán en un rally. ¿Finalizar igualmente el scouting?`))return;
+
+    m.status='finished';
+    m.finalizedByUser=true;
+    m.endedAt=now;
+    if(pending){
+      m.manualPendingActionsAtFinish=pending;
+    }
+  }else if(m.status!=='finished'){
+    m.status='live';
+    m.endedAt=null;
+  }
+
+  scoutSyncCompetition(m);
+  scoutSave(false);
+  window.scoutV861CloseFinalResult();
+
+  if(finalize){
+    try{if(typeof window.scoutV680Backup==='function')await window.scoutV680Backup('manual-final-result',true)}catch(_){}
+    scoutingActiveId=null;
+    scoutSave(false);
+    try{scoutV6102ExitToArchive()}catch(_){showView('scout-dashboard',botonVista('scout-dashboard'))}
+  }else{
+    scoutRender();
+    try{window.v800Render?.()}catch(_){}
+  }
+};

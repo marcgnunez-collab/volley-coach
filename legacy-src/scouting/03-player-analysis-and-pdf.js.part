@@ -1,0 +1,320 @@
+
+
+/* ===== V6.1.1 · ANALÍTICA INDIVIDUAL + EXPORT (base) ===== */
+let scoutPlayerDetailContext=null;
+function scoutOwnActionName(a){const p=scoutPlayer(a?.playerId);const number=p?.number??a?.playerNumberSnapshot??'',name=p?.name||a?.playerNameSnapshot||`Jugador ${a?.playerId||''}`;return `${number!==''&&number!=null?'#'+number+' · ':''}${name}`.trim()}
+function scoutActionRows(m,includeLive=true){if(!m)return[];const rows=[];scoutArr(m.sets).forEach(set=>scoutArr(set.rallies).forEach((r,ri)=>scoutArr(r.actions).forEach((a,ai)=>rows.push({matchId:m.id,set:set.number,rallyIndex:ri+1,scoreBefore:`${r.scoreBefore.us}–${r.scoreBefore.opponent}`,scoreAfter:`${r.scoreAfter.us}–${r.scoreAfter.opponent}`,servingBefore:r.servingBefore,rotation:r.rotationBefore,opponentRotation:r.opponentRotationBefore||1,winner:r.winner,actionIndex:ai+1,...a}))));if(includeLive&&m.liveRally?.actions?.length){const set=scoutSet(m),snap=m.liveRally.startSnapshot||scoutCurrentRallySnapshot(m);scoutArr(m.liveRally.actions).forEach((a,ai)=>rows.push({matchId:m.id,set:set?.number||m.currentSet,rallyIndex:(set?.rallies?.length||0)+1,scoreBefore:`${snap.scoreBefore?.us||0}–${snap.scoreBefore?.opponent||0}`,scoreAfter:'En curso',servingBefore:snap.servingBefore||m.servingTeam,rotation:snap.rotationBefore||m.rotationNo,opponentRotation:snap.opponentRotationBefore||m.opponentRotationNo||1,winner:'',actionIndex:ai+1,live:true,...a}))}return rows}
+function scoutActionPlayerLabel(a){return a.team==='ours'?scoutOwnActionName(a):String(a.playerLabel||'Rival')}
+function scoutPlayerKey(a){return a.team==='ours'?`ours:${Number(a.playerId)||0}`:`opponent:${String(a.playerLabel||'Rival').trim().toLowerCase()}`}
+function scoutEmptySkillStat(){return {total:0,evals:{'#':0,'+':0,'!':0,'-':0,'/':0,'=':0}}}
+function scoutBuildPlayerStats(m,team='ours'){/* VC2081_GENERATED_scoutBuildPlayerStats_BEGIN */
+return (()=>{
+const list = (v) => Array.isArray(v) ? v : [];
+const empty = () => ({ total: 0, evals: { '#': 0, '+': 0, '!': 0, '-': 0, '/': 0, '=': 0 } });
+function safeKey(key) { if (key in Object.prototype)
+    throw Error('Unsupported legacy key'); return key; }
+function buildScoutPlayerStats(m, team, rows, d) {
+    const map = new Map();
+    function ensure(key, label, meta = {}) {
+        let row = map.get(key);
+        if (!row) {
+            const skills = {};
+            for (const k of d.skills)
+                skills[safeKey(k)] = empty();
+            row = { key, label, team, ...empty(), skills, actions: [], ...meta };
+            map.set(key, row);
+        }
+        return row;
+    }
+    if (team === 'ours') {
+        const ids = new Set();
+        const add = (lineup) => d.positions.forEach(pos => { const id = Number(lineup?.ours?.[pos]); if (id)
+            ids.add(id); });
+        add(m?.lineup);
+        list(m?.sets).forEach(set => list(set.rallies).forEach(r => add(r?.lineupBefore)));
+        rows.forEach(a => { if (a.team === 'ours' && a.playerId)
+            ids.add(Number(a.playerId)); });
+        ids.forEach(id => { const p = d.player(id); ensure(`ours:${id}`, p ? d.playerName(id) : `Jugador ${id}`, { playerId: id, number: p?.number ?? '' }); });
+    }
+    else {
+        const labels = new Set();
+        const add = (lineup) => d.positions.forEach(pos => { const l = String(lineup?.opponent?.[pos] || '').trim(); if (l)
+            labels.add(l); });
+        add(m?.lineup);
+        list(m?.sets).forEach(set => list(set.rallies).forEach(r => add(r?.lineupBefore)));
+        rows.forEach(a => { if (a.team === 'opponent')
+            labels.add(String(a.playerLabel || 'Rival')); });
+        labels.forEach(label => ensure(`opponent:${label.toLowerCase()}`, label, { playerLabel: label }));
+    }
+    rows.forEach(a => {
+        if (a.team !== team)
+            return;
+        const key = d.key(a), st = ensure(key, d.label(a), team === 'ours' ? { playerId: Number(a.playerId) || null } : { playerLabel: a.playerLabel });
+        const ev = safeKey(String(a.evaluation)), skill = safeKey(String(a.skill));
+        st.total++;
+        st.evals[ev] = (st.evals[ev] || 0) + 1;
+        const sk = st.skills[skill] || (st.skills[skill] = empty());
+        sk.total++;
+        sk.evals[ev] = (sk.evals[ev] || 0) + 1;
+        st.actions.push(a);
+    });
+    return [...map.values()].sort((a, b) => { const an = Number(String(a.label).match(/#(\d+)/)?.[1] || 9999), bn = Number(String(b.label).match(/#(\d+)/)?.[1] || 9999); return an - bn || a.label.localeCompare(b.label, 'es'); });
+}
+return buildScoutPlayerStats(m,team,scoutActionRows(m,true),{positions:SCOUT_POS,skills:Object.keys(SCOUT_SKILLS),player:scoutPlayer,playerName:scoutPlayerName,key:scoutPlayerKey,label:scoutActionPlayerLabel});
+})();
+/* VC2081_GENERATED_scoutBuildPlayerStats_END */}
+function scoutPct(n,d){return d?Math.round(n/d*100):0}
+function scoutSkillMetric(st,skill){/* VC2081_GENERATED_scoutSkillMetric_BEGIN */
+return (()=>{
+function roundWholePercent(n, d, order = 'divide-first') {
+    return Math.round(order === 'multiply-first' ? n * 100 / d : n / d * 100);
+}
+function wholePercent(n, d) { return d ? roundWholePercent(n, d) : null; }
+function attackNetPoints(kills, errors, blocked) { return kills - errors - blocked; }
+function tenthPercent(n, d) { return d ? Math.round(1000 * n / d) / 10 : null; }
+function attackRate(kills, errors, blocked, attempts, precision = 'whole') {
+    return (precision === 'tenth' ? tenthPercent : wholePercent)(attackNetPoints(kills, errors, blocked), attempts);
+}
+const empty = () => ({ total: 0, evals: { '#': 0, '+': 0, '!': 0, '-': 0, '/': 0, '=': 0 } });
+function safeKey(key) { if (key in Object.prototype)
+    throw Error('Unsupported legacy key'); return key; }
+function scoutPlayerSkillMetric(st, skill) {
+    const x = st.skills[safeKey(skill)] || empty(), perfect = x.evals['#'] || 0, positive = perfect + (x.evals['+'] || 0), error = x.evals['='] || 0, veryNegative = x.evals['/'] || 0;
+    return { total: x.total, perfect, positive, neutral: x.evals['!'] || 0, negative: (x.evals['-'] || 0) + veryNegative, veryNegative, error, posPct: wholePercent(positive, x.total) ?? 0, perfPct: wholePercent(perfect, x.total) ?? 0, errPct: wholePercent(error, x.total) ?? 0, effPct: attackRate(perfect, error, veryNegative, x.total) ?? 0 };
+}
+return scoutPlayerSkillMetric(st,skill);
+})();
+/* VC2081_GENERATED_scoutSkillMetric_END */}
+function scoutFmtMetric(total,text){return total?text:'—'}
+window.scoutRenderPlayerAnalytics=function(){const box=$('scout-analysis-players');if(!box)return;const m=scoutMatchForAnalysis(),team=$('scout-player-team-scope')?.value||'ours';if(!m){box.innerHTML='<div class="match-empty">Selecciona un scouting.</div>';return}const players=scoutBuildPlayerStats(m,team);if(!players.length){box.innerHTML='<div class="match-empty">No hay jugadores ni acciones registradas para este equipo.</div>';return}box.innerHTML=`<div class="scout-dv-table-wrap"><table class="scout-dv-table"><thead><tr><th>Jugador</th><th>ACC</th><th>SAQ T</th><th>SAQ #</th><th>SAQ ERR</th><th>REC T</th><th>REC POS%</th><th>REC PERF%</th><th>REC ERR</th><th>ATQ T</th><th>ATQ #</th><th>ATQ ERR</th><th>ATQ EFF%</th><th>BLQ #</th><th>DEF POS%</th><th>COL POS%</th><th></th></tr></thead><tbody>${players.map(st=>{const s=scoutSkillMetric(st,'S'),r=scoutSkillMetric(st,'R'),a=scoutSkillMetric(st,'A'),b=scoutSkillMetric(st,'B'),d=scoutSkillMetric(st,'D'),e=scoutSkillMetric(st,'E'),num=String(st.label).match(/#(\d+)/)?.[1]||'—',clean=st.label.replace(/^#\d+\s*·\s*/,'');return `<tr><td><div class="scout-dv-player"><span class="scout-dv-number">${esc(num)}</span><span><b>${esc(clean||st.label)}</b><small>${st.total} acciones registradas</small></span></div></td><td class="scout-dv-main">${st.total}</td><td>${s.total||'—'}</td><td class="scout-dv-good">${s.total?s.perfect:'—'}</td><td class="scout-dv-bad">${s.total?s.error:'—'}</td><td>${r.total||'—'}</td><td class="scout-dv-good">${scoutFmtMetric(r.total,r.posPct+'%')}</td><td>${scoutFmtMetric(r.total,r.perfPct+'%')}</td><td class="scout-dv-bad">${r.total?r.error:'—'}</td><td>${a.total||'—'}</td><td class="scout-dv-good">${a.total?a.perfect:'—'}</td><td class="scout-dv-bad">${a.total?a.error:'—'}</td><td class="${a.effPct>=0?'scout-dv-good':'scout-dv-bad'}">${scoutFmtMetric(a.total,a.effPct+'%')}</td><td class="scout-dv-good">${b.total?b.perfect:'—'}</td><td>${scoutFmtMetric(d.total,d.posPct+'%')}</td><td>${scoutFmtMetric(e.total,e.posPct+'%')}</td><td><button class="ghost scout-dv-open" onclick="scoutOpenPlayerAnalysis('${team}','${encodeURIComponent(st.key)}')">Acciones</button></td></tr>`}).join('')}</tbody></table></div>`};
+window.scoutOpenCodeReference=function(){$('scout-code-reference-modal')?.classList.add('open')};window.scoutCloseCodeReference=function(){$('scout-code-reference-modal')?.classList.remove('open')};
+window.scoutOpenPlayerAnalysis=function(team,encodedKey){const m=scoutMatchForAnalysis();if(!m)return;const key=decodeURIComponent(encodedKey),st=scoutV61010FullStats(m,team,false).players.find(x=>x.key===key);if(!st)return;scoutPlayerDetailContext={matchId:m.id,team,key};$('scout-player-detail-title').textContent=st.label;$('scout-player-detail-subtitle').textContent=`${EQUIPOS[equipoActivo].nombre} vs ${m.opponent} · ${m.date}`;$('scout-player-detail-skill').value='';$('scout-player-detail-eval').value='';const pos=(st.evals['#']||0)+(st.evals['+']||0),err=st.evals['=']||0;$('scout-player-detail-kpis').innerHTML=`<div class="scout-player-detail-kpi"><span>Acciones</span><b>${st.total}</b></div><div class="scout-player-detail-kpi"><span>Positivas #/+</span><b>${scoutPct(pos,st.total)}%</b></div><div class="scout-player-detail-kpi"><span>Perfectas #</span><b>${scoutPct(st.evals['#']||0,st.total)}%</b></div><div class="scout-player-detail-kpi"><span>Errores =</span><b>${err}</b></div>`;$('scout-player-detail-skills').innerHTML=Object.entries(SCOUT_SKILLS).map(([k,name])=>{const x=scoutSkillMetric(st,k);return `<div class="scout-player-skill-card"><strong>${esc(name)}</strong><div><span>${x.total} acc.</span><span># ${x.perfect}</span><span>+/# ${x.posPct}%</span><span>= ${x.error}</span></div></div>`}).join('');scoutRenderPlayerDetailActions();$('scout-player-detail-modal')?.classList.add('open')};
+window.scoutClosePlayerAnalysis=function(){$('scout-player-detail-modal')?.classList.remove('open')};
+window.scoutRenderPlayerDetailActions=function(){const box=$('scout-player-detail-actions'),ctx=scoutPlayerDetailContext;if(!box||!ctx)return;const m=scoutingMatches.find(x=>Number(x.id)===Number(ctx.matchId));if(!m)return;const st=scoutV61010FullStats(m,ctx.team,false).players.find(x=>x.key===ctx.key);if(!st)return;const skill=$('scout-player-detail-skill')?.value||'',ev=$('scout-player-detail-eval')?.value||'';const rows=st.actions.filter(a=>(!skill||a.skill===skill)&&(!ev||a.evaluation===ev));box.innerHTML=rows.length?`<table class="scout-action-detail-table"><thead><tr><th>Set</th><th>Marcador</th><th>Rot.</th><th>Fase</th><th>Código</th><th>Fundamento</th><th>Eval.</th><th>Zonas</th><th>Tiempo</th></tr></thead><tbody>${rows.map(a=>`<tr><td>${a.set}</td><td>${esc(a.scoreBefore)} → ${esc(a.scoreAfter)}</td><td>R${ctx.team==='ours'?a.rotation:a.opponentRotation}</td><td>${ctx.team==='ours'?(a.servingBefore==='ours'?'Break':'Side-out'):(a.servingBefore==='opponent'?'Break':'Side-out')}</td><td><code>${esc(a.code||'')}</code></td><td>${esc(SCOUT_SKILLS[a.skill]||a.skill)}</td><td><b>${esc(a.evaluation)}</b></td><td>${esc(scoutV6108ZoneText(a))}</td><td class="scout-timecode">${scoutFormatTime(a.scoutMs)}</td></tr>`).join('')}</tbody></table>`:'<div class="match-empty">No hay acciones con estos filtros.</div>'};
+function scoutFormatTime(ms){const t=Math.max(0,Math.floor((Number(ms)||0)/1000)),h=Math.floor(t/3600),m=Math.floor((t%3600)/60),s=t%60;return `${h?String(h).padStart(2,'0')+':':''}${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`}
+function scoutSafeFilename(v){return String(v||'scouting').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9_-]+/g,'_').replace(/^_+|_+$/g,'').slice(0,80)||'scouting'}
+function scoutExportMatch(id){const selected=Number(id)||Number($('scout-analysis-match')?.value)||Number(scoutingActiveId);return scoutingMatches.find(x=>Number(x.id)===selected)||scoutActive()||null}
+function scoutDownloadBlob(content,type,filename){const blob=content instanceof Blob?content:new Blob([content],{type});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
+function scoutExportRows(m){return scoutActionRows(m,true)}
+function scoutCSVCell(v){const s=String(v??'');return '"'+s.replace(/"/g,'""')+'"'}
+window.scoutExportCSV=function(id){const m=scoutExportMatch(id);if(!m){alert('No hay scouting seleccionado.');return}const rows=scoutExportRows(m),headers=['fecha','equipo','rival','competicion','set','rally','marcador_antes','marcador_despues','saque_antes','rotacion_nuestra','rotacion_rival','secuencia','equipo_accion','jugador','fundamento','valoracion','zona_origen','zona_destino','tipo_saque','fase','combinacion','tempo_ataque','bloqueadores','codigo','tiempo_scout'];const data=rows.map(a=>[m.date,EQUIPOS[equipoActivo].nombre,m.opponent,m.competition,a.set,a.rallyIndex,a.scoreBefore,a.scoreAfter,a.servingBefore==='ours'?'Nuestro':'Rival',a.rotation,a.opponentRotation,a.actionIndex,a.team==='ours'?'Nuestro':'Rival',scoutActionPlayerLabel(a),SCOUT_SKILLS[a.skill]||a.skill,a.evaluation,a.startZone,a.endZone,V620_SERVE_LABELS[a.serveType]||a.serveType||'',V620_PHASE_LABELS[a.phase]||a.phase||'',V620_COMBO_LABELS[a.setTarget||a.attackCombo]||a.setTarget||a.attackCombo||'',a.attackTempo||'',a.blockers??'',a.code,scoutFormatTime(a.scoutMs)]);const csv='\uFEFF'+[headers,...data].map(r=>r.map(scoutCSVCell).join(';')).join('\r\n');scoutDownloadBlob(csv,'text/csv;charset=utf-8',`${scoutSafeFilename(m.date+'_'+m.opponent)}_acciones.csv`)};
+window.scoutExportJSON=function(id){const m=scoutExportMatch(id);if(!m){alert('No hay scouting seleccionado.');return}const payload={format:'Volley Coach Scouting',version:'6.6.0',exportedAt:new Date().toISOString(),team:EQUIPOS[equipoActivo].nombre,scouting:scoutClone(m)};scoutDownloadBlob(JSON.stringify(payload,null,2),'application/json',`${scoutSafeFilename(m.date+'_'+m.opponent)}_scouting.json`)};
+window.scoutExportPlayerCSV=function(){const ctx=scoutPlayerDetailContext;if(!ctx)return;const m=scoutingMatches.find(x=>Number(x.id)===Number(ctx.matchId)),st=m?scoutV61010FullStats(m,ctx.team,false).players.find(x=>x.key===ctx.key):null;if(!m||!st)return;const headers=['set','rally','marcador_antes','marcador_despues','rotacion','fase_rally','codigo','fundamento','valoracion','zona_origen','zona_destino','tipo_saque','fase_accion','combinacion','tempo_ataque','bloqueadores','tiempo_scout'];const data=st.actions.map(a=>[a.set,a.rallyIndex,a.scoreBefore,a.scoreAfter,ctx.team==='ours'?a.rotation:a.opponentRotation,ctx.team==='ours'?(a.servingBefore==='ours'?'Break':'Side-out'):(a.servingBefore==='opponent'?'Break':'Side-out'),a.code,SCOUT_SKILLS[a.skill]||a.skill,a.evaluation,a.startZone,a.endZone,V620_SERVE_LABELS[a.serveType]||a.serveType||'',V620_PHASE_LABELS[a.phase]||a.phase||'',V620_COMBO_LABELS[a.setTarget||a.attackCombo]||a.setTarget||a.attackCombo||'',a.attackTempo||'',a.blockers??'',scoutFormatTime(a.scoutMs)]);const csv='\uFEFF'+[headers,...data].map(r=>r.map(scoutCSVCell).join(';')).join('\r\n');scoutDownloadBlob(csv,'text/csv;charset=utf-8',`${scoutSafeFilename(m.date+'_'+st.label)}_acciones.csv`)};
+function scoutExportNotice(show,text='Preparando informe…'){const el=$('scout-export-status');if(!el)return;el.textContent=text;el.classList.toggle('hidden',!show)}
+window.scoutExportPDF=async function(id){const m=scoutExportMatch(id);if(!m){alert('No hay scouting seleccionado.');return}if(!window.html2canvas||!window.jspdf?.jsPDF){alert('No se ha podido cargar el motor PDF.');return}scoutExportNotice(true,'Preparando informe PDF…');try{const a=scoutAnalysis(m),players=scoutBuildPlayerStats(m,'ours'),sets=scoutArr(m.sets),seq=scoutSequenceSummary(m,'ours'),dist=scoutDistributionRows(m,'ours','');const report=document.createElement('div');report.style.cssText='position:fixed;left:-20000px;top:0;width:1120px;background:#fff;color:#17324d;padding:46px;font-family:Arial,Helvetica,sans-serif;z-index:-1';const score=scoutSetsScore(m);report.innerHTML=`<div style="border-bottom:4px solid #102b43;padding-bottom:20px;margin-bottom:22px"><div style="font-size:12px;font-weight:900;letter-spacing:.16em;color:#718394">VOLLEY COACH · SCOUTING REPORT</div><h1 style="font-size:30px;margin:7px 0;color:#102b43">${esc(EQUIPOS[equipoActivo].nombre)} vs ${esc(m.opponent)}</h1><div style="color:#697b89;font-size:14px">${esc(m.date)}${m.competition?' · '+esc(m.competition):''} · Resultado ${score.us}–${score.opponent} sets</div></div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:22px"><div style="padding:14px;border:1px solid #dfe6eb"><small>SIDE-OUT</small><b style="display:block;font-size:25px">${a.sidePct??'—'}%</b><span>${a.sideWon}/${a.sideTotal}</span></div><div style="padding:14px;border:1px solid #dfe6eb"><small>BREAK POINT</small><b style="display:block;font-size:25px">${a.breakPct??'—'}%</b><span>${a.breakWon}/${a.breakTotal}</span></div><div style="padding:14px;border:1px solid #dfe6eb"><small>RALLIES</small><b style="display:block;font-size:25px">${a.rallies.length}</b></div><div style="padding:14px;border:1px solid #dfe6eb"><small>ACCIONES</small><b style="display:block;font-size:25px">${a.actions.length}</b></div></div><h2 style="font-size:18px;border-bottom:1px solid #dfe6eb;padding-bottom:8px">Sets</h2><table style="width:100%;border-collapse:collapse;margin-bottom:22px"><tbody>${sets.map(s=>`<tr><td style="padding:8px;border-bottom:1px solid #edf0f2"><b>Set ${s.number}</b></td><td style="padding:8px;border-bottom:1px solid #edf0f2">${s.finished?(s.winner==='ours'?'Ganado':'Perdido'):'En curso'}</td><td style="padding:8px;border-bottom:1px solid #edf0f2;text-align:right"><b>${s.scoreUs}–${s.scoreOpponent}</b></td></tr>`).join('')}</tbody></table><h2 style="font-size:18px;border-bottom:1px solid #dfe6eb;padding-bottom:8px">Estadística individual</h2><table style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr style="background:#102b43;color:#fff"><th style="padding:8px;text-align:left">Jugador</th><th>ACC</th><th>SAQ #/=</th><th>REC POS/PERF</th><th>ATQ #/=/EFF</th><th>BLQ #</th><th>DEF POS</th></tr></thead><tbody>${players.map(st=>{const s=scoutSkillMetric(st,'S'),r=scoutSkillMetric(st,'R'),at=scoutSkillMetric(st,'A'),b=scoutSkillMetric(st,'B'),d=scoutSkillMetric(st,'D');return `<tr><td style="padding:8px;border-bottom:1px solid #e9edf0"><b>${esc(st.label)}</b></td><td style="text-align:center;border-bottom:1px solid #e9edf0">${st.total}</td><td style="text-align:center;border-bottom:1px solid #e9edf0">${s.total?s.perfect+'/'+s.error:'—'}</td><td style="text-align:center;border-bottom:1px solid #e9edf0">${r.total?r.posPct+'% / '+r.perfPct+'%':'—'}</td><td style="text-align:center;border-bottom:1px solid #e9edf0">${at.total?at.perfect+'/'+at.error+' / '+at.effPct+'%':'—'}</td><td style="text-align:center;border-bottom:1px solid #e9edf0">${b.total?b.perfect:'—'}</td><td style="text-align:center;border-bottom:1px solid #e9edf0">${d.total?d.posPct+'%':'—'}</td></tr>`}).join('')}</tbody></table><h2 style="font-size:18px;border-bottom:1px solid #dfe6eb;padding-bottom:8px;margin-top:25px">Rotaciones</h2><table style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr style="background:#f1f4f6"><th style="padding:8px">Rotación</th><th>Side-out</th><th>Break</th><th>Puntos ganados</th></tr></thead><tbody>${a.rotations.map(r=>`<tr><td style="padding:8px;border-bottom:1px solid #e9edf0;text-align:center"><b>R${r.no}</b></td><td style="text-align:center;border-bottom:1px solid #e9edf0">${r.sideTotal?scoutPercent(r.sideWon,r.sideTotal)+'% ('+r.sideWon+'/'+r.sideTotal+')':'—'}</td><td style="text-align:center;border-bottom:1px solid #e9edf0">${r.breakTotal?scoutPercent(r.breakWon,r.breakTotal)+'% ('+r.breakWon+'/'+r.breakTotal+')':'—'}</td><td style="text-align:center;border-bottom:1px solid #e9edf0">${r.total?r.won+'/'+r.total:'—'}</td></tr>`).join('')}</tbody></table><h2 style="font-size:18px;border-bottom:1px solid #dfe6eb;padding-bottom:8px;margin-top:25px">Secuencias K1 / K2</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px"><div style="padding:12px;border:1px solid #dfe6eb"><small>K1 · SIDE-OUT</small><b style="display:block;font-size:21px">${seq.k1.length?scoutPercent(seq.k1Won,seq.k1.length)+'%':'—'}</b><span>${seq.k1Won}/${seq.k1.length}</span></div><div style="padding:12px;border:1px solid #dfe6eb"><small>K2 · BREAK</small><b style="display:block;font-size:21px">${seq.k2.length?scoutPercent(seq.k2Won,seq.k2.length)+'%':'—'}</b><span>${seq.k2Won}/${seq.k2.length}</span></div></div><table style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr style="background:#f1f4f6"><th style="padding:8px">Recepción</th><th>K1 ganados</th><th>Side-out</th></tr></thead><tbody>${seq.byReception.map(x=>`<tr><td style="padding:8px;border-bottom:1px solid #e9edf0;text-align:center"><b>${x.ev}</b></td><td style="text-align:center;border-bottom:1px solid #e9edf0">${x.won}/${x.total}</td><td style="text-align:center;border-bottom:1px solid #e9edf0">${x.total?x.pct+'%':'—'}</td></tr>`).join('')}</tbody></table><h2 style="font-size:18px;border-bottom:1px solid #dfe6eb;padding-bottom:8px;margin-top:25px">Distribución del colocador</h2><div style="font-size:11px;color:#526575;margin-bottom:8px">${dist.length} secuencias con destino/combinación codificada.</div><table style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr style="background:#f1f4f6"><th style="padding:8px;text-align:left">Destino</th><th>Total</th><th>%</th></tr></thead><tbody>${Object.entries(dist.reduce((o,x)=>{o[x.target]=(o[x.target]||0)+1;return o},{})).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<tr><td style="padding:8px;border-bottom:1px solid #e9edf0"><b>${esc(V620_COMBO_LABELS[k]||k)}</b></td><td style="text-align:center;border-bottom:1px solid #e9edf0">${v}</td><td style="text-align:center;border-bottom:1px solid #e9edf0">${dist.length?Math.round(v/dist.length*100):0}%</td></tr>`).join('')||'<tr><td colspan="3" style="padding:10px;color:#84919b">Sin distribución codificada.</td></tr>'}</tbody></table><div style="margin-top:28px;padding-top:12px;border-top:1px solid #dfe6eb;color:#84919b;font-size:10px">Generado por Volley Coach · V6.5.0 · Las métricas se basan en los códigos registrados por el staff.</div>`;document.body.appendChild(report);const canvas=await html2canvas(report,{scale:1.45,backgroundColor:'#ffffff',logging:false,useCORS:true});report.remove();const {jsPDF}=window.jspdf,pdf=new jsPDF('p','mm','a4'),margin=10,pageW=210-margin*2,pageH=297-margin*2,imgW=pageW,imgH=canvas.height*imgW/canvas.width,img=canvas.toDataURL('image/jpeg',.92);let y=margin,remaining=imgH;pdf.addImage(img,'JPEG',margin,y,imgW,imgH);remaining-=pageH;while(remaining>0){pdf.addPage();y=margin-(imgH-remaining);pdf.addImage(img,'JPEG',margin,y,imgW,imgH);remaining-=pageH}pdf.save(`${scoutSafeFilename(m.date+'_'+m.opponent)}_informe_scouting.pdf`)}catch(err){console.error(err);alert('No se ha podido generar el PDF.')}finally{scoutExportNotice(false)}};
+
+/* ===== V7.5.7 · PDF DIRECTO DENTRO DEL MOTOR DE SCOUTING =====
+   IMPORTANTE: este código vive en el mismo closure que scoutExportPDF original.
+   No depende de bridges ni de módulos PDF externos de V7.5.x. */
+const scoutV757LegacyPDF=window.scoutExportPDF;
+
+
+
+
+
+
+
+
+
+
+
+function v757OfficialHTML(m){return window.VC_SCOUT_REPORT_LAYOUT_2078.officialHTML(m,{scoutAnalysis,scoutSetsScore,scoutSequenceSummary,scoutArr,scoutDistributionRows,EQUIPOS,equipoActivo,scoutActionRows,scoutPlayerKey,scoutV61010FullStats,scoutSkillMetric,esc})}
+
+
+
+
+
+
+
+
+
+
+
+
+/* ===== V9.6.1 · SCOUTING → ANALYSIS → PDF DATA INTEGRITY ===== */
+
+
+
+
+
+
+
+
+function v757ProPages(m){return window.VC_SCOUT_REPORT_LAYOUT_2078.proPages(m,{scoutAnalysis,scoutSetsScore,scoutSequenceSummary,scoutArr,scoutDistributionRows,EQUIPOS,equipoActivo,scoutActionRows,scoutPlayerKey,scoutV61010FullStats,scoutSkillMetric,esc})}
+/* V20.7.50 — only the two async PDF paths need the lazy layout. */
+async function v20750EnsureReportLayout(){
+  const valid=api=>api?.VERSION==='20.7.8'&&api.pureOnly===true&&typeof api.officialHTML==='function'&&typeof api.proPages==='function';
+  if(valid(window.VC_SCOUT_REPORT_LAYOUT_2078))return window.VC_SCOUT_REPORT_LAYOUT_2078;
+  const loader=window.VC_REPORT_LOADER_20750;
+  if(loader?.VERSION!=='20.7.50'||typeof loader.load!=='function')throw Error('Módulo de informes todavía no disponible');
+  const api=await loader.load();
+  if(!valid(api)||window.VC_SCOUT_REPORT_LAYOUT_2078!==api)throw Error('Módulo de informes no compatible');
+  return api;
+}
+async function v757Canvas(markup,width=1180,scale=1.35){
+  const wrap=document.createElement('div');wrap.style.cssText=`position:fixed;left:-30000px;top:0;width:${width}px;background:#fff;z-index:-1`;wrap.innerHTML=markup;document.body.appendChild(wrap);
+  try{return await html2canvas(wrap.firstElementChild||wrap,{scale,backgroundColor:'#ffffff',logging:false,useCORS:true})}finally{wrap.remove()}
+}
+function v757DownloadJsPDF(pdf,filename){
+  try{
+    const blob=pdf.output('blob');
+    scoutDownloadBlob(blob,'application/pdf',filename);
+  }catch(err){
+    console.warn('V7.5.7 blob download fallback',err);
+    pdf.save(filename);
+  }
+}
+window.scoutV757ExportOfficialPDF=async function(id){
+  const m=scoutExportMatch(id);
+  if(!m){alert('No hay scouting seleccionado.');return false}
+  if(!window.html2canvas||!window.jspdf?.jsPDF){alert('No se ha podido cargar el motor PDF. Comprueba la conexión y recarga la página.');return false}
+  scoutExportNotice(true,'Generando hoja estadística…');
+  try{
+    await v20750EnsureReportLayout();
+    const canvas=await v757Canvas(v757OfficialHTML(m),1180,1.45),{jsPDF}=window.jspdf,pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
+    const W=pdf.internal.pageSize.getWidth(),H=pdf.internal.pageSize.getHeight(),margin=4,ratio=Math.min((W-margin*2)/canvas.width,(H-margin*2)/canvas.height),w=canvas.width*ratio,h=canvas.height*ratio;
+    pdf.addImage(canvas.toDataURL('image/jpeg',.93),'JPEG',(W-w)/2,(H-h)/2,w,h,undefined,'FAST');
+    v757DownloadJsPDF(pdf,`${scoutSafeFilename((m.date||'partido')+'_'+(m.opponent||'rival'))}_Hoja_Oficial_V961.pdf`);
+    return false;
+  }catch(err){
+    console.error('V7.5.7 hoja oficial',err);
+    try{await scoutV757LegacyPDF(id)}catch(_){}
+    alert('La hoja profesional ha encontrado un error. Se ha intentado generar automáticamente el PDF clásico como respaldo.');
+    return false;
+  }finally{scoutExportNotice(false)}
+};
+window.scoutV757ExportAnalysisPDF=async function(id){
+  const m=scoutExportMatch(id);
+  if(!m){alert('No hay scouting seleccionado.');return false}
+  if(!window.html2canvas||!window.jspdf?.jsPDF){alert('No se ha podido cargar el motor PDF. Comprueba la conexión y recarga la página.');return false}
+  scoutExportNotice(true,'Generando análisis profesional…');
+  try{
+    await v20750EnsureReportLayout();
+    const pages=v757ProPages(m),{jsPDF}=window.jspdf,pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
+    for(let i=0;i<pages.length;i++){
+      scoutExportNotice(true,`Generando análisis profesional · ${i+1}/${pages.length}…`);
+      const canvas=await v757Canvas(pages[i],1120,1.35);
+      if(i)pdf.addPage('a4','portrait');
+      const W=pdf.internal.pageSize.getWidth(),H=pdf.internal.pageSize.getHeight(),margin=6,ratio=Math.min((W-margin*2)/canvas.width,(H-margin*2)/canvas.height),w=canvas.width*ratio,h=canvas.height*ratio;
+      pdf.addImage(canvas.toDataURL('image/jpeg',.92),'JPEG',(W-w)/2,(H-h)/2,w,h,undefined,'FAST');
+    }
+    v757DownloadJsPDF(pdf,`${scoutSafeFilename((m.date||'partido')+'_'+(m.opponent||'rival'))}_Analisis_Pro_V961.pdf`);
+    return false;
+  }catch(err){
+    console.error('V7.5.7 análisis Pro',err);
+    try{await scoutV757LegacyPDF(id)}catch(_){}
+    alert('El análisis Pro ha encontrado un error. Se ha intentado generar automáticamente el PDF clásico como respaldo.');
+    return false;
+  }finally{scoutExportNotice(false)}
+};
+window.scoutV757PDFDirectDiagnostics=function(){
+  const m=scoutExportMatch();
+  return {version:'7.5.7',insideScoutEngine:true,match:m?{id:m.id,date:m.date,opponent:m.opponent}:null,html2canvas:typeof window.html2canvas,jsPDF:typeof window.jspdf?.jsPDF,legacy:typeof scoutV757LegacyPDF,official:typeof window.scoutV757ExportOfficialPDF,analysis:typeof window.scoutV757ExportAnalysisPDF};
+};
+
+
+const scoutRenderAnalysisV611Base=window.scoutRenderAnalysis;window.scoutRenderAnalysis=function(){scoutRenderAnalysisV611Base();scoutRenderPlayerAnalytics()};
+
+/* Extiende el render principal para mantener Inicio/Análisis actualizados */
+const scoutRenderV610=scoutRender;window.scoutRender=function(){const out=scoutRenderV610();if($('scout-dashboard')?.classList.contains('active'))scoutRenderHome();if($('scout-analysis')?.classList.contains('active'))scoutRenderAnalysis();return out};
+
+/* Enter en consola */
+$('scout-code-input')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();scoutAddCode()}});
+/* Migración segura del estado ya cargado */
+try{['infantil','cadete'].forEach(t=>{if(equiposData?.[t]){equiposData[t].scoutingMatches=scoutArr(equiposData[t].scoutingMatches).map(scoutNormalizeMatch);equiposData[t].scoutingActiveId=Number(equiposData[t].scoutingActiveId)||null}});scoutingMatches=scoutArr(equiposData?.[equipoActivo]?.scoutingMatches).map(scoutNormalizeMatch);scoutingActiveId=Number(equiposData?.[equipoActivo]?.scoutingActiveId)||null;guardarEquipoEnMemoria();guardarEstadoLocalSinCloud();scoutRender()}catch(err){console.warn('V6.0 scouting migration',err)}
+/* ===== V6.1.3 · FIX: PRO ROTATIONS EXECUTED INSIDE SCOUT ENGINE SCOPE ===== */
+const VC_POS_META={p1:{zone:'Z1',line:'Zaguero',serve:true},p2:{zone:'Z2',line:'Delantero'},p3:{zone:'Z3',line:'Delantero'},p4:{zone:'Z4',line:'Delantero'},p5:{zone:'Z5',line:'Zaguero'},p6:{zone:'Z6',line:'Zaguero'}};
+const VC_BACK_POS=['p1','p5','p6'];
+const VC_ROLE_SHORT={Colocador:'COL',Receptor:'REC',Central:'CEN',Opuesto:'OPU','Líbero':'LIB',Universal:'UNI'};
+function vcRoleForPlayer(p){const all=typeof ppPositions==='function'?ppPositions(p||{}):[p?.position].filter(Boolean);return all[0]||'Sin rol'}
+function vcHasRole(p,role){return (typeof ppPositions==='function'?ppPositions(p||{}):[p?.position]).includes(role)}
+function vcPlayerRole(id){return vcRoleForPlayer(scoutPlayer(id))}
+function vcShortRole(role){return VC_ROLE_SHORT[role]||String(role||'—').slice(0,3).toUpperCase()}
+function vcEnsureProMatch(m){if(!m)return null;m.baseLineup=scoutNormalizeLineup(m.baseLineup||m.lineup);m.lineupRoles=scoutNormalizeRoles(m.lineupRoles);m.libero=scoutNormalizeLibero(m.libero);SCOUT_POS.forEach(pos=>{if(!m.lineupRoles.ours[pos]&&m.baseLineup.ours[pos])m.lineupRoles.ours[pos]=vcPlayerRole(m.baseLineup.ours[pos])});if(!m.libero.centralIds.length){m.libero.centralIds=SCOUT_POS.map(pos=>Number(m.baseLineup.ours[pos])).filter(id=>id&&vcHasRole(scoutPlayer(id),'Central'))}return m}
+function vcBaseOwn(m){vcEnsureProMatch(m);return m.baseLineup.ours}
+ function vcLiberoRalliesCompleted(m){return scoutArr(m?.sets).reduce((n,s)=>n+scoutArr(s.rallies).length,0)}
+ function vcAutoLiberoTarget(m){
+   // Ya normalizado por vcApplyAutoLibero: no reemplazar m.libero mientras se actualiza.
+   const lib=m.libero;
+   if(!lib.enabled||!lib.auto||!lib.playerId)return null;
+   const centerSet=new Set(lib.centralIds.map(Number));
+   const eligible=VC_BACK_POS.map(pos=>({pos,centralId:Number(m.baseLineup.ours[pos])||null}))
+     .filter(x=>x.centralId&&centerSet.has(x.centralId)&&!(x.pos==='p1'&&m.servingTeam==='ours'));
+   if(!eligible.length)return null;
+   if(lib.mode==='central'){
+     const map=new Map([[Number(lib.centralAssignments.first),Number(lib.playerId)],
+       [Number(lib.centralAssignments.second),Number(lib.secondPlayerId)]]);
+     const mapped=eligible.filter(x=>map.get(x.centralId));
+     if(!mapped.length)return null;
+     // Tras perder el saque, el central de P1 puede salir: priorizarlo si pertenece a la pareja asignada.
+     // Antes de perder el saque, el central de P1 DEBE sacar y está excluido de eligible.
+     const justServed=m.servingTeam==='opponent'?mapped.find(x=>x.pos==='p1'):null;
+     const preferred=justServed||mapped.find(x=>x.centralId===Number(lib.activeForId))||mapped[0];
+     return {...preferred,liberoId:map.get(preferred.centralId)};
+   }
+   if(lib.mode==='phase'){
+     // K1: recibimos; K2: sacamos. Se elige solo el líbero; el central disponible se determina por rotación.
+     const phase=m.servingTeam==='opponent'?'K1':'K2';
+     const id=Number(lib.phaseAssignments?.[phase])||(phase==='K1'?Number(lib.playerId):Number(lib.secondPlayerId));
+     const preferred=eligible.find(x=>x.centralId===Number(lib.activeForId))||eligible[0];
+     return id?{...preferred,liberoId:id,phase}:null;
+   }
+   return {...eligible[0],liberoId:Number(lib.playerId)};
+ }
+ function vcRecordLiberoTransition(m,prev,next){
+   if(!m||m.status==='finished')return;
+   const set=scoutSet(m);if(!set)return;
+   if(prev?.pos===next?.pos&&Number(prev?.centralId)===Number(next?.centralId)&&Number(prev?.liberoId)===Number(next?.liberoId))return;
+   const common={type:'libero_auto',team:'ours',setNumber:set.number,scoreUs:set.scoreUs,scoreOpponent:set.scoreOpponent,createdAt:scoutNow(),scoutMs:scoutElapsed(m)};
+   m.events=scoutArr(m.events);
+   if(prev&&next&&prev.centralId===next.centralId&&prev.pos===next.pos){
+     // Sustitución directa de un líbero por el segundo, sin registrar dos líberos en pista.
+     m.events.push({...common,id:Date.now(),position:prev.pos,action:'swap',outPlayerId:prev.liberoId,inPlayerId:next.liberoId,outLabel:scoutPlayerName(prev.liberoId),inLabel:scoutPlayerName(next.liberoId)});
+   }else{
+     if(prev)m.events.push({...common,id:Date.now(),position:prev.pos,action:'exit',outPlayerId:prev.liberoId,inPlayerId:prev.centralId,outLabel:scoutPlayerName(prev.liberoId),inLabel:scoutPlayerName(prev.centralId)});
+     if(next)m.events.push({...common,id:Date.now()+1,position:next.pos,action:'enter',outPlayerId:next.centralId,inPlayerId:next.liberoId,outLabel:scoutPlayerName(next.centralId),inLabel:scoutPlayerName(next.liberoId)});
+   }
+ }
+ function vcApplyAutoLibero(m,record=false){
+   vcEnsureProMatch(m);
+   const l=m.libero;
+   const prev=l.activePosition&&l.activeForId?{pos:l.activePosition,centralId:Number(l.activeForId),liberoId:Number(l.activePlayerId||l.playerId)}:null;
+   const opponent=scoutNormalizeLineup(m.lineup).opponent;
+   m.lineup=scoutNormalizeLineup(m.baseLineup);m.lineup.opponent=opponent;
+   if(!l.auto){
+     const pos=String(l.activePosition||'');const id=Number(l.activePlayerId||l.playerId)||null;
+     if(l.enabled&&id&&VC_BACK_POS.includes(pos)&&Number(l.activeForId)){
+       m.lineup.ours[pos]=id;
+       return {pos,centralId:Number(l.activeForId),liberoId:id,manual:true};
+     }
+     l.activeForId=null;l.activePosition='';l.activePlayerId=null;return null;
+   }
+   let target=vcAutoLiberoTarget(m);
+   if(l.mode!=='single'&&prev){
+     const differs=!target||prev.pos!==target.pos||prev.centralId!==target.centralId||prev.liberoId!==target.liberoId;
+     if(differs){
+       const nowCount=vcLiberoRalliesCompleted(m);
+       const existingPosition=VC_BACK_POS.some(p=>p===prev.pos&&Number(m.baseLineup.ours[p])===prev.centralId&&!(p==='p1'&&m.servingTeam==='ours'));
+       if(nowCount<=l.lastReplacementAt&&existingPosition){
+         target=prev; // No cambio nuevo sin una jugada completada.
+         l.pendingReason='Cambio pendiente: debe completarse un rally entre reemplazos de líbero.';
+       }else if(target&&prev.centralId!==target.centralId){
+         // Salir de un central y entrar por otro son dos reemplazos distintos.
+         target=null;l.pendingReason='Cambio de central pendiente: el segundo líbero podrá entrar tras otro rally.';
+       }else l.pendingReason='';
+     }else l.pendingReason='';
+   }else if(!prev){
+     // Si acabamos de sacar un líbero, no permitir que vuelva a entrar antes del siguiente rally.
+     if(l.mode!=='single'&&target&&vcLiberoRalliesCompleted(m)<=l.lastReplacementAt){
+       target=null;l.pendingReason='Esperando un rally completado antes de otra entrada de líbero.';
+     }else l.pendingReason='';
+   }
+   if(target){m.lineup.ours[target.pos]=target.liberoId;m.libero.activeForId=target.centralId;
+     m.libero.activePosition=target.pos;m.libero.activePlayerId=target.liberoId;}
+   else{m.libero.activeForId=null;m.libero.activePosition='';m.libero.activePlayerId=null}
+   if(record){
+     const changed=(prev?.pos||'')!==(target?.pos||'')||Number(prev?.centralId||0)!==Number(target?.centralId||0)||Number(prev?.liberoId||0)!==Number(target?.liberoId||0);
+     if(changed){vcRecordLiberoTransition(m,prev,target);if(l.mode!=='single')l.lastReplacementAt=vcLiberoRalliesCompleted(m)}
+   }
+   return target;
+ }

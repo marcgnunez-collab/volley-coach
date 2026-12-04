@@ -627,7 +627,17 @@ function minutosListaEjercicios(lista){
   if(modern?.VERSION==='20.5.74'&&modern.pureOnly===true&&typeof modern.totalMinutes==='function')return modern.totalMinutes(lista);
   return (lista||[]).reduce((a,e)=>a+(Number(e.tiempo)||0),0);
 }
-function fundamentosConMinutos(lista){/* VC20761_ADAPTER:VC_TRAINING_SESSION_20761:minutesByFundamental */const vc20761=window.VC_TRAINING_SESSION_20761;if(vc20761?.VERSION==='20.7.61'&&vc20761.pureOnly===true&&typeof vc20761.minutesByFundamental==='function')return vc20761.minutesByFundamental(lista,normalizarFundamentos);/* VC20761_ADAPTER_END */const c={};(lista||[]).forEach(e=>{const fs=normalizarFundamentos(e);if(!fs.length)return;const m=(Number(e.tiempo)||0)/fs.length;fs.forEach(f=>c[f]=(c[f]||0)+m)});return c}
+function fundamentosConMinutos(lista){/* VC2083_GENERATED_fundamentosConMinutos_0_BEGIN */
+return (()=>{
+function minutesByFundamental(list, fundamentals) {
+    const c = {};
+    (list || []).forEach(e => { const fs = fundamentals(e); if (!fs.length)
+        return; const m = (Number(e.tiempo) || 0) / fs.length; fs.forEach(f => c[f] = (c[f] || 0) + m); });
+    return c;
+}
+return minutesByFundamental(lista,normalizarFundamentos);
+})();
+/* VC2083_GENERATED_fundamentosConMinutos_0_END */}
 function renderFocusRows(conteo,vacio='Sin trabajo registrado todavía.'){const vals=Object.entries(conteo||{}).sort((a,b)=>b[1]-a[1]);if(!vals.length)return `<div class="dashboard-empty">${esc(vacio)}</div>`;const max=Math.max(...vals.map(x=>x[1]),1);return vals.slice(0,5).map(([f,m])=>`<div class="dashboard-focus-row"><span>${esc(f)}</span><div class="dashboard-focus-track"><span style="width:${Math.max(5,m/max*100)}%"></span></div><b>${Math.round(m)}m</b></div>`).join('')}
 function abrirSesionDesdeDashboard(){showView('entrenamiento',botonVista('entrenamiento'))}
 function abrirSiguientePlanDashboard(id){usarPlan(id)}
@@ -682,31 +692,67 @@ function save(){
 function showView(id,btn){const vc1532PreviousView=document.querySelector('.view.active')?.id;if(id!=='ejercicios'){seccionDestinoSesion=null;crearEjercicioDestinoSesion=null}document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));if($(id))$(id).classList.add('active');document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');if(id==='dashboard'){renderDashboard();if(typeof renderDashboardPlayers==='function')renderDashboardPlayers()}if(id==='entrenamiento'){renderizarSesion();if(typeof renderSessionRoster==='function')renderSessionRoster()}if(id==='ejercicios'){renderDestinoBiblioteca();filtrarEjercicios();}if(id==='planificacion')renderPlanificacion();if(id==='jugadores'&&typeof renderPlayers==='function')renderPlayers();if(id==='historial')renderHistorial();if(id==='estadisticas')renderStats();if(vc1532PreviousView!==id)window.scrollTo({top:0,behavior:'smooth'});}
 function botonVista(id){const mapa={dashboard:0,entrenamiento:1,planificacion:2,ejercicios:3,jugadores:4,historial:5,estadisticas:6};return document.querySelectorAll('.tab-btn')[mapa[id]]||null}
 function abrirBibliotecaNormal(btn){const estabaCreando=!!crearEjercicioDestinoSesion;seccionDestinoSesion=null;crearEjercicioDestinoSesion=null;if(estabaCreando)cancelarEdicion();showView('ejercicios',btn);renderDestinoBiblioteca()}
-function normalizarSeccionEntreno(slug,e){/* VC20761_ADAPTER:VC_TRAINING_SESSION_20761:normalizeSection */const vc20761=window.VC_TRAINING_SESSION_20761;if(vc20761?.VERSION==='20.7.61'&&vc20761.pureOnly===true&&typeof vc20761.normalizeSection==='function')return vc20761.normalizeSection(slug,e,MAPA_SECCIONES_LEGACY,SECCIONES_ENTRENO,normalizarFundamentos);/* VC20761_ADAPTER_END */
-  const limpio=MAPA_SECCIONES_LEGACY[String(slug||'')]||'';
-  if(limpio&&SECCIONES_ENTRENO[limpio])return limpio;
-  return seccionNaturalEjercicio(e||{});
+function normalizarSeccionEntreno(slug,e){/* VC2083_GENERATED_normalizarSeccionEntreno_0_BEGIN */
+return (()=>{
+function naturalSection(e, fundamentals) {
+    const fs = fundamentals(e), t = (e && e.tipo) || '', fase = String((e && e.fase) || '');
+    if (fase === 'Calentamiento')
+        return 'activacion';
+    if (t === 'Analítico' || fs.includes('Control'))
+        return 'tecnica';
+    if (t === 'Puesta en juego' || t === 'Juego reducido')
+        return 'aplicado';
+    if (t === 'Juego')
+        return 'juego';
+    return 'especifico';
 }
-function seccionNaturalEjercicio(e){/* VC20761_ADAPTER:VC_TRAINING_SESSION_20761:naturalSection */const vc20761=window.VC_TRAINING_SESSION_20761;if(vc20761?.VERSION==='20.7.61'&&vc20761.pureOnly===true&&typeof vc20761.naturalSection==='function')return vc20761.naturalSection(e,normalizarFundamentos);/* VC20761_ADAPTER_END */
-  const fs=normalizarFundamentos(e),t=(e&&e.tipo)||'',fase=String((e&&e.fase)||'');
-  if(fase==='Calentamiento')return 'activacion';
-  if(t==='Analítico'||fs.includes('Control'))return 'tecnica';
-  if(t==='Puesta en juego'||t==='Juego reducido')return 'aplicado';
-  if(t==='Juego')return 'juego';
-  return 'especifico';
+function normalizeSection(slug, e, aliases, sections, fundamentals) {
+    const limpio = aliases[String(slug || '')] || '';
+    if (limpio && sections[limpio])
+        return limpio;
+    return naturalSection(e || {}, fundamentals);
 }
+return normalizeSection(slug,e,MAPA_SECCIONES_LEGACY,SECCIONES_ENTRENO,normalizarFundamentos);
+})();
+/* VC2083_GENERATED_normalizarSeccionEntreno_0_END */}
+function seccionNaturalEjercicio(e){/* VC2083_GENERATED_seccionNaturalEjercicio_0_BEGIN */
+return (()=>{
+function naturalSection(e, fundamentals) {
+    const fs = fundamentals(e), t = (e && e.tipo) || '', fase = String((e && e.fase) || '');
+    if (fase === 'Calentamiento')
+        return 'activacion';
+    if (t === 'Analítico' || fs.includes('Control'))
+        return 'tecnica';
+    if (t === 'Puesta en juego' || t === 'Juego reducido')
+        return 'aplicado';
+    if (t === 'Juego')
+        return 'juego';
+    return 'especifico';
+}
+return naturalSection(e,normalizarFundamentos);
+})();
+/* VC2083_GENERATED_seccionNaturalEjercicio_0_END */}
 function normalizarMapaSecciones(mapa){const out={};Object.entries(mapa&&typeof mapa==='object'?mapa:{}).forEach(([id,slug])=>out[id]=normalizarSeccionEntreno(slug));return out}
-function combinarNotasEntreno(...partes){/* VC20761_ADAPTER:VC_TRAINING_SESSION_20761:combineNotes */const vc20761=window.VC_TRAINING_SESSION_20761;if(vc20761?.VERSION==='20.7.61'&&vc20761.pureOnly===true&&typeof vc20761.combineNotes==='function')return vc20761.combineNotes(...partes);/* VC20761_ADAPTER_END */return partes.map(x=>String(x||'').trim()).filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).join('\n')}
-function normalizarNotasEntreno(notas,calentamiento=''){/* VC20761_ADAPTER:VC_TRAINING_SESSION_20761:normalizeNotes */const vc20761=window.VC_TRAINING_SESSION_20761;if(vc20761?.VERSION==='20.7.61'&&vc20761.pureOnly===true&&typeof vc20761.normalizeNotes==='function')return vc20761.normalizeNotes(notas,calentamiento);/* VC20761_ADAPTER_END */
-  notas=notas&&typeof notas==='object'?notas:{};
-  return {
-    activacion:combinarNotasEntreno(notas.activacion,calentamiento),
-    tecnica:combinarNotasEntreno(notas.tecnica,notas.controles,notas.analiticos),
-    especifico:combinarNotasEntreno(notas.especifico,notas.especificos),
-    aplicado:combinarNotasEntreno(notas.aplicado,notas.desarrollo,notas.reducidos),
-    juego:combinarNotasEntreno(notas.juego)
-  };
+function combinarNotasEntreno(...partes){/* VC2083_GENERATED_combinarNotasEntreno_0_BEGIN */
+return (()=>{
+function combineNotes(...parts) {
+    return parts.map(x => String(x || '').trim()).filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join('\n');
 }
+return combineNotes(...partes);
+})();
+/* VC2083_GENERATED_combinarNotasEntreno_0_END */}
+function normalizarNotasEntreno(notas,calentamiento=''){/* VC2083_GENERATED_normalizarNotasEntreno_0_BEGIN */
+return (()=>{
+function combineNotes(...parts) {
+    return parts.map(x => String(x || '').trim()).filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join('\n');
+}
+function normalizeNotes(notes, warmup = '') {
+    const n = notes && typeof notes === 'object' ? notes : {};
+    return { activacion: combineNotes(n.activacion, warmup), tecnica: combineNotes(n.tecnica, n.controles, n.analiticos), especifico: combineNotes(n.especifico, n.especificos), aplicado: combineNotes(n.aplicado, n.desarrollo, n.reducidos), juego: combineNotes(n.juego) };
+}
+return normalizeNotes(notas,calentamiento);
+})();
+/* VC2083_GENERATED_normalizarNotasEntreno_0_END */}
 // Read-only equivalence adapter for legacy plans. The active training view
 // historically added these derived fields when receiving a cloud record.
 // Applying the same deterministic normalization to BOTH copies allows the
@@ -983,26 +1029,50 @@ function guardarSesionEnPlanificacion(limpiar=false){
   }
   return true;
 }
-function normalizarTextoPlan(v){/* VC20761_ADAPTER:VC_TRAINING_SESSION_20761:normalizePlanText */const vc20761=window.VC_TRAINING_SESSION_20761;if(vc20761?.VERSION==='20.7.61'&&vc20761.pureOnly===true&&typeof vc20761.normalizePlanText==='function')return vc20761.normalizePlanText(v);/* VC20761_ADAPTER_END */return String(v||'').trim().toLowerCase().replace(/\s+/g,' ')}
-function buscarPlanCompatibleSesion(fecha,preferidoId=null){/* VC20761_ADAPTER:VC_TRAINING_SESSION_20761:findCompatiblePlan */const vc20761=window.VC_TRAINING_SESSION_20761;if(vc20761?.VERSION==='20.7.61'&&vc20761.pureOnly===true&&typeof vc20761.findCompatiblePlan==='function')return vc20761.findCompatiblePlan(planificacion,fecha,preferidoId,sesionActual,meta.objetivo);/* VC20761_ADAPTER_END */
-  const preferido=preferidoId?planificacion.find(p=>p.id===Number(preferidoId)):null;
-  if(preferido&&!preferido.realizado)return preferido;
-  const candidatos=planificacion.filter(p=>p.fecha===fecha&&!p.realizado);
-  if(candidatos.length===1)return candidatos[0];
-  if(!candidatos.length)return null;
-  const idsSesion=new Set(sesionActual.map(Number));
-  const objSesion=normalizarTextoPlan(meta.objetivo);
-  let mejor=null,mejorPuntos=0,empate=false;
-  candidatos.forEach(p=>{
-    let puntos=0;const objPlan=normalizarTextoPlan(p.objetivo);
-    if(objSesion&&objPlan&&objSesion===objPlan)puntos+=8;
-    const idsPlan=(p.ejercicios||[]).map(e=>Number(e.id)).filter(Boolean);
-    idsPlan.forEach(id=>{if(idsSesion.has(id))puntos+=2});
-    if(idsPlan.length&&idsSesion.size&&idsPlan.length===idsSesion.size&&idsPlan.every(id=>idsSesion.has(id)))puntos+=5;
-    if(puntos>mejorPuntos){mejor=p;mejorPuntos=puntos;empate=false}else if(puntos===mejorPuntos&&puntos>0){empate=true}
-  });
-  return mejorPuntos>0&&!empate?mejor:null;
+function normalizarTextoPlan(v){/* VC2083_GENERATED_normalizarTextoPlan_0_BEGIN */
+return (()=>{
+function normalizePlanText(v) { return String(v || '').trim().toLowerCase().replace(/\s+/g, ' '); }
+return normalizePlanText(v);
+})();
+/* VC2083_GENERATED_normalizarTextoPlan_0_END */}
+function buscarPlanCompatibleSesion(fecha,preferidoId=null){/* VC2083_GENERATED_buscarPlanCompatibleSesion_0_BEGIN */
+return (()=>{
+function normalizePlanText(v) { return String(v || '').trim().toLowerCase().replace(/\s+/g, ' '); }
+function findCompatiblePlan(plans, date, preferredId, sessionIds, objective) {
+    const preferred = preferredId ? plans.find(p => p.id === Number(preferredId)) : null;
+    if (preferred && !preferred.realizado)
+        return preferred;
+    const candidates = plans.filter(p => p.fecha === date && !p.realizado);
+    if (candidates.length === 1)
+        return candidates[0];
+    if (!candidates.length)
+        return null;
+    const ids = new Set(sessionIds.map(Number)), obj = normalizePlanText(objective);
+    let best = null, bestPoints = 0, tie = false;
+    candidates.forEach(p => {
+        let points = 0;
+        const planObj = normalizePlanText(p.objetivo);
+        if (obj && planObj && obj === planObj)
+            points += 8;
+        const planIds = (p.ejercicios || []).map(e => Number(e.id)).filter(Boolean);
+        planIds.forEach(id => { if (ids.has(id))
+            points += 2; });
+        if (planIds.length && ids.size && planIds.length === ids.size && planIds.every(id => ids.has(id)))
+            points += 5;
+        if (points > bestPoints) {
+            best = p;
+            bestPoints = points;
+            tie = false;
+        }
+        else if (points === bestPoints && points > 0) {
+            tie = true;
+        }
+    });
+    return bestPoints > 0 && !tie ? best : null;
 }
+return findCompatiblePlan(planificacion,fecha,preferidoId,sesionActual,meta.objetivo);
+})();
+/* VC2083_GENERATED_buscarPlanCompatibleSesion_0_END */}
 function ejerciciosHistorialDesdePlan(p){
   const mapa=p.seccionesEjercicios&&typeof p.seccionesEjercicios==='object'?p.seccionesEjercicios:{};
   return (p.ejercicios||[]).map(x=>{
@@ -1080,9 +1150,17 @@ function finalizarEntrenamiento(){
   reiniciarSesionActual();renderHistorial();renderStats();renderPlanificacion();
   alert(planId?'✅ Entrenamiento guardado en Historial. En Planificación sigue pendiente hasta que pulses «Realizado».':'✅ Entrenamiento guardado en Historial.');
 }
-function fundamentosSesion(h){/* VC20761_ADAPTER:VC_TRAINING_SESSION_20761:uniqueSessionFundamentals */const vc20761=window.VC_TRAINING_SESSION_20761;if(vc20761?.VERSION==='20.7.61'&&vc20761.pureOnly===true&&typeof vc20761.uniqueSessionFundamentals==='function')return vc20761.uniqueSessionFundamentals(h.ejercicios,normalizarFundamentos);/* VC20761_ADAPTER_END */
-  const fs=[];(h.ejercicios||[]).forEach(e=>normalizarFundamentos(e).forEach(f=>{if(!fs.includes(f))fs.push(f)}));return fs;
+function fundamentosSesion(h){/* VC2083_GENERATED_fundamentosSesion_0_BEGIN */
+return (()=>{
+function uniqueSessionFundamentals(list, fundamentals) {
+    const fs = [];
+    (list || []).forEach(e => fundamentals(e).forEach(f => { if (!fs.includes(f))
+        fs.push(f); }));
+    return fs;
 }
+return uniqueSessionFundamentals(h.ejercicios,normalizarFundamentos);
+})();
+/* VC2083_GENERATED_fundamentosSesion_0_END */}
 /* V12.5 removed unreachable function: notasBloquesHistorial */
 function toggleTrainingDetail(team,id){const el=$('training-'+team+'-'+id);if(el)el.classList.toggle('open')}
 function repetirSesionEquipo(team,id){

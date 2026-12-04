@@ -73,7 +73,7 @@ function readSource(root,name,additionalSource){
  if(first<0||last<=first)throw Error('Missing immutable bundled source '+name);
  let body=contents.slice(first+begin.length,last)+(source.newline?'\n':'');
  if(name==='025-v710-video-analysis-module.js'&&source.bundle==='026-v720-clip-studio-module.js'&&source.prefix==='VC20710'){
-  body=body.replace(/\/\* VC20761_ADAPTER:VC_CLIP_READ_20761:[^\n]+?\/\* VC20761_ADAPTER_END \*\//g,'');
+  body=require('./fixtures/training-video-historic.cjs').restoreHistoricTrainingVideo(body);
  }
  const digest=createHash('sha256').update(body).digest('hex');
  if(digest!==expected)throw Error('Bundled source checksum changed: '+name);

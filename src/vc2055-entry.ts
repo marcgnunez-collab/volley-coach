@@ -70,8 +70,6 @@ import {mountClubRehydrationPanel} from './state/club-entity-rehydration-runtime
 import {mountPlayerShadowPanel} from './state/player-shadow-runtime';
 import {mountTrainingShadowPanel} from './state/training-shadow-runtime';
 import {installStabilityDiagnostics} from './diagnostics/stability-runtime';
-import {installTrainingSessionBridge} from './training/session-runtime';
-import {installClipReadBridge} from './video/clip-read-runtime';
 import {installTrainingPlanningBridge} from './training/planning-runtime';
 import {installTrainingCatalogBridge} from './training/catalog-runtime';
 import {installTrainingFilterBridge} from './training/library-filter-runtime';
@@ -277,8 +275,6 @@ if(typeof window!=='undefined'&&window.document){
  ]);
  runStartupGroup(window,'training-video',[
   ['installTrainingPlanningBridge',()=>{ return installTrainingPlanningBridge(window);}],
-  ['installTrainingSessionBridge',()=>{ return installTrainingSessionBridge(window);}],
-  ['installClipReadBridge',()=>{ return installClipReadBridge(window);}],
   ['installTrainingCatalogBridge',()=>{ return installTrainingCatalogBridge(window);}],
   ['installTrainingFilterBridge',()=>{ return installTrainingFilterBridge(window);}],
  ]);
