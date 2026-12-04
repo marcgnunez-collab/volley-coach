@@ -58,11 +58,6 @@ function preserveLegacyRuntime(){
      :await readFile(path.join(ROOT,entry.name));
     this.emitFile({type:'asset',fileName:entry.name,source});
    }
-   // Critical video bundle must exist as a root JavaScript asset, not HTML.
-   const clip='026-v720-clip-studio-module.js';
-   const emitted=Object.values(bundle).find(asset=>asset.fileName===clip);
-   if(!emitted||emitted.type!=='asset'||!String(Buffer.from(emitted.source)).includes('VC20710_SOURCE_BEGIN:026-v720-clip-studio-module.js'))
-    throw Error('Missing or invalid critical clip studio bundle: '+clip);
    // Stable, on-demand catalog URL; only fetched if the new typed API is used.
    // Not included in the shell precache, and never injected into the domain lib.
    const catalog='vc20742-training-catalog.json';
@@ -84,6 +79,18 @@ function preserveLegacyRuntime(){
    }
    const replacement=generated.length?`SHELL.push(${generated.map(file=>JSON.stringify(file)).join(',')});`:marker;
    this.emitFile({type:'asset',fileName:'service-worker.js',source:builtSW.replace(marker,replacement)});
+  },
+  // Rolldown may not expose an asset emitted in generateBundle through the
+  // current bundle snapshot. Verify the actual written output instead.
+  async writeBundle(options){
+   const clip='026-v720-clip-studio-module.js';
+   const dir=path.resolve(ROOT,options.dir??'dist');
+   const expected=await readFile(path.join(ROOT,clip));
+   let actual;
+   try{actual=await readFile(path.join(dir,clip));}
+   catch(error){throw new Error('Missing critical clip studio output: '+clip,{cause:error});}
+   if(!actual.equals(expected)||!actual.includes(Buffer.from('VC20710_SOURCE_BEGIN:'+clip)))
+    throw Error('Invalid critical clip studio output: '+clip);
   }
  };
 }
