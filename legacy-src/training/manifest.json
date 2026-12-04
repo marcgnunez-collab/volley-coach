@@ -1,0 +1,50 @@
+{
+  "schema": "vc-training-source/1",
+  "output": "002-core-training-v150-monolithic.js",
+  "parts": [
+    {
+      "file": "01-catalog-and-exercise-migrations.js.part",
+      "anchor": null
+    },
+    {
+      "file": "02-local-storage-and-club-model.js.part",
+      "anchor": "VC1531_PACK_PREFIX"
+    },
+    {
+      "file": "03-team-and-dashboard.js.part",
+      "anchor": "actualizarSelectorEquipo"
+    },
+    {
+      "file": "04-session-and-training-view.js.part",
+      "anchor": "normalizarSeccionEntreno"
+    },
+    {
+      "file": "05-exercise-library.js.part",
+      "anchor": "getForm"
+    },
+    {
+      "file": "06-session-completion-and-history.js.part",
+      "anchor": "reiniciarSesionActual"
+    },
+    {
+      "file": "07-backup-and-training-reports.js.part",
+      "anchor": "exportarDatos"
+    },
+    {
+      "file": "08-planning-and-autoarchive.js.part",
+      "anchor": "lunesDeSemana"
+    },
+    {
+      "file": "09-cloud-compatibility.js.part",
+      "anchor": "cloudClient"
+    },
+    {
+      "file": "10-calendar-library-and-templates.js.part",
+      "anchor": "semanaBase"
+    },
+    {
+      "file": "11-workspace-overrides-and-startup.js.part",
+      "anchor": "_fillFormV58"
+    }
+  ]
+}

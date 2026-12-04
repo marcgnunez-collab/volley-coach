@@ -1,0 +1,165 @@
+
+
+// Catálogo depurado: conserva las escuelas originales y fusiona progresiones redundantes sin perder sus variantes.
+const $=id=>document.getElementById(id); const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
+/* V20.7.6: defaults supplied by the synchronous catalog data module. */
+let baseDeDatos=[];
+
+/* V20.7.6: EJERCICIOS_PROPIOS_183 supplied by the synchronous catalog data module. */
+/* V20.7.6: EJERCICIOS_PROPIOS_287_NUEVOS supplied by the synchronous catalog data module. */
+function codigoEjercicioPropio(e){
+  if(e&&e.codigo)return String(e.codigo).trim();
+  const m=String(e&&e.nombre||'').match(/^([A-Z]+(?:\d+)?(?:-\d+)?|[A-Z]+\d+-\d+)\s*[·\-:]\s*/);
+  return m?m[1]:'';
+}
+function asegurarEjerciciosPropios183(){
+  const existentes=new Set(baseDeDatos.map(codigoEjercicioPropio).filter(Boolean));
+  let siguiente=Math.max(1000,...baseDeDatos.map(e=>Number(e.id)||0))+1,agregados=0;
+  EJERCICIOS_PROPIOS_183.forEach(src=>{
+    if(existentes.has(src.codigo))return;
+    const fs=[...new Set(src.fundamentos||[])];
+    baseDeDatos.push({
+      id:siguiente++,codigo:src.codigo,
+      nombre:src.codigo+' · '+src.nombre,
+      escuela:'Propia',
+      fundamentos:fs,fundamento:fs[0]||'',
+      tipo:src.tipo||'',
+      objetivo:src.objetivo||'',
+      descripcion:src.descripcion||'',
+      formato:'',nivel:'Intermedio',intensidad:'Media',jugadores:'',material:'',
+      variantes:src.variantes||'',errores:src.errores||'',video:'',favorito:false,usos:0,tiempo:0,fase:'Parte principal',pizarra:null
+    });
+    existentes.add(src.codigo);agregados++;
+  });
+  return agregados;
+}
+function asegurarEjerciciosPropios287Nuevos(){
+  const existentes=new Set(baseDeDatos.map(codigoEjercicioPropio).filter(Boolean));
+  let siguiente=Math.max(2000,...baseDeDatos.map(e=>Number(e.id)||0))+1,agregados=0;
+  EJERCICIOS_PROPIOS_287_NUEVOS.forEach(src=>{
+    if(existentes.has(src.codigo))return;
+    const fs=[...new Set(src.fundamentos||[])];
+    baseDeDatos.push({
+      id:siguiente++,codigo:src.codigo,
+      nombre:src.codigo+' · '+src.nombre,
+      escuela:'Propia',
+      fundamentos:fs,fundamento:fs[0]||'',
+      tipo:src.tipo||'',
+      objetivo:src.objetivo||'',
+      descripcion:src.descripcion||'',
+      formato:'',nivel:'Intermedio',intensidad:'Media',jugadores:'',material:'',
+      variantes:src.variantes||'',errores:src.errores||'',video:'',favorito:false,usos:0,tiempo:0,fase:'Parte principal',pizarra:null
+    });
+    existentes.add(src.codigo);agregados++;
+  });
+  return agregados;
+}
+
+/* V20.7.6: LIMPIEZA_RECEPCION_V1 supplied by the synchronous catalog data module. */
+function aplicarLimpiezaRecepcionV1(){
+  let cambios=0;const idMap=new Map();
+  const porCodigo=c=>baseDeDatos.find(e=>codigoEjercicioPropio(e)===c);
+  LIMPIEZA_RECEPCION_V1.forEach(r=>{
+    let keep=r.keepCode?porCodigo(r.keepCode):baseDeDatos.find(e=>Number(e.id)===Number(r.keepId));
+    if(!keep)return;
+    const targets=baseDeDatos.filter(e=>r.targetCodes.includes(codigoEjercicioPropio(e)));
+    targets.forEach(t=>idMap.set(Number(t.id),Number(keep.id)));
+    const merged=clonar(keep),todos=[keep,...targets],canon=r.canonical||{};
+    merged.usos=todos.reduce((a,e)=>a+(Number(e.usos)||0),0);
+    merged.favorito=todos.some(e=>!!e.favorito);
+    ['tiempo','formato','nivel','intensidad','jugadores','material','video','fase','pizarra'].forEach(k=>{
+      const val=todos.map(e=>e&&e[k]).find(v=>v!==undefined&&v!==null&&String(v)!==''&&!(k==='tiempo'&&Number(v)===0));if(val!==undefined)merged[k]=val;
+    });
+    ['nombre','objetivo','descripcion','variantes','errores','tipo','escuela','codigo','fundamento','fundamentos'].forEach(k=>{if(canon[k]!==undefined)merged[k]=clonar(canon[k])});
+    const idx=baseDeDatos.indexOf(keep);baseDeDatos[idx]=merged;
+    if(targets.length){baseDeDatos=baseDeDatos.filter(e=>!targets.includes(e));cambios+=targets.length}
+    if(keep.nombre!==merged.nombre||keep.descripcion!==merged.descripcion||keep.objetivo!==merged.objetivo)cambios++;
+  });
+  const mapId=id=>idMap.get(Number(id))||Number(id);
+  const migrarSecciones=obj=>{if(!obj||typeof obj!=='object')return obj;const out={};Object.entries(obj).forEach(([k,v])=>out[String(mapId(k))]=v);return out};
+  const migrarEjercicios=arr=>Array.isArray(arr)?arr.map(e=>{if(!e||e.id==null)return e;const n=mapId(e.id);return n!==Number(e.id)?{...e,id:n}:e}):arr;
+  const migrarEntreno=h=>{if(!h||typeof h!=='object')return h;if(h.ejercicios)h.ejercicios=migrarEjercicios(h.ejercicios);if(h.seccionesEjercicios)h.seccionesEjercicios=migrarSecciones(h.seccionesEjercicios);return h};
+  if(equiposData&&typeof equiposData==='object')Object.keys(equiposData).forEach(team=>{const ed=equiposData[team];if(!ed)return;if(Array.isArray(ed.sesionActual))ed.sesionActual=[...new Set(ed.sesionActual.map(mapId))].filter(id=>baseDeDatos.some(e=>Number(e.id)===Number(id)));if(ed.meta&&ed.meta.seccionesEjercicios)ed.meta.seccionesEjercicios=migrarSecciones(ed.meta.seccionesEjercicios);if(Array.isArray(ed.planificacion))ed.planificacion=ed.planificacion.map(migrarEntreno);if(Array.isArray(ed.historial))ed.historial=ed.historial.map(migrarEntreno)});
+  return cambios;
+}
+
+
+/* V20.7.6: LIMPIEZA_COLOCACION_V1 supplied by the synchronous catalog data module. */
+/* V20.7.6: LIMPIEZA_ATAQUE_V1 supplied by the synchronous catalog data module. */
+function aplicarLimpiezaAtaqueV1(){
+  let cambios=0;const idMap=new Map();
+  const porCodigo=c=>baseDeDatos.find(e=>codigoEjercicioPropio(e)===c);
+  LIMPIEZA_ATAQUE_V1.forEach(r=>{
+    let keep=r.keepCode?porCodigo(r.keepCode):baseDeDatos.find(e=>Number(e.id)===Number(r.keepId));
+    if(!keep)return;
+    const tc=new Set(r.targetCodes||[]),ti=new Set((r.targetIds||[]).map(Number));
+    const targets=baseDeDatos.filter(e=>e!==keep&&(tc.has(codigoEjercicioPropio(e))||ti.has(Number(e.id))));
+    targets.forEach(x=>idMap.set(Number(x.id),Number(keep.id)));
+    const merged=clonar(keep),todos=[keep,...targets],canon=r.canonical||{};
+    merged.usos=todos.reduce((a,e)=>a+(Number(e.usos)||0),0);merged.favorito=todos.some(e=>!!e.favorito);
+    ['tiempo','formato','nivel','intensidad','jugadores','material','video','fase','pizarra'].forEach(k=>{const val=todos.map(e=>e&&e[k]).find(v=>v!==undefined&&v!==null&&String(v)!==''&&!(k==='tiempo'&&Number(v)===0));if(val!==undefined)merged[k]=val});
+    ['nombre','objetivo','descripcion','variantes','errores','tipo','escuela','codigo','fundamento','fundamentos'].forEach(k=>{if(canon[k]!==undefined)merged[k]=clonar(canon[k])});
+    const idx=baseDeDatos.indexOf(keep);baseDeDatos[idx]=merged;if(targets.length){baseDeDatos=baseDeDatos.filter(e=>!targets.includes(e));cambios+=targets.length}
+  });
+  const mapId=id=>idMap.get(Number(id))||Number(id);
+  const migrarSecciones=obj=>{if(!obj||typeof obj!=='object')return obj;const out={};Object.entries(obj).forEach(([k,v])=>out[String(mapId(k))]=v);return out};
+  const migrarEjercicios=arr=>Array.isArray(arr)?arr.map(e=>{if(!e||e.id==null)return e;const n=mapId(e.id);return n!==Number(e.id)?{...e,id:n}:e}):arr;
+  const migrarEntreno=h=>{if(!h||typeof h!=='object')return h;if(h.ejercicios)h.ejercicios=migrarEjercicios(h.ejercicios);if(h.seccionesEjercicios)h.seccionesEjercicios=migrarSecciones(h.seccionesEjercicios);return h};
+  if(equiposData&&typeof equiposData==='object')Object.keys(equiposData).forEach(team=>{const ed=equiposData[team];if(!ed)return;if(Array.isArray(ed.sesionActual))ed.sesionActual=[...new Set(ed.sesionActual.map(mapId))].filter(id=>baseDeDatos.some(e=>Number(e.id)===Number(id)));if(ed.meta&&ed.meta.seccionesEjercicios)ed.meta.seccionesEjercicios=migrarSecciones(ed.meta.seccionesEjercicios);if(Array.isArray(ed.planificacion))ed.planificacion=ed.planificacion.map(migrarEntreno);if(Array.isArray(ed.historial))ed.historial=ed.historial.map(migrarEntreno)});
+  return cambios;
+}
+
+/* V20.7.6: LIMPIEZA_DEFENSA_BLOQUEO_V1 supplied by the synchronous catalog data module. */
+function aplicarLimpiezaDefensaBloqueoV1(){
+  let cambios=0;const idMap=new Map();const porCodigo=c=>baseDeDatos.find(e=>codigoEjercicioPropio(e)===c);
+  LIMPIEZA_DEFENSA_BLOQUEO_V1.forEach(r=>{let keep=r.keepCode?porCodigo(r.keepCode):baseDeDatos.find(e=>Number(e.id)===Number(r.keepId));if(!keep)return;const tc=new Set(r.targetCodes||[]),ti=new Set((r.targetIds||[]).map(Number));const targets=baseDeDatos.filter(e=>e!==keep&&(tc.has(codigoEjercicioPropio(e))||ti.has(Number(e.id))));targets.forEach(x=>idMap.set(Number(x.id),Number(keep.id)));const merged=clonar(keep),todos=[keep,...targets],canon=r.canonical||{};merged.usos=todos.reduce((a,e)=>a+(Number(e.usos)||0),0);merged.favorito=todos.some(e=>!!e.favorito);['tiempo','formato','nivel','intensidad','jugadores','material','video','fase','pizarra'].forEach(k=>{const val=todos.map(e=>e&&e[k]).find(v=>v!==undefined&&v!==null&&String(v)!==''&&!(k==='tiempo'&&Number(v)===0));if(val!==undefined)merged[k]=val});['nombre','objetivo','descripcion','variantes','errores','tipo','escuela','codigo','fundamento','fundamentos'].forEach(k=>{if(canon[k]!==undefined)merged[k]=clonar(canon[k])});const idx=baseDeDatos.indexOf(keep);baseDeDatos[idx]=merged;if(targets.length){baseDeDatos=baseDeDatos.filter(e=>!targets.includes(e));cambios+=targets.length}});
+  const mapId=id=>idMap.get(Number(id))||Number(id);const migrarSecciones=obj=>{if(!obj||typeof obj!=='object')return obj;const out={};Object.entries(obj).forEach(([k,v])=>out[String(mapId(k))]=v);return out};const migrarEjercicios=arr=>Array.isArray(arr)?arr.map(e=>{if(!e||e.id==null)return e;const n=mapId(e.id);return n!==Number(e.id)?{...e,id:n}:e}):arr;const migrarEntreno=h=>{if(!h||typeof h!=='object')return h;if(h.ejercicios)h.ejercicios=migrarEjercicios(h.ejercicios);if(h.seccionesEjercicios)h.seccionesEjercicios=migrarSecciones(h.seccionesEjercicios);return h};if(equiposData&&typeof equiposData==='object')Object.keys(equiposData).forEach(team=>{const ed=equiposData[team];if(!ed)return;if(Array.isArray(ed.sesionActual))ed.sesionActual=[...new Set(ed.sesionActual.map(mapId))].filter(id=>baseDeDatos.some(e=>Number(e.id)===Number(id)));if(ed.meta&&ed.meta.seccionesEjercicios)ed.meta.seccionesEjercicios=migrarSecciones(ed.meta.seccionesEjercicios);if(Array.isArray(ed.planificacion))ed.planificacion=ed.planificacion.map(migrarEntreno);if(Array.isArray(ed.historial))ed.historial=ed.historial.map(migrarEntreno)});return cambios;
+}
+
+function aplicarLimpiezaColocacionV1(){
+  let cambios=0;const idMap=new Map();
+  const porCodigo=c=>baseDeDatos.find(e=>codigoEjercicioPropio(e)===c);
+  LIMPIEZA_COLOCACION_V1.forEach(r=>{
+    let keep=r.keepCode?porCodigo(r.keepCode):baseDeDatos.find(e=>Number(e.id)===Number(r.keepId));
+    if(!keep)return;
+    const targetCodeSet=new Set(r.targetCodes||[]),targetIdSet=new Set((r.targetIds||[]).map(Number));
+    const targets=baseDeDatos.filter(e=>e!==keep&&(targetCodeSet.has(codigoEjercicioPropio(e))||targetIdSet.has(Number(e.id))));
+    targets.forEach(x=>idMap.set(Number(x.id),Number(keep.id)));
+    const merged=clonar(keep),todos=[keep,...targets],canon=r.canonical||{};
+    merged.usos=todos.reduce((a,e)=>a+(Number(e.usos)||0),0);
+    merged.favorito=todos.some(e=>!!e.favorito);
+    ['tiempo','formato','nivel','intensidad','jugadores','material','video','fase','pizarra'].forEach(k=>{
+      const val=todos.map(e=>e&&e[k]).find(v=>v!==undefined&&v!==null&&String(v)!==''&&!(k==='tiempo'&&Number(v)===0));
+      if(val!==undefined)merged[k]=val;
+    });
+    ['nombre','objetivo','descripcion','variantes','errores','tipo','escuela','codigo','fundamento','fundamentos'].forEach(k=>{if(canon[k]!==undefined)merged[k]=clonar(canon[k])});
+    const idx=baseDeDatos.indexOf(keep);baseDeDatos[idx]=merged;
+    if(targets.length){baseDeDatos=baseDeDatos.filter(e=>!targets.includes(e));cambios+=targets.length}
+    if(keep.nombre!==merged.nombre||keep.descripcion!==merged.descripcion||keep.objetivo!==merged.objetivo||keep.variantes!==merged.variantes||keep.errores!==merged.errores)cambios++;
+  });
+  const mapId=id=>idMap.get(Number(id))||Number(id);
+  const migrarSecciones=obj=>{if(!obj||typeof obj!=='object')return obj;const out={};Object.entries(obj).forEach(([k,v])=>out[String(mapId(k))]=v);return out};
+  const migrarEjercicios=arr=>Array.isArray(arr)?arr.map(e=>{if(!e||e.id==null)return e;const n=mapId(e.id);return n!==Number(e.id)?{...e,id:n}:e}):arr;
+  const migrarEntreno=h=>{if(!h||typeof h!=='object')return h;if(h.ejercicios)h.ejercicios=migrarEjercicios(h.ejercicios);if(h.seccionesEjercicios)h.seccionesEjercicios=migrarSecciones(h.seccionesEjercicios);return h};
+  if(equiposData&&typeof equiposData==='object')Object.keys(equiposData).forEach(team=>{
+    const ed=equiposData[team];if(!ed)return;
+    if(Array.isArray(ed.sesionActual))ed.sesionActual=[...new Set(ed.sesionActual.map(mapId))].filter(id=>baseDeDatos.some(e=>Number(e.id)===Number(id)));
+    if(ed.meta&&ed.meta.seccionesEjercicios)ed.meta.seccionesEjercicios=migrarSecciones(ed.meta.seccionesEjercicios);
+    if(Array.isArray(ed.planificacion))ed.planificacion=ed.planificacion.map(migrarEntreno);
+    if(Array.isArray(ed.historial))ed.historial=ed.historial.map(migrarEntreno);
+  });
+  return cambios;
+}
+
+function normalizarFundamentos(e){
+  if(!e)return [];
+  if(Array.isArray(e.fundamentos))return [...new Set(e.fundamentos.filter(Boolean))];
+  if(Array.isArray(e.fundamento))return [...new Set(e.fundamento.filter(Boolean))];
+  if(typeof e.fundamento==='string'&&e.fundamento.trim())return [e.fundamento.trim()];
+  return [];
+}
+function migrarFundamentos(){baseDeDatos.forEach(e=>{let fs=normalizarFundamentos(e);if(e.tipo==='Control'){if(!fs.includes('Control'))fs=['Control',...fs];e.tipo=''}e.fundamentos=[...new Set(fs)];e.fundamento=e.fundamentos[0]||''})}
+function fundamentosTexto(e){return normalizarFundamentos(e).join(' + ')||'-'}
+function getFundamentosSeleccionados(){return [...document.querySelectorAll('input[name="nuevo-fundamento"]:checked')].map(x=>x.value)}
+function setFundamentosSeleccionados(valores){const fs=Array.isArray(valores)?valores:[];document.querySelectorAll('input[name="nuevo-fundamento"]').forEach(x=>x.checked=fs.includes(x.value))}
+migrarFundamentos();

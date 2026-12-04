@@ -1,0 +1,301 @@
+
+function reiniciarSesionActual(){
+  sesionActual=[];meta={fecha:fechaLocalISO(),equipo:EQUIPOS[equipoActivo].nombre,jugadores:'',duracionObjetivo:'',intensidad:'Media',objetivo:'',calentamiento:'',notas:'',seccionesEjercicios:{},notasBloques:{},playerIds:[],planificacionId:null};
+  save();cargarMeta();renderizarSesion();filtrarEjercicios();renderPlanificacion();
+}
+function construirPlanSesion(id){
+  const ejercicios=sesionActual.map(x=>baseDeDatos.find(e=>e.id===x)).filter(Boolean),duracion=ejercicios.reduce((a,e)=>a+(Number(e.tiempo)||0),0);
+  return {id,fecha:meta.fecha||fechaLocalISO(),equipo:EQUIPOS[equipoActivo].nombre,jugadores:meta.jugadores||'',playerIds:clonar(meta.playerIds||[]),duracionObjetivo:meta.duracionObjetivo||'',intensidad:meta.intensidad||'Media',objetivo:meta.objetivo||'',calentamiento:mapaNotasBloques().activacion||meta.calentamiento||'',notas:meta.notas||'',notasBloques:clonar(mapaNotasBloques()),seccionesEjercicios:clonar(mapaSeccionesSesion()),trainingPro:clonar(meta.trainingPro||{}),duracion,pizarra:null,ejercicios:ejercicios.map(snapshotEjercicioCompleto)};
+}
+function guardarSesionEnPlanificacion(limpiar=false){
+  guardarSesionMeta();
+  const tieneNotas=Object.values(mapaNotasBloques()).some(v=>String(v||'').trim());
+  if(!sesionActual.length&&!String(meta.calentamiento||'').trim()&&!tieneNotas){alert('La sesión está vacía.');return false}
+  if(!meta.fecha){alert('Selecciona una fecha para el entrenamiento.');return false}
+  const id=Number(meta.planificacionId)||Date.now();
+  const pos=planificacion.findIndex(p=>Number(p.id)===Number(id));
+  const anterior=pos>=0?planificacion[pos]:null;
+  const plan={
+    ...construirPlanSesion(id),
+    realizado:anterior?.realizado===true,
+    realizadoEn:anterior?.realizadoEn||null,
+    historialId:anterior?.historialId||null,
+    historialEliminado:anterior?.historialEliminado===true,
+    guardadoPlanificacionEn:new Date().toISOString(),
+    updatedAt:new Date().toISOString()
+  };
+  if(pos>=0)planificacion[pos]={...anterior,...plan};else planificacion.push(plan);
+  meta.planificacionId=id;
+  save();renderPlanificacion();renderAvisoPlanHoy();
+  if(limpiar){reiniciarSesionActual()}else{
+    if($('save-indicator'))$('save-indicator').textContent=pos>=0?'✓ Cambios guardados en Planificación':'✓ Entrenamiento guardado en Planificación';
+    alert(pos>=0?'✅ Cambios guardados en Planificación. El entrenamiento seguirá pendiente hasta que marques «Realizado».':'✅ Entrenamiento guardado en Planificación. No se marcará como realizado hasta que pulses el botón «Realizado».');
+  }
+  return true;
+}
+function normalizarTextoPlan(v){/* VC2083_GENERATED_normalizarTextoPlan_0_BEGIN */
+return (()=>{
+function normalizePlanText(v) { return String(v || '').trim().toLowerCase().replace(/\s+/g, ' '); }
+return normalizePlanText(v);
+})();
+/* VC2083_GENERATED_normalizarTextoPlan_0_END */}
+function buscarPlanCompatibleSesion(fecha,preferidoId=null){/* VC2083_GENERATED_buscarPlanCompatibleSesion_0_BEGIN */
+return (()=>{
+function normalizePlanText(v) { return String(v || '').trim().toLowerCase().replace(/\s+/g, ' '); }
+function findCompatiblePlan(plans, date, preferredId, sessionIds, objective) {
+    const preferred = preferredId ? plans.find(p => p.id === Number(preferredId)) : null;
+    if (preferred && !preferred.realizado)
+        return preferred;
+    const candidates = plans.filter(p => p.fecha === date && !p.realizado);
+    if (candidates.length === 1)
+        return candidates[0];
+    if (!candidates.length)
+        return null;
+    const ids = new Set(sessionIds.map(Number)), obj = normalizePlanText(objective);
+    let best = null, bestPoints = 0, tie = false;
+    candidates.forEach(p => {
+        let points = 0;
+        const planObj = normalizePlanText(p.objetivo);
+        if (obj && planObj && obj === planObj)
+            points += 8;
+        const planIds = (p.ejercicios || []).map(e => Number(e.id)).filter(Boolean);
+        planIds.forEach(id => { if (ids.has(id))
+            points += 2; });
+        if (planIds.length && ids.size && planIds.length === ids.size && planIds.every(id => ids.has(id)))
+            points += 5;
+        if (points > bestPoints) {
+            best = p;
+            bestPoints = points;
+            tie = false;
+        }
+        else if (points === bestPoints && points > 0) {
+            tie = true;
+        }
+    });
+    return bestPoints > 0 && !tie ? best : null;
+}
+return findCompatiblePlan(planificacion,fecha,preferidoId,sesionActual,meta.objetivo);
+})();
+/* VC2083_GENERATED_buscarPlanCompatibleSesion_0_END */}
+function ejerciciosHistorialDesdePlan(p){
+  const mapa=p.seccionesEjercicios&&typeof p.seccionesEjercicios==='object'?p.seccionesEjercicios:{};
+  return (p.ejercicios||[]).map(x=>{
+    const e=enriquecerEjercicioGuardado(x),snap=snapshotEjercicioCompleto(e);
+    if(!snap)return null;
+    snap.seccionSesion=x.seccionSesion||mapa[String(x.id)]||seccionNaturalEjercicio(e);
+    return snap;
+  }).filter(Boolean);
+}
+function marcarPlanRealizado(id){
+  const p=planificacion.find(x=>Number(x.id)===Number(id));if(!p)return;
+  if(p.realizado){if(p.historialId)verPlanEnEntrenamientos(id);return}
+  const hoy=fechaLocalISO();
+  if((p.fecha||hoy)>hoy){alert('Este entrenamiento todavía está planificado para una fecha futura.');return}
+  if(!confirm('¿Marcar este entrenamiento como realizado?'))return;
+
+  let h=p.historialId?historial.find(x=>Number(x.id)===Number(p.historialId)):null;
+  if(!h)h=historial.find(x=>Number(x.planificacionId)===Number(p.id));
+
+  if(!h){
+    const ejercicios=ejerciciosHistorialDesdePlan(p),historialId=Date.now();
+    ejercicios.forEach(s=>{const vivo=baseDeDatos.find(e=>Number(e.id)===Number(s.id));if(vivo)vivo.usos=(vivo.usos||0)+1});
+    const duracion=Number(p.duracion)||ejercicios.reduce((a,e)=>a+(Number(e.tiempo)||0),0);
+    h={id:historialId,fecha:p.fecha||hoy,equipo:p.equipo||EQUIPOS[equipoActivo].nombre,jugadores:p.jugadores||'',playerIds:clonar(p.playerIds||[]),intensidad:p.intensidad||'Media',objetivo:p.objetivo||'',calentamiento:p.calentamiento||'',notas:p.notas||'',notasBloques:clonar(p.notasBloques||{}),seccionesEjercicios:clonar(p.seccionesEjercicios||{}),trainingPro:clonar(p.trainingPro||{}),planificacionId:p.id,duracion,pizarra:p.pizarra||null,ejercicios,updatedAt:new Date().toISOString()};
+    historial.unshift(h);
+    p.historialId=historialId;
+  }else{
+    p.historialId=h.id;
+    h.planificacionId=p.id;
+  }
+  p.realizado=true;
+  p.realizadoEn=new Date().toISOString();
+  p.updatedAt=new Date().toISOString();
+  p.archivadoAutomaticamente=false;
+  p.pendienteConfirmacionManual=false;
+  save();renderPlanificacion();renderHistorial();renderStats();renderAvisoPlanHoy();
+  alert('✅ Entrenamiento marcado como realizado.');
+}
+function verPlanEnEntrenamientos(id){
+  const p=planificacion.find(x=>x.id===id);if(!p||!p.historialId)return;
+  showView('historial',botonVista('historial'));renderHistorial();
+  setTimeout(()=>{const el=$('training-'+equipoActivo+'-'+p.historialId);if(el){el.classList.add('open');el.scrollIntoView({behavior:'smooth',block:'center'})}},60);
+}
+function finalizarEntrenamiento(){
+  seccionDestinoSesion=null;crearEjercicioDestinoSesion=null;guardarSesionMeta();
+  const tieneNotasBloques=Object.values(mapaNotasBloques()).some(v=>String(v||'').trim());
+  if(!sesionActual.length&&!String(meta.calentamiento||'').trim()&&!tieneNotasBloques){alert('La sesión está vacía.');return}
+  const hoy=fechaLocalISO(),fecha=meta.fecha||hoy;
+  if(fecha>hoy){
+    if(!confirm(`Este entrenamiento está fechado para ${fecha}. Se guardará en Planificación, pero no se marcará como realizado. ¿Continuar?`))return;
+    if(guardarSesionEnPlanificacion(true))alert('📅 Entrenamiento guardado en Planificación. Seguirá pendiente hasta que marques «Realizado».');
+    return;
+  }
+  if(!confirm('¿Finalizar este entrenamiento? Se guardará en Historial, pero la Planificación seguirá pendiente hasta que pulses «Realizado».'))return;
+
+  const ejercicios=sesionActual.map(id=>baseDeDatos.find(e=>e.id===id)).filter(Boolean);
+  const duracion=ejercicios.reduce((a,e)=>a+(Number(e.tiempo)||0),0);
+  const planVinculado=buscarPlanCompatibleSesion(fecha,meta.planificacionId),planId=planVinculado?planVinculado.id:null;
+  let hExistente=planVinculado?.historialId?historial.find(x=>Number(x.id)===Number(planVinculado.historialId)):null;
+  if(!hExistente&&planId)hExistente=historial.find(x=>Number(x.planificacionId)===Number(planId));
+  const historialId=hExistente?.id||Date.now();
+  const registro={id:historialId,...clonar(meta),calentamiento:mapaNotasBloques().activacion||meta.calentamiento||'',notasBloques:clonar(mapaNotasBloques()),planificacionId:planId,duracion,pizarra:null,ejercicios:ejercicios.map(snapshotEjercicioCompleto),updatedAt:new Date().toISOString()};
+  if(hExistente){Object.assign(hExistente,registro)}else{
+    ejercicios.forEach(e=>e.usos=(e.usos||0)+1);
+    historial.unshift(registro);
+  }
+  if(planId){
+    const posPlan=planificacion.findIndex(p=>Number(p.id)===Number(planId));
+    if(posPlan>=0){
+      const anterior=planificacion[posPlan];
+      const sesionGuardada=construirPlanSesion(planId);
+      planificacion[posPlan]={...anterior,...sesionGuardada,realizado:anterior.realizado===true,realizadoEn:anterior.realizadoEn||null,historialId,historialGuardadoEn:new Date().toISOString(),archivadoAutomaticamente:false,updatedAt:new Date().toISOString()};
+    }
+  }
+  reiniciarSesionActual();renderHistorial();renderStats();renderPlanificacion();
+  alert(planId?'✅ Entrenamiento guardado en Historial. En Planificación sigue pendiente hasta que pulses «Realizado».':'✅ Entrenamiento guardado en Historial.');
+}
+function fundamentosSesion(h){/* VC2083_GENERATED_fundamentosSesion_0_BEGIN */
+return (()=>{
+function uniqueSessionFundamentals(list, fundamentals) {
+    const fs = [];
+    (list || []).forEach(e => fundamentals(e).forEach(f => { if (!fs.includes(f))
+        fs.push(f); }));
+    return fs;
+}
+return uniqueSessionFundamentals(h.ejercicios,normalizarFundamentos);
+})();
+/* VC2083_GENERATED_fundamentosSesion_0_END */}
+/* V12.5 removed unreachable function: notasBloquesHistorial */
+function toggleTrainingDetail(team,id){const el=$('training-'+team+'-'+id);if(el)el.classList.toggle('open')}
+function repetirSesionEquipo(team,id){
+  if(team!==equipoActivo)cambiarEquipo(team);
+  let h=historial.find(x=>x.id===id);if(!h)return;
+  sesionActual=h.ejercicios.map(x=>x.id).filter(id=>baseDeDatos.some(e=>e.id===id));const secciones={};(h.ejercicios||[]).forEach(x=>{if(x.id!=null&&sesionActual.includes(x.id))secciones[String(x.id)]=normalizarSeccionEntreno(x.seccionSesion,baseDeDatos.find(e=>e.id===x.id))});meta={fecha:fechaLocalISO(),equipo:EQUIPOS[equipoActivo].nombre,jugadores:h.jugadores||'',duracionObjetivo:h.duracionObjetivo||'',intensidad:h.intensidad||'Media',objetivo:h.objetivo||'',calentamiento:h.calentamiento||'',notas:'',seccionesEjercicios:secciones,notasBloques:normalizarNotasEntreno(h.notasBloques||{},h.calentamiento||''),planificacionId:null};save();cargarMeta();renderizarSesion();filtrarEjercicios();document.querySelectorAll('.tab-btn')[0].click();
+}
+/* V12.5 removed unreachable function: borrarHistorialEquipo */
+function borrarEntrenamientoHistorialEquipo(team,entrenamientoId){
+  if(!EQUIPOS[team])return;
+  guardarEquipoEnMemoria();
+  const datos=equiposData?.[team];
+  if(!datos)return;
+  const hs=Array.isArray(datos.historial)?datos.historial:[];
+  const idx=hs.findIndex(x=>Number(x.id)===Number(entrenamientoId));
+  if(idx<0)return;
+  const h=hs[idx];
+  const fecha=h.fecha||'sin fecha';
+  const objetivo=String(h.objetivo||'').trim();
+  const descripcion=objetivo?`\n${objetivo}`:'';
+  if(!confirm(`¿Eliminar el entrenamiento del ${fecha} del historial?${descripcion}\n\nSe eliminará solo este entrenamiento. Los ejercicios seguirán en la Biblioteca y el resto del historial no se modificará.`))return;
+
+  // Si estaba vinculado a una planificación, solo quitamos el enlace al Historial.
+  // El estado Realizado nunca cambia automáticamente: depende exclusivamente del botón de Planificación.
+  const planes=Array.isArray(datos.planificacion)?datos.planificacion:[];
+  planes.forEach(p=>{
+    const vinculado=Number(p.historialId)===Number(h.id)||Number(p.id)===Number(h.planificacionId);
+    if(vinculado){
+      p.historialId=null;
+      p.historialEliminado=true;
+    }
+  });
+
+  // Ajusta el contador de usos únicamente si este historial representaba una sesión real guardada.
+  (h.ejercicios||[]).forEach(e=>{
+    if(e?.id==null)return;
+    const vivo=baseDeDatos.find(x=>Number(x.id)===Number(e.id));
+    if(vivo&&Number(vivo.usos)>0)vivo.usos=Math.max(0,Number(vivo.usos)-1);
+  });
+
+  hs.splice(idx,1);
+  datos.historial=hs;
+  datos.planificacion=planes;
+  if(team===equipoActivo){
+    historial=clonar(hs);
+    planificacion=clonar(planes);
+  }
+  guardarEstadoLocalSinCloud();
+  programarSubidaCloud();
+  renderHistorial();
+  renderPlanificacion();
+  renderStats();
+  renderDashboard();
+  renderAvisoPlanHoy();
+  if($('save-indicator'))$('save-indicator').textContent='✓ Entrenamiento eliminado del historial';
+}
+function renderHistorial(){
+  guardarEquipoEnMemoria();
+  const column=team=>{
+    const hs=clonar(equiposData?.[team]?.historial||[]).sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||'')));
+    const items=hs.map(h=>{
+      const fs=fundamentosSesion(h),trabajo=fs.length?fs.join(' · '):(h.objetivo||'Sin contenido indicado');
+      const detalle=entrenamientoEstructuradoHTML(h);
+      return `<div class="training-simple-item" onclick="toggleTrainingDetail('${team}',${h.id})"><div class="training-simple-top"><div><div class="training-date">${esc(h.fecha||'Sin fecha')}</div><div class="training-work">${esc(trabajo)}</div></div><span class="small">${h.duracion||0} min</span></div><div id="training-${team}-${h.id}" class="training-detail">${detalle}<div class="actions" style="margin-top:10px"><button class="ghost" onclick="event.stopPropagation();exportarPDFGuardado('${team}',${h.id})">📄 Exportar PDF</button><button class="primary" onclick="event.stopPropagation();repetirSesionEquipo('${team}',${h.id})">Repetir entrenamiento</button><button class="danger" onclick="event.stopPropagation();borrarEntrenamientoHistorialEquipo('${team}',${h.id})">Eliminar entrenamiento</button></div></div></div>`;
+    }).join('')||'<div class="empty">Aún no hay entrenamientos guardados.</div>';
+    const totalEjercicios=hs.reduce((a,h)=>a+(Array.isArray(h.ejercicios)?h.ejercicios.length:0),0);
+    return `<div class="team-training-column"><div class="team-training-column-head"><h3>${esc(EQUIPOS[team].nombre)}</h3><span class="history-team-count">${hs.length} entrenamientos · ${totalEjercicios} ejercicios</span></div><div class="training-simple-list">${items}</div></div>`;
+  };
+  $('historial-list').innerHTML=column('cadete')+column('infantil');
+}
+/* V12.5 removed unreachable function: repetirSesion */
+/* V12.5 removed unreachable function: borrarHistorial */
+function renderStats(){
+  let mins=historial.reduce((a,h)=>a+(h.duracion||0),0);
+  $('stat-sesiones').textContent=historial.length;
+  $('stat-ejercicios').textContent=baseDeDatos.length;
+  $('stat-minutos').textContent=mins;
+  if($('stat-team-name'))$('stat-team-name').textContent=EQUIPOS[equipoActivo].nombre;
+
+  // Reparto por fundamento: cada minuto se distribuye entre los fundamentos del ejercicio,
+  // para que los porcentajes representen un total real del 100% sin duplicar minutos.
+  let counts={};
+  historial.forEach(h=>{
+    const lista=(h.ejercicios||[]).map(e=>enriquecerEjercicioGuardado(e));
+    const parcial=fundamentosConMinutos(lista);
+    Object.entries(parcial).forEach(([f,m])=>counts[f]=(counts[f]||0)+Number(m||0));
+  });
+  const entradas=Object.entries(counts).filter(([,v])=>Number(v)>0).sort((a,b)=>b[1]-a[1]);
+  const totalTrabajo=entradas.reduce((a,[,v])=>a+Number(v||0),0);
+  let porcentajes=[];
+  if(totalTrabajo>0&&entradas.length){
+    const raw=entradas.map(([,v])=>Number(v||0)/totalTrabajo*100);
+    porcentajes=raw.map(Math.floor);
+    let faltan=100-porcentajes.reduce((a,b)=>a+b,0);
+    raw.map((v,i)=>[i,v-Math.floor(v)]).sort((a,b)=>b[1]-a[1]).forEach(([i])=>{if(faltan>0){porcentajes[i]++;faltan--}});
+  }
+  $('stat-bars').innerHTML=entradas.map(([k,v],i)=>{
+    const pct=porcentajes[i]||0,mins=Math.round(Number(v)||0);
+    return `<div class="bar-row"><span>${esc(k)}</span><div class="bar"><span style="width:${pct}%"></span></div><b>${pct}% · ${mins}m</b></div>`;
+  }).join('')||'<div class="empty">Completa entrenamientos para generar estadísticas.</div>';
+
+  let intens={Baja:0,Media:0,Alta:0};
+  historial.forEach(h=>intens[h.intensidad||'Media']++);
+  $('stat-intensidad').innerHTML=Object.entries(intens).map(([k,v])=>`<div class="load-card"><span class="small">${k}</span><div style="font-size:22px;font-weight:700;margin-top:5px">${v}</div></div>`).join('');
+
+  let vals=Object.values(counts);let balance='Sin datos suficientes.';
+  if(vals.length>=3){let avg=vals.reduce((a,b)=>a+b,0)/vals.length,maxv=Math.max(...vals);balance=maxv<=avg*1.6?'Distribución bastante equilibrada entre los fundamentos trabajados.':'Hay una concentración clara en algunos fundamentos. Conviene revisar la planificación para compensar contenidos menos trabajados.'}
+  $('stat-balance').innerHTML=`<span class="badge-balanced">${esc(balance)}</span>`;
+
+  const mapa={};
+  historial.forEach(h=>{
+    (h.ejercicios||[]).forEach(e=>{
+      const key=e.id!=null?'id:'+e.id:'nombre:'+(e.nombre||'').toLowerCase();
+      if(!mapa[key])mapa[key]={id:e.id,nombre:e.nombre||'Ejercicio',usos:0,minutos:0,sesiones:[]};
+      mapa[key].usos++;
+      mapa[key].minutos+=Number(e.tiempo)||0;
+      mapa[key].sesiones.push({fecha:h.fecha||'Sin fecha',objetivo:h.objetivo||'',duracion:Number(e.tiempo)||0});
+    });
+  });
+  const usados=Object.values(mapa).sort((a,b)=>b.usos-a.usos||b.minutos-a.minutos||a.nombre.localeCompare(b.nombre));
+  $('stat-top').innerHTML=usados.slice(0,5).map((e,i)=>`<p>${i+1}. <b>${esc(e.nombre)}</b> · ${e.usos} ${e.usos===1?'uso':'usos'} · ${e.minutos} min en ${esc(EQUIPOS[equipoActivo].corto)}</p>`).join('')||'<div class="empty">Aún no hay ejercicios utilizados en este equipo.</div>';
+
+  if($('stat-usage-detail')){
+    if(!usados.length){
+      $('stat-usage-detail').innerHTML='<div class="empty">Cuando finalices entrenamientos, aquí verás exactamente en qué sesiones se ha utilizado cada ejercicio.</div>';
+    }else{
+      $('stat-usage-detail').innerHTML=`<div class="usage-table-wrap"><table class="usage-table"><thead><tr><th>Ejercicio</th><th>Usos</th><th>Minutos</th><th>Utilizado en</th></tr></thead><tbody>${usados.map(e=>{
+        const sesiones=[...e.sesiones].sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
+        const chips=sesiones.map(s=>`<span class="usage-chip">${esc(s.fecha)}${s.objetivo?' · '+esc(s.objetivo):''}</span>`).join('');
+        return `<tr><td><span class="usage-name">${esc(e.nombre)}</span></td><td><b>${e.usos}</b></td><td>${e.minutos} min</td><td><div class="usage-session-list">${chips}</div></td></tr>`;
+      }).join('')}</tbody></table></div>`;
+    }
+  }
+}

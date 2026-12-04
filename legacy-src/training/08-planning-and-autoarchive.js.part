@@ -1,0 +1,117 @@
+
+
+// Pizarra táctica eliminada de la interfaz.
+// Se mantienen estas funciones vacías para compatibilidad con sesiones antiguas guardadas en local/Supabase.
+/* V12.5 removed unreachable function: serializarPizarra */
+/* V12.5 removed unreachable function: aplicarPizarra */
+/* V12.5 removed unreachable function: limpiarPizarra */
+/* V12.5 removed unreachable function: guardarPizarraSesion */
+/* V12.5 removed unreachable function: cargarPizarraSesion */
+/* V12.5 removed unreachable function: marcarPizarraParaEjercicio */
+/* V12.5 removed unreachable function: cargarPizarraEjercicio */
+function lunesDeSemana(d){
+  const modern=window.VC_TRAINING_PLANNING_20574;
+  if(modern?.VERSION==='20.5.74'&&modern.pureOnly===true&&typeof modern.startOfWeek==='function')return modern.startOfWeek(d);
+  let x=new Date(d);let day=(x.getDay()+6)%7;x.setDate(x.getDate()-day);x.setHours(0,0,0,0);return x;
+}
+function isoDate(d){return fechaLocalISO(d)}
+function crearSesionDesdePlanificacion(fechaForzada=''){
+  const fecha=fechaForzada||$('plan-fecha')?.value||'';if(!fecha){alert('Selecciona una fecha.');return false}
+  const tieneSesion=sesionActual.length||String(meta.objetivo||'').trim()||Object.values(mapaNotasBloques()).some(v=>String(v||'').trim());
+  if(tieneSesion&&!meta.planificacionId&&!confirm('Tienes una sesión en edición. ¿Quieres crear una nueva desde Planificación? La sesión actual solo se conservará si ya la habías guardado.'))return false;
+  const objetivo=fechaForzada?'':($('plan-objetivo')?.value||'').trim(),duracion=fechaForzada?0:(+$('plan-duracion')?.value||0),intensidad=fechaForzada?'Media':($('plan-intensidad')?.value||'Media'),id=Date.now();
+  const plan={id,fecha,equipo:EQUIPOS[equipoActivo].nombre,jugadores:'',objetivo,duracion,duracionObjetivo:duracion,intensidad,calentamiento:'',notas:'',ejercicios:[],notasBloques:{},seccionesEjercicios:{},realizado:false,historialId:null,creadoDesdePlanificacion:true,creadoEn:Date.now(),updatedAt:new Date().toISOString()};
+  planificacion.push(plan);
+  sesionActual=[];meta={fecha,equipo:EQUIPOS[equipoActivo].nombre,jugadores:'',duracionObjetivo:duracion||'',intensidad,objetivo,calentamiento:'',notas:'',seccionesEjercicios:{},notasBloques:{},planificacionId:id,pizarra:null};
+  save();
+  if($('plan-fecha'))$('plan-fecha').value='';if($('plan-objetivo'))$('plan-objetivo').value='';if($('plan-duracion'))$('plan-duracion').value='';if($('plan-equipo'))$('plan-equipo').value=EQUIPOS[equipoActivo].nombre;
+  document.querySelector('.planning-quick-create')?.removeAttribute('open');
+  cargarMeta();renderizarSesion();filtrarEjercicios();renderPlanificacion();renderAvisoPlanHoy();showView('entrenamiento',botonVista('entrenamiento'));window.scrollTo({top:0,behavior:'smooth'});
+  setTimeout(()=>{if($('save-indicator'))$('save-indicator').textContent='✓ Sesión creada desde Planificación · guardado automático activo'},60);return true;
+}
+function crearSesionDiaPlanificacion(fecha){crearSesionDesdePlanificacion(fecha)}
+function guardarPlan(){return crearSesionDesdePlanificacion('')}
+/* V12.5 removed unreachable function: cambiarSemana */
+function eliminarPlan(id){try{window.VC_TRAINING_SYNC_1653?.markDeleted?.(equipoActivo,id)}catch(_){}if(meta.planificacionId===id)meta.planificacionId=null;planificacion=planificacion.filter(x=>x.id!==id);save();renderPlanificacion();renderAvisoPlanHoy()}
+function usarPlan(id){
+  const p=planificacion.find(x=>x.id===id);if(!p)return;const esRealizado=!!p.realizado;
+  const ids=(p.ejercicios||[]).map(x=>x.id).filter(id=>baseDeDatos.some(e=>e.id===id));
+  if((p.ejercicios||[]).length&&ids.length<(p.ejercicios||[]).length)alert('Algún ejercicio de esta planificación ya no existe en la biblioteca y no se ha podido cargar.');
+  sesionActual=ids;
+  const secciones=normalizarMapaSecciones(clonar(p.seccionesEjercicios||{}));(p.ejercicios||[]).forEach(x=>{if(x.id!=null&&ids.includes(x.id)&&!secciones[String(x.id)])secciones[String(x.id)]=normalizarSeccionEntreno(x.seccionSesion,enriquecerEjercicioGuardado(x))});
+  meta={fecha:esRealizado?fechaLocalISO():(p.fecha||fechaLocalISO()),equipo:EQUIPOS[equipoActivo].nombre,jugadores:p.jugadores||'',playerIds:clonar(p.playerIds||[]),duracionObjetivo:p.duracionObjetivo||'',intensidad:p.intensidad||'Media',objetivo:p.objetivo||'',calentamiento:p.calentamiento||'',notas:p.notas||'',seccionesEjercicios:secciones,notasBloques:normalizarNotasEntreno(p.notasBloques||{},p.calentamiento||''),trainingPro:esRealizado?{}:clonar(p.trainingPro||{}),planificacionId:esRealizado?null:p.id,pizarra:null};
+  save();cargarMeta();renderizarSesion();filtrarEjercicios();showView('entrenamiento',botonVista('entrenamiento'));window.scrollTo({top:0,behavior:'smooth'});if(esRealizado)setTimeout(()=>alert('Este entrenamiento ya estaba realizado. Se ha abierto como una copia nueva y la planificación original seguirá guardada.'),80);
+}
+function renderPlanificacion(){let lunes=lunesDeSemana(semanaBase);let dias=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'],hoy=fechaLocalISO();$('week-label').textContent=`${lunes.toLocaleDateString('es-ES')} – ${new Date(lunes.getTime()+6*86400000).toLocaleDateString('es-ES')}`;$('week-grid').innerHTML=dias.map((nom,i)=>{let d=new Date(lunes);d.setDate(lunes.getDate()+i);let fecha=isoDate(d),items=planificacion.filter(p=>p.fecha===fecha);return `<div class="day-card"><h4>${nom}<br><span class="small">${d.toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit'})}</span></h4>${items.map(p=>{const n=(p.ejercicios||[]).length,actual=meta.planificacionId===p.id,realizado=!!p.realizado,pasado=fecha<hoy,lista=n?`<div class="plan-exercise-list"><b>Ejercicios:</b>${(p.ejercicios||[]).map((e,j)=>`<div>${j+1}. ${esc(e.nombre||'Ejercicio')}</div>`).join('')}</div>`:'',estado=realizado?` <span class="plan-done-badge">✓ Realizado${p.archivadoAutomaticamente?' · archivado automáticamente':''}</span>`:(actual?' <span class="plan-current-badge">Abierto</span>':(pasado?' <span class="plan-pending-badge">Pendiente de confirmar</span>':'')),acciones=realizado?`<button class="primary" onclick="verPlanEnEntrenamientos(${p.id})">Ver en Entrenamientos</button><button class="ghost" onclick="usarPlan(${p.id})">Reutilizar</button>`:`<button class="ghost" onclick="usarPlan(${p.id})">Abrir entrenamiento</button>${fecha<=hoy?`<button class="success" onclick="marcarPlanRealizado(${p.id})">✓ Marcar realizado</button>`:''}`;return `<div class="plan-item${realizado?' plan-done':(pasado?' plan-pending':'')}"><b>${esc(p.equipo||'Sesión')}</b>${estado}<br>${esc(p.objetivo||'Sin objetivo')}<br><span class="small">${p.duracion||0} min · ${esc(p.intensidad||'Media')}${n?' · '+n+' ejercicios':''}</span>${lista}<div class="actions" style="margin-top:6px">${acciones}<button class="danger" onclick="eliminarPlan(${p.id})">×</button></div></div>`}).join('')||'<span class="small">Sin sesión</span>'}</div>`}).join('');renderAvisoPlanHoy()}
+
+
+function sincronizarPlanesConHistorial(){
+  let cambios=0;const usados=new Set();
+  historial.forEach(h=>{if(h.planificacionId)usados.add(Number(h.planificacionId))});
+  planificacion.forEach(p=>{
+    // Migración V5.11.3: lo que se había marcado automáticamente vuelve a quedar pendiente.
+    if(p.archivadoAutomaticamente===true){
+      if(p.realizado===true){p.realizado=false;cambios++}
+      p.realizadoEn=null;p.archivadoAutomaticamente=false;p.pendienteConfirmacionManual=true;cambios++;
+    }
+    let h=p.historialId?historial.find(x=>Number(x.id)===Number(p.historialId)):null;
+    if(!h)h=historial.find(x=>Number(x.planificacionId)===Number(p.id));
+    if(!h&&p.fecha){
+      const candidatos=historial.filter(x=>x.fecha===p.fecha&&!x.planificacionId&&!usados.has(Number(p.id)));
+      const obj=normalizarTextoPlan(p.objetivo),exactos=candidatos.filter(x=>obj&&normalizarTextoPlan(x.objetivo)===obj);
+      if(exactos.length===1)h=exactos[0];
+    }
+    if(h){
+      if(Number(p.historialId)!==Number(h.id)){p.historialId=h.id;cambios++}
+      if(Number(h.planificacionId)!==Number(p.id)){h.planificacionId=p.id;cambios++}
+      usados.add(Number(p.id));
+    }
+  });
+  return cambios;
+}
+// Archiva automáticamente las planificaciones cuyo día ya ha terminado.
+// Si la app estaba cerrada, se procesa al volver a abrirla; si sigue abierta,
+// se vuelve a comprobar justo después de medianoche.
+function archivarPlanificacionesPasadasEnEquipo(datos,teamId){
+  // V5.11.3: nunca se marca ni se archiva una planificación automáticamente.
+  // Los entrenamientos pasados permanecen pendientes hasta que el entrenador pulse «Realizado».
+  return 0;
+}
+function archivarPlanificacionesPasadasEnEquiposData(){
+  if(!equiposData)return 0;
+  let cambios=0;
+  Object.keys(EQUIPOS).forEach(team=>{
+    if(!equiposData[team])equiposData[team]=estadoEquipoVacio(team);
+    cambios+=archivarPlanificacionesPasadasEnEquipo(equiposData[team],team);
+  });
+  return cambios;
+}
+function procesarArchivadoAutomaticoPlanificaciones(){
+  guardarEquipoEnMemoria();
+  const cambios=archivarPlanificacionesPasadasEnEquiposData();
+  if(!cambios)return 0;
+  const s=limpiarEquipo(equiposData[equipoActivo],equipoActivo);
+  equiposData[equipoActivo]=s;
+  sesionActual=clonar(s.sesionActual||[]);
+  meta=clonar(s.meta||estadoEquipoVacio(equipoActivo).meta);meta.equipo=EQUIPOS[equipoActivo].nombre;
+  historial=clonar(s.historial||[]);
+  planificacion=clonar(s.planificacion||[]);
+  guardarEstadoLocalSinCloud();
+  if(typeof programarSubidaCloud==='function')programarSubidaCloud();
+  if($('planificacion'))renderPlanificacion();
+  if($('historial-list'))renderHistorial();
+  if($('stat-sesiones'))renderStats();
+  renderAvisoPlanHoy();
+  if($('save-indicator'))$('save-indicator').textContent='✓ Planificación pasada archivada automáticamente';
+  return cambios;
+}
+let timerArchivadoCambioDia=null;
+function programarArchivadoAlCambiarDia(){
+  if(timerArchivadoCambioDia)clearTimeout(timerArchivadoCambioDia);
+  const ahora=new Date(),proximo=new Date(ahora);
+  proximo.setHours(24,0,3,0);
+  timerArchivadoCambioDia=setTimeout(()=>{
+    procesarArchivadoAutomaticoPlanificaciones();
+    programarArchivadoAlCambiarDia();
+  },Math.max(1000,proximo.getTime()-ahora.getTime()));
+}

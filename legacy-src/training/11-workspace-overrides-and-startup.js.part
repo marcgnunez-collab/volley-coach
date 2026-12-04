@@ -1,0 +1,37 @@
+
+
+
+const _fillFormV58=fillForm;
+fillForm=function(e){_fillFormV58(e);const d=document.querySelector('.library-create-panel');if(d)d.setAttribute('open','');if($('form-title'))$('form-title').textContent='Editar ejercicio'};
+const _cancelarEdicionV58=cancelarEdicion;
+cancelarEdicion=function(){_cancelarEdicionV58();if($('form-title'))$('form-title').textContent='Nuevo ejercicio'};
+const _abrirCrearEjercicioV58=abrirCrearEjercicioParaSeccion;
+abrirCrearEjercicioParaSeccion=function(slug){_abrirCrearEjercicioV58(slug);const d=document.querySelector('.library-create-panel');if(d)d.setAttribute('open','');if($('form-title'))$('form-title').textContent='Crear ejercicio para '+SECCIONES_ENTRENO[normalizarSeccionEntreno(slug)].numero+' · '+SECCIONES_ENTRENO[normalizarSeccionEntreno(slug)].titulo};
+const _guardarPlanV58=guardarPlan;
+guardarPlan=function(){_guardarPlanV58();document.querySelector('.planning-quick-create')?.removeAttribute('open')};
+
+
+/* VC20101_TRAINING_MENU_BEGIN */
+const vcTrainingMenu20101=window.VC_TRAINING_MENU_INSTALL_20101(window);
+function posicionarMenuEjercicio(details){return vcTrainingMenu20101.position(details)}
+function recolocarMenusEjercicio(){return vcTrainingMenu20101.reposition()}
+/* VC20101_TRAINING_MENU_END */
+
+if(!localStorage.getItem(CLOUD_URL_KEY))localStorage.setItem(CLOUD_URL_KEY,DEFAULT_CLOUD_URL);
+if(!localStorage.getItem(CLOUD_ANON_KEY))localStorage.setItem(CLOUD_ANON_KEY,DEFAULT_CLOUD_KEY);
+actualizarSelectorEquipo();cargarMeta();
+// V16.0.3.7: hidden screens are rendered on first visit by showView(), not on boot.
+if($('entrenamiento')?.classList.contains('active'))renderizarSesion();
+// V16.0.6.1: do not build the hidden library until its first visit.
+// showView('ejercicios') now renders and refreshes its filters on demand.
+if($('ejercicios')?.classList.contains('active'))filtrarEjercicios();
+if($('planificacion')?.classList.contains('active'))renderPlanificacion();else renderAvisoPlanHoy();
+renderDashboard();programarArchivadoAlCambiarDia();actualizarEstadoBibliotecaUI();initCloud();
+// Library counters are noncritical for the first paint. Leave cloud/auth initialization immediate.
+if(!$('ejercicios')?.classList.contains('active')){
+  const task=()=>{try{renderConteoBiblioteca()}catch(e){console.warn('Contadores biblioteca',e)}};
+  if(typeof requestIdleCallback==='function')requestIdleCallback(task,{timeout:1500});
+  else setTimeout(task,150);
+}
+
+

@@ -1,0 +1,441 @@
+
+
+/* V15.3.1 · Guardado local compacto de contingencia.
+   Solo se activa al superar la cuota, y comprueba round-trip antes de sustituir la copia.
+   El formato anterior sigue siendo legible. No borra otras claves ni almacenes. */
+const VC1531_PACK_PREFIX='VC-LZW16-1:';
+let vc1531CompactActive=false;
+function vc1531Pack(raw){
+  const input=new TextEncoder().encode(raw),words=new Map(),codes=[];
+  let code=256,w='';
+  for(let i=0;i<input.length;i++){
+    const c=String.fromCharCode(input[i]),wc=w+c;
+    if(w && words.has(wc)){w=wc;continue}
+    if(w)codes.push(w.length===1?w.charCodeAt(0):words.get(w));
+    if(w && code<65536)words.set(wc,code++);
+    w=c;
+  }
+  if(w)codes.push(w.length===1?w.charCodeAt(0):words.get(w));
+  const buf=new Uint8Array(codes.length*2);
+  for(let i=0;i<codes.length;i++){buf[2*i]=codes[i]&255;buf[2*i+1]=codes[i]>>>8}
+  let binary='';for(let i=0;i<buf.length;i+=16384)binary+=String.fromCharCode(...buf.subarray(i,i+16384));
+  return VC1531_PACK_PREFIX+btoa(binary);
+}
+function vc1531Unpack(packed){
+  const binary=atob(packed.slice(VC1531_PACK_PREFIX.length));
+  if(binary.length%2)throw Error('Estado compacto truncado');
+  const dict=[],parts=[];let next=256,prev='';
+  for(let i=0;i<binary.length;i+=2){
+    const code=binary.charCodeAt(i)|(binary.charCodeAt(i+1)<<8);
+    let entry;
+    if(code<256)entry=String.fromCharCode(code);
+    else if(dict[code]!==undefined)entry=dict[code];
+    else if(code===next&&prev)entry=prev+prev[0];
+    else throw Error('Estado compacto corrupto, código '+code);
+    parts.push(entry);
+    if(prev&&next<65536)dict[next++]=prev+entry[0];
+    prev=entry;
+  }
+  const len=parts.reduce((n,x)=>n+x.length,0),buf=new Uint8Array(len);
+  let pos=0;for(const part of parts)for(let i=0;i<part.length;i++)buf[pos++]=part.charCodeAt(i);
+  return new TextDecoder('utf-8',{fatal:true}).decode(buf);
+}
+function vc1531ReadState(raw){
+  if(!raw)return null;
+  if(raw.startsWith(VC1531_PACK_PREFIX)){
+    vc1531CompactActive=true;
+    return JSON.parse(vc1531Unpack(raw));
+  }
+  return JSON.parse(raw);
+}
+function vc1531NativeWriteState(key,raw){
+  const old=localStorage.getItem(key);
+  // No realizar una compresión costosa en todos los puntos si aún cabe el formato normal.
+  if(!vc1531CompactActive && !(old||'').startsWith(VC1531_PACK_PREFIX)){
+    try{localStorage.setItem(key,raw);return 'normal'}
+    catch(err){if(err?.name!=='QuotaExceededError'&&err?.code!==22&&err?.code!==1014)throw err}
+  }
+  const packed=vc1531Pack(raw);
+  if(packed.length>=raw.length)throw Error('No cabe el estado local ni comprimido. Exporta una copia, no borres datos.');
+  // Prueba de integridad antes de sustituir la versión anterior.
+  if(vc1531Unpack(packed)!==raw)throw Error('La comprobación de integridad del estado comprimido ha fallado');
+  try{localStorage.setItem(key,packed)}catch(err){
+    if(err?.name==='QuotaExceededError'||err?.code===22||err?.code===1014)
+      throw Error('Almacenamiento local lleno incluso en formato compacto. La importación se ha cancelado sin eliminar tus datos; exporta una copia de seguridad y avisa del error.');
+    throw err;
+  }
+  if(localStorage.getItem(key)!==packed)throw Error('No se pudo verificar el almacenamiento local');
+  vc1531CompactActive=true;
+  return 'compacto';
+}
+/* V20.5.61 · The TypeScript writer uses this SAME key and native codec.
+   Legacy fallback runs only when the module is absent, never after typed failure. */
+let vc20561TypedNormal=0,vc20561TypedCompact=0,vc20561NativeNormal=0,vc20561NativeCompact=0,vc20561TypedFailures=0;
+function vc1531WriteState(key,raw){
+  const typed=window.VC_CLUB_LOCAL_STORE_20561;
+  const available=typed?.VERSION==='20.5.61'&&typed.usesExistingKey===true&&
+    typed.keepsNativeCodec===true&&typeof typed.write==='function';
+  if(available){
+    let mode;
+    try{
+      mode=typed.write({storage:localStorage,key,raw,compactActive:vc1531CompactActive,
+        pack:vc1531Pack,unpack:vc1531Unpack});
+      if(mode!=='normal'&&mode!=='compacto')throw Error('Respuesta de guardado local no confirmada');
+    }catch(error){vc20561TypedFailures++;throw error}
+    if(mode==='compacto'){vc1531CompactActive=true;vc20561TypedCompact++}
+    else vc20561TypedNormal++;
+    return mode;
+  }
+  const mode=vc1531NativeWriteState(key,raw);
+  if(mode==='compacto')vc20561NativeCompact++;else vc20561NativeNormal++;
+  return mode;
+}
+window.VC_STORAGE_QUOTA_1531={version:'15.3.1',getMode:()=>vc1531CompactActive?'compacto':'normal',
+  pack:vc1531Pack,unpack:vc1531Unpack,
+  diagnostics:()=>Object.freeze({version:'20.5.61',typedNormal:vc20561TypedNormal,
+    typedCompact:vc20561TypedCompact,nativeNormal:vc20561NativeNormal,
+    nativeCompact:vc20561NativeCompact,typedFailures:vc20561TypedFailures,
+    mode:vc1531CompactActive?'compacto':'normal'})};
+
+const APP_STORAGE_KEY='volleyCoachStateV43';
+const LIBRARY_STORAGE_KEY='volleyCoachLibraryV1';
+const LIBRARY_DELETED_KEY='volleyCoachLibraryDeletedV1';
+const OLD_TEAM_STORAGE_KEY='volleyCoachTeamsV42';
+const ACTIVE_TEAM_KEY='volleyCoachActiveTeamV43';
+const OLD_ACTIVE_TEAM_KEY='volleyCoachActiveTeamV42';
+const EQUIPOS={
+  infantil:{nombre:'Infantil Masculino',corto:'Infantil masc.'},
+  cadete:{nombre:'Cadete Masculino',corto:'Cadete masc.'}
+};
+const SECCIONES_ENTRENO={
+  activacion:{numero:'01',titulo:'Activación',icono:'',nota:'Movilidad, activación, balón y ritmo de entrada.',filtro:'activacion',tipoDefault:'',faseDefault:'Calentamiento'},
+  tecnica:{numero:'02',titulo:'Técnica',icono:'',nota:'Control y trabajo técnico analítico.',filtro:'tecnica',tipoDefault:'Analítico',faseDefault:'Parte principal'},
+  especifico:{numero:'03',titulo:'Específico',icono:'',nota:'Trabajo técnico-táctico centrado en el objetivo del día.',filtro:'todos',tipoDefault:'',faseDefault:'Parte principal'},
+  aplicado:{numero:'04',titulo:'Juego aplicado',icono:'',nota:'Puesta en juego y situaciones reducidas con intención.',filtro:'aplicado',tipoDefault:'Puesta en juego',faseDefault:'Parte principal'},
+  juego:{numero:'05',titulo:'Juego real',icono:'',nota:'Juego global y transferencia al 6x6.',filtro:'juego',tipoDefault:'Juego',faseDefault:'Parte principal'}
+};
+const ORDEN_SECCIONES_ENTRENO=['activacion','tecnica','especifico','aplicado','juego'];
+const MAPA_SECCIONES_LEGACY={controles:'tecnica',analiticos:'tecnica',especificos:'especifico',desarrollo:'aplicado',reducidos:'aplicado',juego:'juego',activacion:'activacion',tecnica:'tecnica',especifico:'especifico',aplicado:'aplicado'};
+let seccionDestinoSesion=null;
+let crearEjercicioDestinoSesion=null;
+function fechaLocalISO(d=new Date()){
+  const modern=window.VC_TRAINING_PLANNING_20574;
+  if(modern?.VERSION==='20.5.74'&&modern.pureOnly===true&&typeof modern.formatLocalDate==='function')return modern.formatLocalDate(d);
+  const x=new Date(d),y=x.getFullYear(),m=String(x.getMonth()+1).padStart(2,'0'),dia=String(x.getDate()).padStart(2,'0');return `${y}-${m}-${dia}`;
+}
+let equipoActivo=localStorage.getItem(ACTIVE_TEAM_KEY)||localStorage.getItem(OLD_ACTIVE_TEAM_KEY)||'infantil';
+if(!EQUIPOS[equipoActivo])equipoActivo='infantil';
+let sesionActual=[],planificacion=[],historial=[],plantillas=[],jugadoresEquipo=[];
+
+let meta={fecha:fechaLocalISO(),equipo:EQUIPOS[equipoActivo].nombre,jugadores:'',duracionObjetivo:'',intensidad:'Media',objetivo:'',calentamiento:'',notas:'',seccionesEjercicios:{},notasBloques:{},playerIds:[]};
+let equiposData=null;
+/* V19.1.7: acceso controlado a la referencia actual de equiposData,
+   que es una variable léxica y NO está expuesta como window.equiposData. */
+window.VC_V1917_TEAM_STATE=()=>equiposData;
+
+function clonar(v){return JSON.parse(JSON.stringify(v))}
+function estadoEquipoVacio(id){
+  return {
+    sesionActual:[],
+    meta:{fecha:fechaLocalISO(),equipo:EQUIPOS[id].nombre,jugadores:'',duracionObjetivo:'',intensidad:'Media',objetivo:'',calentamiento:'',notas:'',seccionesEjercicios:{},notasBloques:{},playerIds:[]},
+    historial:[],
+    planificacion:[],
+    plantillas:[],
+    jugadores:[]
+  };
+}
+function migrarControlHistorial(lista){
+  (lista||[]).forEach(h=>(h.ejercicios||[]).forEach(e=>{
+    let fs=normalizarFundamentos(e);
+    if(e.tipo==='Control'){if(!fs.includes('Control'))fs=['Control',...fs];e.tipo=''}
+    e.fundamentos=[...new Set(fs)];e.fundamento=e.fundamentos[0]||'';
+  }));
+  return lista||[];
+}
+function limpiarEquipo(raw,id){
+  raw=raw&&typeof raw==='object'?raw:{};
+  /* V8.9.1 CRITICAL DATA-SAFETY FIX:
+     preserve fields owned by modules loaded later (scouting, season, rival profiles,
+     lineup templates, game plans, etc.). The old implementation rebuilt the object
+     only with training fields and could erase scoutingMatches during page startup
+     before the scouting module had a chance to install its wrapper. */
+  return {
+    ...clonar(raw),
+    sesionActual:Array.isArray(raw.sesionActual)?clonar(raw.sesionActual):[],
+    meta:{...estadoEquipoVacio(id).meta,...clonar(raw.meta||{}),seccionesEjercicios:{...(raw.meta&&raw.meta.seccionesEjercicios&&typeof raw.meta.seccionesEjercicios==='object'?clonar(raw.meta.seccionesEjercicios):{})},notasBloques:{...(raw.meta&&raw.meta.notasBloques&&typeof raw.meta.notasBloques==='object'?clonar(raw.meta.notasBloques):{})},equipo:EQUIPOS[id].nombre},
+    historial:migrarControlHistorial(Array.isArray(raw.historial)?clonar(raw.historial):[]),
+    planificacion:Array.isArray(raw.planificacion)?clonar(raw.planificacion):[],
+    plantillas:Array.isArray(raw.plantillas)?clonar(raw.plantillas):[],
+    jugadores:Array.isArray(raw.jugadores)?clonar(raw.jugadores):[]
+  };
+}
+function fusionarBibliotecas(...listas){
+  // Fusiona sin mezclar escuelas. El estado más reciente (listas posteriores) prevalece.
+  // Prioridad para identificar el mismo ejercicio: id -> escuela+código -> escuela+nombre+descripción.
+  const salida=[],posPorClave=new Map(),idsUsados=new Map();
+  const claveEjercicio=e=>{
+    const escuela=String(e.escuela||'').trim().toLowerCase();
+    const codigo=codigoEjercicioPropio(e);
+    if(codigo)return 'cod|'+escuela+'|'+codigo.toLowerCase();
+    const nombre=String(e.nombre||'').trim().toLowerCase();
+    const desc=String(e.descripcion||'').trim().toLowerCase();
+    return 'txt|'+escuela+'|'+nombre+'|'+desc;
+  };
+  listas.flat().filter(Boolean).forEach(origen=>{
+    if(!origen||typeof origen!=='object')return;
+    let e=clonar(origen);const fs=normalizarFundamentos(e);e.fundamentos=fs;e.fundamento=fs[0]||'';
+    const idOriginal=Number(e.id)||0;
+    const claveId=idOriginal?'id|'+idOriginal:null;
+    const clave=claveEjercicio(e);
+    let pos=null;
+    if(claveId&&posPorClave.has(claveId))pos=posPorClave.get(claveId);
+    else if(clave&&posPorClave.has(clave))pos=posPorClave.get(clave);
+    if(pos!==null){
+      const anterior=salida[pos];
+      // Mantener el id estable si el reemplazo no lo trae.
+      if(!idOriginal)e.id=anterior.id;
+      salida[pos]=e;
+      if(claveId)posPorClave.set(claveId,pos);
+      if(clave)posPorClave.set(clave,pos);
+      return;
+    }
+    let id=idOriginal||Date.now()+salida.length;
+    if(idsUsados.has(id)){
+      // Mismo id pero ejercicio distinto: generar uno nuevo sin perder ninguno.
+      do{id=Date.now()+salida.length+Math.floor(Math.random()*100000)}while(idsUsados.has(id));
+    }
+    e.id=id;
+    const nuevaPos=salida.length;
+    salida.push(e);idsUsados.set(id,nuevaPos);
+    posPorClave.set('id|'+id,nuevaPos);
+    if(clave)posPorClave.set(clave,nuevaPos);
+  });
+  return salida.length?salida:clonar(defaults);
+}
+function convertirEstadoPersistido(d){
+  if(!d)return null;
+  if(Array.isArray(d)){
+    return {bibliotecaCompartida:fusionarBibliotecas(d),equiposData:{infantil:estadoEquipoVacio('infantil'),cadete:estadoEquipoVacio('cadete')}};
+  }
+  if((Array.isArray(d.bibliotecaCompartida)||Array.isArray(d.bibliotecaIndependiente))&&d.equiposData){
+    return {bibliotecaCompartida:fusionarBibliotecas(d.bibliotecaCompartida||[],d.bibliotecaIndependiente||[]),equiposData:{infantil:limpiarEquipo(d.equiposData.infantil,'infantil'),cadete:limpiarEquipo(d.equiposData.cadete,'cadete')}};
+  }
+  if(d.equiposData&&typeof d.equiposData==='object'){
+    const ei=d.equiposData.infantil||{},ec=d.equiposData.cadete||{};
+    return {bibliotecaCompartida:fusionarBibliotecas(ei.baseDeDatos||[],ec.baseDeDatos||[],d.baseDeDatos||[]),equiposData:{infantil:limpiarEquipo(ei,'infantil'),cadete:limpiarEquipo(ec,'cadete')}};
+  }
+  if(Array.isArray(d.baseDeDatos)){
+    const legado={sesionActual:Array.isArray(d.sesionActual)?d.sesionActual:[],meta:d.meta||{},historial:Array.isArray(d.historial)?d.historial:[],planificacion:Array.isArray(d.planificacion)?d.planificacion:[]};
+    return {bibliotecaCompartida:fusionarBibliotecas(d.baseDeDatos),equiposData:{infantil:limpiarEquipo(legado,'infantil'),cadete:limpiarEquipo(legado,'cadete')}};
+  }
+  return null;
+}
+function migrarLocalAnterior(){
+  let viejo=null;
+  try{viejo=JSON.parse(localStorage.getItem(OLD_TEAM_STORAGE_KEY))}catch(_){viejo=null}
+  if(viejo){
+    const convertido=convertirEstadoPersistido({equiposData:viejo});
+    if(convertido)return convertido;
+  }
+  let legacyDB=null,legacySesion=[],legacyPlan=[],legacyMeta={},legacyHist=[];
+  try{legacyDB=JSON.parse(localStorage.getItem('misEjerciciosVoleiV2'))}catch(_){}
+  try{legacySesion=JSON.parse(localStorage.getItem('sesionActualVoleiV2'))||[]}catch(_){}
+  try{legacyPlan=JSON.parse(localStorage.getItem('planificacionVoleiV3'))||[]}catch(_){}
+  try{legacyMeta=JSON.parse(localStorage.getItem('sesionMetaVoleiV2'))||{}}catch(_){}
+  try{legacyHist=JSON.parse(localStorage.getItem('historialVoleiV2'))||[]}catch(_){}
+  const equipoLegacy={sesionActual:legacySesion,meta:legacyMeta,historial:legacyHist,planificacion:legacyPlan};
+  return {bibliotecaCompartida:fusionarBibliotecas(legacyDB||defaults),equiposData:{infantil:limpiarEquipo(equipoLegacy,'infantil'),cadete:limpiarEquipo(equipoLegacy,'cadete')}};
+}
+function claveBibliotecaPersistente(e){
+  if(!e||typeof e!=='object')return '';
+  if(e.bibliotecaUid)return 'uid|'+String(e.bibliotecaUid);
+  const codigo=codigoEjercicioPropio(e),escuela=String(e.escuela||'').trim().toLowerCase();
+  if(codigo)return 'cod|'+escuela+'|'+String(codigo).trim().toLowerCase();
+  if(e.id!==undefined&&e.id!==null&&String(e.id)!=='')return 'id|'+String(e.id);
+  return 'txt|'+escuela+'|'+String(e.nombre||'').trim().toLowerCase()+'|'+String(e.descripcion||'').trim().toLowerCase();
+}
+function cargarBibliotecaIndependiente(){
+  try{
+    const raw=JSON.parse(localStorage.getItem(LIBRARY_STORAGE_KEY)||'null');
+    if(Array.isArray(raw))return raw;
+    if(raw&&Array.isArray(raw.ejercicios))return raw.ejercicios;
+  }catch(_){ }
+  return [];
+}
+function cargarBorradosBiblioteca(){
+  try{const x=JSON.parse(localStorage.getItem(LIBRARY_DELETED_KEY)||'[]');return Array.isArray(x)?x:[]}catch(_){return []}
+}
+function guardarBorradosBiblioteca(lista){
+  try{localStorage.setItem(LIBRARY_DELETED_KEY,JSON.stringify([...(new Set(lista||[]))]))}catch(_){ }
+}
+function guardarBibliotecaIndependiente(vc20562Snapshot=null){
+  try{
+    const typed=window.VC_CLUB_SNAPSHOT_20562;
+    let raw=null;
+    if(vc20562Snapshot&&typed?.VERSION==='20.5.62'&&typed.usesExistingPayload===true&&
+       typeof typed.serializeLibrary==='function'){
+      try{raw=typed.serializeLibrary({snapshot:vc20562Snapshot,updatedAt:new Date().toISOString(),total:baseDeDatos.length})}
+      catch(_){raw=null}
+    }
+    if(typeof raw!=='string')raw=JSON.stringify({version:1,updatedAt:new Date().toISOString(),total:baseDeDatos.length,ejercicios:clonar(baseDeDatos)});
+    localStorage.setItem(LIBRARY_STORAGE_KEY,raw);
+  }catch(err){console.warn('No se pudo guardar la biblioteca independiente',err)}
+}
+function aplicarBorradosBiblioteca(lista){
+  const borrados=new Set(cargarBorradosBiblioteca());
+  return (lista||[]).filter(e=>!borrados.has(claveBibliotecaPersistente(e)));
+}
+function actualizarEstadoBibliotecaUI(){
+  const box=$('library-storage-state'),txt=$('library-storage-text');if(!box||!txt)return;
+  if(cloudUser){box.classList.add('online');txt.textContent='Supabase principal · copia local activa'}
+  else{box.classList.remove('online');txt.textContent='Copia local independiente activa'}
+}
+function marcarBorradoBiblioteca(e){
+  const k=claveBibliotecaPersistente(e);if(!k)return;
+  const lista=cargarBorradosBiblioteca();if(!lista.includes(k)){lista.push(k);guardarBorradosBiblioteca(lista)}
+}
+function desmarcarBorradoBiblioteca(e){
+  const k=claveBibliotecaPersistente(e);if(!k)return;
+  const lista=cargarBorradosBiblioteca().filter(x=>x!==k);guardarBorradosBiblioteca(lista);
+}
+function exportarBiblioteca(){
+  const payload={schema:'volley-coach-library',version:1,exportedAt:new Date().toISOString(),total:baseDeDatos.length,ejercicios:clonar(baseDeDatos)};
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download=`Volley_Coach_Biblioteca_${fechaLocalISO()}_${baseDeDatos.length}.json`;a.click();URL.revokeObjectURL(a.href);
+}
+function importarBibliotecaDesdeArchivo(file){
+  if(!file)return;const r=new FileReader();r.onload=()=>{try{
+    const d=JSON.parse(r.result),lista=Array.isArray(d)?d:(Array.isArray(d.ejercicios)?d.ejercicios:(Array.isArray(d.bibliotecaCompartida)?d.bibliotecaCompartida:null));
+    if(!lista)throw new Error('Formato no válido');
+    lista.forEach(desmarcarBorradoBiblioteca);
+    baseDeDatos=aplicarBorradosBiblioteca(fusionarBibliotecas(defaults,cargarBibliotecaIndependiente(),baseDeDatos,lista));
+    migrarFundamentos();asegurarEjerciciosPropios183();asegurarEjerciciosPropios287Nuevos();baseDeDatos=aplicarBorradosBiblioteca(baseDeDatos);
+    guardarBibliotecaIndependiente();save();filtrarEjercicios();renderConteoBiblioteca();renderDashboard();renderStats();
+    alert(`Biblioteca importada. Total actual: ${baseDeDatos.length} ejercicios.`);
+  }catch(err){console.error(err);alert('No se pudo importar la biblioteca. Usa un JSON exportado desde Volley Coach.')}};r.readAsText(file);
+}
+function bibliotecasLocalesRescatables(){
+  // Recupera bibliotecas de todas las generaciones conocidas del proyecto.
+  // Sirve para que una sincronización o una actualización nunca reduzca la biblioteca
+  // si todavía existe una copia más completa en este dispositivo.
+  const listas=[];
+  const agregar=v=>{if(Array.isArray(v)&&v.length)listas.push(v)};
+  agregar(cargarBibliotecaIndependiente());
+  try{
+    const actual=vc1531ReadState(localStorage.getItem(APP_STORAGE_KEY));
+    if(actual){
+      agregar(actual.bibliotecaCompartida);agregar(actual.baseDeDatos);
+      if(actual.equiposData){agregar(actual.equiposData.infantil?.baseDeDatos);agregar(actual.equiposData.cadete?.baseDeDatos)}
+    }
+  }catch(_){}
+  try{
+    const viejo=JSON.parse(localStorage.getItem(OLD_TEAM_STORAGE_KEY));
+    if(viejo){
+      agregar(viejo.bibliotecaCompartida);agregar(viejo.baseDeDatos);
+      if(viejo.equiposData){agregar(viejo.equiposData.infantil?.baseDeDatos);agregar(viejo.equiposData.cadete?.baseDeDatos)}
+      agregar(viejo.infantil?.baseDeDatos);agregar(viejo.cadete?.baseDeDatos);
+    }
+  }catch(_){}
+  try{agregar(JSON.parse(localStorage.getItem('misEjerciciosVoleiV2')))}catch(_){}
+  return listas;
+}
+function bibliotecaFusionadaSegura(...extras){
+  return aplicarBorradosBiblioteca(fusionarBibliotecas(defaults,...bibliotecasLocalesRescatables(),...extras.filter(Array.isArray)));
+}
+function cargarEstadoLocal(){
+  let estado=null;
+  try{estado=convertirEstadoPersistido(vc1531ReadState(localStorage.getItem(APP_STORAGE_KEY)))}catch(err){
+    console.error('No se pudo cargar el estado principal',err);
+    // Nunca sobreescribir un estado compacto corrupto con un estado vacío de migración.
+    if((localStorage.getItem(APP_STORAGE_KEY)||'').startsWith(VC1531_PACK_PREFIX)){
+      alert('No se ha podido verificar el estado local compacto. No borres datos: recupera una copia JSON o contacta con soporte.');
+      throw err;
+    }
+    estado=null;
+  }
+  if(!estado)estado=migrarLocalAnterior();
+  baseDeDatos=bibliotecaFusionadaSegura(estado.bibliotecaCompartida||[],baseDeDatos||[]);migrarFundamentos();asegurarEjerciciosPropios183();asegurarEjerciciosPropios287Nuevos();
+  equiposData=estado.equiposData||{infantil:estadoEquipoVacio('infantil'),cadete:estadoEquipoVacio('cadete')};
+  ['infantil','cadete'].forEach(id=>equiposData[id]=limpiarEquipo(equiposData[id],id));
+  aplicarLimpiezaRecepcionV1();
+  aplicarLimpiezaColocacionV1();
+  aplicarLimpiezaAtaqueV1();aplicarLimpiezaDefensaBloqueoV1();
+  baseDeDatos=aplicarBorradosBiblioteca(baseDeDatos);
+  archivarPlanificacionesPasadasEnEquiposData();
+  /* V9.3.1: avoid blocking first paint by serializing the whole application
+     immediately after loading it. Persist normalized state once the browser is idle. */
+  const persistNormalized=()=>{try{guardarEstadoLocalSinCloud()}catch(err){console.warn('V9.3.1 deferred startup save',err)}};
+  if('requestIdleCallback'in window)requestIdleCallback(persistNormalized,{timeout:2200});
+  else setTimeout(persistNormalized,1400);
+}
+function guardarEstadoLocalSinCloud(){
+  const timestamp=new Date().toISOString();
+  const typed=window.VC_CLUB_SNAPSHOT_20562;
+  let prepared=null,raw=null;
+  if(typed?.VERSION==='20.5.62'&&typed.usesExistingPayload===true&&typeof typed.serialize==='function'){
+    try{
+      prepared=typed.serialize({bibliotecaCompartida:baseDeDatos,equiposData,updatedAt:timestamp});
+      if(!prepared||typeof prepared.raw!=='string'||typeof prepared.libraryEntriesJSON!=='string')throw Error('Instantánea incompleta');
+      raw=prepared.raw;
+    }catch(_){prepared=null;raw=null}
+  }
+  if(typeof raw!=='string')raw=JSON.stringify({version:5.8,bibliotecaCompartida:clonar(baseDeDatos),bibliotecaVersion:1,bibliotecaUpdatedAt:timestamp,equiposData:clonar(equiposData)});
+  const mode=vc1531WriteState(APP_STORAGE_KEY,raw);
+  if(mode==='compacto')console.info('V15.3.1 · Estado guardado en modo compacto,',Math.round(raw.length/1024),'KiB originales');
+  /* V20.5.67: optional, session-only player shadow AFTER the original writer
+     has confirmed. Never throw into save(), never touch scoring/cloud data. */
+  try{
+    const shadow=window.VC_PLAYER_SHADOW_20567;
+    if(shadow?.VERSION==='20.5.67'&&shadow.manualOnly===true&&
+       shadow.enabled?.()===true&&typeof shadow.onConfirmedWrite==='function')
+      shadow.onConfirmedWrite(raw);
+  }catch(_){/* The experimental mirror must not affect the original save. */}
+  /* V20.5.72: independent, opt-in training mirror. The canonical writer,
+     player replica, scouting journal and cloud are unaffected by errors. */
+  try{
+    const training=window.VC_TRAINING_SHADOW_20572;
+    if(training?.VERSION==='20.5.72'&&training.manualOnly===true&&
+       training.enabled?.()===true&&typeof training.onConfirmedWrite==='function')
+      training.onConfirmedWrite(raw);
+  }catch(_){/* Never reattempt or alter the confirmed original save. */}
+  guardarBibliotecaIndependiente(prepared);
+  try{localStorage.setItem(ACTIVE_TEAM_KEY,equipoActivo)}catch(err){console.warn('No se pudo actualizar el selector de equipo en localStorage',err)}
+}
+function guardarEquipoEnMemoria(){
+  if(!equiposData)equiposData={};
+  /* V8.9.2 DATA-SAFETY */
+  const previo=equiposData[equipoActivo]&&typeof equiposData[equipoActivo]==='object'
+    ?clonar(equiposData[equipoActivo]):{};
+  equiposData[equipoActivo]={
+    ...previo,
+    sesionActual:clonar(sesionActual),
+    meta:clonar({...meta,equipo:EQUIPOS[equipoActivo].nombre}),
+    historial:clonar(historial),
+    planificacion:clonar(planificacion),
+    plantillas:clonar(plantillas),
+    jugadores:clonar(jugadoresEquipo)
+  };
+}
+function cargarEquipoEnVariables(id){
+  const s=limpiarEquipo(equiposData[id],id);
+  equiposData[id]=s;
+  sesionActual=clonar(s.sesionActual||[]);
+  meta=clonar(s.meta||estadoEquipoVacio(id).meta);meta.equipo=EQUIPOS[id].nombre;meta.seccionesEjercicios=normalizarMapaSecciones(meta.seccionesEjercicios||{});meta.notasBloques=normalizarNotasEntreno(meta.notasBloques||{},meta.calentamiento||'');meta.calentamiento=meta.notasBloques.activacion||meta.calentamiento||'';
+  historial=clonar(s.historial||[]);
+  planificacion=clonar(s.planificacion||[]);
+  // V20.2.5.3: a CAS-confirmed incoming record must not be edited simply by
+  // opening it. Normalizing the active view had added notasBloques and
+  // seccionSesion, then estadoLocal() flushed those changes back to the cloud
+  // and invalidated the exact manual resolution. Normal browsing retains the
+  // legacy normalization, while cloud reception preserves received records.
+  if(window.VC_SYNC_RECEIVING_CLOUD!==true){
+    historial.forEach(h=>{h.notasBloques=normalizarNotasEntreno(h.notasBloques||{},h.calentamiento||'');h.calentamiento=h.notasBloques.activacion||h.calentamiento||'';(h.ejercicios||[]).forEach(e=>e.seccionSesion=normalizarSeccionEntreno(e.seccionSesion,e));});
+    planificacion.forEach(p=>{p.seccionesEjercicios=normalizarMapaSecciones(p.seccionesEjercicios||{});p.notasBloques=normalizarNotasEntreno(p.notasBloques||{},p.calentamiento||'');p.calentamiento=p.notasBloques.activacion||p.calentamiento||'';(p.ejercicios||[]).forEach(e=>e.seccionSesion=normalizarSeccionEntreno(e.seccionSesion,e));});
+  }
+  plantillas=clonar(s.plantillas||[]);
+  jugadoresEquipo=clonar(s.jugadores||[]);
+  if(window.VC_SYNC_RECEIVING_CLOUD!==true&&typeof sincronizarPlanesConHistorial==='function'&&sincronizarPlanesConHistorial()>0){
+    equiposData[id]={...s,sesionActual:clonar(sesionActual),meta:clonar(meta),historial:clonar(historial),planificacion:clonar(planificacion),plantillas:clonar(plantillas),jugadores:clonar(jugadoresEquipo)};
+    guardarEstadoLocalSinCloud();
+  }
+}

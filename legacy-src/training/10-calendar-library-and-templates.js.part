@@ -1,0 +1,203 @@
+
+
+
+// ===== V5.8.9 CLOUD LIBRARY : biblioteca independiente + PDF con porcentajes robustos =====
+// ===== V5.8 PROFESSIONAL+ : resumen, planificación, biblioteca, plantillas y PDF =====
+let semanaBase=new Date(); // V15.3.3: initialize legacy planning calendar before first render
+let vistaPlanificacion='semana';
+let vistaBiblioteca='compacta';
+let modoModalPlantillas='usar';
+
+function fundamentosSesionUnicos(){const s=new Set();sesionActual.forEach(id=>{const e=baseDeDatos.find(x=>x.id===id);if(e)normalizarFundamentos(e).forEach(f=>s.add(f))});return [...s]}
+
+// Sustituye el reparto por Top 3 + Otros para que sea legible como software de planificación.
+function renderFocoSesion(grupos,total){
+  const lista=[];Object.values(grupos||{}).forEach(arr=>(arr||[]).forEach(e=>lista.push(e)));
+  const conteo=fundamentosConMinutos(lista),vals=Object.entries(conteo).sort((a,b)=>b[1]-a[1]);
+  const bar=$('session-focus-bar'),leg=$('session-focus-legend'),copy=$('session-focus-copy');if(!bar||!leg)return;
+  if(!vals.length){bar.innerHTML='';leg.innerHTML='';if(copy)copy.textContent='Añade ejercicios para ver el reparto';return}
+  const sum=vals.reduce((a,x)=>a+x[1],0)||1;
+  const visual=[...vals];
+  bar.innerHTML=visual.map(([f,m])=>`<span class="session-focus-seg" title="${esc(f)} ${Math.round(m/sum*100)}%" style="width:${m/sum*100}%"></span>`).join('');
+  leg.innerHTML=visual.map(([f,m])=>`<span>${esc(f)} <b>${Math.round(m/sum*100)}%</b></span>`).join('');
+  if(copy)copy.textContent=`${vals.length} fundamentos · ${total} min preparados`;
+}
+
+const _renderizarSesionV58=renderizarSesion;
+renderizarSesion=function(){
+  _renderizarSesionV58();
+  const nf=fundamentosSesionUnicos().length;if($('num-fundamentos'))$('num-fundamentos').textContent=nf;
+};
+
+function setVistaPlanificacion(v){vistaPlanificacion=v==='mes'?'mes':'semana';$('plan-view-week')?.classList.toggle('active',vistaPlanificacion==='semana');$('plan-view-month')?.classList.toggle('active',vistaPlanificacion==='mes');renderPlanificacion()}
+function cambiarPeriodoPlan(dir){if(vistaPlanificacion==='mes')semanaBase.setMonth(semanaBase.getMonth()+dir,1);else semanaBase.setDate(semanaBase.getDate()+dir*7);renderPlanificacion()}
+function irHoyPlanificacion(){semanaBase=new Date();renderPlanificacion()}
+/* V12.5 removed unreachable function: cambiarSemana */
+function estadoPlanificacion(p,hoy){
+  const modern=window.VC_TRAINING_PLANNING_20574;
+  if(modern?.VERSION==='20.5.74'&&modern.pureOnly===true&&typeof modern.classifyPlan==='function')return modern.classifyPlan(p,meta.planificacionId,hoy);
+  if(p.realizado)return {clase:'done',texto:'Realizado'};if(Number(meta.planificacionId)===Number(p.id))return {clase:'editing',texto:'En edición'};if(p.historialId)return {clase:'pending',texto:'En Historial · pendiente de marcar'};if(p.fecha<=hoy)return {clase:'pending',texto:'Pendiente'};return {clase:'future',texto:'Planificado'};
+}
+function editarEntrenamientoPlanificacion(id){
+  const p=planificacion.find(x=>Number(x.id)===Number(id));if(!p)return;
+  if(p.realizado){alert('Este entrenamiento ya está marcado como realizado. Puedes reutilizarlo, pero no editar el registro completado desde Planificación.');return}
+  usarPlan(id);
+  setTimeout(()=>{if($('save-indicator'))$('save-indicator').textContent='✎ Editando entrenamiento de Planificación · usa «Guardar en planificación» para conservar los cambios'},50);
+}
+function tarjetaPlanProHTML(p,hoy){
+  const st=estadoPlanificacion(p,hoy),n=(p.ejercicios||[]).length,min=Number(p.duracion)||minutosListaEjercicios(p.ejercicios||[])||0;
+  return `<article class="plan-pro-card ${st.clase}"><div class="plan-pro-status">${st.texto}</div><div class="plan-pro-title">${esc(p.objetivo||'Sesión sin objetivo')}</div><div class="plan-pro-meta">${min} min · ${n} ejercicio${n===1?'':'s'} · ${esc(p.intensidad||'Media')}</div>${p.historialId&&!p.realizado?'<div class="plan-manual-note">Historial guardado · falta confirmar realizado</div>':''}<div class="plan-pro-actions">${p.realizado?`<button class="ghost" onclick="verPlanEnEntrenamientos(${p.id})">Historial</button><button class="ghost" onclick="usarPlan(${p.id})">Reutilizar</button>`:`<button class="ghost" onclick="editarEntrenamientoPlanificacion(${p.id})">✎ Editar</button>${p.historialId?`<button class="ghost" onclick="verPlanEnEntrenamientos(${p.id})">Historial</button>`:''}${p.fecha<=hoy?`<button class="success" onclick="marcarPlanRealizado(${p.id})">✓ Realizado</button>`:''}`}<button class="danger" onclick="eliminarPlan(${p.id})" title="Eliminar de Planificación">×</button></div></article>`
+}
+function renderPlanificacion(){
+  const hoy=fechaLocalISO(),week=$('week-grid'),month=$('month-grid');if(!week||!month)return;
+  $('plan-view-week')?.classList.toggle('active',vistaPlanificacion==='semana');$('plan-view-month')?.classList.toggle('active',vistaPlanificacion==='mes');
+  if(vistaPlanificacion==='semana'){
+    const lunes=lunesDeSemana(semanaBase),fin=new Date(lunes);fin.setDate(lunes.getDate()+6);
+    $('week-label').textContent=`${lunes.toLocaleDateString('es-ES',{day:'2-digit',month:'short'})} — ${fin.toLocaleDateString('es-ES',{day:'2-digit',month:'short',year:'numeric'})}`;
+    const dias=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+    week.classList.remove('hidden');month.classList.add('hidden');
+    week.innerHTML=dias.map((nom,i)=>{const d=new Date(lunes);d.setDate(lunes.getDate()+i);const fecha=isoDate(d),items=planificacion.filter(p=>p.fecha===fecha).sort((a,b)=>a.id-b.id);return `<div class="planning-day${fecha===hoy?' is-today':''}"><div class="planning-day-head"><strong>${nom}</strong><div class="planning-day-date"><b>${d.getDate()}</b><button class="plan-day-add" onclick="event.stopPropagation();crearSesionDiaPlanificacion('${fecha}')" title="Crear entrenamiento este día">+</button></div></div>${items.map(p=>tarjetaPlanProHTML(p,hoy)).join('')||'<div class="small" style="color:#a0a9b1;padding:8px 0">Sin sesión</div>'}</div>`}).join('');
+  }else{
+    const base=new Date(semanaBase.getFullYear(),semanaBase.getMonth(),1),year=base.getFullYear(),mon=base.getMonth();
+    $('week-label').textContent=base.toLocaleDateString('es-ES',{month:'long',year:'numeric'}).replace(/^./,c=>c.toUpperCase());week.classList.add('hidden');month.classList.remove('hidden');
+    const lunesCab=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(x=>`<div class="month-weekday">${x}</div>`).join('');
+    const first=lunesDeSemana(base),last=new Date(year,mon+1,0),end=lunesDeSemana(last);end.setDate(end.getDate()+6);let cells='';
+    for(let d=new Date(first);d<=end;d.setDate(d.getDate()+1)){const fecha=isoDate(d),outside=d.getMonth()!==mon,items=planificacion.filter(p=>p.fecha===fecha);cells+=`<div class="month-cell${outside?' outside':''}${fecha===hoy?' today':''}"><div class="month-day-head"><div class="month-day-num">${d.getDate()}</div><button class="month-day-add" onclick="event.stopPropagation();crearSesionDiaPlanificacion('${fecha}')" title="Crear entrenamiento este día">+</button></div>${items.map(p=>{const st=estadoPlanificacion(p,hoy);return `<button class="month-plan ${st.clase}" onclick="editarEntrenamientoPlanificacion(${p.id})" title="Editar: ${esc(p.objetivo||'Sesión')}">${esc(p.objetivo||'Sesión')} · ${Number(p.duracion)||0}m</button>`}).join('')}</div>`}
+    month.innerHTML=lunesCab+cells;
+  }
+  renderAvisoPlanHoy();
+}
+
+function setVistaBiblioteca(v){vistaBiblioteca=v==='detallada'?'detallada':'compacta';$('lib-view-compact')?.classList.toggle('active',vistaBiblioteca==='compacta');$('lib-view-detail')?.classList.toggle('active',vistaBiblioteca==='detallada');filtrarEjercicios()}
+function filtrarPorChipBiblioteca(f){
+  document.querySelectorAll('input[name="filtro-fundamento"]').forEach(c=>c.checked=false);
+  if(f){const c=[...document.querySelectorAll('input[name="filtro-fundamento"]')].find(x=>x.value===f);if(c)c.checked=true}
+  filtrarEjercicios();
+}
+/* V16.0.6.1: single-pass library counters; avoids nine scans and redundant DOM writes. */
+function renderConteoBiblioteca(){
+  const grupos=['Recepción','Ataque','Colocación','Bloqueo','Defensa','Reconstrucción','Juegos','Saque','Control'];
+  const ejercicios=Array.isArray(baseDeDatos)?baseDeDatos:[];
+  const total=ejercicios.length,counts=new Map(grupos.map(g=>[g,0]));
+  for(const ejercicio of ejercicios){
+    const fundamentos=normalizarFundamentos(ejercicio);
+    // Same semantics as .includes(): count each exercise at most once per group.
+    for(const grupo of new Set(fundamentos)){
+      if(counts.has(grupo))counts.set(grupo,counts.get(grupo)+1);
+    }
+  }
+  for(const id of ['biblioteca-total-big','dash-library','stat-ejercicios']){
+    const el=$(id);if(el&&el.textContent!==String(total))el.textContent=total;
+  }
+  const box=$('conteo-biblioteca');
+  if(!box)return;
+  const datos=[['','Total',total],...grupos.map(g=>[g,g,counts.get(g)])];
+  const markup=datos.map(([f,g,n])=>`<button class="library-count-chip" onclick="filtrarPorChipBiblioteca('${f}')">${g}<b>${n}</b></button>`).join('');
+  if(box.innerHTML!==markup)box.innerHTML=markup;
+}
+function vcConstruirIndiceUsoBiblioteca(){
+  // Index lives for one render only: no stale cached statistics after saving or cloud merges.
+  const idx=new Map();
+  Object.keys(EQUIPOS).forEach(team=>{
+    const hs=team===equipoActivo?historial:(equiposData?.[team]?.historial||[]);
+    hs.forEach(h=>(h.ejercicios||[]).forEach(e=>{
+      if(e.id==null)return;
+      let item=idx.get(e.id);
+      if(!item){item={infantil:[],cadete:[],totalUsos:0,totalMinutos:0};idx.set(e.id,item)}
+      const mins=Number(e.tiempo)||0;
+      item[team].push({fecha:h.fecha||'Sin fecha',objetivo:h.objetivo||'',tiempo:mins});
+      item.totalUsos++;item.totalMinutos+=mins;
+    }));
+  });
+  return idx;
+}
+function renderizar(datos){
+  const detallada=vistaBiblioteca==='detallada',usageIndex=vcConstruirIndiceUsoBiblioteca();
+  $('contenedor-principal').innerHTML=datos.map(e=>{
+    const uso=e.id==null?usoEjercicioGlobal(e.id,e.nombre):(usageIndex.get(e.id)||{infantil:[],cadete:[],totalUsos:0,totalMinutos:0}),enSesion=sesionActual.includes(e.id),actual=enSesion?seccionEjercicioSesion(e.id,e):null,moverA=seccionDestinoSesion&&enSesion&&actual!==seccionDestinoSesion;
+    const fs=normalizarFundamentos(e),chips=[...fs,e.tipo||'',`${Number(e.tiempo)||0} min`,e.escuela||''].filter(Boolean).map(x=>`<span class="library-pro-chip">${esc(x)}</span>`).join('');
+    const addText=moverA?`Mover a ${SECCIONES_ENTRENO[seccionDestinoSesion].titulo}`:(enSesion?'En sesión ✓':(seccionDestinoSesion?`Añadir a ${SECCIONES_ENTRENO[seccionDestinoSesion].titulo}`:'Añadir al entrenamiento'));
+    const useChips=(team)=>uso[team].slice().sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))).map(u=>`<span class="usage-chip">${esc(u.fecha)}${u.objetivo?' · '+esc(u.objetivo):''}</span>`).join('')||'<span class="small">Sin usos</span>';
+    return `<div class="library-pro-row" data-exercise-id="${e.id}"><div class="library-pro-main"><div><div class="library-pro-name">${e.favorito?'★ ':''}${esc(e.nombre)}</div><div class="library-pro-sub">${chips}</div></div><div class="library-pro-actions"><button class="library-add-btn ${enSesion&&!moverA?'in-session':''}" onclick="añadirASesion(${e.id})">${esc(addText)}</button><button class="ghost" onclick="toggleInfo(${e.id})">Ficha</button><button class="ghost" onclick="toggleExerciseStats(${e.id})">Uso</button></div></div>${detallada?`<div class="library-detail-copy"><div><b>Función</b>${esc(e.objetivo||'Sin función definida')}</div><div><b>Desarrollo</b>${esc(e.descripcion||'Sin descripción')}</div></div>`:''}<div id="stats-ex-${e.id}" class="exercise-inline-panel"><div class="exercise-stat-grid"><div class="exercise-stat-mini"><span class="small">Usos totales</span><b>${uso.totalUsos}</b></div><div class="exercise-stat-mini"><span class="small">Minutos</span><b>${uso.totalMinutos}</b></div><div class="exercise-stat-mini"><span class="small">Infantil</span><b>${uso.infantil.length}</b></div><div class="exercise-stat-mini"><span class="small">Cadete</span><b>${uso.cadete.length}</b></div></div><p><b>Infantil Masculino</b></p><div class="exercise-use-list">${useChips('infantil')}</div><p style="margin-top:10px"><b>Cadete Masculino</b></p><div class="exercise-use-list">${useChips('cadete')}</div></div><div id="detalles-${e.id}" class="exercise-inline-panel"><div class="library-detail-copy"><div><b>Función</b>${esc(e.objetivo||'-')}</div><div><b>Desarrollo</b>${esc(e.descripcion||'-')}</div><div><b>Organización</b>${esc([e.formato,e.jugadores,e.material].filter(Boolean).join(' · ')||'-')}</div><div><b>Variantes</b>${esc(e.variantes||'-')}</div></div><div class="library-inline-actions"><button class="ghost" onclick="toggleFav(${e.id})">${e.favorito?'Quitar favorito':'Favorito'}</button><button class="ghost" onclick='fillForm(${JSON.stringify(e).replace(/'/g,"&#39;")})'>Editar</button><button class="ghost" onclick="duplicarEjercicio(${e.id})">Duplicar</button><button class="danger" onclick="eliminarEjercicio(${e.id})">Borrar</button></div></div></div>`
+  }).join('')||'<div class="empty">No hay ejercicios con estos filtros.</div>';
+}
+
+function abrirModalPlantillas(modo='usar'){modoModalPlantillas=modo;const m=$('templates-modal');if(!m)return;m.classList.add('open');if($('template-save-area'))$('template-save-area').style.display=modo==='guardar'?'flex':'none';renderPlantillasModal();setTimeout(()=>$('template-name')?.focus(),80)}
+function cerrarModalPlantillas(){$('templates-modal')?.classList.remove('open')}
+function renderPlantillasModal(){
+  const box=$('templates-list');if(!box)return;const lista=[...(plantillas||[])].sort((a,b)=>String(a.nombre||'').localeCompare(String(b.nombre||''),'es'));
+  box.innerHTML=lista.length?lista.map(t=>`<div class="template-card"><div><strong>${esc(t.nombre||'Plantilla')}</strong><small>${(t.ejercicios||[]).length} ejercicios · ${Number(t.duracion)||minutosListaEjercicios(t.ejercicios||[])} min${t.objetivo?' · '+esc(t.objetivo):''}</small></div><div class="template-actions"><button class="primary" onclick="usarPlantilla(${t.id})">Usar</button><button class="danger" onclick="borrarPlantilla(${t.id})">Borrar</button></div></div>`).join(''):'<div class="template-empty">Todavía no hay plantillas guardadas para este equipo.</div>';
+}
+function guardarPlantillaActualDesdeModal(){
+  guardarSesionMeta();const nombre=$('template-name')?.value.trim();if(!nombre){alert('Escribe un nombre para la plantilla.');return}if(!sesionActual.length&&!Object.values(mapaNotasBloques()).some(v=>String(v||'').trim())){alert('La sesión está vacía.');return}
+  const snap=construirPlanSesion(Date.now()),obj={...snap,id:Date.now(),nombre,fecha:'',planificacionId:null,realizado:false,historialId:null};
+  const pos=plantillas.findIndex(x=>String(x.nombre||'').toLowerCase()===nombre.toLowerCase());if(pos>=0)plantillas[pos]=obj;else plantillas.push(obj);save();$('template-name').value='';renderPlantillasModal();$('save-indicator').textContent='✓ Plantilla guardada';
+}
+function usarPlantilla(id){
+  const t=plantillas.find(x=>x.id===id);if(!t)return;const ids=(t.ejercicios||[]).map(x=>x.id).filter(id=>baseDeDatos.some(e=>e.id===id));sesionActual=ids;const secciones=normalizarMapaSecciones(clonar(t.seccionesEjercicios||{}));(t.ejercicios||[]).forEach(x=>{if(x.id!=null&&ids.includes(x.id)&&!secciones[String(x.id)])secciones[String(x.id)]=normalizarSeccionEntreno(x.seccionSesion,enriquecerEjercicioGuardado(x))});
+  meta={fecha:fechaLocalISO(),equipo:EQUIPOS[equipoActivo].nombre,jugadores:t.jugadores||'',duracionObjetivo:t.duracionObjetivo||'',intensidad:t.intensidad||'Media',objetivo:t.objetivo||'',calentamiento:t.calentamiento||'',notas:t.notas||'',seccionesEjercicios:secciones,notasBloques:normalizarNotasEntreno(t.notasBloques||{},t.calentamiento||''),planificacionId:null,pizarra:null};save();cargarMeta();renderizarSesion();filtrarEjercicios();cerrarModalPlantillas();showView('entrenamiento',botonVista('entrenamiento'));
+}
+function borrarPlantilla(id){if(!confirm('¿Borrar esta plantilla?'))return;plantillas=plantillas.filter(x=>x.id!==id);save();renderPlantillasModal()}
+function nuevaSesionVacia(){if((sesionActual.length||String(meta.objetivo||'').trim())&&!confirm('¿Crear una sesión vacía? La sesión actual seguirá guardada solo si antes la has añadido a Planificación o al Historial.'))return;reiniciarSesionActual();showView('entrenamiento',botonVista('entrenamiento'))}
+
+// PDF profesional: portada ejecutiva + sesión por fases.
+function generarPDFEntrenamiento(h,equipoNombre){
+  try{
+    if(!window.jspdf||!window.jspdf.jsPDF)throw new Error('jsPDF no disponible');
+    const {jsPDF}=window.jspdf,pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'}),W=pdf.internal.pageSize.getWidth(),H=pdf.internal.pageSize.getHeight(),M=15,FOOT=13,LH=4.6;
+    const navy=[16,43,67],navy2=[28,66,96],muted=[102,116,128],light=[245,247,249],line=[213,221,227],orange=[233,154,50],green=[63,124,99];let y=15;
+    const normal=(s=9.5,c=navy)=>{pdf.setFont('helvetica','normal');pdf.setFontSize(s);pdf.setTextColor(...c)},bold=(s=9.5,c=navy)=>{pdf.setFont('helvetica','bold');pdf.setFontSize(s);pdf.setTextColor(...c)};
+    const nueva=()=>{pdf.addPage();y=15},aseg=(a=6)=>{if(y+a>H-FOOT)nueva()};
+    const txt=(v)=>limpiarTextoPDF(v);
+    const campo=(lab,val,op={})=>{const t=txt(val)||'-',sz=op.size||9.2,x=op.x||M,right=op.right||W-M;bold(sz);const lw=pdf.getTextWidth(lab+': '),vx=x+lw,max=Math.max(24,right-vx);normal(sz);const ls=pdf.splitTextToSize(t,max);ls.forEach((l,i)=>{aseg(LH+1);if(i===0){bold(sz);pdf.text(lab+':',x,y);normal(sz);pdf.text(l,vx,y)}else pdf.text(l,vx,y);y+=LH});y+=op.after??1.2};
+    const footer=(page,total)=>{pdf.setPage(page);normal(7.7,muted);pdf.text(`Volley Coach · ${txt(equipoNombre||h.equipo||'Equipo')} · ${txt(h.fecha)||fechaLocalISO()} · ${page}/${total}`,M,H-6)};
+    // Resumen robusto: recupera los fundamentos desde la biblioteca si el historial es antiguo
+    // y, si los ejercicios no tienen minutos asignados, calcula el reparto por peso de ejercicios.
+    const lista=(h.ejercicios||[]).map(e=>{
+      if(e!=null&&(typeof e==='number'||typeof e==='string')){
+        return baseDeDatos.find(x=>Number(x.id)===Number(e))||{id:Number(e)};
+      }
+      return enriquecerEjercicioGuardado(e);
+    });
+    let fund=fundamentosConMinutos(lista);
+    let vals=Object.entries(fund).filter(([,v])=>Number(v)>0).sort((a,b)=>b[1]-a[1]);
+    let sum=vals.reduce((a,x)=>a+Number(x[1]||0),0);
+    if(!(sum>0)){
+      fund={};
+      lista.forEach(e=>{
+        const fs=normalizarFundamentos(e);
+        if(!fs.length)return;
+        const peso=1/fs.length;
+        fs.forEach(f=>fund[f]=(fund[f]||0)+peso);
+      });
+      vals=Object.entries(fund).filter(([,v])=>Number(v)>0).sort((a,b)=>b[1]-a[1]);
+      sum=vals.reduce((a,x)=>a+Number(x[1]||0),0);
+    }
+    if(!(sum>0))sum=1;
+    // Portada
+    pdf.setFillColor(...navy);pdf.rect(0,0,W,43,'F');bold(8,[210,221,230]);pdf.text('VOLLEY COACH · DOSSIER DE ENTRENAMIENTO',M,14);bold(23,[255,255,255]);pdf.text(txt(equipoNombre||h.equipo||'Equipo'),M,25);normal(10,[210,221,230]);pdf.text(txt(h.fecha)||fechaLocalISO(),M,33);y=55;
+    bold(9,muted);pdf.text('OBJETIVO PRINCIPAL',M,y);y+=6;bold(15,navy);const obj=pdf.splitTextToSize(txt(h.objetivo)||'Sesión de entrenamiento',W-M*2);pdf.text(obj,M,y);y+=obj.length*6+7;
+    const metrics=[['Duración',`${Number(h.duracion)||minutosListaEjercicios(lista)} min`],['Asistentes',txt(h.jugadores)||'—'],['Intensidad',txt(h.intensidad)||'Media'],['Ejercicios',String(lista.length)]];
+    const gap=3,cw=(W-M*2-gap*3)/4;metrics.forEach(([a,b],i)=>{const x=M+i*(cw+gap);pdf.setFillColor(...light);pdf.roundedRect(x,y,cw,20,2,2,'F');normal(7.5,muted);pdf.text(a.toUpperCase(),x+4,y+6);bold(12,navy);pdf.text(b,x+4,y+14)});y+=29;
+    bold(9,muted);pdf.text('RESUMEN DE CONTENIDOS',M,y);y+=7;
+    const visual=[...vals.slice(0,4)];const other=vals.slice(4).reduce((a,x)=>a+Number(x[1]||0),0);if(other>0)visual.push(['Otros',other]);
+    if(!visual.length){
+      normal(9,muted);pdf.text('Sin fundamentos registrados en los ejercicios de esta sesión.',M,y);y+=8;
+    }else{
+      const raw=visual.map(([,m])=>Number(m||0)/sum*100),pct=raw.map(Math.floor);
+      let faltan=100-pct.reduce((a,b)=>a+b,0);
+      raw.map((v,i)=>[i,v-Math.floor(v)]).sort((a,b)=>b[1]-a[1]).forEach(([i])=>{if(faltan>0){pct[i]++;faltan--}});
+      visual.forEach(([f,m],i)=>{const p=pct[i]||0;normal(9,navy);pdf.text(`${f} · ${p}%`,M,y);const bx=M+47,bw=W-M-bx;pdf.setFillColor(233,237,240);pdf.roundedRect(bx,y-3,bw,4,2,2,'F');pdf.setFillColor(...(i===0?navy2:i===1?orange:i===2?green:[132,151,166]));pdf.roundedRect(bx,y-3,Math.max(2,bw*p/100),4,2,2,'F');y+=8});
+    }
+    y+=4;bold(9,muted);pdf.text('ESTRUCTURA',M,y);y+=7;const grupos=ejerciciosPorBloques(lista);ORDEN_SECCIONES_ENTRENO.forEach(slug=>{const items=grupos[slug]||[],mins=minutosListaEjercicios(items);if(!items.length&&!txt((h.notasBloques||{})[slug]))return;normal(9.2,navy);pdf.text(`${SECCIONES_ENTRENO[slug].numero}  ${SECCIONES_ENTRENO[slug].titulo}`,M,y);bold(9.2,navy);pdf.text(`${items.length} ej. · ${mins} min`,W-M,y,{align:'right'});y+=7});
+    normal(8,muted);pdf.text('Documento generado desde Volley Coach',M,H-15);
+    // Cuerpo
+    nueva();
+    const bloqueTitulo=(t)=>{aseg(12);bold(13,navy);pdf.text(txt(t),M,y);y+=3;pdf.setDrawColor(...line);pdf.line(M,y,W-M,y);y+=6};
+    const dibujarPista=(x,yy,w=39,h=20)=>{pdf.setDrawColor(125,139,153);pdf.setLineWidth(.28);pdf.rect(x,yy,w,h);const c=x+w/2,a=w/6;pdf.setLineWidth(.48);pdf.line(c,yy,c,yy+h);pdf.setLineWidth(.2);pdf.line(c-a,yy,c-a,yy+h);pdf.line(c+a,yy,c+a,yy+h)};
+    let contador=0;const notas=normalizarNotasEntreno(h.notasBloques||{},h.calentamiento||'');
+    ORDEN_SECCIONES_ENTRENO.forEach(slug=>{const items=grupos[slug]||[],nota=txt(notas[slug]);if(!items.length&&!nota)return;bloqueTitulo(`${SECCIONES_ENTRENO[slug].numero} ${SECCIONES_ENTRENO[slug].titulo}`);if(nota){campo('Notas de fase',nota,{size:8.8,after:2})}items.forEach(e0=>{const e=enriquecerEjercicioGuardado(e0),name=txt(e.nombre)||'Ejercicio',time=Number(e.tiempo)||0,pw=39,px=W-M-pw,pr=px-5;aseg(36);pdf.setFillColor(...light);pdf.roundedRect(M,y-4,W-M*2,7,1.5,1.5,'F');bold(10.2,navy);pdf.text(`${++contador}. ${name}`,M+2,y);normal(9,muted);pdf.text(`${time} min`,W-M-2,y,{align:'right'});y+=7;const py=y+1,page=pdf.getCurrentPageInfo().pageNumber;dibujarPista(px,py,pw,20);campo('Función',e.objetivo,{size:9,right:pr});campo('Desarrollo',e.descripcion,{size:9,right:pr});const org=[e.formato?`Formato: ${txt(e.formato)}`:'',e.jugadores?`Jugadores: ${txt(e.jugadores)}`:'',e.material?`Material: ${txt(e.material)}`:''].filter(Boolean).join(' · ');campo('Organización',org||'-',{size:9,right:pr});if(txt(e.errores))campo('Claves',e.errores,{size:9,right:pr});if(txt(e.variantes))campo('Variantes',e.variantes,{size:9,right:pr});if(pdf.getCurrentPageInfo().pageNumber===page)y=Math.max(y,py+24);normal(7.8,muted);pdf.text([fundamentosTexto(e),e.tipo||'',e.intensidad||''].filter(Boolean).join(' · '),M,y);y+=7})});
+    if(txt(h.notas)){bloqueTitulo('Notas del entrenador');normal(9.2,navy);pdf.splitTextToSize(txt(h.notas),W-M*2).forEach(l=>{aseg(LH);pdf.text(l,M,y);y+=LH})}
+    const totalPages=pdf.getNumberOfPages();for(let p=1;p<=totalPages;p++)footer(p,totalPages);const fecha=txt(h.fecha)||fechaLocalISO(),clean=String(equipoNombre||h.equipo||'Equipo').replace(/[^a-z0-9áéíóúüñ_-]+/gi,'_');pdf.save(`Entrenamiento_${clean}_${fecha}.pdf`);
+  }catch(err){console.error(err);alert('No se pudo generar el PDF. Comprueba la conexión e inténtalo de nuevo.')}
+}

@@ -1,0 +1,90 @@
+
+function actualizarSelectorEquipo(){
+  const info=EQUIPOS[equipoActivo];
+  if($('team-active-name'))$('team-active-name').textContent=info.nombre;
+  Object.keys(EQUIPOS).forEach(id=>{const b=$('team-btn-'+id);if(b)b.classList.toggle('active',id===equipoActivo)});
+  if($('sesion-equipo'))$('sesion-equipo').value=info.nombre;
+  if($('plan-equipo'))$('plan-equipo').value=info.nombre;
+}
+function cambiarEquipo(id){
+  if(!EQUIPOS[id]||id===equipoActivo)return;
+  vcTrainingFlushDraft();
+  seccionDestinoSesion=null;crearEjercicioDestinoSesion=null;
+  guardarEquipoEnMemoria();guardarEstadoLocalSinCloud();
+  equipoActivo=id;localStorage.setItem(ACTIVE_TEAM_KEY,id);
+  cargarEquipoEnVariables(id);
+  actualizarSelectorEquipo();cargarMeta();renderizarSesion();filtrarEjercicios();renderPlanificacion();renderHistorial();renderStats();renderDashboard();if(typeof renderPlayers==='function')renderPlayers();if(typeof renderDashboardPlayers==='function')renderDashboardPlayers();if(typeof renderSessionRoster==='function')renderSessionRoster();
+  $('save-indicator').textContent='✓ '+EQUIPOS[id].nombre+' cargado · biblioteca compartida';
+}
+
+function fechaHumanaDashboard(iso){if(!iso)return {dia:'—',mes:''};const d=new Date(iso+'T12:00:00');return {dia:String(d.getDate()).padStart(2,'0'),mes:d.toLocaleDateString('es-ES',{month:'short'}).replace('.','').toUpperCase()}}
+function minutosListaEjercicios(lista){
+  const modern=window.VC_TRAINING_PLANNING_20574;
+  if(modern?.VERSION==='20.5.74'&&modern.pureOnly===true&&typeof modern.totalMinutes==='function')return modern.totalMinutes(lista);
+  return (lista||[]).reduce((a,e)=>a+(Number(e.tiempo)||0),0);
+}
+function fundamentosConMinutos(lista){/* VC2083_GENERATED_fundamentosConMinutos_0_BEGIN */
+return (()=>{
+function minutesByFundamental(list, fundamentals) {
+    const c = {};
+    (list || []).forEach(e => { const fs = fundamentals(e); if (!fs.length)
+        return; const m = (Number(e.tiempo) || 0) / fs.length; fs.forEach(f => c[f] = (c[f] || 0) + m); });
+    return c;
+}
+return minutesByFundamental(lista,normalizarFundamentos);
+})();
+/* VC2083_GENERATED_fundamentosConMinutos_0_END */}
+function renderFocusRows(conteo,vacio='Sin trabajo registrado todavía.'){const vals=Object.entries(conteo||{}).sort((a,b)=>b[1]-a[1]);if(!vals.length)return `<div class="dashboard-empty">${esc(vacio)}</div>`;const max=Math.max(...vals.map(x=>x[1]),1);return vals.slice(0,5).map(([f,m])=>`<div class="dashboard-focus-row"><span>${esc(f)}</span><div class="dashboard-focus-track"><span style="width:${Math.max(5,m/max*100)}%"></span></div><b>${Math.round(m)}m</b></div>`).join('')}
+function abrirSesionDesdeDashboard(){showView('entrenamiento',botonVista('entrenamiento'))}
+function abrirSiguientePlanDashboard(id){usarPlan(id)}
+function renderFocoSesion(grupos,total){const lista=[];Object.values(grupos||{}).forEach(arr=>(arr||[]).forEach(e=>lista.push(e)));const c=fundamentosConMinutos(lista),vals=Object.entries(c).sort((a,b)=>b[1]-a[1]);const bar=$('session-focus-bar'),leg=$('session-focus-legend'),copy=$('session-focus-copy');if(!bar||!leg)return;if(!vals.length){bar.innerHTML='';leg.innerHTML='';if(copy)copy.textContent='Añade ejercicios para ver el reparto';return}const sum=vals.reduce((a,x)=>a+x[1],0)||1;bar.innerHTML=vals.slice(0,6).map(([f,m],i)=>`<span class="session-focus-seg" title="${esc(f)} ${Math.round(m/sum*100)}%" style="width:${m/sum*100}%"></span>`).join('');leg.innerHTML=vals.slice(0,5).map(([f,m])=>`<span>${esc(f)} ${Math.round(m/sum*100)}%</span>`).join('');if(copy)copy.textContent=`${vals.length} fundamentos · ${total} min de sesión`}
+function renderDashboard(){
+  if(!$('dashboard'))return;
+  guardarEquipoEnMemoria();
+  const hoy=fechaLocalISO(),info=EQUIPOS[equipoActivo];
+  if($('dashboard-title'))$('dashboard-title').textContent=info.nombre;
+  if($('dashboard-subtitle'))$('dashboard-subtitle').textContent=`Control de la semana · ${new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}`;
+  if($('dash-library'))$('dash-library').textContent=baseDeDatos.length;
+  const vivos=sesionActual.map(id=>baseDeDatos.find(e=>e.id===id)).filter(Boolean),minsActual=minutosListaEjercicios(vivos);
+  if($('dash-current-count'))$('dash-current-count').textContent=sesionActual.length;
+  if($('dash-current-time'))$('dash-current-time').textContent=`${minsActual} min preparados`;
+  if($('dash-history-count'))$('dash-history-count').textContent=historial.length;
+  const lunes=lunesDeSemana(new Date()),domingo=new Date(lunes);domingo.setDate(lunes.getDate()+6);const ini=isoDate(lunes),fin=isoDate(domingo),planesSemana=planificacion.filter(p=>p.fecha>=ini&&p.fecha<=fin),minSemana=planesSemana.reduce((a,p)=>a+(Number(p.duracion)||minutosListaEjercicios(p.ejercicios||[])),0);
+  if($('dash-week-count'))$('dash-week-count').textContent=planesSemana.length;
+  if($('dash-week-time'))$('dash-week-time').textContent=`${minSemana} min planificados`;
+  const prox=[...planificacion].filter(p=>!p.realizado&&p.fecha>=hoy).sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha)))[0];
+  if($('dash-next-plan'))$('dash-next-plan').innerHTML=prox?(()=>{const f=fechaHumanaDashboard(prox.fecha),n=(prox.ejercicios||[]).length,m=Number(prox.duracion)||minutosListaEjercicios(prox.ejercicios||[]);return `<div class="dashboard-plan-card"><div class="dashboard-plan-date"><b>${f.dia}</b><span>${f.mes}</span></div><div class="dashboard-plan-copy"><strong>${esc(prox.objetivo||'Entrenamiento planificado')}</strong><p>${esc(prox.equipo||info.nombre)}</p><div class="dashboard-mini-meta"><span>${n} ejercicios</span><span>${m} min</span><span>${esc(prox.intensidad||'Media')}</span></div></div><button class="primary" onclick="abrirSiguientePlanDashboard(${prox.id})">Abrir</button></div>`})():`<div class="dashboard-empty">No hay próximos entrenamientos en la planificación. <button class="text-btn" onclick="showView('planificacion',botonVista('planificacion'))">Planificar uno →</button></div>`;
+  const objetivo=Number(meta.duracionObjetivo)||0,pct=objetivo?Math.min(100,Math.round(minsActual/objetivo*100)):0;
+  if($('dash-current-session'))$('dash-current-session').innerHTML=sesionActual.length?`<div class="dashboard-current-line"><div><b>${sesionActual.length} ejercicios</b><div class="small">${esc(meta.objetivo||'Sin objetivo principal definido')}</div></div><div><b>${minsActual} min</b><div class="small" style="text-align:right">${objetivo?`de ${objetivo} min`:'sin objetivo temporal'}</div></div></div><div class="dashboard-progress"><span style="width:${objetivo?pct:Math.min(100,Math.max(8,minsActual))}%"></span></div><div style="margin-top:9px">${renderFocusRows(fundamentosConMinutos(vivos),'Añade ejercicios para ver el reparto.')}</div>`:`<div class="dashboard-empty">No hay una sesión preparada. Crea una nueva sesión o abre una planificación existente.</div>`;
+  const ult=[...historial].sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||'')))[0];
+  if($('dash-last-session'))$('dash-last-session').innerHTML=ult?`<div class="dashboard-plan-copy"><strong>${esc(ult.objetivo||'Entrenamiento')}</strong><p>${esc(ult.fecha||'')} · ${Number(ult.duracion)||0} min · ${(ult.ejercicios||[]).length} ejercicios</p><div class="dashboard-mini-meta">${fundamentosSesion(ult).slice(0,5).map(f=>`<span>${esc(f)}</span>`).join('')}</div></div>`:`<div class="dashboard-empty">Aún no hay entrenamientos guardados en este equipo.</div>`;
+  const listaSem=[];planesSemana.forEach(p=>(p.ejercicios||[]).forEach(e=>listaSem.push(enriquecerEjercicioGuardado(e))));if(!listaSem.length){historial.filter(h=>h.fecha>=ini&&h.fecha<=fin).forEach(h=>(h.ejercicios||[]).forEach(e=>listaSem.push(enriquecerEjercicioGuardado(e))))}
+  if($('dash-week-focus'))$('dash-week-focus').innerHTML=renderFocusRows(fundamentosConMinutos(listaSem),'Todavía no hay ejercicios planificados esta semana.');
+}
+
+cargarEstadoLocal();
+cargarEquipoEnVariables(equipoActivo);
+
+function sincronizarSesionConPlanVinculado(){
+  const id=Number(meta&&meta.planificacionId);if(!id||!Array.isArray(planificacion))return false;
+  const pos=planificacion.findIndex(p=>Number(p.id)===id);if(pos<0||planificacion[pos].realizado)return false;
+  const previo=planificacion[pos],snap=construirPlanSesion(id);
+  planificacion[pos]={...previo,...snap,id,realizado:false,historialId:previo.historialId||null,creadoDesdePlanificacion:previo.creadoDesdePlanificacion!==false,actualizadoEnSesion:Date.now()};
+  return true;
+}
+function save(){
+  if(typeof vcTrainingAutosaveTimer!=='undefined'&&vcTrainingAutosaveTimer!==null){clearTimeout(vcTrainingAutosaveTimer);vcTrainingAutosaveTimer=null}
+  if(typeof vcTrainingAutosaveDirty!=='undefined')vcTrainingAutosaveDirty=false;
+  const now=new Date().toISOString();
+  meta.equipo=EQUIPOS[equipoActivo].nombre;
+  meta.updatedAt=now;
+  const vinculado=sincronizarSesionConPlanVinculado();
+  guardarEquipoEnMemoria();
+  if(equiposData?.[equipoActivo])equiposData[equipoActivo].trainingUpdatedAt=now;
+  guardarEstadoLocalSinCloud();
+  $('save-indicator').textContent=vinculado?'✓ Guardado automáticamente en Planificación':'✓ Guardado · '+EQUIPOS[equipoActivo].corto+' · biblioteca compartida';
+  programarSubidaCloud();
+}
+function showView(id,btn){const vc1532PreviousView=document.querySelector('.view.active')?.id;if(id!=='ejercicios'){seccionDestinoSesion=null;crearEjercicioDestinoSesion=null}document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));if($(id))$(id).classList.add('active');document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');if(id==='dashboard'){renderDashboard();if(typeof renderDashboardPlayers==='function')renderDashboardPlayers()}if(id==='entrenamiento'){renderizarSesion();if(typeof renderSessionRoster==='function')renderSessionRoster()}if(id==='ejercicios'){renderDestinoBiblioteca();filtrarEjercicios();}if(id==='planificacion')renderPlanificacion();if(id==='jugadores'&&typeof renderPlayers==='function')renderPlayers();if(id==='historial')renderHistorial();if(id==='estadisticas')renderStats();if(vc1532PreviousView!==id)window.scrollTo({top:0,behavior:'smooth'});}
+function botonVista(id){const mapa={dashboard:0,entrenamiento:1,planificacion:2,ejercicios:3,jugadores:4,historial:5,estadisticas:6};return document.querySelectorAll('.tab-btn')[mapa[id]]||null}
+function abrirBibliotecaNormal(btn){const estabaCreando=!!crearEjercicioDestinoSesion;seccionDestinoSesion=null;crearEjercicioDestinoSesion=null;if(estabaCreando)cancelarEdicion();showView('ejercicios',btn);renderDestinoBiblioteca()}

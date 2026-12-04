@@ -1,0 +1,204 @@
+
+function normalizarSeccionEntreno(slug,e){/* VC2083_GENERATED_normalizarSeccionEntreno_0_BEGIN */
+return (()=>{
+function naturalSection(e, fundamentals) {
+    const fs = fundamentals(e), t = (e && e.tipo) || '', fase = String((e && e.fase) || '');
+    if (fase === 'Calentamiento')
+        return 'activacion';
+    if (t === 'Analítico' || fs.includes('Control'))
+        return 'tecnica';
+    if (t === 'Puesta en juego' || t === 'Juego reducido')
+        return 'aplicado';
+    if (t === 'Juego')
+        return 'juego';
+    return 'especifico';
+}
+function normalizeSection(slug, e, aliases, sections, fundamentals) {
+    const limpio = aliases[String(slug || '')] || '';
+    if (limpio && sections[limpio])
+        return limpio;
+    return naturalSection(e || {}, fundamentals);
+}
+return normalizeSection(slug,e,MAPA_SECCIONES_LEGACY,SECCIONES_ENTRENO,normalizarFundamentos);
+})();
+/* VC2083_GENERATED_normalizarSeccionEntreno_0_END */}
+function seccionNaturalEjercicio(e){/* VC2083_GENERATED_seccionNaturalEjercicio_0_BEGIN */
+return (()=>{
+function naturalSection(e, fundamentals) {
+    const fs = fundamentals(e), t = (e && e.tipo) || '', fase = String((e && e.fase) || '');
+    if (fase === 'Calentamiento')
+        return 'activacion';
+    if (t === 'Analítico' || fs.includes('Control'))
+        return 'tecnica';
+    if (t === 'Puesta en juego' || t === 'Juego reducido')
+        return 'aplicado';
+    if (t === 'Juego')
+        return 'juego';
+    return 'especifico';
+}
+return naturalSection(e,normalizarFundamentos);
+})();
+/* VC2083_GENERATED_seccionNaturalEjercicio_0_END */}
+function normalizarMapaSecciones(mapa){const out={};Object.entries(mapa&&typeof mapa==='object'?mapa:{}).forEach(([id,slug])=>out[id]=normalizarSeccionEntreno(slug));return out}
+function combinarNotasEntreno(...partes){/* VC2083_GENERATED_combinarNotasEntreno_0_BEGIN */
+return (()=>{
+function combineNotes(...parts) {
+    return parts.map(x => String(x || '').trim()).filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join('\n');
+}
+return combineNotes(...partes);
+})();
+/* VC2083_GENERATED_combinarNotasEntreno_0_END */}
+function normalizarNotasEntreno(notas,calentamiento=''){/* VC2083_GENERATED_normalizarNotasEntreno_0_BEGIN */
+return (()=>{
+function combineNotes(...parts) {
+    return parts.map(x => String(x || '').trim()).filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join('\n');
+}
+function normalizeNotes(notes, warmup = '') {
+    const n = notes && typeof notes === 'object' ? notes : {};
+    return { activacion: combineNotes(n.activacion, warmup), tecnica: combineNotes(n.tecnica, n.controles, n.analiticos), especifico: combineNotes(n.especifico, n.especificos), aplicado: combineNotes(n.aplicado, n.desarrollo, n.reducidos), juego: combineNotes(n.juego) };
+}
+return normalizeNotes(notas,calentamiento);
+})();
+/* VC2083_GENERATED_normalizarNotasEntreno_0_END */}
+// Read-only equivalence adapter for legacy plans. The active training view
+// historically added these derived fields when receiving a cloud record.
+// Applying the same deterministic normalization to BOTH copies allows the
+// verifier to distinguish a display-only migration from a lost exercise,
+// participant, duration or other actual edit. It never persists either copy.
+window.VC_TRAINING_SYNC_NORMALIZE_RECORD=(original,type)=>{
+  if(!original||typeof original!=='object')return null;
+  const copy=clonar(original);
+  if(type==='planificacion')copy.seccionesEjercicios=normalizarMapaSecciones(copy.seccionesEjercicios||{});
+  if(type==='planificacion'||type==='historial'){
+    copy.notasBloques=normalizarNotasEntreno(copy.notasBloques||{},copy.calentamiento||'');
+    copy.calentamiento=copy.notasBloques.activacion||copy.calentamiento||'';
+    (copy.ejercicios||[]).forEach(e=>e.seccionSesion=normalizarSeccionEntreno(e.seccionSesion,e));
+  }
+  return copy;
+};
+function mapaSeccionesSesion(){if(!meta.seccionesEjercicios||typeof meta.seccionesEjercicios!=='object')meta.seccionesEjercicios={};meta.seccionesEjercicios=normalizarMapaSecciones(meta.seccionesEjercicios);return meta.seccionesEjercicios}
+function mapaNotasBloques(){meta.notasBloques=normalizarNotasEntreno(meta.notasBloques,meta.calentamiento||'');return meta.notasBloques}
+/* V16.0.3.7 · Drafts are kept in meta immediately and persisted after a brief
+   quiet period. Blur, team changes, pagehide and hidden tabs flush synchronously.
+   All persistence still goes through the existing save()/Supabase path. */
+let vcTrainingAutosaveTimer=null,vcTrainingAutosaveDirty=false;
+function vcTrainingFlushDraft(){
+  if(vcTrainingAutosaveTimer!==null){clearTimeout(vcTrainingAutosaveTimer);vcTrainingAutosaveTimer=null}
+  if(!vcTrainingAutosaveDirty)return;
+  vcTrainingAutosaveDirty=false;
+  save();
+}
+function vcTrainingSaveDraftSoon(){
+  vcTrainingAutosaveDirty=true;
+  if(vcTrainingAutosaveTimer!==null)clearTimeout(vcTrainingAutosaveTimer);
+  vcTrainingAutosaveTimer=setTimeout(vcTrainingFlushDraft,650);
+}
+window.vcTrainingFlushDraft=vcTrainingFlushDraft;
+window.addEventListener('pagehide',vcTrainingFlushDraft,{capture:true});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')vcTrainingFlushDraft()});
+function guardarNotaBloque(slug,valor){
+  slug=normalizarSeccionEntreno(slug);if(!SECCIONES_ENTRENO[slug])return;
+  mapaNotasBloques()[slug]=valor;if(slug==='activacion')meta.calentamiento=valor;
+  vcTrainingSaveDraftSoon();
+}
+function seccionEjercicioSesion(id,e){return normalizarSeccionEntreno(mapaSeccionesSesion()[String(id)],e)}
+function coincideFiltroSeccionDestino(e){
+  if(!seccionDestinoSesion)return true;const slug=normalizarSeccionEntreno(seccionDestinoSesion,e),t=(e&&e.tipo)||'',fs=normalizarFundamentos(e),fase=String((e&&e.fase)||'');
+  if(slug==='activacion')return fase==='Calentamiento'||fs.includes('Control');
+  if(slug==='tecnica')return t==='Analítico'||fs.includes('Control');
+  if(slug==='aplicado')return t==='Puesta en juego'||t==='Juego reducido';
+  if(slug==='juego')return t==='Juego';
+  return true;
+}
+function renderDestinoBiblioteca(){const box=$('session-section-target');if(!box)return;if(!seccionDestinoSesion||!SECCIONES_ENTRENO[seccionDestinoSesion]){box.classList.add('hidden');return}const cfg=SECCIONES_ENTRENO[seccionDestinoSesion];$('session-section-target-name').textContent=cfg.numero+' · '+cfg.icono+' '+cfg.titulo;if(crearEjercicioDestinoSesion===seccionDestinoSesion){$('session-section-target-note').textContent='Crea el ejercicio. Al guardarlo se añadirá directamente a esta fase.'}else{$('session-section-target-note').textContent=seccionDestinoSesion==='especifico'?'Puedes elegir libremente cualquier ejercicio para esta fase.':'La biblioteca muestra primero los ejercicios más adecuados para esta fase. Puedes combinarlo con los filtros normales.'}box.classList.remove('hidden')}
+function getFundamentosFiltro(){return [...document.querySelectorAll('input[name="filtro-fundamento"]:checked')].map(x=>x.value)}
+function setFundamentosFiltro(valores){const fs=Array.isArray(valores)?valores:[];document.querySelectorAll('input[name="filtro-fundamento"]').forEach(x=>x.checked=fs.includes(x.value));actualizarEtiquetaFundamentosFiltro()}
+function actualizarEtiquetaFundamentosFiltro(){const fs=getFundamentosFiltro(),el=$('fundamento-filtro-label');if(!el)return;el.textContent=!fs.length?'— Fundamentos —':(fs.length===1?fs[0]:`Fundamentos (${fs.length})`)}
+function limpiarFundamentosFiltro(){setFundamentosFiltro([]);filtrarEjercicios()}
+function limpiarFiltrosBiblioteca(){['buscar','escuela','nivel','tipo','favoritos'].forEach(id=>{if($(id))$(id).value=''});setFundamentosFiltro([])}
+function abrirBibliotecaParaSeccion(slug){slug=normalizarSeccionEntreno(slug);const cfg=SECCIONES_ENTRENO[slug];if(!cfg)return;crearEjercicioDestinoSesion=null;seccionDestinoSesion=slug;limpiarFiltrosBiblioteca();showView('ejercicios',botonVista('ejercicios'));filtrarEjercicios();renderDestinoBiblioteca();window.scrollTo({top:0,behavior:'smooth'})}
+function abrirCrearEjercicioParaSeccion(slug){slug=normalizarSeccionEntreno(slug);const cfg=SECCIONES_ENTRENO[slug];if(!cfg)return;cancelarEdicion();seccionDestinoSesion=slug;crearEjercicioDestinoSesion=slug;['buscar','escuela','nivel','tipo','favoritos'].forEach(id=>{if($(id))$(id).value=''});setFundamentosSeleccionados([]);if($('nuevo-tipo'))$('nuevo-tipo').value=cfg.tipoDefault||'';if($('nuevo-fase'))$('nuevo-fase').value=cfg.faseDefault||'Parte principal';$('form-title').textContent='➕ Crear ejercicio para '+cfg.numero+' · '+cfg.titulo;showView('ejercicios',botonVista('ejercicios'));renderDestinoBiblioteca();filtrarEjercicios();setTimeout(()=>{const el=$('form-title');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},40)}
+function cancelarDestinoSesion(){const estabaCreando=!!crearEjercicioDestinoSesion;seccionDestinoSesion=null;crearEjercicioDestinoSesion=null;if(estabaCreando)cancelarEdicion();renderDestinoBiblioteca();limpiarFiltrosBiblioteca();filtrarEjercicios()}
+function volverAlEntrenamiento(){seccionDestinoSesion=null;crearEjercicioDestinoSesion=null;renderDestinoBiblioteca();showView('entrenamiento',botonVista('entrenamiento'));renderizarSesion();window.scrollTo({top:0,behavior:'smooth'})}
+function cargarMeta(){['fecha','equipo','jugadores','duracionObjetivo','intensidad','objetivo','notas'].forEach(k=>{let id=k==='duracionObjetivo'?'sesion-duracion-objetivo':'sesion-'+k,el=$(id);if(el)el.value=meta[k]||''});mapaNotasBloques();if(typeof renderSessionRoster==='function')renderSessionRoster();}
+function guardarSesionMeta(modo='normal'){
+  const roster=(typeof rosterSeleccionados==='function'&&$('session-roster-grid'))?rosterSeleccionados():(meta.playerIds||[]);
+  meta={...meta,fecha:$('sesion-fecha')?.value||meta.fecha,equipo:EQUIPOS[equipoActivo].nombre,
+    jugadores:$('sesion-jugadores')?.value||'',duracionObjetivo:$('sesion-duracion-objetivo')?.value||'',
+    intensidad:$('sesion-intensidad')?.value||'Media',objetivo:$('sesion-objetivo')?.value||'',
+    notas:$('sesion-notas')?.value||'',playerIds:roster};
+  mapaNotasBloques();
+  if(modo==='typing'){
+    // Never replace the textarea, its parent details, or exercise cards while typing.
+    const i=$('intensidad-resumen');if(i)i.textContent=meta.intensidad||'Media';
+    const d=$('duracion-objetivo-resumen');if(d)d.textContent=Number(meta.duracionObjetivo)>0?meta.duracionObjetivo+' min':'—';
+    vcTrainingSaveDraftSoon();return;
+  }
+  save();renderizarSesion();if(typeof renderSessionRoster==='function')renderSessionRoster();
+}
+function añadirASesion(id){const e=baseDeDatos.find(x=>x.id===id);if(!e)return;const mapa=mapaSeccionesSesion(),key=String(id),destino=seccionDestinoSesion||seccionNaturalEjercicio(e);if(sesionActual.includes(id)){const actual=seccionEjercicioSesion(id,e);if(seccionDestinoSesion&&actual!==destino){mapa[key]=destino;$('save-indicator').textContent='✓ Movido a '+SECCIONES_ENTRENO[destino].titulo;}else{sesionActual=sesionActual.filter(x=>x!==id);delete mapa[key];$('save-indicator').textContent='✓ Quitado de '+EQUIPOS[equipoActivo].corto;}}else{sesionActual.push(id);mapa[key]=destino;$('save-indicator').textContent='✓ Añadido a '+SECCIONES_ENTRENO[destino].titulo;}meta.seccionesEjercicios=mapa;save();renderizarSesion();filtrarEjercicios();}
+function quitarDeSesion(i){const id=sesionActual[i];sesionActual.splice(i,1);if(id!=null)delete mapaSeccionesSesion()[String(id)];save();renderizarSesion();filtrarEjercicios()}
+function quitarDeSesionId(id){const i=sesionActual.indexOf(id);if(i>=0)quitarDeSesion(i)}
+/* V12.5 removed unreachable function: moverSesion */
+function moverSesionEnBloque(id,dir){const e=baseDeDatos.find(x=>x.id===id);if(!e)return;const slug=seccionEjercicioSesion(id,e);const ids=sesionActual.filter(x=>{const ex=baseDeDatos.find(z=>z.id===x);return ex&&seccionEjercicioSesion(x,ex)===slug});const pos=ids.indexOf(id),dest=pos+dir;if(pos<0||dest<0||dest>=ids.length)return;const a=sesionActual.indexOf(ids[pos]),b=sesionActual.indexOf(ids[dest]);[sesionActual[a],sesionActual[b]]=[sesionActual[b],sesionActual[a]];save();renderizarSesion()}
+function moverEjercicioAFase(id,slug){const e=baseDeDatos.find(x=>x.id===id);if(!e)return;slug=normalizarSeccionEntreno(slug,e);mapaSeccionesSesion()[String(id)]=slug;save();renderizarSesion();$('save-indicator').textContent='✓ Movido a '+SECCIONES_ENTRENO[slug].titulo}
+function snapshotEjercicioCompleto(e){
+  if(!e)return null;
+  const fs=normalizarFundamentos(e);
+  return {id:e.id,nombre:e.nombre||'',tiempo:Number(e.tiempo)||0,escuela:e.escuela||'',fundamentos:fs,fundamento:fs[0]||'',formato:e.formato||'',nivel:e.nivel||'',intensidad:e.intensidad||'Media',tipo:e.tipo||'',jugadores:e.jugadores||'',material:e.material||'',video:e.video||'',videosReferencia:Array.isArray(e.videosReferencia)?e.videosReferencia.slice(0,8):[],objetivo:e.objetivo||'',descripcion:e.descripcion||'',variantes:e.variantes||'',errores:e.errores||'',fase:e.fase||'',pizarra:e.pizarra||null,seccionSesion:seccionEjercicioSesion(e.id,e)};
+}
+function enriquecerEjercicioGuardado(e){
+  const vivo=e&&e.id!=null?baseDeDatos.find(x=>x.id===e.id):null;
+  const d={...(vivo||{}),...(e||{})};
+  d.fundamentos=normalizarFundamentos(d);d.fundamento=d.fundamentos[0]||'';
+  return d;
+}
+function fichaEjercicioHTML(origen,numero,acciones=''){
+  const e=enriquecerEjercicioGuardado(origen),fs=fundamentosTexto(e);
+  const organizacion=[e.formato?`Formato: ${e.formato}`:'',e.jugadores?`Jugadores: ${e.jugadores}`:'',e.material?`Material: ${e.material}`:''].filter(Boolean).join(' · ');
+  const chips=[`${Number(e.tiempo)||0} min`,fs&&fs!=='-'?fs:'',e.tipo||'',e.intensidad||'',e.fase||''].filter(Boolean).map(x=>`<span class="exercise-explain-chip">${esc(x)}</span>`).join('');
+  return `<div class="exercise-explain-card"><div class="exercise-explain-head"><div><div class="exercise-explain-title">${numero?numero+'. ':''}${esc(e.nombre||'Ejercicio')}</div><div class="exercise-explain-meta">${chips}</div></div>${acciones?`<div class="exercise-explain-actions">${acciones}</div>`:''}</div><div class="exercise-explain-grid"><div class="exercise-explain-section"><div class="exercise-explain-label">Función / objetivo</div><div class="exercise-explain-text">${esc(e.objetivo||'Sin función definida')}</div></div><div class="exercise-explain-section"><div class="exercise-explain-label">Organización</div><div class="exercise-explain-text">${esc(organizacion||'Sin organización especificada')}</div></div><div class="exercise-explain-section wide"><div class="exercise-explain-label">Desarrollo</div><div class="exercise-explain-text">${esc(e.descripcion||'Sin desarrollo descrito')}</div></div>${e.errores?`<div class="exercise-explain-section"><div class="exercise-explain-label">Claves / correcciones</div><div class="exercise-explain-text">${esc(e.errores)}</div></div>`:''}${e.variantes?`<div class="exercise-explain-section"><div class="exercise-explain-label">Variantes</div><div class="exercise-explain-text">${esc(e.variantes)}</div></div>`:''}</div></div>`;
+}
+function ejerciciosPorBloques(lista){
+  const grupos={activacion:[],tecnica:[],especifico:[],aplicado:[],juego:[]};
+  (lista||[]).forEach(e0=>{const e=enriquecerEjercicioGuardado(e0),slug=normalizarSeccionEntreno(e0.seccionSesion||e.seccionSesion,e);(grupos[slug]||grupos.especifico).push(e0)});
+  return grupos;
+}
+function entrenamientoEstructuradoHTML(h,accionesPorEjercicio=null){
+  const orden=ORDEN_SECCIONES_ENTRENO;
+  const listaConIndice=(h.ejercicios||[]).map((e,i)=>({...e,__historialIndice:i}));
+  const grupos=ejerciciosPorBloques(listaConIndice),notas=normalizarNotasEntreno(h.notasBloques||{},h.calentamiento||'');
+  let contador=0;
+  const bloques=orden.map(slug=>{
+    const items=grupos[slug]||[],nota=String(notas[slug]||'').trim();if(!items.length&&!nota)return '';
+    const cfg=SECCIONES_ENTRENO[slug],mins=items.reduce((a,e)=>a+(Number(e.tiempo)||0),0);
+    const body=items.map(e=>{
+      const acciones=typeof accionesPorEjercicio==='function'?accionesPorEjercicio(e,Number(e.__historialIndice),slug):'';
+      return fichaEjercicioHTML(e,++contador,acciones||'');
+    }).join('')||'<div class="training-block-empty">Sin ejercicios guardados en esta fase.</div>';
+    return `<div class="saved-training-block"><div class="saved-training-block-head"><span>${cfg.numero}</span><span>${cfg.icono}</span><b>${esc(cfg.titulo)}</b><span class="small">${items.length} ejercicio${items.length===1?'':'s'} · ${mins} min</span></div><div class="saved-training-block-body">${nota?`<div class="saved-training-note"><b>Notas de la fase:</b> ${esc(nota)}</div>`:''}${body}</div></div>`;
+  }).join('');
+  const objetivoTiempo=Number(h.duracionObjetivo)||0;
+  return `<div class="saved-training-sheet"><div class="saved-training-summary"><div><b>Objetivo</b><br>${esc(h.objetivo||'-')}</div><div><b>Jugadores</b><br>${esc(h.jugadores||'-')}</div><div><b>Intensidad</b><br>${esc(h.intensidad||'Media')}</div><div><b>Duración</b><br>${Number(h.duracion)||0} min${objetivoTiempo?' / '+objetivoTiempo+' min':''}</div></div>${bloques||'<div class="empty">No hay ejercicios guardados.</div>'}${h.notas?`<div class="saved-training-block"><div class="saved-training-block-head"><span>📝</span><b>Notas del entrenador</b></div><div class="saved-training-block-body"><div class="exercise-explain-text">${esc(h.notas)}</div></div></div>`:''}</div>`;
+}
+function renderAvisoPlanHoy(){
+  const box=$('plan-hoy-aviso');if(!box)return;const hoy=fechaLocalISO(),items=(planificacion||[]).filter(p=>p.fecha===hoy&&!p.realizado&&p.id!==meta.planificacionId);
+  if(!items.length){box.innerHTML='';return}
+  box.innerHTML=`<div class="today-plan-box"><div class="today-plan-head"><div><b>📅 Entrenamiento planificado para hoy</b><div class="small">Ábrelo para recuperar la sesión completa tal como la preparaste.</div></div></div><div class="today-plan-list">${items.map(p=>`<div class="today-plan-item"><b>${esc(p.objetivo||'Entrenamiento')}</b><div class="small">${(p.ejercicios||[]).length} ejercicios · ${Number(p.duracion)||0} min</div><button class="primary" style="margin-top:7px" onclick="usarPlan(${p.id})">Abrir entrenamiento</button></div>`).join('')}</div></div>`;
+}
+function tarjetaSesionCompactaHTML(e,numero,slug){
+  const fs=normalizarFundamentos(e),chips=[`${Number(e.tiempo)||0} min`,...fs.slice(0,3),e.tipo||''].filter(Boolean).map(x=>`<span class="session-mini-chip">${esc(x)}</span>`).join('');
+  const organizacion=[e.formato?`Formato: ${e.formato}`:'',e.jugadores?`Jugadores: ${e.jugadores}`:'',e.material?`Material: ${e.material}`:''].filter(Boolean).join(' · ');
+  const opciones=ORDEN_SECCIONES_ENTRENO.map(k=>`<option value="${k}"${k===slug?' selected':''}>${SECCIONES_ENTRENO[k].numero} · ${SECCIONES_ENTRENO[k].titulo}</option>`).join('');
+  return `<div class="session-exercise-card"><div class="session-exercise-main"><div class="session-exercise-number">${String(numero).padStart(2,'0')}</div><div class="session-exercise-copy"><div class="session-exercise-name">${esc(e.nombre||'Ejercicio')}</div><div class="session-exercise-function">${esc(e.objetivo||e.descripcion||'Sin función definida')}</div><div class="session-exercise-meta">${chips}</div></div><div class="session-exercise-controls"><details class="exercise-menu"><summary title="Opciones">•••</summary><div class="exercise-menu-pop" onclick="event.stopPropagation()"><label>Mover a fase</label><select onchange="moverEjercicioAFase(${e.id},this.value);this.closest('details').removeAttribute('open')">${opciones}</select><button onclick="moverSesionEnBloque(${e.id},-1);this.closest('details').removeAttribute('open')">↑ Subir en la fase</button><button onclick="moverSesionEnBloque(${e.id},1);this.closest('details').removeAttribute('open')">↓ Bajar en la fase</button><button onclick="abrirBibliotecaParaSeccion('${slug}');this.closest('details').removeAttribute('open')">↔ Sustituir / añadir otro</button><button class="danger-menu" onclick="quitarDeSesionId(${e.id})">× Quitar de la sesión</button></div></details></div></div><details class="session-exercise-details"><summary>Detalles del ejercicio</summary><div class="session-exercise-detail-grid"><div class="session-exercise-detail"><b>Función</b><span>${esc(e.objetivo||'Sin función definida')}</span></div><div class="session-exercise-detail"><b>Organización</b><span>${esc(organizacion||'Sin organización especificada')}</span></div><div class="session-exercise-detail wide"><b>Desarrollo</b><span>${esc(e.descripcion||'Sin desarrollo descrito')}</span></div>${e.errores?`<div class="session-exercise-detail"><b>Claves / correcciones</b><span>${esc(e.errores)}</span></div>`:''}${e.variantes?`<div class="session-exercise-detail"><b>Variantes</b><span>${esc(e.variantes)}</span></div>`:''}</div></details></div>`;
+}
+function renderizarSesion(){
+  let total=0;const grupos={activacion:[],tecnica:[],especifico:[],aplicado:[],juego:[]};
+  sesionActual.forEach(id=>{const e=baseDeDatos.find(x=>x.id===id);if(!e)return;total+=Number(e.tiempo)||0;const slug=seccionEjercicioSesion(id,e);(grupos[slug]||grupos.especifico).push(e)});
+  const notas=mapaNotasBloques();let numeroGlobal=0;
+  const rail=ORDEN_SECCIONES_ENTRENO.map(slug=>{const cfg=SECCIONES_ENTRENO[slug],items=grupos[slug]||[],mins=items.reduce((a,e)=>a+(Number(e.tiempo)||0),0);return `<a class="stage-rail-item" href="#stage-${slug}"><span class="stage-rail-num">${cfg.numero}</span><span class="stage-rail-text"><b>${cfg.icono} ${esc(cfg.titulo)}</b><small>${items.length} ej. · ${mins} min</small></span></a>`}).join('');
+  if($('stage-rail'))$('stage-rail').innerHTML=rail;
+  $('lista-sesion').innerHTML=ORDEN_SECCIONES_ENTRENO.map(slug=>{const cfg=SECCIONES_ENTRENO[slug],items=grupos[slug]||[],mins=items.reduce((a,e)=>a+(Number(e.tiempo)||0),0),nota=String(notas[slug]||'');const body=items.map(e=>tarjetaSesionCompactaHTML(e,++numeroGlobal,slug)).join('')||`<div class="stage-empty">${slug==='especifico'?'Añade aquí el trabajo principal específico del objetivo del día.':'Aún no hay ejercicios en esta fase.'}</div>`;return `<section class="training-stage" id="stage-${slug}"><div class="training-stage-head"><div class="training-stage-title"><span class="training-stage-index">${cfg.numero}</span><div class="training-stage-name"><strong>${cfg.icono} ${esc(cfg.titulo)}</strong><div class="small">${esc(cfg.nota)}</div><div class="training-stage-stats"><span class="stage-stat">${items.length} ejercicio${items.length===1?'':'s'}</span><span class="stage-stat">${mins} min</span></div></div></div><div class="training-stage-actions"><button class="ghost" onclick="abrirBibliotecaParaSeccion('${slug}')">＋ Biblioteca</button><button class="primary" onclick="abrirCrearEjercicioParaSeccion('${slug}')">＋ Crear</button></div></div><div class="training-stage-body">${body}<details class="stage-notes${nota.trim()?' has-content':''}"><summary>📝 Notas / contenido de la fase</summary><textarea placeholder="Indicaciones, progresiones, consignas o contenido libre..." oninput="guardarNotaBloque('${slug}',this.value)" onblur="vcTrainingFlushDraft()">${esc(nota)}</textarea></details></div></section>`}).join('');
+  const objetivo=Number(meta.duracionObjetivo)||0,porcentaje=objetivo?Math.min(100,Math.round(total/objetivo*100)):0;
+  $('tiempo-total').textContent=total+' min';$('num-ejercicios').textContent=sesionActual.length;$('intensidad-resumen').textContent=meta.intensidad||'Media';if($('duracion-objetivo-resumen'))$('duracion-objetivo-resumen').textContent=objetivo?objetivo+' min':'—';if($('session-progress-bar'))$('session-progress-bar').style.width=porcentaje+'%';if($('session-progress-label'))$('session-progress-label').textContent=objetivo?`${total} / ${objetivo} min · ${porcentaje}%`:'Define una duración objetivo';renderFocoSesion(grupos,total);if($('action-session-summary'))$('action-session-summary').textContent=`${sesionActual.length} ejercicio${sesionActual.length===1?'':'s'} · ${total} min`;renderAvisoPlanHoy();if($('dashboard')&&$('dashboard').classList.contains('active'))renderDashboard();
+}

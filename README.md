@@ -26,3 +26,10 @@ Editar los fragmentos registrados en `legacy-src/scouting/manifest.json`. Para m
 Para modificar los cálculos canónicos de sesión de entrenamiento y clips: editar `src/features/training/session-core.ts` o `src/features/video/clip-read-core.ts` y ejecutar `npm run generate:training-video`. No editar manualmente los bloques `VC2083_GENERATED`.
 
 Desde V20.9.5 el espacio de alineaciones y notas de vídeo tiene su propia fuente en `src/features/scouting/workspace/install-scout-workspace.mjs`. Ejecutar `npm run generate:scout-workspace` para regenerar su archivo clásico independiente. La auditoría `npm run audit:features` comprueba la propiedad de los módulos trasladados y la separación de las reglas de dominio. Véase [arquitectura por funcionalidades](docs/migracion/V20.10.0_FEATURE_ARCHITECTURE.md).
+
+## Código clásico de Entrenamientos (V20.10.1)
+
+- `legacy-src/training/`: 11 fragmentos ordenados y su manifiesto. Editar aquí, no en la salida raíz `002-core-training-v150-monolithic.js`.
+- `src/features/training/ui/install-exercise-menu.mjs`: componente de menú de ejercicios, independiente de datos y sincronización. Regenerar su salida clásica con `npm run generate:training-menu`.
+- `npm run generate:training-source` recompone el archivo raíz; `npm run generate:training-video` actualiza las rutas canónicas y recompone tanto los fragmentos de entrenamiento como sus salidas compatibles. `npm run prebuild` verifica ambas salidas sin escribir.
+- [V20.10.1 — arquitectura de Entrenamientos](docs/migracion/V20.10.1_TRAINING_ARCHITECTURE.md).

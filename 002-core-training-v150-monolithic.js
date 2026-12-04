@@ -1933,48 +1933,11 @@ const _guardarPlanV58=guardarPlan;
 guardarPlan=function(){_guardarPlanV58();document.querySelector('.planning-quick-create')?.removeAttribute('open')};
 
 
-// ===== V5.8.2 · posicionamiento seguro del menú de acciones de ejercicios =====
-function posicionarMenuEjercicio(details){
-  if(!details || !details.open)return;
-  const boton=details.querySelector(':scope > summary');
-  const menu=details.querySelector('.exercise-menu-pop');
-  if(!boton || !menu)return;
-  const margen=10, separacion=6;
-  menu.style.visibility='hidden';
-  menu.style.left='0px';
-  menu.style.top='0px';
-  const r=boton.getBoundingClientRect();
-  const ancho=menu.offsetWidth;
-  const alto=menu.offsetHeight;
-  let left=r.right-ancho;
-  left=Math.max(margen,Math.min(left,window.innerWidth-ancho-margen));
-  let top=r.bottom+separacion;
-  if(top+alto>window.innerHeight-margen){
-    const arriba=r.top-alto-separacion;
-    top=arriba>=margen?arriba:Math.max(margen,window.innerHeight-alto-margen);
-  }
-  menu.style.left=Math.round(left)+'px';
-  menu.style.top=Math.round(top)+'px';
-  menu.style.visibility='visible';
-}
-function recolocarMenusEjercicio(){
-  document.querySelectorAll('.exercise-menu[open]').forEach(posicionarMenuEjercicio);
-}
-document.addEventListener('toggle',event=>{
-  const details=event.target;
-  if(!(details instanceof HTMLDetailsElement) || !details.classList.contains('exercise-menu'))return;
-  if(details.open){
-    document.querySelectorAll('.exercise-menu[open]').forEach(other=>{if(other!==details)other.removeAttribute('open')});
-    requestAnimationFrame(()=>posicionarMenuEjercicio(details));
-  }
-},true);
-window.addEventListener('resize',()=>requestAnimationFrame(recolocarMenusEjercicio));
-window.addEventListener('scroll',()=>requestAnimationFrame(recolocarMenusEjercicio),true);
-document.addEventListener('pointerdown',event=>{
-  document.querySelectorAll('.exercise-menu[open]').forEach(details=>{
-    if(!details.contains(event.target))details.removeAttribute('open');
-  });
-},true);
+/* VC20101_TRAINING_MENU_BEGIN */
+const vcTrainingMenu20101=window.VC_TRAINING_MENU_INSTALL_20101(window);
+function posicionarMenuEjercicio(details){return vcTrainingMenu20101.position(details)}
+function recolocarMenusEjercicio(){return vcTrainingMenu20101.reposition()}
+/* VC20101_TRAINING_MENU_END */
 
 if(!localStorage.getItem(CLOUD_URL_KEY))localStorage.setItem(CLOUD_URL_KEY,DEFAULT_CLOUD_URL);
 if(!localStorage.getItem(CLOUD_ANON_KEY))localStorage.setItem(CLOUD_ANON_KEY,DEFAULT_CLOUD_KEY);

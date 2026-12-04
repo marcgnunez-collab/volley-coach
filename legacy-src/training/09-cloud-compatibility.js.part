@@ -1,0 +1,210 @@
+
+
+
+// ===== VOLLEY COACH CLOUD SYNC (Supabase) =====
+let cloudClient=null, cloudUser=null, cloudSaveTimer=null, cloudApplying=false, cloudAuthSubscription=null;
+const CLOUD_URL_KEY='volleyCoachSupabaseUrlV2';
+const CLOUD_ANON_KEY='volleyCoachSupabaseAnonKeyV2';
+const DEFAULT_CLOUD_URL='https://iyoxalmcboeomnqgbxdi.supabase.co';
+const DEFAULT_CLOUD_KEY='sb_publishable_PsRLv4V2ZG9CjuIcGK0o2g_h8dlLW_z';
+function estadoLocal(){
+  guardarEquipoEnMemoria();
+  /* V15.2.4: no duplicar biblioteca ni scoutings dentro del payload cloud.
+     equiposData ya contiene scoutingMatches y bibliotecaCompartida es la copia canónica. */
+  return {version:15.23,bibliotecaCompartida:clonar(baseDeDatos),bibliotecaBorrados:clonar(cargarBorradosBiblioteca()),bibliotecaVersion:1,equiposData:clonar(equiposData),updatedAt:new Date().toISOString()}
+}
+function scoutGenericCounts(m){
+  const sets=Array.isArray(m?.sets)?m.sets:[],rallies=sets.reduce((n,s)=>n+(Array.isArray(s?.rallies)?s.rallies.length:0),0),
+    actions=sets.reduce((n,s)=>n+(Array.isArray(s?.rallies)?s.rallies.reduce((x,r)=>x+(Array.isArray(r?.actions)?r.actions.length:0),0):0),0)+(Array.isArray(m?.liveRally?.actions)?m.liveRally.actions.length:0);
+  return {rallies,actions};
+}
+function scoutGenericStamp(m){for(const x of [m?.updatedAt,m?.manualSavedAt,m?.resultCompleteAt,m?.endedAt,m?.createdAt,m?.date]){const t=Date.parse(x||'');if(Number.isFinite(t))return t}return 0}
+function fusionarScoutingsSeguros(localList,remoteList,options={}){
+  const map=new Map();
+  const authoritativeIncoming=options?.authoritativeIncoming===true;
+  /* V19.1.6: cuando el estado remoto ya ha superado CAS y la comprobación
+     V19.1.5, la versión confirmada es autoritativa incluso si contiene MENOS
+     rallies (deshacer/corregir). La antigua heurística de escoger la lista
+     más larga se conserva para las fusiones históricas no verificadas.
+     Los IDs que solo existen localmente siguen protegidos. */
+  [...(Array.isArray(localList)?localList:[]),...(Array.isArray(remoteList)?remoteList:[])].forEach((m,i)=>{
+    const id=Number(m?.id);if(!id)return;const prev=map.get(id);if(!prev){map.set(id,clonar(m));return}
+    if(authoritativeIncoming){map.set(id,clonar(m));return}
+    const a=scoutGenericCounts(m),b=scoutGenericCounts(prev),use=a.actions>b.actions||a.rallies>b.rallies||(a.actions===b.actions&&a.rallies===b.rallies&&scoutGenericStamp(m)>scoutGenericStamp(prev));
+    if(use)map.set(id,clonar(m));
+  });
+  return [...map.values()].sort((a,b)=>scoutGenericStamp(b)-scoutGenericStamp(a));
+}
+/* V12.5 removed unreachable function: fusionarEspejoScouting */
+
+function aplicarEstadoCloud(s){
+  if(!s)return;
+  cloudApplying=true;
+  const eraAnterior=!(Array.isArray(s.bibliotecaCompartida)&&s.equiposData);
+  const conv=convertirEstadoPersistido(s);
+  if(!conv){cloudApplying=false;return}
+  const equiposAntes=clonar(equiposData||{});
+  const bibliotecaAntes=clonar(baseDeDatos||[]),bibliotecaNube=fusionarBibliotecas(conv.bibliotecaCompartida||[],Array.isArray(s.bibliotecaIndependiente)?s.bibliotecaIndependiente:[]),tamNube=bibliotecaNube.length;
+  if(Array.isArray(s.bibliotecaBorrados)&&s.bibliotecaBorrados.length){guardarBorradosBiblioteca([...cargarBorradosBiblioteca(),...s.bibliotecaBorrados])}
+  baseDeDatos=bibliotecaFusionadaSegura(bibliotecaAntes,bibliotecaNube);migrarFundamentos();
+  const agregadosPropios=asegurarEjerciciosPropios183()+asegurarEjerciciosPropios287Nuevos();
+  if(s.scoutingSyncIndex&&typeof s.scoutingSyncIndex==='object'){
+    conv.equiposData=conv.equiposData||{};
+    Object.keys(s.scoutingSyncIndex).forEach(id=>{
+      if(!conv.equiposData[id])conv.equiposData[id]=estadoEquipoVacio(id);
+      conv.equiposData[id].scoutingMatches=fusionarScoutingsSeguros(conv.equiposData[id].scoutingMatches,s.scoutingSyncIndex[id]);
+    });
+  }
+  equiposData=conv.equiposData;
+  ['infantil','cadete'].forEach(id=>{
+    equiposData[id]=limpiarEquipo(equiposData[id],id);
+    const localTeam=equiposAntes?.[id]||{};
+    equiposData[id].scoutingMatches=fusionarScoutingsSeguros(localTeam.scoutingMatches,equiposData[id].scoutingMatches,{authoritativeIncoming:true});
+    // V19.1.5: respetar la elección explícita de una versión del mismo
+    // scouting, después de la fusión heredada que prioriza integridad.
+    const picks=s.__vc1915ScoutOverrides?.[id]||{};
+    Object.entries(picks).forEach(([recordId,selected])=>{
+      const matches=equiposData[id].scoutingMatches||[];
+      const index=matches.findIndex(match=>String(match?.id)===recordId);
+      if(index>=0)matches[index]=clonar(selected);
+      else matches.push(clonar(selected));
+    });
+    delete equiposData[id].scoutingSafeCloud;
+    if(!equiposData[id].scoutingActiveId&&localTeam.scoutingActiveId)equiposData[id].scoutingActiveId=localTeam.scoutingActiveId;
+  });
+  /* V19.1.7: impedir que la unión histórica recupere scoutings eliminados. */
+  Object.values(equiposData).forEach(team=>window.VC_V1917_UNIVERSAL?.filterDeletedTeam?.(team));
+  const cambiosRecepcion=aplicarLimpiezaRecepcionV1();
+  const cambiosColocacion=aplicarLimpiezaColocacionV1();
+  const cambiosAtaque=aplicarLimpiezaAtaqueV1();aplicarLimpiezaDefensaBloqueoV1();
+  baseDeDatos=aplicarBorradosBiblioteca(baseDeDatos);
+  const cambiosArchivado=archivarPlanificacionesPasadasEnEquiposData();
+  /* V15.2.4: persistir la copia local en idle y renderizar solo la vista visible. */
+  const persistCloudLocal=()=>{try{guardarEstadoLocalSinCloud()}catch(_){}};
+  if('requestIdleCallback' in window)requestIdleCallback(persistCloudLocal,{timeout:1400});else setTimeout(persistCloudLocal,220);
+  cargarEquipoEnVariables(equipoActivo);
+  actualizarSelectorEquipo();
+  cargarMeta();
+  const activeView=document.querySelector('.view.active')?.id||'';
+  if(activeView==='dashboard')renderDashboard?.();
+  else if(activeView==='entrenamiento')renderizarSesion?.();
+  else if(activeView==='ejercicios')filtrarEjercicios?.();
+  else if(activeView==='planificacion')renderPlanificacion?.();
+  else if(activeView==='historial')renderHistorial?.();
+  else if(activeView==='estadisticas')renderStats?.();
+  else if(activeView==='competicion'){renderCompetition?.();renderDashboardCompetition?.();}
+  else if(activeView==='jugadores'){renderPlayers?.();renderDashboardPlayers?.();}
+  else if(activeView==='scout-workspace-v900'){window.v900RenderFast?.();window.VC_V121?.render?.();window.VC_V123?.render?.();}
+  else if(activeView==='scout-match-mode')window.v800Render?.();
+  else if(activeView==='scout-analysis')window.scoutRenderAnalysis?.();
+  const bibliotecaRecuperada=baseDeDatos.length>tamNube;
+  cloudApplying=false;
+  if((eraAnterior||bibliotecaRecuperada||agregadosPropios>0||cambiosRecepcion>0||cambiosColocacion>0||cambiosAtaque>0||cambiosArchivado>0)&&cloudUser)setTimeout(()=>subirNube(false),350);
+}
+function setCloudUI(kind,text){
+  const dot=$('cloud-dot'),label=$('cloud-label'),box=$('cloud-status');
+  if(dot){dot.className='cloud-dot'+(kind?' '+kind:'')}
+  if(label)label.textContent=text||'Nube';
+  if(box)box.textContent=text||'Nube';
+  actualizarEstadoBibliotecaUI();
+}
+function abrirCloud(){
+  $('cloud-modal').classList.add('open');
+  $('cloud-url').value=localStorage.getItem(CLOUD_URL_KEY)||DEFAULT_CLOUD_URL;
+  $('cloud-key').value=localStorage.getItem(CLOUD_ANON_KEY)||DEFAULT_CLOUD_KEY;
+  actualizarEstadoCloud();
+}
+function cerrarCloud(){$('cloud-modal').classList.remove('open')}
+function crearCloudClient(){
+  const url=localStorage.getItem(CLOUD_URL_KEY)||DEFAULT_CLOUD_URL,key=localStorage.getItem(CLOUD_ANON_KEY)||DEFAULT_CLOUD_KEY;
+  if(!url||!key||!window.supabase){cloudClient=null;return false}
+  try{cloudClient=window.supabase.createClient(url,key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});return true}catch(e){cloudClient=null;return false}
+}
+async function guardarConfigCloud(){
+  const url=$('cloud-url').value.trim(),key=$('cloud-key').value.trim();
+  if(!url||!key){alert('Introduce la Project URL y la anon/publishable key de Supabase.');return}
+  localStorage.setItem(CLOUD_URL_KEY,url);localStorage.setItem(CLOUD_ANON_KEY,key);
+  crearCloudClient();await initCloud();alert('Conexión guardada.');
+}
+async function initCloud(){
+  if(!window.supabase?.createClient){setCloudUI('', 'Nube iniciando…');return false}
+  if(!crearCloudClient()){setCloudUI('', 'Nube sin configurar');return false}
+  try{
+    const {data,error}=await cloudClient.auth.getSession();
+    if(error)throw error;
+    cloudUser=data?.session?.user||null;
+    if(cloudUser){
+      setCloudUI('online','Nube conectada · modo seguro');
+      setTimeout(()=>{try{window.VC_DEVICE_SYNC?.connect?.();window.v962ForceSync?.('auth-init')}catch(_){}},120);
+    }else setCloudUI('', 'Nube lista · inicia sesión');
+    try{cloudAuthSubscription?.unsubscribe?.()}catch(_){}
+    const authRes=cloudClient.auth.onAuthStateChange((event,session)=>{
+      cloudUser=session?.user||null;
+      if(cloudUser){
+        setCloudUI('online','Nube conectada · sincronización eficiente');
+        setTimeout(()=>{try{window.VC_DEVICE_SYNC?.connect?.();if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED'||event==='INITIAL_SESSION')window.v962ForceSync?.('auth-'+String(event).toLowerCase())}catch(_){}},120);
+      }else{
+        setCloudUI('', 'Nube desconectada');
+        try{window.VC_DEVICE_SYNC?.render?.()}catch(_){}
+      }
+    });
+    cloudAuthSubscription=authRes?.data?.subscription||null;
+    return true;
+  }catch(err){
+    cloudUser=null;console.warn('V15.2.4 cloud init',err);setCloudUI('error','Nube · error de sesión');return false;
+  }
+}
+async function cloudSignup(){
+  if(!cloudClient&& !crearCloudClient()){alert('Primero configura Supabase.');return}
+  const email=$('cloud-email').value.trim(),password=$('cloud-password').value;
+  if(!email||password.length<6){alert('Introduce un correo y una contraseña de al menos 6 caracteres.');return}
+  setCloudUI('syncing','Creando cuenta…');
+  const {data,error}=await cloudClient.auth.signUp({email,password});
+  if(error){setCloudUI('error','Error de cuenta');alert(error.message);return}
+  cloudUser=data.user||null;
+  if(data.session){await subirNube(false);setCloudUI('online','Nube conectada');alert('Cuenta creada y sincronización activada.')}else{setCloudUI('', 'Revisa tu correo');alert('Cuenta creada. Si Supabase pide confirmación por correo, confirma el mensaje y después pulsa Entrar.')}
+}
+async function cloudLogin(){
+  if(!cloudClient&& !crearCloudClient()){alert('Primero configura Supabase.');return}
+  const email=$('cloud-email').value.trim(),password=$('cloud-password').value;
+  if(!email||!password){alert('Introduce correo y contraseña.');return}
+  setCloudUI('syncing','Conectando…');
+  const {data,error}=await cloudClient.auth.signInWithPassword({email,password});
+  if(error){setCloudUI('error','Error al entrar');alert(error.message);return}
+  cloudUser=data.user;setCloudUI('online','Nube conectada · comprobando estado');try{void window.v962ForceSync?.('auth-login')}catch(_){}alert('Sesión iniciada. Se comprobará la nube antes de enviar cambios.')
+}
+async function cloudLogout(){if(cloudClient)await cloudClient.auth.signOut();cloudUser=null;setCloudUI('', 'Nube desconectada')}
+async function actualizarEstadoCloud(){
+  if(!cloudClient)crearCloudClient();
+  if(!cloudClient){setCloudUI('', 'Nube sin configurar');return}
+  const {data:{session}}=await cloudClient.auth.getSession();cloudUser=session?.user||null;
+  setCloudUI(cloudUser?'online':'',cloudUser?('Conectado: '+cloudUser.email):'Nube lista · inicia sesión');
+}
+function programarSubidaCloud(){
+  if(cloudApplying||!cloudUser)return;
+  clearTimeout(cloudSaveTimer);cloudSaveTimer=setTimeout(()=>subirNube(false),900);
+}
+/* V19.1.4: compatibility endpoints are no longer allowed to perform a direct
+   full-state upsert or unprotected pull. V9.6.2 installs the live CAS methods. */
+async function subirNube(manual=false){
+  const engine=window.VC_V962_CLOUD_EFFICIENT;
+  if(typeof engine?.sync!=='function'){
+    setCloudUI('error','Nube pendiente · motor protegido no disponible');
+    if(manual)alert('La sincronización segura aún no está disponible. Los datos siguen en este dispositivo.');
+    return false;
+  }
+  engine.markDirty('legacy-upload');
+  return engine.sync({reason:'legacy-upload',manual:!!manual,allowWrite:true});
+}
+async function bajarNube(manual=false){
+  const engine=window.VC_V962_CLOUD_EFFICIENT;
+  if(typeof engine?.sync!=='function'){
+    setCloudUI('error','Nube pendiente · motor protegido no disponible');
+    if(manual)alert('La descarga segura aún no está disponible. No se han aplicado cambios.');
+    return false;
+  }
+  return engine.sync({reason:'legacy-download',manual:!!manual,allowWrite:false,pullOnly:true});
+}
+
+window.addEventListener('online',()=>{if(cloudUser){try{window.v962CloudOnline?.()}catch(_){programarSubidaCloud()}}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){procesarArchivadoAutomaticoPlanificaciones();if(cloudUser)actualizarEstadoCloud()}});

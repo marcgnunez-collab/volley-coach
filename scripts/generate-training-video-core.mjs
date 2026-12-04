@@ -3,6 +3,7 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
+import {readTrainingParts,writeTrainingParts} from './assemble-legacy-training.mjs';
 const ts=createRequire(import.meta.url)('typescript');
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
 const training='002-core-training-v150-monolithic.js',video='026-v720-clip-studio-module.js';
@@ -49,7 +50,7 @@ export function rewrite(root,file,source,initial=false){
  let output=source;for(const c of changes.sort((a,b)=>b.start-a.start))output=output.slice(0,c.start)+c.after+output.slice(c.end);
  ast(file,output,ts.ScriptKind.JS);return {output,changes};
 }
-export function generateTrainingVideo(root=ROOT,write=false){let count=0;for(const file of [training,video]){const source=readFileSync(path.join(root,file),'utf8'),{output,changes}=rewrite(root,file,source);if(write)writeFileSync(path.join(root,file),output);else if(output!==source)throw Error('Generated training/video differs: '+file);count+=changes.length;}return count;}
+export function generateTrainingVideo(root=ROOT,write=false){let count=0;for(const file of [training,video]){const source=file===training?readTrainingParts(root):readFileSync(path.join(root,file),'utf8'),{output,changes}=rewrite(root,file,source);if(write){if(file===training)writeTrainingParts(root,output);else writeFileSync(path.join(root,file),output);}else if(output!==source||readFileSync(path.join(root,file),'utf8')!==source)throw Error('Generated training/video differs: '+file);count+=changes.length;}return count;}
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const arg=process.argv[2];if(!['--check','--write'].includes(arg))throw Error('Use --check or --write');console.log(`${generateTrainingVideo(ROOT,arg==='--write')} canonical training/video routes verified`);
 }

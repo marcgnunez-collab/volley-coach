@@ -156,5 +156,6 @@
   "vc2092-scout-command-core.test.cjs",
   "vc2093-scout-rally-core.test.cjs",
   "vc2094-scout-session.test.cjs",
-  "vc2095-scout-workspace.test.cjs"
+  "vc2095-scout-workspace.test.cjs",
+  "vc20101-training-architecture.test.cjs"
 ]
