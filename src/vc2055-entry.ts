@@ -32,9 +32,6 @@ import {installScoutCodeBuilderBridge} from './domain/scout-code-builder-runtime
 import {installScoutRegistrationBridge} from './domain/scout-action-registration-runtime';
 import {installRallyEditorLane} from './domain/rally-editor-lane-runtime';
 import {installHistoricalRestoreLane} from './domain/scout-historical-restore-runtime';
-import {installRallyCommandLane} from './domain/scout-rally-command-runtime';
-import {installLiveRallyController} from './domain/scout-rally-controller-runtime';
-import {installNativeScoreRules} from './domain/scout-native-score-rules-runtime';
 export {buildScoutPlayerStats,scoutPlayerSkillMetric} from './domain/scout-player-statistics';
 export {scoutTacticalSequenceRows,summarizeTacticalSequences,filterTacticalDistribution,scoutRotationProfiles} from './domain/scout-tactical-sequences';
 export {summarizeScoutMatch} from './domain/scout-match-summary';
@@ -289,9 +286,6 @@ if(typeof window!=='undefined'&&window.document){
   ['installScoutRegistrationBridge',()=>{ return installScoutRegistrationBridge(window);}],
   ['installRallyEditorLane',()=>{ return installRallyEditorLane(window);}],
   ['installHistoricalRestoreLane',()=>{ return installHistoricalRestoreLane(window);}],
-  ['installRallyCommandLane',()=>{ return installRallyCommandLane(window);}],
-  ['installLiveRallyController',()=>{ return installLiveRallyController(window);}],
-  ['installNativeScoreRules',()=>{ return installNativeScoreRules(window);}],
  ]);
  runStartupGroup(window,'match-context',[
   ['installNativeRallyPlan',()=>{ return installNativeRallyPlan(window);}],

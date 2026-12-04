@@ -7,7 +7,7 @@
    This code intentionally lives INSIDE scouting-pro-v600-script.
    ===================================================================== */
 const V857_VERSION='8.5.7';
-let v857PointBusy=false,v857UndoBusy=false,v857CodeBusy=false;
+let v857CodeBusy=false;
 
 function v857Status(msg,type=''){
   const el=document.getElementById('v855-match-status');
@@ -365,152 +365,191 @@ window.scoutV680ValidateBeforePoint=function(m){
   return true;
 };
 
-/* V20.5.79: typed command lane owns preflight and verification, never scoring.
- * A missing/broken bridge may fall back only BEFORE any native dispatch. */
-function v20579RunRallyCommand(kind,m,s,before,winner,native){
-  const lane=window.VC_RALLY_COMMAND_LANE_20579;
-  if(!lane||lane.VERSION!=='20.5.79'||lane.nativeOnly!==true||
-     lane.singleNativeWriter!==true||typeof lane.run!=='function')return null;
-  let dispatched=false;
-  try{
-    const result=lane.run({kind,winner,expectedMatch:m,expectedSet:s,before,port:{
-      current:()=>({match:scoutActive(),set:scoutSet(m)}),
-      dispatch:()=>{if(dispatched)throw Error('V20.5.79 duplicate native dispatch');dispatched=true;return native()},
-      read:()=>({score:v857Score(s),rallies:v857RallyCount(s)})
-    }});
-    if(result&&typeof result.ok==='boolean'&&result.dispatched===dispatched&&
-       result.after&&result.after.score&&Number.isFinite(result.after.rallies))return result;
-    console.error('V20.5.79 unexpected command outcome',result);
-    return dispatched?{ok:false,dispatched:true,after:{score:v857Score(s),rallies:v857RallyCount(s)},reason:'unverified'}:null;
-  }catch(error){
-    console.error('V20.5.79 command bridge error',error);
-    return dispatched?{ok:false,dispatched:true,after:{score:v857Score(s),rallies:v857RallyCount(s)},reason:'native-error',error}:null;
-  }
+/* VC2093_RALLY_BEGIN */
+function v2093CreateRallyController(port){
+function validFrame(frame) {
+    return !!frame && Number.isSafeInteger(frame.rallies) && frame.rallies >= 0 &&
+        Number.isSafeInteger(frame.score?.us) && frame.score.us >= 0 &&
+        Number.isSafeInteger(frame.score?.op) && frame.score.op >= 0;
 }
-
-/* V20.5.80: TypeScript owns the live controller on the primary Vite path.
- * The V20.5.79 wrapper below remains a reversible fallback before dispatch. */
-let v20580RallyController=null;
-function v20580LiveController(){
-  const lane=window.VC_RALLY_CONTROLLER_20580;
-  if(!lane||lane.VERSION!=='20.5.80'||lane.nativeOnly!==true||
-    lane.singleNativeWriter!==true||typeof lane.create!=='function')return null;
-  if(v20580RallyController)return v20580RallyController;
-  try{
-    const controller=lane.create({
-      selectedMatch:()=>v857SelectedMatch()||scoutActive(),
-      activeMatch:()=>scoutActive(),
-      selectedSet:m=>v857Set(m),
-      activeSet:m=>scoutSet(m),
-      score:s=>v857Score(s),
-      rallies:s=>v857RallyCount(s),
-      nativePoint:w=>v857AwardBase(w),
-      nativeUndo:()=>v857UndoBase(),
-      status:(message,level)=>v857Status(message,level),
-      refresh:()=>v857Refresh(),
-      scheduleUnlock:callback=>setTimeout(callback,120),
-      logError:(...args)=>console.error(...args)
+function sameMatch(scope, command) {
+    return !!scope && scope.match === command.expectedMatch;
+}
+function verified(before, after, kind, winner) {
+    if (!validFrame(after))
+        return false;
+    if (kind === 'undo')
+        return after.rallies === before.rallies - 1;
+    return after.rallies === before.rallies + 1 &&
+        after.score.us === before.score.us + (winner === 'ours' ? 1 : 0) &&
+        after.score.op === before.score.op + (winner === 'opponent' ? 1 : 0);
+}
+function executeNativeRallyCommand(command) {
+    const { before, kind, winner, port } = command;
+    const outcome = (reason, dispatched = false, after = before, error) => Object.freeze({ ok: reason === 'committed', dispatched, reason, before, after, ...(error === undefined ? {} : { error }) });
+    if (!validFrame(before) ||
+        (kind !== 'point' && kind !== 'undo') ||
+        (kind === 'point' && winner !== 'ours' && winner !== 'opponent') ||
+        (kind === 'undo' && before.rallies === 0))
+        return outcome('invalid');
+    let pre;
+    try {
+        pre = port.current();
+    }
+    catch (error) {
+        return outcome('stale-before', false, before, error);
+    }
+    if (!sameMatch(pre, command) || pre.set !== command.expectedSet)
+        return outcome('stale-before');
+    let error;
+    try {
+        port.dispatch();
+    }
+    catch (cause) {
+        error = cause;
+    }
+    let after = before;
+    try {
+        after = port.read();
+    }
+    catch (cause) {
+        return outcome('unverified', true, before, cause);
+    }
+    let post;
+    try {
+        post = port.current();
+    }
+    catch (cause) {
+        return outcome('stale-after', true, after, cause);
+    }
+    if (!sameMatch(post, command))
+        return outcome('stale-after', true, after, error);
+    if (verified(before, after, kind, winner))
+        return outcome('committed', true, after, error);
+    return outcome(error === undefined ? 'unverified' : 'native-error', true, after, error);
+}
+function createLiveRallyController(port) {
+    let pointBusy = false, undoBusy = false, pointAttempts = 0, undoAttempts = 0;
+    let nativeDispatches = 0, committed = 0, rejected = 0, busyRejected = 0;
+    let lastReason = 'idle';
+    function feedback(message, level) {
+        try {
+            port.status(message, level);
+        }
+        catch (error) {
+            port.logError('V20.5.80 status failed', error);
+        }
+    }
+    function refresh() {
+        try {
+            port.refresh();
+        }
+        catch (error) {
+            port.logError('V20.5.80 refresh failed', error);
+        }
+    }
+    function reject(reason, message, level, rerender = false) {
+        lastReason = reason;
+        rejected++;
+        feedback(message, level);
+        if (rerender)
+            refresh();
+        return false;
+    }
+    function perform(kind, winner = 'ours') {
+        if (kind === 'point')
+            pointAttempts++;
+        else
+            undoAttempts++;
+        if (kind === 'point' ? pointBusy : undoBusy) {
+            lastReason = 'busy';
+            busyRejected++;
+            rejected++;
+            return false;
+        }
+        if (kind === 'point')
+            pointBusy = true;
+        else
+            undoBusy = true;
+        try {
+            const match = port.selectedMatch();
+            const set = match ? port.selectedSet(match) : null;
+            if (kind === 'point' && (!match || !set || match.status === 'finished' || set.finished))
+                return reject('no-open-set', 'No hay un set abierto para añadir el punto.', 'warn');
+            if (!match || !set)
+                return reject('no-scouting', 'No hay un scouting activo.', 'bad');
+            const before = { score: port.score(set), rallies: port.rallies(set) };
+            if (kind === 'undo' && before.rallies === 0)
+                return reject('nothing-to-undo', 'No hay rallies cerrados para deshacer.', 'warn');
+            const result = executeNativeRallyCommand({
+                kind, winner, expectedMatch: match, expectedSet: set, before,
+                port: {
+                    current: () => ({ match: port.activeMatch(), set: port.activeSet(match) }),
+                    dispatch: () => {
+                        nativeDispatches++;
+                        return kind === 'point' ? port.nativePoint(winner) : port.nativeUndo();
+                    },
+                    read: () => ({ score: port.score(set), rallies: port.rallies(set) })
+                }
+            });
+            if (!result.ok) {
+                port.logError('V20.5.80 rally command failed', result.reason, result.error, { kind, before, after: result.after, dispatched: result.dispatched });
+                const stale = result.reason === 'stale-before';
+                return reject(result.reason, stale ? 'El partido o set ha cambiado; no se ejecutó la orden.' :
+                    kind === 'point' ? 'No se ha podido guardar el punto correctamente. No se hará un segundo intento automático.' :
+                        'No se ha podido deshacer el rally correctamente. No se hará un segundo intento automático.', stale ? 'warn' : 'bad', true);
+            }
+            committed++;
+            lastReason = 'committed';
+            if (kind === 'point')
+                feedback(`✓ Punto guardado ${result.after.score.us}-${result.after.score.op} · rally ${result.after.rallies}.`, 'ok');
+            else
+                feedback(`↶ Rally deshecho · ${before.score.us}-${before.score.op} → ${result.after.score.us}-${result.after.score.op}.`, 'ok');
+            refresh();
+            return true;
+        }
+        catch (error) {
+            port.logError('V20.5.80 controller exception', kind, error);
+            return reject('controller-error', kind === 'point' ?
+                'No se ha podido procesar el punto. No se hará un segundo intento automático.' :
+                'No se ha podido procesar Deshacer. No se hará un segundo intento automático.', 'bad', true);
+        }
+        finally {
+            const unlock = () => { if (kind === 'point')
+                pointBusy = false;
+            else
+                undoBusy = false; };
+            try {
+                port.scheduleUnlock(unlock);
+            }
+            catch (error) {
+                port.logError('V20.5.80 command cooldown failed', error);
+                unlock();
+            }
+        }
+    }
+    return Object.freeze({
+        awardPoint: (winner) => perform('point', winner === 'opponent' ? 'opponent' : 'ours'),
+        undoRally: () => perform('undo'),
+        diagnostics: () => Object.freeze({ pointAttempts, undoAttempts, nativeDispatches,
+            committed, rejected, busyRejected, lastReason, pointBusy, undoBusy })
     });
-    if(controller&&typeof controller.awardPoint==='function'&&
-       typeof controller.undoRally==='function'&&typeof controller.diagnostics==='function'){
-      v20580RallyController=controller;
-      window.VC_RALLY_CONTROLLER_DIAGNOSTICS_20580=()=>controller.diagnostics();
-      return controller;
-    }
-  }catch(error){console.error('V20.5.80 controller installation failed',error)}
-  return null;
 }
-
-/* POINTS: call the mature internal chain exactly once, then verify +1. */
+return createLiveRallyController(port);
+}
 const v857AwardBase=window.scoutAwardPoint;
-window.scoutAwardPoint=function(winner){
-  const controller=v20580LiveController();
-  if(controller){
-    try{return controller.awardPoint(winner)}catch(error){
-      console.error('V20.5.80 point controller failed',error);return false;
-    }
-  }
-  winner=winner==='opponent'?'opponent':'ours';
-  if(v857PointBusy)return false;
-  v857PointBusy=true;
-  try{
-    const m=v857SelectedMatch()||scoutActive(),s=v857Set(m);
-    if(!m||!s||m.status==='finished'||s.finished){
-      v857Status('No hay un set abierto para añadir el punto.','warn');
-      return false;
-    }
-    const beforeScore=v857Score(s),beforeRallies=v857RallyCount(s);
-    let err=null;
-    const result=v20579RunRallyCommand('point',m,s,{score:beforeScore,rallies:beforeRallies},winner,()=>v857AwardBase(winner));
-    if(!result){
-      if(scoutActive()!==m||scoutSet(m)!==s){
-        v857Status('El partido o set ha cambiado; no se añadió ningún punto.','warn');
-        return false;
-      }
-      try{v857AwardBase(winner)}catch(e){err=e}
-    }else err=result.error||null;
-
-    const afterScore=result?result.after.score:v857Score(s),afterRallies=result?result.after.rallies:v857RallyCount(s);
-    const expectedUs=beforeScore.us+(winner==='ours'?1:0);
-    const expectedOp=beforeScore.op+(winner==='opponent'?1:0);
-    const verified=afterScore.us===expectedUs&&afterScore.op===expectedOp&&afterRallies===beforeRallies+1;
-    const ok=result?result.ok===true&&verified:verified;
-
-    if(!ok){
-      console.error('V8.5.7 point verification failed',err,{beforeScore,afterScore,beforeRallies,afterRallies});
-      v857Status('No se ha podido guardar el punto correctamente. No se hará un segundo intento automático.','bad');
-      v857Refresh();
-      return false;
-    }
-
-    v857Status(`✓ Punto guardado ${afterScore.us}-${afterScore.op} · rally ${afterRallies}.`,'ok');
-    v857Refresh();
-    return true;
-  }finally{
-    setTimeout(()=>{v857PointBusy=false},120);
-  }
-};
-
-/* UNDO: same mature undo chain, once, with verification. */
 const v857UndoBase=window.scoutUndoRally;
-window.scoutUndoRally=function(){
-  const controller=v20580LiveController();
-  if(controller){
-    try{return controller.undoRally()}catch(error){
-      console.error('V20.5.80 undo controller failed',error);return false;
-    }
-  }
-  if(v857UndoBusy)return false;
-  v857UndoBusy=true;
-  try{
-    const m=v857SelectedMatch()||scoutActive(),s=v857Set(m);
-    if(!m||!s){v857Status('No hay un scouting activo.','bad');return false}
-    const before=v857RallyCount(s),scoreBefore=v857Score(s);
-    if(!before){v857Status('No hay rallies cerrados para deshacer.','warn');return false}
-
-    let err=null;
-    const result=v20579RunRallyCommand('undo',m,s,{score:scoreBefore,rallies:before},undefined,()=>v857UndoBase());
-    if(!result){
-      if(scoutActive()!==m||scoutSet(m)!==s){
-        v857Status('El partido o set ha cambiado; no se deshizo ningún rally.','warn');
-        return false;
-      }
-      try{v857UndoBase()}catch(e){err=e}
-    }else err=result.error||null;
-    const after=result?result.after.rallies:v857RallyCount(s),scoreAfter=result?result.after.score:v857Score(s);
-    if(!(result?result.ok===true&&after===before-1:after===before-1)){
-      console.error('V8.5.7 undo verification failed',err,{before,after});
-      v857Status('No se ha podido deshacer el rally correctamente.','bad');
-      v857Refresh();
-      return false;
-    }
-    v857Status(`↶ Rally deshecho · ${scoreBefore.us}-${scoreBefore.op} → ${scoreAfter.us}-${scoreAfter.op}.`,'ok');
-    v857Refresh();
-    return true;
-  }finally{
-    setTimeout(()=>{v857UndoBusy=false},120);
-  }
-};
+const v2093RallyController=v2093CreateRallyController({
+ selectedMatch:()=>v857SelectedMatch()||scoutActive(),activeMatch:()=>scoutActive(),
+ selectedSet:m=>v857Set(m),activeSet:m=>scoutSet(m),score:s=>v857Score(s),rallies:s=>v857RallyCount(s),
+ nativePoint:w=>v857AwardBase(w),nativeUndo:()=>v857UndoBase(),
+ status:(message,level)=>v857Status(message,level),refresh:()=>v857Refresh(),
+ scheduleUnlock:callback=>setTimeout(callback,120),logError:(...args)=>console.error(...args)
+});
+window.VC_RALLY_CONTROLLER_DIAGNOSTICS_20580=()=>v2093RallyController.diagnostics();
+window.scoutAwardPoint=function(winner){return v2093RallyController.awardPoint(winner)};
+window.scoutUndoRally=function(){return v2093RallyController.undoRally()};
+/* VC2093_RALLY_END */
 
 /* Professional rally editor, directly from the real private editor. */
 window.v857OpenRallyEditor=function(){

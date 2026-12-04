@@ -31,15 +31,15 @@ function testPort(options={}){
   setActive:m=>{current=m},get points(){return points},get undos(){return undos}};
 }
 function legacyHarness(){
- const start=source.indexOf('/* V20.5.79: typed command lane owns');
+ const start=source.indexOf('/* VC2093_RALLY_BEGIN */');
  const end=source.indexOf('/* Professional rally editor',start);
  assert.ok(start>=0&&end>start);
  const set={number:1,scoreUs:0,scoreOpponent:0,rallies:[]},
   match={id:5,status:'live',currentSet:1,sets:[set]};
- let active=match,points=0,undos=0;
+ let active=match,points=0,undos=0,partial=false;
  const statuses=[],errors=[],timers=[];
  const win={
-  scoutAwardPoint:w=>{points++;if(w==='ours')set.scoreUs++;else set.scoreOpponent++;set.rallies.push({winner:w})},
+  scoutAwardPoint:w=>{points++;if(w==='ours')set.scoreUs++;else set.scoreOpponent++;if(partial)throw Error('partial point');set.rallies.push({winner:w})},
   scoutUndoRally:()=>{undos++;const r=set.rallies.pop();if(r?.winner==='ours')set.scoreUs--;else if(r)set.scoreOpponent--}
  };
  const ctx={window:win,v857PointBusy:false,v857UndoBusy:false,
@@ -52,7 +52,7 @@ function legacyHarness(){
  vm.runInNewContext(source.slice(start,end),ctx,{filename:'vc20580-real-wrapper.js'});
  return {win,match,set,statuses,errors,timers,
   flush:()=>{while(timers.length)timers.shift()()},
-  select:m=>{active=m},get points(){return points},get undos(){return undos}};
+  select:m=>{active=m},partial:()=>{partial=true},get points(){return points},get undos(){return undos}};
 }
 
 test('V20.5.80 native-only controller bridge is immutable and installed once',async()=>{
@@ -187,7 +187,7 @@ test('cooldown scheduler failure cannot leave the controller permanently busy',a
  assert.equal(f.points,2);assert.equal(ctrl.diagnostics().pointBusy,false);
 });
 
-test('legacy V8.5.7 wrapper delegates to TypeScript, not the V20.5.79 fallback',async()=>{
+test('production wrapper delegates to canonical controller without retired globals',async()=>{
  const mod=await compiled(),h=legacyHarness();
  h.win.VC_RALLY_CONTROLLER_20580=mod.installLiveRallyController({});
  h.win.VC_RALLY_COMMAND_LANE_20579={VERSION:'20.5.79',nativeOnly:true,
@@ -201,7 +201,7 @@ test('legacy V8.5.7 wrapper delegates to TypeScript, not the V20.5.79 fallback',
  assert.equal(diagnostics.committed,26);
 });
 
-test('legacy wrapper returns false on repeated click without duplicating score',async()=>{
+test('production wrapper returns false on repeated click without duplicating score',async()=>{
  const mod=await compiled(),h=legacyHarness();
  h.win.VC_RALLY_CONTROLLER_20580=mod.installLiveRallyController({});
  assert.equal(h.win.scoutAwardPoint('ours'),true);
@@ -210,7 +210,7 @@ test('legacy wrapper returns false on repeated click without duplicating score',
  assert.equal(h.win.scoutAwardPoint('ours'),true);assert.equal(h.points,2);
 });
 
-test('legacy fallback still delegates exactly once if V20.5.80 is unavailable',async()=>{
+test('production wrapper delegates exactly once if retired globals are unavailable',async()=>{
  const mod=await compiled(),h=legacyHarness();
  h.win.VC_RALLY_COMMAND_LANE_20579=mod.installRallyCommandLane({});
  assert.equal(h.win.scoutAwardPoint('ours'),true);
@@ -221,14 +221,12 @@ test('legacy fallback still delegates exactly once if V20.5.80 is unavailable',a
  assert.equal(h.points,2);assert.equal(h.set.scoreUs,2);
 });
 
-test('failed controller invocation never triggers fallback native invocation',()=>{
- const h=legacyHarness();
- let calls=0;
- h.win.VC_RALLY_CONTROLLER_20580={VERSION:'20.5.80',nativeOnly:true,
-  singleNativeWriter:true,create:()=>({awardPoint:()=>{calls++;throw Error('failed after dispatch')},
-   undoRally:()=>{throw Error('failed after dispatch')},diagnostics:()=>({})})};
+test('partial native mutation never triggers a second writer invocation',()=>{
+ const h=legacyHarness();h.partial();
  assert.equal(h.win.scoutAwardPoint('ours'),false);
- assert.equal(calls,1);assert.equal(h.points,0);
+ assert.equal(h.points,1);assert.equal(h.set.scoreUs,1);
+ assert.equal(h.set.rallies.length,0);
+ assert.equal(h.win.VC_RALLY_CONTROLLER_DIAGNOSTICS_20580().nativeDispatches,1);
 });
 
 test('versioned shell, build output, old bridge and service worker reference V20.5.80',()=>{
@@ -238,6 +236,7 @@ test('versioned shell, build output, old bridge and service worker reference V20
  assert.ok(html.includes('vc2055-domain-core.mjs?v=20.7.0'));
  assert.ok(html.includes('021-core-scouting-v150-monolithic.js?v=20.7.0'));
  assert.ok(read('service-worker.js').includes('rally-controller-20.5.80'));
- assert.ok(read('src/vc2055-entry.ts').includes('installLiveRallyController(window)'));
- assert.ok(source.includes('v20580LiveController()'));
+ assert.ok(!read('src/vc2055-entry.ts').includes('installLiveRallyController(window)'));
+ assert.ok(source.includes('v2093CreateRallyController('));
+ assert.ok(!source.includes('window.VC_RALLY_CONTROLLER_20580'));
 });

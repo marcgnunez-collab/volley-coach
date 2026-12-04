@@ -23,26 +23,26 @@ function command(f,kind='point',winner='ours'){
  return {kind,winner,expectedMatch:f.match,expectedSet:f.set,before:f.port.read(),port:f.port};
 }
 function nativeHarness(){
- const start=source.indexOf('/* V20.5.79: typed command lane owns');
+ const start=source.indexOf('/* VC2093_RALLY_BEGIN */');
  const end=source.indexOf('/* Professional rally editor',start);
  assert.ok(start>=0&&end>start);
  const m={id:1,status:'live',currentSet:1,sets:[]};
  const s={number:1,scoreUs:0,scoreOpponent:0,rallies:[]};m.sets=[s];
- let active=m,points=0,undos=0;
+ let active=m,selected=m,points=0,undos=0,throwAfter=false;
  const statuses=[],errors=[];
  const win={
-  scoutAwardPoint(winner){points++;if(winner==='ours')s.scoreUs++;else s.scoreOpponent++;s.rallies.push({winner})},
-  scoutUndoRally(){undos++;const r=s.rallies.pop();if(!r)return;if(r.winner==='ours')s.scoreUs--;else s.scoreOpponent--}
+  scoutAwardPoint(winner){points++;if(winner==='ours')s.scoreUs++;else s.scoreOpponent++;s.rallies.push({winner});if(throwAfter)throw Error('late point')},
+  scoutUndoRally(){undos++;const r=s.rallies.pop();if(!r)return;if(r.winner==='ours')s.scoreUs--;else s.scoreOpponent--;if(throwAfter)throw Error('late undo')}
  };
  const context={window:win,v857PointBusy:false,v857UndoBusy:false,
   scoutActive:()=>active,scoutSet:x=>x?.sets?.[0]||null,
-  v857SelectedMatch:()=>active,v857Set:x=>x?.sets?.[0]||null,
+  v857SelectedMatch:()=>selected,v857Set:x=>x?.sets?.[0]||null,
   v857RallyCount:x=>x?.rallies?.length||0,
   v857Score:x=>({us:Number(x?.scoreUs)||0,op:Number(x?.scoreOpponent)||0}),
   v857Status:(msg,type)=>statuses.push({msg,type}),v857Refresh:()=>{},
   setTimeout:fn=>fn(),console:{error:(...args)=>errors.push(args)}};
  vm.runInNewContext(source.slice(start,end),context,{filename:'vc20579-historical-wrapper.js'});
- return {win,m,s,statuses,errors,select:x=>{active=x},get points(){return points},get undos(){return undos}};
+ return {win,m,s,statuses,errors,select:x=>{active=x;selected=x},selectActive:x=>{active=x},throwAfter:()=>{throwAfter=true},get points(){return points},get undos(){return undos}};
 }
 
 test('V20.5.79 exports an immutable native-only bridge, without a second writer',async()=>{
@@ -135,7 +135,7 @@ test('a native set closure remains valid, even when it selects another set after
  assert.equal(out.ok,true);assert.equal(f.count(),1);
 });
 
-test('historical point and undo wrappers invoke the typed bridge once per command',async()=>{
+test('production point and undo wrappers invoke the canonical controller once per command',async()=>{
  const api=(await compiled()).installRallyCommandLane({}),h=nativeHarness();
  h.win.VC_RALLY_COMMAND_LANE_20579=api;
  for(let i=0;i<25;i++)assert.equal(h.win.scoutAwardPoint('ours'),true);
@@ -144,7 +144,7 @@ test('historical point and undo wrappers invoke the typed bridge once per comman
  assert.equal(h.s.scoreUs,15);assert.equal(h.s.rallies.length,15);
 });
 
-test('historical wrappers fall back once if bridge is absent or throws before dispatch',()=>{
+test('production wrappers ignore missing or throwing retired globals',()=>{
  const h=nativeHarness();
  assert.equal(h.win.scoutAwardPoint('ours'),true);
  h.win.VC_RALLY_COMMAND_LANE_20579={VERSION:'20.5.79',nativeOnly:true,
@@ -153,7 +153,7 @@ test('historical wrappers fall back once if bridge is absent or throws before di
  assert.equal(h.points,2);
 });
 
-test('historical wrapper refuses stale selection before its native write',async()=>{
+test('production wrapper refuses stale selection before its native write',async()=>{
  const api=(await compiled()).installRallyCommandLane({}),h=nativeHarness();
  h.win.VC_RALLY_COMMAND_LANE_20579=api;
  const other={id:h.m.id,sets:[h.s],status:'live'};h.select(other);
@@ -162,20 +162,16 @@ test('historical wrapper refuses stale selection before its native write',async(
  assert.equal(h.win.scoutAwardPoint('ours'),true);
  assert.equal(h.points,1);
  const stale=nativeHarness();
- stale.win.VC_RALLY_COMMAND_LANE_20579={...api,run:input=>{
-  stale.select({id:2,sets:[stale.s]});return api.run(input);
- }};
+ stale.selectActive({id:2,sets:[stale.s]});
  assert.equal(stale.win.scoutAwardPoint('ours'),false);
  assert.equal(stale.points,0);
 });
 
-test('historical wrapper never falls back after the bridge already invoked native',()=>{
- const h=nativeHarness();
- h.win.VC_RALLY_COMMAND_LANE_20579={VERSION:'20.5.79',nativeOnly:true,
-  singleNativeWriter:true,run:input=>{input.port.dispatch();throw Error('late')}};
- assert.equal(h.win.scoutAwardPoint('ours'),false);
+test('production wrapper never retries a native writer that throws after a verified commit',()=>{
+ const h=nativeHarness();h.throwAfter();
+ assert.equal(h.win.scoutAwardPoint('ours'),true);
  assert.equal(h.points,1);assert.equal(h.s.scoreUs,1);
- assert.equal(h.win.scoutUndoRally(),false);
+ assert.equal(h.win.scoutUndoRally(),true);
  assert.equal(h.undos,1);assert.equal(h.s.scoreUs,0);
 });
 
@@ -186,7 +182,7 @@ test('versioned shell, typed export, service worker and foundation suite are wir
  assert.ok(html.includes('vc2055-domain-core.mjs?v=20.7.0'));
  assert.ok(html.includes('021-core-scouting-v150-monolithic.js?v=20.7.0'));
  assert.ok(read('service-worker.js').includes('rally-command-lane-20.5.79'));
- assert.ok(read('src/vc2055-entry.ts').includes('installRallyCommandLane(window)'));
- assert.ok(source.includes("v20579RunRallyCommand('point'"));
- assert.ok(source.includes("v20579RunRallyCommand('undo'"));
+ assert.ok(!read('src/vc2055-entry.ts').includes('installRallyCommandLane(window)'));
+ assert.ok(source.includes("v2093RallyController.awardPoint(winner)"));
+ assert.ok(source.includes("v2093RallyController.undoRally()"));
 });

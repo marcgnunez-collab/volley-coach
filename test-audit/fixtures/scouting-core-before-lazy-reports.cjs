@@ -43,8 +43,29 @@ function restoreCommandLanes(core){
  }
  assert.ok(!core.includes('/* VC2092_COMMAND_'),'unknown command boundary');return core;
 }
+// Restore only the six explicitly migrated regions; all original writer bytes
+// remain covered by the same historical digest.
+function restoreRallyCore(core){
+ const old=require('./scout-rally-core-v2092.json');
+ const begin='/* VC2093_RALLY_BEGIN */',end='/* VC2093_RALLY_END */';
+ const a=core.indexOf(begin),b=core.indexOf(end,a);
+ if(a<0){assert.ok(!core.includes(end),'unpaired rally core');return core;}
+ assert.ok(b>a&&core.indexOf(begin,a+1)<0&&core.indexOf(end,b+1)<0,'exact rally core boundaries');
+ assert.equal(core.slice(b+end.length,b+end.length+2),'\n\n');
+ core=core.slice(0,a)+old.controller+core.slice(b+end.length+2);
+ const busy='let v857CodeBusy=false;';assert.equal(core.split(busy).length,2);core=core.replace(busy,old.busy);
+ for(const [name,line] of Object.entries(old.score)){
+  const start=`/* VC2093_SCORE_${name}_BEGIN */`,finish=`/* VC2093_SCORE_${name}_END */`;
+  const a=core.indexOf(start),b=core.indexOf(finish,a);
+  assert.ok(a>=0&&b>a&&core.indexOf(start,a+1)<0&&core.indexOf(finish,b+1)<0,'exact score rule boundaries '+name);
+  const lo=core.lastIndexOf('\n',a)+1,hi=core.indexOf('\n',b);
+  assert.ok(core.slice(lo,a).startsWith('function '+name+'('));assert.equal(core.slice(b+finish.length,hi),'}');
+  core=core.slice(0,lo)+line+core.slice(hi);
+ }
+ assert.ok(!core.includes('/* VC2093_'),'unknown rally core boundary');return core;
+}
 function restoreHistoricFallbacks(core){
- core=restoreTeamContext(restoreCommandLanes(core));
+ core=restoreTeamContext(restoreCommandLanes(restoreRallyCore(core)));
  for(const [name,old] of Object.entries(oldFallbacks)){
   const begin=`/* VC2081_GENERATED_${name}_BEGIN */`,end=`/* VC2081_GENERATED_${name}_END */`;
   const a=core.indexOf(begin),b=core.indexOf(end,a);
@@ -126,3 +147,5 @@ module.exports.stripMatchStateAdapters=stripMatchStateAdapters;
 module.exports.stripRecordAdapters=stripRecordAdapters;
 
 module.exports.restoreHistoricFallbacks=restoreHistoricFallbacks;
+
+module.exports.restoreRallyCore=restoreRallyCore;

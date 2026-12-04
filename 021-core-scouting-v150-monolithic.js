@@ -615,7 +615,7 @@ const scoutPrevLoad=cargarEquipoEnVariables;cargarEquipoEnVariables=function(id)
 /* Enrutado */
 botonVista=function(id){return document.querySelector(`.tab-btn[data-view="${id}"]`)||null};
 const scoutPrevTeam=window.cambiarEquipo;window.cambiarEquipo=function(id){const out=scoutPrevTeam(id);scoutingMatches=scoutContextMatches(equiposData?.[equipoActivo]?.scoutingMatches,scoutNormalizeMatch);scoutingActiveId=scoutContextActiveId(equiposData?.[equipoActivo]?.scoutingActiveId);scoutRender();return out};
-function scoutSetsScore(m){const done=scoutArr(m?.sets).filter(s=>s.finished),native={us:done.filter(s=>s.winner==='ours').length,opponent:done.filter(s=>s.winner==='opponent').length};const lane=window.VC_NATIVE_SCORE_RULES_20581;if(lane?.VERSION==='20.5.81'&&lane.nativeOnly===true&&lane.singleNativeWriter===true&&typeof lane.countWonSets==='function'){try{const x=lane.countWonSets(m);if(x?.us===native.us&&x?.opponent===native.opponent)return x}catch(_){}}return native}
+function scoutSetsScore(m){/* VC2093_SCORE_scoutSetsScore_BEGIN */return (()=>{function nativeCountWonSets(match) { const done = Array.isArray(match?.sets) ? match.sets.filter(set => set?.finished) : []; return Object.freeze({ us: done.filter(set => set.winner === 'ours').length, opponent: done.filter(set => set.winner === 'opponent').length }); } return nativeCountWonSets(m);})();/* VC2093_SCORE_scoutSetsScore_END */}
 function scoutActionCount(m){/* VC2081_GENERATED_scoutActionCount_BEGIN */
 return (()=>{
 const arr = (v) => Array.isArray(v) ? v : [];
@@ -625,7 +625,7 @@ function actionCount(m) {
 return actionCount(m);
 })();
 /* VC2081_GENERATED_scoutActionCount_END */}
-function scoutRotateTeamLineup(lineup,team='ours',dir=1){const l=scoutNormalizeLineup(lineup),key=team==='opponent'?'opponent':'ours',vals=SCOUT_POS.map(p=>l[key][p]),native=dir>=0?vals.slice(1).concat(vals[0]):[vals[5]].concat(vals.slice(0,5));let rotated=native;const lane=window.VC_NATIVE_SCORE_RULES_20581;if(lane?.VERSION==='20.5.81'&&lane.nativeOnly===true&&lane.singleNativeWriter===true&&typeof lane.rotateValues==='function'){try{const candidate=lane.rotateValues(vals,dir);if(Array.isArray(candidate)&&candidate.length===SCOUT_POS.length&&candidate.every((v,i)=>Object.is(v,native[i])))rotated=candidate}catch(_){}}SCOUT_POS.forEach((p,i)=>l[key][p]=rotated[i]);return l}
+function scoutRotateTeamLineup(lineup,team='ours',dir=1){/* VC2093_SCORE_scoutRotateTeamLineup_BEGIN */return (()=>{function nativeRotateValues(values, direction = 1) { const rotated = Number(direction) >= 0 ? values.slice(1).concat(values[0]) : [values[5], ...values.slice(0, 5)]; return Object.freeze(rotated); } const l=scoutNormalizeLineup(lineup),key=team==='opponent'?'opponent':'ours',vals=SCOUT_POS.map(p=>l[key][p]),rotated=nativeRotateValues(vals,dir);SCOUT_POS.forEach((p,i)=>l[key][p]=rotated[i]);return l;})();/* VC2093_SCORE_scoutRotateTeamLineup_END */}
 /* V12.5 removed unreachable function: scoutRotateLineup */
 window.scoutRotate=function(dir=1){const m=scoutActive();if(!m||m.status==='finished')return;m.lineup=scoutRotateTeamLineup(m.lineup,'ours',dir);m.rotationNo=((m.rotationNo-1+(dir>=0?-1:1)+6)%6)+1;scoutSave()};
 window.scoutRotateOpponent=function(dir=1){const m=scoutActive();if(!m||m.status==='finished')return;m.lineup=scoutRotateTeamLineup(m.lineup,'opponent',dir);m.opponentRotationNo=((m.opponentRotationNo-1+(dir>=0?-1:1)+6)%6)+1;scoutSave()};
@@ -702,8 +702,8 @@ function scoutFindOwnByNumber(num){return (jugadoresEquipo||[]).find(p=>String(p
 function scoutFindOpponentByNumber(m,num){for(const pos of SCOUT_POS){const label=String(m?.lineup?.opponent?.[pos]||'');if(label.match(/\d+/)?.[0]===String(num))return label}return '#'+num}
 window.scoutAddCode=function(){const input=$('scout-code-input'),raw=String(input?.value||'').trim().toUpperCase().replace(/\s+/g,'');if(!raw)return;const mt=raw.match(/^(R)?(\d+)(S|R|E|A|B|D|F|C)([#\+!\-\/=])?(?:\.([1-9])>([1-9]))?(.*)$/);if(!mt){alert('Código no reconocido. Abre “Chuleta” para ver la sintaxis. Ejemplos: 4S+.1>5 · 12A# · R7R-');return}let rest=mt[7]||'';const serve=rest.match(/~(JF|JP|F|U)/)?.[1]||'';rest=rest.replace(/~(JF|JP|F|U)/,'');const combo=rest.match(/:(Z4|Z2|Z1|Z6|1T|31|BACK|PIPE|2T|OTR)/)?.[1]||'';rest=rest.replace(/:(Z4|Z2|Z1|Z6|1T|31|BACK|PIPE|2T|OTR)/,'');const phase=rest.match(/\^(K1|K2|FB|TR)/)?.[1]||'';rest=rest.replace(/\^(K1|K2|FB|TR)/,'');const blockers=rest.match(/@([0-3])/)?.[1]||'';rest=rest.replace(/@([0-3])/,'');if(rest){alert('Hay una parte del código avanzado que no reconozco: '+rest+'\nAbre “Chuleta” para ver la sintaxis V6.2.');return}const m=scoutActive(),rival=!!mt[1],num=mt[2],skill=mt[3],ev=mt[4]||'!',startZ=mt[5]||'',endZ=mt[6]||'',meta={serveType:serve,phase,setTarget:skill==='E'?combo:'',attackCombo:skill==='A'?combo:'',blockers:skill==='A'?blockers:'',attackTempo:''};if(rival){scoutPushAction({team:'opponent',playerLabel:scoutFindOpponentByNumber(m,num),skill,evaluation:ev,startZone:startZ,endZone:endZ,...meta})}else{const p=scoutFindOwnByNumber(num);if(!p){alert(`No encuentro un jugador de tu plantilla con dorsal ${num}.`);return}scoutPushAction({team:'ours',playerId:p.id,skill,evaluation:ev,startZone:startZ,endZone:endZ,...meta})}if(input){input.value='';input.focus()}};
 window.scoutDeleteLastAction=function(){const m=scoutActive();if(!m||!m.liveRally.actions.length)return;m.liveRally.actions.pop();if(!m.liveRally.actions.length)m.liveRally.startSnapshot=null;scoutSave()};
-function scoutSetTarget(setNo){const native=Number(setNo)===5?15:25,lane=window.VC_NATIVE_SCORE_RULES_20581;if(lane?.VERSION==='20.5.81'&&lane.nativeOnly===true&&lane.singleNativeWriter===true&&typeof lane.target==='function'){try{const target=lane.target(setNo);if(target===native)return target}catch(_){}}return native}
-function scoutSetHasWinner(s){const target=scoutSetTarget(s.number),a=s.scoreUs,b=s.scoreOpponent,native=(a>=target||b>=target)&&Math.abs(a-b)>=2,lane=window.VC_NATIVE_SCORE_RULES_20581;if(lane?.VERSION==='20.5.81'&&lane.nativeOnly===true&&lane.singleNativeWriter===true&&typeof lane.hasWinner==='function'){try{const result=lane.hasWinner(s);if(result===native)return result}catch(_){}}return native}
+function scoutSetTarget(setNo){/* VC2093_SCORE_scoutSetTarget_BEGIN */return (()=>{function nativeSetTarget(setNo) { return Number(setNo) === 5 ? 15 : 25; } return nativeSetTarget(setNo);})();/* VC2093_SCORE_scoutSetTarget_END */}
+function scoutSetHasWinner(s){/* VC2093_SCORE_scoutSetHasWinner_BEGIN */return (()=>{function nativeSetTarget(setNo) { return Number(setNo) === 5 ? 15 : 25; } function nativeSetHasWinner(set) { const target = nativeSetTarget(set.number); const us = Number(set.scoreUs), opponent = Number(set.scoreOpponent); return (us >= target || opponent >= target) && Math.abs(us - opponent) >= 2; } return nativeSetHasWinner(s);})();/* VC2093_SCORE_scoutSetHasWinner_END */}
 function scoutSyncCompetition(m){if(!m?.linkedMatchId)return;const pm=(partidosEquipo||[]).find(x=>Number(x.id)===Number(m.linkedMatchId));if(!pm)return;const score=scoutSetsScore(m);pm.status='Jugado';pm.setsFor=score.us;pm.setsAgainst=score.opponent;pm.setDetail=scoutArr(m.sets).filter(s=>s.finished).map(s=>`${s.scoreUs}-${s.scoreOpponent}`).join(', ');pm.setParticipation=scoutArr(m.sets).filter(s=>s.finished).map(s=>{const ids=[];scoutArr(s.rallies).forEach(r=>SCOUT_POS.forEach(pos=>{const id=Number(r.lineupBefore?.ours?.[pos]);if(id&&!ids.includes(id))ids.push(id)}));return {set:s.number,playerIds:ids,participantsSnapshot:ids.map(id=>{const p=scoutPlayer(id);return {id,name:p?.name||'',number:p?.number??'',positions:typeof ppPositions==='function'?ppPositions(p||{}):[]}})}});guardarPartidos();renderCompetition();renderPlanificacion();renderStats()}
 window.scoutAwardPoint=function(winner){const m=scoutActive(),s=scoutSet(m);if(!m||!s||m.status==='finished'||s.finished)return;scoutEnsureRallyStart(m);const before=m.liveRally.startSnapshot||scoutCurrentRallySnapshot(m);if(winner==='ours')s.scoreUs++;else s.scoreOpponent++;const rally={id:m.liveRally.id,setNumber:s.number,servingBefore:before.servingBefore,rotationBefore:before.rotationBefore,opponentRotationBefore:before.opponentRotationBefore,lineupBefore:scoutClone(before.lineupBefore),scoreBefore:scoutClone(before.scoreBefore),scoreAfter:{us:s.scoreUs,opponent:s.scoreOpponent},winner:winner==='opponent'?'opponent':'ours',actions:scoutClone(m.liveRally.actions),startedAt:m.liveRally.startedAt,endedAt:scoutNow(),scoutStartMs:Number(m.liveRally.scoutStartMs)||0,scoutEndMs:scoutElapsed(m)};s.rallies.push(rally);
  if(winner==='ours'){if(before.servingBefore==='opponent'){m.lineup=scoutRotateTeamLineup(m.lineup,'ours',1);m.rotationNo=((m.rotationNo+4)%6)+1}m.servingTeam='ours'}else{if(before.servingBefore==='ours'){m.lineup=scoutRotateTeamLineup(m.lineup,'opponent',1);m.opponentRotationNo=((m.opponentRotationNo+4)%6)+1}m.servingTeam='opponent'}
@@ -1142,7 +1142,7 @@ function vcBaseOwn(m){vcEnsureProMatch(m);return m.baseLineup.ours}
    }
    return target;
  }
-function vcRotateBase(m,dir=1){vcEnsureProMatch(m);const vals=SCOUT_POS.map(p=>m.baseLineup.ours[p]),native=dir>=0?vals.slice(1).concat(vals[0]):[vals[5]].concat(vals.slice(0,5));let rot=native;const lane=window.VC_NATIVE_SCORE_RULES_20581;if(lane?.VERSION==='20.5.81'&&lane.nativeOnly===true&&lane.singleNativeWriter===true&&typeof lane.rotateValues==='function'){try{const candidate=lane.rotateValues(vals,dir);if(Array.isArray(candidate)&&candidate.length===SCOUT_POS.length&&candidate.every((v,i)=>Object.is(v,native[i])))rot=candidate}catch(_){}}SCOUT_POS.forEach((p,i)=>m.baseLineup.ours[p]=rot[i]);SCOUT_POS.forEach(p=>m.lineupRoles.ours[p]=m.baseLineup.ours[p]?vcPlayerRole(m.baseLineup.ours[p]):'')}
+function vcRotateBase(m,dir=1){/* VC2093_SCORE_vcRotateBase_BEGIN */return (()=>{function nativeRotateValues(values, direction = 1) { const rotated = Number(direction) >= 0 ? values.slice(1).concat(values[0]) : [values[5], ...values.slice(0, 5)]; return Object.freeze(rotated); } vcEnsureProMatch(m);const vals=SCOUT_POS.map(p=>m.baseLineup.ours[p]),rot=nativeRotateValues(vals,dir);SCOUT_POS.forEach((p,i)=>m.baseLineup.ours[p]=rot[i]);SCOUT_POS.forEach(p=>m.lineupRoles.ours[p]=m.baseLineup.ours[p]?vcPlayerRole(m.baseLineup.ours[p]):'');})();/* VC2093_SCORE_vcRotateBase_END */}
 function vcPosDisplay(pos){const x=VC_POS_META[pos];return `${pos.toUpperCase()} · ${x.zone}`}
 function vcLineupOption(p,selected){const role=vcRoleForPlayer(p),num=p.number!==''&&p.number!=null?'#'+p.number+' · ':'';return `<option value="${p.id}" ${Number(selected)===Number(p.id)?'selected':''}>${esc(num+(p.name||'Jugador')+' · '+role)}</option>`}
 function vcRenderCentralDetection(){const m=scoutActive(),box=$('scout-lineup-centrals'),lab=$('scout-libero-state-label');if(!m||!box)return;const ids=SCOUT_POS.map(p=>Number($(`scout-own-${p}`)?.value)||0).filter(Boolean),centrals=ids.map(scoutPlayer).filter(p=>p&&vcHasRole(p,'Central'));box.innerHTML=centrals.length?centrals.map(p=>`<span class="scout-central-chip"><b>${esc(p.number!==''&&p.number!=null?'#'+p.number:'CEN')}</b>${esc(p.name||'Central')}</span>`).join(''):'<span class="scout-central-chip">No se detectan centrales en los seis rotacionales</span>';const libId=Number($('scout-lineup-libero')?.value)||0,lp=scoutPlayer(libId);if(lab)lab.textContent=lp?`${lp.number!==''&&lp.number!=null?'#'+lp.number+' · ':''}${lp.name}`:'Sin líbero'}
@@ -5048,7 +5048,7 @@ window.v851Diagnostics=()=>({
    This code intentionally lives INSIDE scouting-pro-v600-script.
    ===================================================================== */
 const V857_VERSION='8.5.7';
-let v857PointBusy=false,v857UndoBusy=false,v857CodeBusy=false;
+let v857CodeBusy=false;
 
 function v857Status(msg,type=''){
   const el=document.getElementById('v855-match-status');
@@ -5406,152 +5406,191 @@ window.scoutV680ValidateBeforePoint=function(m){
   return true;
 };
 
-/* V20.5.79: typed command lane owns preflight and verification, never scoring.
- * A missing/broken bridge may fall back only BEFORE any native dispatch. */
-function v20579RunRallyCommand(kind,m,s,before,winner,native){
-  const lane=window.VC_RALLY_COMMAND_LANE_20579;
-  if(!lane||lane.VERSION!=='20.5.79'||lane.nativeOnly!==true||
-     lane.singleNativeWriter!==true||typeof lane.run!=='function')return null;
-  let dispatched=false;
-  try{
-    const result=lane.run({kind,winner,expectedMatch:m,expectedSet:s,before,port:{
-      current:()=>({match:scoutActive(),set:scoutSet(m)}),
-      dispatch:()=>{if(dispatched)throw Error('V20.5.79 duplicate native dispatch');dispatched=true;return native()},
-      read:()=>({score:v857Score(s),rallies:v857RallyCount(s)})
-    }});
-    if(result&&typeof result.ok==='boolean'&&result.dispatched===dispatched&&
-       result.after&&result.after.score&&Number.isFinite(result.after.rallies))return result;
-    console.error('V20.5.79 unexpected command outcome',result);
-    return dispatched?{ok:false,dispatched:true,after:{score:v857Score(s),rallies:v857RallyCount(s)},reason:'unverified'}:null;
-  }catch(error){
-    console.error('V20.5.79 command bridge error',error);
-    return dispatched?{ok:false,dispatched:true,after:{score:v857Score(s),rallies:v857RallyCount(s)},reason:'native-error',error}:null;
-  }
+/* VC2093_RALLY_BEGIN */
+function v2093CreateRallyController(port){
+function validFrame(frame) {
+    return !!frame && Number.isSafeInteger(frame.rallies) && frame.rallies >= 0 &&
+        Number.isSafeInteger(frame.score?.us) && frame.score.us >= 0 &&
+        Number.isSafeInteger(frame.score?.op) && frame.score.op >= 0;
 }
-
-/* V20.5.80: TypeScript owns the live controller on the primary Vite path.
- * The V20.5.79 wrapper below remains a reversible fallback before dispatch. */
-let v20580RallyController=null;
-function v20580LiveController(){
-  const lane=window.VC_RALLY_CONTROLLER_20580;
-  if(!lane||lane.VERSION!=='20.5.80'||lane.nativeOnly!==true||
-    lane.singleNativeWriter!==true||typeof lane.create!=='function')return null;
-  if(v20580RallyController)return v20580RallyController;
-  try{
-    const controller=lane.create({
-      selectedMatch:()=>v857SelectedMatch()||scoutActive(),
-      activeMatch:()=>scoutActive(),
-      selectedSet:m=>v857Set(m),
-      activeSet:m=>scoutSet(m),
-      score:s=>v857Score(s),
-      rallies:s=>v857RallyCount(s),
-      nativePoint:w=>v857AwardBase(w),
-      nativeUndo:()=>v857UndoBase(),
-      status:(message,level)=>v857Status(message,level),
-      refresh:()=>v857Refresh(),
-      scheduleUnlock:callback=>setTimeout(callback,120),
-      logError:(...args)=>console.error(...args)
+function sameMatch(scope, command) {
+    return !!scope && scope.match === command.expectedMatch;
+}
+function verified(before, after, kind, winner) {
+    if (!validFrame(after))
+        return false;
+    if (kind === 'undo')
+        return after.rallies === before.rallies - 1;
+    return after.rallies === before.rallies + 1 &&
+        after.score.us === before.score.us + (winner === 'ours' ? 1 : 0) &&
+        after.score.op === before.score.op + (winner === 'opponent' ? 1 : 0);
+}
+function executeNativeRallyCommand(command) {
+    const { before, kind, winner, port } = command;
+    const outcome = (reason, dispatched = false, after = before, error) => Object.freeze({ ok: reason === 'committed', dispatched, reason, before, after, ...(error === undefined ? {} : { error }) });
+    if (!validFrame(before) ||
+        (kind !== 'point' && kind !== 'undo') ||
+        (kind === 'point' && winner !== 'ours' && winner !== 'opponent') ||
+        (kind === 'undo' && before.rallies === 0))
+        return outcome('invalid');
+    let pre;
+    try {
+        pre = port.current();
+    }
+    catch (error) {
+        return outcome('stale-before', false, before, error);
+    }
+    if (!sameMatch(pre, command) || pre.set !== command.expectedSet)
+        return outcome('stale-before');
+    let error;
+    try {
+        port.dispatch();
+    }
+    catch (cause) {
+        error = cause;
+    }
+    let after = before;
+    try {
+        after = port.read();
+    }
+    catch (cause) {
+        return outcome('unverified', true, before, cause);
+    }
+    let post;
+    try {
+        post = port.current();
+    }
+    catch (cause) {
+        return outcome('stale-after', true, after, cause);
+    }
+    if (!sameMatch(post, command))
+        return outcome('stale-after', true, after, error);
+    if (verified(before, after, kind, winner))
+        return outcome('committed', true, after, error);
+    return outcome(error === undefined ? 'unverified' : 'native-error', true, after, error);
+}
+function createLiveRallyController(port) {
+    let pointBusy = false, undoBusy = false, pointAttempts = 0, undoAttempts = 0;
+    let nativeDispatches = 0, committed = 0, rejected = 0, busyRejected = 0;
+    let lastReason = 'idle';
+    function feedback(message, level) {
+        try {
+            port.status(message, level);
+        }
+        catch (error) {
+            port.logError('V20.5.80 status failed', error);
+        }
+    }
+    function refresh() {
+        try {
+            port.refresh();
+        }
+        catch (error) {
+            port.logError('V20.5.80 refresh failed', error);
+        }
+    }
+    function reject(reason, message, level, rerender = false) {
+        lastReason = reason;
+        rejected++;
+        feedback(message, level);
+        if (rerender)
+            refresh();
+        return false;
+    }
+    function perform(kind, winner = 'ours') {
+        if (kind === 'point')
+            pointAttempts++;
+        else
+            undoAttempts++;
+        if (kind === 'point' ? pointBusy : undoBusy) {
+            lastReason = 'busy';
+            busyRejected++;
+            rejected++;
+            return false;
+        }
+        if (kind === 'point')
+            pointBusy = true;
+        else
+            undoBusy = true;
+        try {
+            const match = port.selectedMatch();
+            const set = match ? port.selectedSet(match) : null;
+            if (kind === 'point' && (!match || !set || match.status === 'finished' || set.finished))
+                return reject('no-open-set', 'No hay un set abierto para añadir el punto.', 'warn');
+            if (!match || !set)
+                return reject('no-scouting', 'No hay un scouting activo.', 'bad');
+            const before = { score: port.score(set), rallies: port.rallies(set) };
+            if (kind === 'undo' && before.rallies === 0)
+                return reject('nothing-to-undo', 'No hay rallies cerrados para deshacer.', 'warn');
+            const result = executeNativeRallyCommand({
+                kind, winner, expectedMatch: match, expectedSet: set, before,
+                port: {
+                    current: () => ({ match: port.activeMatch(), set: port.activeSet(match) }),
+                    dispatch: () => {
+                        nativeDispatches++;
+                        return kind === 'point' ? port.nativePoint(winner) : port.nativeUndo();
+                    },
+                    read: () => ({ score: port.score(set), rallies: port.rallies(set) })
+                }
+            });
+            if (!result.ok) {
+                port.logError('V20.5.80 rally command failed', result.reason, result.error, { kind, before, after: result.after, dispatched: result.dispatched });
+                const stale = result.reason === 'stale-before';
+                return reject(result.reason, stale ? 'El partido o set ha cambiado; no se ejecutó la orden.' :
+                    kind === 'point' ? 'No se ha podido guardar el punto correctamente. No se hará un segundo intento automático.' :
+                        'No se ha podido deshacer el rally correctamente. No se hará un segundo intento automático.', stale ? 'warn' : 'bad', true);
+            }
+            committed++;
+            lastReason = 'committed';
+            if (kind === 'point')
+                feedback(`✓ Punto guardado ${result.after.score.us}-${result.after.score.op} · rally ${result.after.rallies}.`, 'ok');
+            else
+                feedback(`↶ Rally deshecho · ${before.score.us}-${before.score.op} → ${result.after.score.us}-${result.after.score.op}.`, 'ok');
+            refresh();
+            return true;
+        }
+        catch (error) {
+            port.logError('V20.5.80 controller exception', kind, error);
+            return reject('controller-error', kind === 'point' ?
+                'No se ha podido procesar el punto. No se hará un segundo intento automático.' :
+                'No se ha podido procesar Deshacer. No se hará un segundo intento automático.', 'bad', true);
+        }
+        finally {
+            const unlock = () => { if (kind === 'point')
+                pointBusy = false;
+            else
+                undoBusy = false; };
+            try {
+                port.scheduleUnlock(unlock);
+            }
+            catch (error) {
+                port.logError('V20.5.80 command cooldown failed', error);
+                unlock();
+            }
+        }
+    }
+    return Object.freeze({
+        awardPoint: (winner) => perform('point', winner === 'opponent' ? 'opponent' : 'ours'),
+        undoRally: () => perform('undo'),
+        diagnostics: () => Object.freeze({ pointAttempts, undoAttempts, nativeDispatches,
+            committed, rejected, busyRejected, lastReason, pointBusy, undoBusy })
     });
-    if(controller&&typeof controller.awardPoint==='function'&&
-       typeof controller.undoRally==='function'&&typeof controller.diagnostics==='function'){
-      v20580RallyController=controller;
-      window.VC_RALLY_CONTROLLER_DIAGNOSTICS_20580=()=>controller.diagnostics();
-      return controller;
-    }
-  }catch(error){console.error('V20.5.80 controller installation failed',error)}
-  return null;
 }
-
-/* POINTS: call the mature internal chain exactly once, then verify +1. */
+return createLiveRallyController(port);
+}
 const v857AwardBase=window.scoutAwardPoint;
-window.scoutAwardPoint=function(winner){
-  const controller=v20580LiveController();
-  if(controller){
-    try{return controller.awardPoint(winner)}catch(error){
-      console.error('V20.5.80 point controller failed',error);return false;
-    }
-  }
-  winner=winner==='opponent'?'opponent':'ours';
-  if(v857PointBusy)return false;
-  v857PointBusy=true;
-  try{
-    const m=v857SelectedMatch()||scoutActive(),s=v857Set(m);
-    if(!m||!s||m.status==='finished'||s.finished){
-      v857Status('No hay un set abierto para añadir el punto.','warn');
-      return false;
-    }
-    const beforeScore=v857Score(s),beforeRallies=v857RallyCount(s);
-    let err=null;
-    const result=v20579RunRallyCommand('point',m,s,{score:beforeScore,rallies:beforeRallies},winner,()=>v857AwardBase(winner));
-    if(!result){
-      if(scoutActive()!==m||scoutSet(m)!==s){
-        v857Status('El partido o set ha cambiado; no se añadió ningún punto.','warn');
-        return false;
-      }
-      try{v857AwardBase(winner)}catch(e){err=e}
-    }else err=result.error||null;
-
-    const afterScore=result?result.after.score:v857Score(s),afterRallies=result?result.after.rallies:v857RallyCount(s);
-    const expectedUs=beforeScore.us+(winner==='ours'?1:0);
-    const expectedOp=beforeScore.op+(winner==='opponent'?1:0);
-    const verified=afterScore.us===expectedUs&&afterScore.op===expectedOp&&afterRallies===beforeRallies+1;
-    const ok=result?result.ok===true&&verified:verified;
-
-    if(!ok){
-      console.error('V8.5.7 point verification failed',err,{beforeScore,afterScore,beforeRallies,afterRallies});
-      v857Status('No se ha podido guardar el punto correctamente. No se hará un segundo intento automático.','bad');
-      v857Refresh();
-      return false;
-    }
-
-    v857Status(`✓ Punto guardado ${afterScore.us}-${afterScore.op} · rally ${afterRallies}.`,'ok');
-    v857Refresh();
-    return true;
-  }finally{
-    setTimeout(()=>{v857PointBusy=false},120);
-  }
-};
-
-/* UNDO: same mature undo chain, once, with verification. */
 const v857UndoBase=window.scoutUndoRally;
-window.scoutUndoRally=function(){
-  const controller=v20580LiveController();
-  if(controller){
-    try{return controller.undoRally()}catch(error){
-      console.error('V20.5.80 undo controller failed',error);return false;
-    }
-  }
-  if(v857UndoBusy)return false;
-  v857UndoBusy=true;
-  try{
-    const m=v857SelectedMatch()||scoutActive(),s=v857Set(m);
-    if(!m||!s){v857Status('No hay un scouting activo.','bad');return false}
-    const before=v857RallyCount(s),scoreBefore=v857Score(s);
-    if(!before){v857Status('No hay rallies cerrados para deshacer.','warn');return false}
-
-    let err=null;
-    const result=v20579RunRallyCommand('undo',m,s,{score:scoreBefore,rallies:before},undefined,()=>v857UndoBase());
-    if(!result){
-      if(scoutActive()!==m||scoutSet(m)!==s){
-        v857Status('El partido o set ha cambiado; no se deshizo ningún rally.','warn');
-        return false;
-      }
-      try{v857UndoBase()}catch(e){err=e}
-    }else err=result.error||null;
-    const after=result?result.after.rallies:v857RallyCount(s),scoreAfter=result?result.after.score:v857Score(s);
-    if(!(result?result.ok===true&&after===before-1:after===before-1)){
-      console.error('V8.5.7 undo verification failed',err,{before,after});
-      v857Status('No se ha podido deshacer el rally correctamente.','bad');
-      v857Refresh();
-      return false;
-    }
-    v857Status(`↶ Rally deshecho · ${scoreBefore.us}-${scoreBefore.op} → ${scoreAfter.us}-${scoreAfter.op}.`,'ok');
-    v857Refresh();
-    return true;
-  }finally{
-    setTimeout(()=>{v857UndoBusy=false},120);
-  }
-};
+const v2093RallyController=v2093CreateRallyController({
+ selectedMatch:()=>v857SelectedMatch()||scoutActive(),activeMatch:()=>scoutActive(),
+ selectedSet:m=>v857Set(m),activeSet:m=>scoutSet(m),score:s=>v857Score(s),rallies:s=>v857RallyCount(s),
+ nativePoint:w=>v857AwardBase(w),nativeUndo:()=>v857UndoBase(),
+ status:(message,level)=>v857Status(message,level),refresh:()=>v857Refresh(),
+ scheduleUnlock:callback=>setTimeout(callback,120),logError:(...args)=>console.error(...args)
+});
+window.VC_RALLY_CONTROLLER_DIAGNOSTICS_20580=()=>v2093RallyController.diagnostics();
+window.scoutAwardPoint=function(winner){return v2093RallyController.awardPoint(winner)};
+window.scoutUndoRally=function(){return v2093RallyController.undoRally()};
+/* VC2093_RALLY_END */
 
 /* Professional rally editor, directly from the real private editor. */
 window.v857OpenRallyEditor=function(){

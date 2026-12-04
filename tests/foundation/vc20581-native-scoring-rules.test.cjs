@@ -125,7 +125,7 @@ test('directional rotation is identical to native, immutable and preserves ident
  }
 });
 
-test('the actual native helper functions call TypeScript when valid and keep parity',async()=>{
+test('the actual native helper functions use generated TypeScript and ignore retired globals',async()=>{
  const mod=await compiled(),base=mod.installNativeScoreRules({});
  const hits={target:0,hasWinner:0,countWonSets:0,rotateValues:0};
  const bridge={...base};
@@ -140,10 +140,10 @@ test('the actual native helper functions call TypeScript when valid and keep par
  native.scoutRotateTeamLineup({ours:slots(),opponent:slots(11)},'opponent',1);
  const rotated={baseLineup:{ours:slots()},lineupRoles:{ours:{}}};
  native.vcRotateBase(rotated,1);
- for(const name of Object.keys(hits))assert.ok(hits[name]>0,name);
+ for(const name of Object.keys(hits))assert.equal(hits[name],0,name);
 });
 
-test('mismatched rule results are rejected in favor of the original scorer',async()=>{
+test('retired rule globals cannot override canonical scoring',async()=>{
  const mod=await compiled(),base=mod.installNativeScoreRules({});
  const old=ruleHarness(),bad=ruleHarness({...base,
   target:()=>15,hasWinner:()=>false,
@@ -162,7 +162,7 @@ test('mismatched rule results are rejected in favor of the original scorer',asyn
  bad.vcRotateBase(a,-1);old.vcRotateBase(b,-1);equalJson(a,b);
 });
 
-test('bridge failure before any mutation falls back to the exact old rules',async()=>{
+test('throwing retired globals cannot interfere with canonical rules',async()=>{
  const mod=await compiled(),base=mod.installNativeScoreRules({});
  const broken=ruleHarness({...base,target:()=>{throw Error('x')},
   hasWinner:()=>{throw Error('x')},countWonSets:()=>{throw Error('x')},
@@ -175,7 +175,7 @@ test('bridge failure before any mutation falls back to the exact old rules',asyn
   old.scoutRotateTeamLineup({ours:slots(),opponent:slots(11)}));
 });
 
-test('actual native point closure uses typed set and rotation rules without a second writer',async()=>{
+test('actual native point closure uses canonical set and rotation rules without a second writer',async()=>{
  const mod=await compiled(),base=mod.installNativeScoreRules({});
  const hits={hasWinner:0,countWonSets:0,rotateValues:0};
  const bridge={...base};
@@ -189,7 +189,7 @@ test('actual native point closure uses typed set and rotation rules without a se
  assert.equal(set.rallies.length,1);assert.equal(set.finished,true);
  assert.equal(set.winner,'ours');assert.equal(match.rotationNo,6);
  assert.equal(native.saves.length,1,'the historic scorer alone saves the point');
- for(const name of Object.keys(hits))assert.ok(hits[name]>0,name);
+ for(const name of Object.keys(hits))assert.equal(hits[name],0,name);
  native.window.scoutUndoRally();
  assert.equal(set.scoreUs,24);assert.equal(set.scoreOpponent,23);
  assert.equal(set.rallies.length,0);assert.equal(set.finished,false);
@@ -234,6 +234,7 @@ test('published shell, source bridge and service worker are updated without chan
  assert.ok(html.includes('vc2055-domain-core.mjs?v=20.7.0'));
  assert.ok(html.includes('021-core-scouting-v150-monolithic.js?v=20.7.0'));
  assert.ok(read('service-worker.js').includes('native-score-rules-20.5.81'));
- assert.ok(read('src/vc2055-entry.ts').includes('installNativeScoreRules(window)'));
- assert.ok(source.includes('VC_RALLY_CONTROLLER_20580'));
+ assert.ok(!read('src/vc2055-entry.ts').includes('installNativeScoreRules(window)'));
+ assert.ok(source.includes('/* VC2093_RALLY_BEGIN */'));
+ assert.ok(!source.includes('window.VC_NATIVE_SCORE_RULES_20581'));
 });
