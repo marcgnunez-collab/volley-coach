@@ -6,7 +6,7 @@ test('17 ordered scouting sources reproduce the published closure exactly; produ
  const result=assembleScouting(root);assert.equal(result.parts,17);assert.equal(readScoutingParts(root),read(CORE));assert.ok(result.bytes>600000);
  assert.ok(read('index.html').includes(CORE));assert.ok(read('scripts/legacy-root-inventory.json').includes(CORE));
  assert.ok(!read('index.html').includes('legacy-src/'));assert.ok(!read('service-worker.js').includes('legacy-src/'));
- assert.match(JSON.parse(read('package.json')).scripts.prebuild,/assemble-legacy-scouting\.mjs --check/);
+ assert.match(JSON.parse(read('package.json')).scripts.prebuild,/verify-generated\.mjs/);assert.ok(require('node:fs').readFileSync(require('node:path').resolve(__dirname,'../../scripts/verify-generated.mjs'),'utf8').includes('assemble-legacy-scouting.mjs'));
 });
 test('assembly gate detects source drift, unknown parts and missing fragments; write regenerates a missing bundle',async()=>{
  const {assembleScouting,CORE}=await import('../../scripts/assemble-legacy-scouting.mjs');const dir=fs.mkdtempSync(path.join(os.tmpdir(),'vc2083-'));

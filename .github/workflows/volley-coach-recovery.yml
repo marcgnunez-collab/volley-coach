@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - ".github/workflows/volley-coach-recovery.yml"
+      - ".gitattributes"
       - "src/**"
       - "legacy-src/**"
       - "scripts/**"
@@ -32,7 +33,7 @@ concurrency:
 jobs:
   foundation-and-browser:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Obtener código
         uses: actions/checkout@v4
@@ -45,6 +46,8 @@ jobs:
         run: npm ci
       - name: TypeScript, Vite y pruebas de arquitectura
         run: npm run test:foundation
+      - name: Exigir un build sin modificaciones de fuentes versionadas
+        run: git diff --exit-code HEAD
       - name: Diario duradero, conflictos CAS y dos dispositivos simulados
         run: >-
           node --test
@@ -84,3 +87,11 @@ jobs:
             echo '::error::Ha fallado la prueba funcional de IndexedDB; no se reintenta.'
             exit 1
           fi
+
+      - name: Presupuesto de arquitectura de la compilación
+        run: npm run audit:budget
+      - name: E2E del partido y navegación en la aplicación publicada
+        env:
+          DBUS_SESSION_BUS_ADDRESS: ""
+          NO_AT_BRIDGE: "1"
+        run: npm run test:e2e

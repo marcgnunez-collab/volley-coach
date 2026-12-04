@@ -16,7 +16,7 @@ const last=source.indexOf('/* V20.5.54 · Preserve V6.10.2',first);
 assert.ok(first>=0&&last>first);
 const modern=source.slice(first,last)+'\n'+
  archivedFinalizer.slice(archivedFinalizer.indexOf('const v6102NormMatchBase=scoutNormalizeMatch;'));
-const compiled=()=>import('../../vc2055-domain-core.mjs');
+const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 
 function harness(mode,bridge){
  const context=vm.createContext({

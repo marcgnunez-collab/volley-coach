@@ -9,7 +9,7 @@ const legacy=require('../../193-vc19312-video-scoreboard.js').VC_RALLY_SEARCH_19
 const engine=require('../../193-vc19312-video-scoreboard.js').VC_DATA_ENGINE_1938;
 const {readSource}=require('../../test-audit/canonical-analysis-fixture.cjs');
 const read=file=>readSource(require('node:path').resolve(__dirname,'../..'),file);
-const compiled=()=>import('../../vc2055-domain-core.mjs');
+const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 
 function fakeWindow(){
  let seq=0,blob=null,download=null,revoked=null;

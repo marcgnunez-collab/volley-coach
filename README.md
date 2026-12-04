@@ -33,3 +33,11 @@ Desde V20.9.5 el espacio de alineaciones y notas de vídeo tiene su propia fuent
 - `src/features/training/ui/install-exercise-menu.mjs`: componente de menú de ejercicios, independiente de datos y sincronización. Regenerar su salida clásica con `npm run generate:training-menu`.
 - `npm run generate:training-source` recompone el archivo raíz; `npm run generate:training-video` actualiza las rutas canónicas y recompone tanto los fragmentos de entrenamiento como sus salidas compatibles. `npm run prebuild` verifica ambas salidas sin escribir.
 - [V20.10.1 — arquitectura de Entrenamientos](docs/migracion/V20.10.1_TRAINING_ARCHITECTURE.md).
+
+## Compilación y pruebas (V20.11.1)
+
+La publicación oficial utiliza `npm run build` (Vite, desde TypeScript). `npm run test:foundation` construye además una biblioteca de pruebas en `dist-domain/`, ignorada por Git. No modifica la salida histórica versionada. Solo para recuperación estática histórica: `npm run build:domain:legacy`.
+
+Los archivos totalmente generados están identificados en `.gitattributes`; las comprobaciones de `npm run prebuild` usan un registro común, sin escribir las salidas. `npm run audit:budget` comprueba el peso de los activos publicados; `npm run test:e2e` requiere el build y Chromium instalado. Ambos son obligatorios en CI antes de publicar.
+
+[Plan vigente de compilación y E2E](docs/migracion/V20.11.1_BUILD_E2E.md).

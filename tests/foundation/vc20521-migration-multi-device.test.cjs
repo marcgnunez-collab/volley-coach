@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const crypto=require('node:crypto');
 const legacy=require('../../test-audit/fixtures/v2012-legacy-device-validator.js');
-const compiled=()=>import('../../vc2055-domain-core.mjs');
+const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 const read=file=>fs.readFileSync(path.join(require('node:path').resolve(__dirname,'../..'),file),'utf8');
 const stamp='2026-11-19T10:30:00.000Z';
 const fixture=()=>({cloud:{connected:true,lastObservedRemoteStamp:stamp,

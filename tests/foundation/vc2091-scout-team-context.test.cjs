@@ -13,7 +13,7 @@ test('canonical source generates the exact synchronous runtime, with every migra
  for(const {after,count} of changes)assert.equal(beforeSession.split(after).length-1,count);
  assert.equal(changes.reduce((n,r)=>n+r.count,0),21);
  assert.throws(()=>rewriteTeamContext(root,source.replace('/* VC2091_TEAM_CONTEXT_BEGIN */','/* broken */')),/boundary/);
- assert.match(JSON.parse(read('package.json')).scripts.prebuild,/generate-scout-team-context\.mjs --check/);
+ assert.match(JSON.parse(read('package.json')).scripts.prebuild,/verify-generated\.mjs/);assert.ok(require('node:fs').readFileSync(require('node:path').resolve(__dirname,'../../scripts/verify-generated.mjs'),'utf8').includes('generate-scout-team-context.mjs'));
 });
 test('context queries preserve legacy coercion, references and finished-match eligibility across 600 generated cases',async()=>{
  const typed=await compiled(),generated=context();

@@ -1,4 +1,4 @@
-/* Compile TypeScript business-domain checks to a stable browser ES module.
+/* Compile a separate TypeScript test/benchmark artifact.
  * Uses a separate output directory; it cannot erase the source tree.
  */
 import {defineConfig} from 'vite';

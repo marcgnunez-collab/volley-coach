@@ -4,6 +4,7 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
+import {compileCompatFragment} from './compile-compat-fragment.mjs';
 const ts=createRequire(import.meta.url)('typescript');
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
 export const FILE='011-v5115-pdf-rosters-script.js';
@@ -24,9 +25,7 @@ export function renderCore(root=ROOT){
   declarations.push(n.getText(tree).replace(/^export\s+/,''));
  }
  if(exports.length!==NAMES.length||NAMES.some(n=>!exports.includes(n)))throw Error('Tactical public contract differs');
- const result=ts.transpileModule(declarations.join('\n'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.None,removeComments:true},reportDiagnostics:true});
- if(result.diagnostics?.some(d=>d.category===ts.DiagnosticCategory.Error))throw Error('Cannot compile tactical core');
- const js=result.outputText.trim();
+ const js=compileCompatFragment(declarations.join('\n')).trim();
  // The generated implementation is a closed read-only library: reject unbound
  // identifiers (including accidentally introduced browser or storage access).
  const virtual=path.join(root,'src/domain/__tactical_generated.js');

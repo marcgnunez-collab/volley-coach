@@ -138,7 +138,7 @@ async function serve(){
  const names={
   '/test-audit/vc20519-indexeddb-browser.html':'test-audit/vc20519-indexeddb-browser.html',
   '/210-vc2011-durable-sync-journal.js':'210-vc2011-durable-sync-journal.js',
-  '/vc2055-domain-core.mjs':'vc2055-domain-core.mjs'
+  '/vc2055-domain-core.mjs':'dist-domain/vc2055-domain-core.mjs'
  };
  const server=http.createServer((req,res)=>{
   const name=names[new URL(req.url,'http://localhost').pathname];

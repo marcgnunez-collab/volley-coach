@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {webcrypto}=require('node:crypto');
 const read=file=>fs.readFileSync(path.join(require('node:path').resolve(__dirname,'../..'),file),'utf8');
-const compiled=()=>import('../../vc2055-domain-core.mjs');
+const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 const clone=v=>JSON.parse(JSON.stringify(v));
 const fixture=()=>({version:5.8,equiposData:{infantil:{jugadores:[{id:'7',nombre:'PRIVADO'}]}}});
 

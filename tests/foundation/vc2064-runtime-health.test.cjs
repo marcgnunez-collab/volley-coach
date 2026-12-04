@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const read=file=>fs.readFileSync(path.join(require('node:path').resolve(__dirname,'../..'),file),'utf8');
-const compiled=()=>import('../../vc2055-domain-core.mjs');
+const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 const match=()=>({id:'SENSITIVE-MATCH',status:'live',currentSet:1,opponent:'SENSITIVE-RIVAL',
  sets:[{number:1,scoreUs:25,scoreOpponent:19,rallies:[{id:'SECRET-RALLY',actions:[{code:'PRIVATE-CODE'}]}]}],
  liveRally:{actions:[{id:'SECRET-ACTION',liveVideoTime:36}]}});
@@ -233,7 +233,7 @@ test('V20.6.4 application shell, Vite exports and safe read-only policy are wire
  assert.ok(read('service-worker.js').includes('runtime-health-20.6.4'));
  assert.ok(read('src/vc2055-entry.ts').includes('installRuntimeHealthBridge(window)'));
  assert.ok(read('src/vc2055-entry.ts').includes('mountRuntimeHealthPanel(window)'));
- assert.ok(read('vc2055-domain-core.mjs').includes('VC_RUNTIME_HEALTH_2064'));
+ assert.ok(read('dist-domain/vc2055-domain-core.mjs').includes('VC_RUNTIME_HEALTH_2064'));
  const source=read('src/diagnostics/runtime-health.ts')+read('src/diagnostics/runtime-health-runtime.ts');
  for(const forbidden of ['scoutSave(', 'scoutAwardPoint(', 'scoutPushAction(',
   'localStorage','indexedDB','supabase','fetch(','.rallies.push(','.scoreUs++',

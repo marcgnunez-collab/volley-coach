@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const root=require('node:path').resolve(__dirname,'../..');
-const compiled=()=>import('../../vc2055-domain-core.mjs');
+const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 const action=(team,skill,evaluation,extra={})=>({team,skill,evaluation,...extra});
 const fixture=()=>({
  currentSet:1,status:'live',sets:[

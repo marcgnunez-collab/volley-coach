@@ -7,7 +7,7 @@ const crypto=require('node:crypto');
 const vm=require('node:vm');
 const legacy=require('../../193-vc19312-video-scoreboard.js').VC_DATA_ENGINE_1938;
 const search=require('../../193-vc19312-video-scoreboard.js').VC_RALLY_SEARCH_1939;
-const compiled=()=>import('../../vc2055-domain-core.mjs');
+const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 const {readSource}=require('../../test-audit/canonical-analysis-fixture.cjs');
 const read=file=>readSource(require('node:path').resolve(__dirname,'../..'),file);
 const sample=()=>({id:'M-Ñ/7',currentSet:1,sets:[

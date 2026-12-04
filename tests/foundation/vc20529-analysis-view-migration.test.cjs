@@ -8,7 +8,7 @@ const crypto=require('node:crypto');
 const legacy=require('../../193-vc19312-video-scoreboard.js').VC_DATA_ENGINE_1938;
 const {readSource}=require('../../test-audit/canonical-analysis-fixture.cjs');
 const read=f=>readSource(require('node:path').resolve(__dirname,'../..'),f);
-const compiled=()=>import('../../vc2055-domain-core.mjs');
+const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 
 function match(n=55){
  const sets=[{number:1,rallies:[]},{number:2,rallies:[]}];

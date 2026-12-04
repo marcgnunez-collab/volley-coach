@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const read=name=>fs.readFileSync(path.join(require('node:path').resolve(__dirname,'../..'),name),'utf8');
-const compiled=()=>import('../../vc2055-domain-core.mjs');
+const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 
 function documentFixture(readyState='loading'){
  const listeners=new Map(),calls=[];
@@ -169,5 +169,5 @@ test('V20.6.3 version, cache, Vite bundle and automation remain wired',()=>{
  assert.ok(html.includes('vc2055-domain-core.mjs?v=20.7.0'));
  assert.ok(read('service-worker.js').includes('single-bootstrap-20.6.3'));
  assert.ok(read('src/vc2055-entry.ts').includes('installBootstrapCoordinator(window'));
- assert.ok(read('vc2055-domain-core.mjs').includes('VC_APP_BOOTSTRAP_2063'));
+ assert.ok(read('dist-domain/vc2055-domain-core.mjs').includes('VC_APP_BOOTSTRAP_2063'));
 });

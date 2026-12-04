@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const path=require('node:path');
 const read=name=>fs.readFileSync(path.join(require('node:path').resolve(__dirname,'../..'),name),'utf8');
-const compiled=()=>import('../../vc2055-domain-core.mjs');
+const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 const source=read('index.html');
 const nativeSlot='<script id="v121-native-score-script" src="./inline-v20746-37-v121-native-score-script.js?v=20.7.46"></script>';
 assert.ok(source.includes(nativeSlot),'native score writer must be loaded in its original slot');

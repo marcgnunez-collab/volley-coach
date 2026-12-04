@@ -6,6 +6,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {readScoutingParts,writeScoutingParts,CORE} from './assemble-legacy-scouting.mjs';
+import {compileCompatFragment} from './compile-compat-fragment.mjs';
 const ts=createRequire(import.meta.url)('typescript');
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
 const domain='src/features/match/';
@@ -20,7 +21,7 @@ function declarations(root,file,names){
  }).join('\n');
 }
 function emit(root,source){
- const js=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.None,removeComments:true}}).outputText.trim();
+ const js=compileCompatFragment(source).trim();
  const virtual=path.join(root,'src/domain/__vc2093_check.js');
  const opts={target:ts.ScriptTarget.ES2022,allowJs:true,checkJs:true,noEmit:true,types:[],lib:['lib.es2022.d.ts']};
  const host=ts.createCompilerHost(opts),get=host.getSourceFile.bind(host);

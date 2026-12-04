@@ -118,7 +118,7 @@ test('Vite publishes exactly the active root assets, with only the documented ES
  assert.match(hashed[0],/^index-[\w-]+\.js$/);
  assert.ok(read('dist/assets/'+hashed[0]).includes('VC_REPORT_LOADER_20750'),
   'fingerprinted domain entry installs the lazy report loader');
- const {installMatchReportLoader}=await import('../../vc2055-domain-core.mjs');
+ const {installMatchReportLoader}=await import('../../dist-domain/vc2055-domain-core.mjs');
  const {reportLayout}=await import('../../dist/vc20750-report-layout.mjs');
  const modern={document:{baseURI:'https://example.test/volley/'}};let requests=0;
  const loader=installMatchReportLoader(modern,async()=>{requests++;return {reportLayout};});

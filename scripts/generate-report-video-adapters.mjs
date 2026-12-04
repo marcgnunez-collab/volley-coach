@@ -6,6 +6,7 @@ import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
+import {compileCompatFragment} from './compile-compat-fragment.mjs';
 const ts=createRequire(import.meta.url)('typescript');
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
 export const LAZY_REPORT_FILE='vc20750-report-layout.mjs';
@@ -54,7 +55,7 @@ export function renderReportRates(source){
   assert.equal(matches.length,1,`Missing or duplicated canonical rate: ${name}`);
   return matches[0].getText(ast).replace(/^export /,'');
  });
- return ts.transpileModule(declarations.join('\n'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext,removeComments:true}}).outputText.trimEnd();
+ return compileCompatFragment(declarations.join('\n')).trimEnd();
 }
 export function refreshReportRates(report,source){
  const begin='/* VC20752_SHARED_RATES_BEGIN */',end='/* VC20752_SHARED_RATES_END */';

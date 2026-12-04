@@ -6,7 +6,7 @@ const path=require('node:path');
 const vm=require('node:vm');
 const read=name=>fs.readFileSync(path.join(require('node:path').resolve(__dirname,'../..'),name),'utf8');
 const source=read('021-core-scouting-v150-monolithic.js');
-const compiled=()=>import('../../vc2055-domain-core.mjs');
+const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 
 test('V20.5.78 restore lane exposes a frozen pure guard, never another writer',async()=>{
  const mod=await compiled(),host={},lane=mod.installHistoricalRestoreLane(host);

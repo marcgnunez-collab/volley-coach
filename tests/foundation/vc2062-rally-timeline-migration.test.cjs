@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const read=name=>fs.readFileSync(path.join(require('node:path').resolve(__dirname,'../..'),name),'utf8');
-const compiled=()=>import('../../vc2055-domain-core.mjs');
+const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 const arr=v=>Array.isArray(v)?v:[];
 const fixture=()=>({id:21,status:'live',currentSet:2,servingTeam:'ours',rotationNo:4,
  sets:[{number:1,scoreUs:25,scoreOpponent:23,rallies:[
@@ -204,7 +204,7 @@ test('V20.6.2 source, service worker, Vite bundle and changed assets are version
  assert.equal(pkg.version,require('../../scripts/retained-legacy-assets.json').updatedIn);
  assert.ok(require('../../scripts/foundation-suites.json').includes('vc2062-rally-timeline-migration.test.cjs'));
  assert.ok(read('src/vc2055-entry.ts').includes('installSharedRallyTimeline(window)'));
- assert.ok(read('vc2055-domain-core.mjs').includes('VC_RALLY_TIMELINE_2062'));
+ assert.ok(read('dist-domain/vc2055-domain-core.mjs').includes('VC_RALLY_TIMELINE_2062'));
  assert.ok(html.includes('V20.6.2 · HISTORIAL ÚNICO DE RALLIES'));
  for(const name of ['028-v740-live-scout-video-module.js','040-v800-match-mode-module.js',
   '212-vc2020-match-workspace.js','217-vc2025-rally-review-pro.js'])

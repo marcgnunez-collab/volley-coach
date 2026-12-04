@@ -19,7 +19,7 @@ const modern=part(source,'/* V20.5.50 · V6.9 workflow','scoutSession.scoutingMa
 const oldFirst=part(old,'const v690NormMatchBase=scoutNormalizeMatch;',
  '/* V6.10.0 · Historical video/rally');
 const oldSecond=old.slice(old.indexOf('const v6100NormMatchBase=scoutNormalizeMatch;'));
-const compiled=()=>import('../../vc2055-domain-core.mjs');
+const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 
 function harness(mode,bridge){
  const context=vm.createContext({

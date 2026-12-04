@@ -14,7 +14,7 @@ const from=source.indexOf('/* V20.5.48 · One field projection replaces');
 const to=source.indexOf('const v880PushBase=scoutPushAction;',from);
 assert.ok(from>=0&&to>from,'V20.5.48 merged normalizer exists');
 const replacement=source.slice(from,to);
-const compiled=()=>import('../../vc2055-domain-core.mjs');
+const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 
 function harness(mode,bridge){
  const context={window:mode==='new'&&bridge?{VC_SCOUT_ADVANCED_FIELDS_20548:bridge}:{},calls:0,lastBase:null};

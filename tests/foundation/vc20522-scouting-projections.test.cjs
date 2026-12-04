@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const crypto=require('node:crypto');
-const compiled=()=>import('../../vc2055-domain-core.mjs');
+const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 const read=file=>fs.readFileSync(path.join(require('node:path').resolve(__dirname,'../..'),file),'utf8');
 const source=()=>({currentSet:1,status:'live',rotationNo:1,servingTeam:'opponent',
  sets:[{number:1,scoreUs:1,scoreOpponent:0,rallies:[{rotationBefore:1,opponentRotationBefore:6,

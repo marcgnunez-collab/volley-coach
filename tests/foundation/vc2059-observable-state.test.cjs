@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const root=require('node:path').resolve(__dirname,'../..');
-const compiled=()=>import('../../vc2055-domain-core.mjs');
+const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 
 const frame=()=>({
  status:'live',currentSet:2,servingTeam:'opponent',rotationNo:4,opponentRotationNo:6,

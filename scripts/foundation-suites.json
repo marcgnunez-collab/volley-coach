@@ -2,6 +2,7 @@
   "vc20100-feature-layout.test.cjs",
   "vc20102-workspace-sources.test.cjs",
   "vc20104-video-runtime.test.cjs",
+  "vc20111-build-e2e.test.cjs",
   "vc2050-foundation.test.cjs",
   "vc2051-scouting-expert.test.cjs",
   "vc20510-live-statistics.test.cjs",

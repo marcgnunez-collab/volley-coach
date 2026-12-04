@@ -6,7 +6,7 @@ const path=require('node:path');
 const vm=require('node:vm');
 const read=name=>fs.readFileSync(path.join(require('node:path').resolve(__dirname,'../..'),name),'utf8');
 const source=read('021-core-scouting-v150-monolithic.js');
-const compiled=()=>import('../../vc2055-domain-core.mjs');
+const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 const directStart=source.indexOf('/* V20.5.76 · Same native writer');
 const directEnd=source.indexOf('function v857RegisterRaw',directStart);
 assert.ok(directStart>=0&&directEnd>directStart);

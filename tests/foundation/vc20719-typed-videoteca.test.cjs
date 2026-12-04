@@ -8,7 +8,7 @@ const read=name=>fs.readFileSync(path.join(require('node:path').resolve(__dirnam
 const legacy=fs.existsSync(path.join(require('node:path').resolve(__dirname,'../..'),'182-vc1925-library-health.js'))?
  require('../../182-vc1925-library-health.js'):null;
 const fingerprint=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
-const typed=()=>import('../../vc2055-domain-core.mjs');
+const typed=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 
 test('TypeScript videoteca retains the original formatting, recording labels and quota rules',async()=>{
  const mod=await typed();

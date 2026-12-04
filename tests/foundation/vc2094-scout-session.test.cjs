@@ -32,7 +32,7 @@ test('canonical state factory regenerates exactly; reversing only the 134 state 
  assert.throws(()=>rewriteSession(root,source.replace(BEGIN,'/* damaged */')),/boundary/);
  assert.equal(digest(old),'39f8cc2999920104fb7efd42535ad536075bb17a92c2b615ddd2a00b7541a6e2');
  assert.doesNotMatch(source,/\blet scouting(?:Matches|ActiveId)\s*=/);
- assert.match(JSON.parse(read('package.json')).scripts.prebuild,/generate-scout-session\.mjs --check/);
+ assert.match(JSON.parse(read('package.json')).scripts.prebuild,/verify-generated\.mjs/);assert.ok(require('node:fs').readFileSync(require('node:path').resolve(__dirname,'../../scripts/verify-generated.mjs'),'utf8').includes('generate-scout-session.mjs'));
 });
 test('typed and generated sessions retain exact array and match identity, independently across 300 replacements',async()=>{
  const {createScoutSession}=await import('../../src/features/match/scout-session.ts');

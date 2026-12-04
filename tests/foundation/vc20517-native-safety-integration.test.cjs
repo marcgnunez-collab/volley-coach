@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const crypto=require('node:crypto');
-const compiled=()=>import('../../vc2055-domain-core.mjs');
+const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 const read=file=>fs.readFileSync(path.join(require('node:path').resolve(__dirname,'../..'),file),'utf8');
 const nativeLines=read('021-core-scouting-v150-monolithic.js').split('\n');
 const nativePoint=nativeLines.find(line=>line.startsWith('window.scoutAwardPoint=function(winner){')&&line.includes('vcApplyAutoLibero'));

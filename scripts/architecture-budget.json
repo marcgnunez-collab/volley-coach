@@ -1,0 +1,22 @@
+{
+  "schema": "vc-architecture-budget/1",
+  "baseline": "20.10.4 source; dist caps provisional until first validated build",
+  "source": {
+    "rootClassicFiles": 156,
+    "rootClassicBytes": 5369389,
+    "rootCssBytes": 1334553,
+    "indexBytes": 381341,
+    "classicGlobalNames": 1318,
+    "initialLocalAssetCount": 189,
+    "initialLocalGzipBytes": 2055061
+  },
+  "dist": {
+    "rootClassicFiles": 156,
+    "rootClassicBytes": 5369389,
+    "rootCssBytes": 1334553,
+    "indexBytes": 389533,
+    "classicGlobalNames": 1318,
+    "initialLocalAssetCount": 209,
+    "initialLocalGzipBytes": 2317205
+  }
+}

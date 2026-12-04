@@ -6,6 +6,7 @@ import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {createRequire} from 'node:module';
 import {readScoutingParts,writeScoutingParts} from './assemble-legacy-scouting.mjs';
+import {compileCompatFragment} from './compile-compat-fragment.mjs';
 const ts=createRequire(import.meta.url)('typescript');
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
 export const CORE='021-core-scouting-v150-monolithic.js';
@@ -53,7 +54,7 @@ export function renderFallback(root,route){
  const opts={target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext,noEmit:true,types:[],lib:['lib.es2022.d.ts']};
  // Type aliases/interfaces are intentionally not copied into JS. Only check
  // emitted JS for unbound runtime identifiers; types are checked in the source.
- const js=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.None,removeComments:true}}).outputText.trim();
+ const js=compileCompatFragment(source).trim();
  const jsVirtual=virtual.replace(/\.ts$/,'.js');
  const jsOpts={...opts,allowJs:true,checkJs:true,strict:false};
  const jsHost=ts.createCompilerHost(jsOpts),getJs=jsHost.getSourceFile.bind(jsHost);

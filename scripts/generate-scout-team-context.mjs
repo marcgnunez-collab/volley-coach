@@ -5,6 +5,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {readScoutingParts,writeScoutingParts,CORE} from './assemble-legacy-scouting.mjs';
+import {compileCompatFragment} from './compile-compat-fragment.mjs';
 const ts=createRequire(import.meta.url)('typescript');
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
 export const BEGIN='/* VC2091_TEAM_CONTEXT_BEGIN */', END='/* VC2091_TEAM_CONTEXT_END */';
@@ -14,7 +15,7 @@ export function renderTeamContext(root=ROOT){
  const ast=ts.createSourceFile(file,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TS);
  if(ast.parseDiagnostics.length||ast.statements.length!==names.length||ast.statements.some((n,i)=>!ts.isFunctionDeclaration(n)||n.name?.text!==names[i]||!n.body))throw Error('Unexpected team context declaration');
  const plain=ast.statements.map(n=>n.getText(ast).replace(/^export\s+/, '')).join('\n');
- const js=ts.transpileModule(plain,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.None,removeComments:true}}).outputText.trim();
+ const js=compileCompatFragment(plain).trim();
  const virtual=path.join(root,'src/domain/__vc2091_check.js');
  const opts={target:ts.ScriptTarget.ES2022,allowJs:true,checkJs:true,noEmit:true,types:[],lib:['lib.es2022.d.ts']};
  const host=ts.createCompilerHost(opts),get=host.getSourceFile.bind(host);

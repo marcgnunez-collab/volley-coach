@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const read=name=>fs.readFileSync(path.join(require('node:path').resolve(__dirname,'../..'),name),'utf8');
-const compiled=()=>import('../../vc2055-domain-core.mjs');
+const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 const fixture=(id=12)=>({id,status:'live',currentSet:1,servingTeam:'ours',rotationNo:2,
  opponentRotationNo:5,sets:[{number:1,scoreUs:10,scoreOpponent:9,rallies:[{id:'r1'}]}],
  liveRally:{actions:[{code:'*12S+',videoTime:7.4}]}});

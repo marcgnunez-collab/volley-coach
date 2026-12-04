@@ -9,6 +9,7 @@ import path from 'node:path';
 import {REPORT_FILE,stripReportLayout} from './scripts/generate-report-video-adapters.mjs';
 import {STATIC_EXT,COMPILED_ESM,excludedFromPublication} from './scripts/publication-policy.mjs';
 import {auditPublishedAssets} from './scripts/audit-publication.mjs';
+import {useCanonicalDomainEntry} from './scripts/canonical-domain-entry.mjs';
 
 const ROOT=fileURLToPath(new URL('.',import.meta.url));
 // The application already publishes these stable paths at its root. Vite's
@@ -101,7 +102,7 @@ function buildIdentity(){
      // Restore the unchanged tag after Vite has finished asset resolution.
      return `<!--vc20724-root-pwa:${Buffer.from(tag).toString('base64')}-->`;
     });
-   return preserved.replace('</head>','<script type="module" src="./src/vc2054-entry.ts"></script>\n</head>');
+   return useCanonicalDomainEntry(preserved).replace('</head>','<script type="module" src="./src/vc2054-entry.ts"></script>\n</head>');
   }}
  };
 }
@@ -112,7 +113,7 @@ function removeMigratedClassicForVite(){
   apply:'build',
   transformIndexHtml:{order:'pre',handler(html){
    // The source HTML keeps its classic diagnostic for non-Vite/rollback.
-   // Production loads the equivalent typed runtime via vc2055-domain-core.mjs.
+   // Production loads the equivalent typed runtime directly from src/vc2055-entry.ts.
    const exact=/<script id="vc1661-runtime-stability" src="\.\/142-vc1661-runtime-stability\.js\?v=16\.6\.1" data-vc-module="true" defer><\/script>/;
    if(!exact.test(html))throw Error('Missing V16.6.1 standalone diagnostic script');
    return html.replace(exact,'<!--VC20741_STABILITY_MIGRATED_TO_ESM-->');

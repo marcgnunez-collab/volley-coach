@@ -6,7 +6,7 @@ const crypto=require('node:crypto');
 const vm=require('node:vm');
 const path=require('node:path');
 const root=require('node:path').resolve(__dirname,'../..');
-const compiled=()=>import('../../vc2055-domain-core.mjs');
+const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 const coreFile='233-vc20512-match-state-core.js',adapterFile='234-vc20512-match-state-adapters.js';
 const read=file=>fs.readFileSync(path.join(root,file),'utf8');
 const {cascade}=require('../../test-audit/inline-css.cjs');

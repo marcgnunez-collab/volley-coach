@@ -178,7 +178,7 @@ test('offline edit on B remains pending and is not marked received after A syncs
 });
 
 test('recovery checkpoint-before on A, confirmed CAS on A and actual apply on B remain separate evidence',async()=>{
- const {inspectJournalRecovery}=await import('../vc2055-domain-core.mjs');
+ const {inspectJournalRecovery}=await import('../dist-domain/vc2055-domain-core.mjs');
  const stamp='2026-11-16T10:00:00.000Z',before=scoutingState(0),after=scoutingState(1);
  const server=new CasServer({state:before,updated_at:stamp});
  const a=device(server,{local:before,stamp}),b=device(server,{local:before,stamp});
@@ -206,7 +206,7 @@ test('recovery checkpoint-before on A, confirmed CAS on A and actual apply on B 
 });
 
 test('device B divergent offline scout remains pending after A CAS win without a second cloud write',async()=>{
- const {inspectJournalRecovery}=await import('../vc2055-domain-core.mjs');
+ const {inspectJournalRecovery}=await import('../dist-domain/vc2055-domain-core.mjs');
  const stamp='2026-11-16T10:00:00.000Z',initial=scoutingState(0),
   aState=scoutingState(1),bState=scoutingState(2);
  const server=new CasServer({state:initial,updated_at:stamp});
@@ -232,7 +232,7 @@ test('device B divergent offline scout remains pending after A CAS win without a
 });
 
 test('an immediate conflict without a checkpoint remains unverified, never called recoverable',async()=>{
- const {inspectJournalRecovery}=await import('../vc2055-domain-core.mjs');
+ const {inspectJournalRecovery}=await import('../dist-domain/vc2055-domain-core.mjs');
  const stamp='2026-11-16T10:00:00.000Z',initial=scoutingState(0),
   bState=scoutingState(2);
  const server=new CasServer({state:initial,updated_at:stamp});

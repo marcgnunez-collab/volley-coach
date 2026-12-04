@@ -3,7 +3,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const compiled=()=>import('../../vc2055-domain-core.mjs');
+const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 const read=file=>fs.readFileSync(path.join(require('node:path').resolve(__dirname,'../..'),file),'utf8');
 const lineup=()=>({ours:{p1:1,p2:2,p3:3,p4:4,p5:5,p6:6},
  opponent:{p1:11,p2:12,p3:13,p4:14,p5:15,p6:16}});

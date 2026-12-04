@@ -1,0 +1,54 @@
+// Tests the actual published HTML/JS, not a mock DOM or copied match engine.
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const {serve,launch,delay}=require('./chromium.cjs');
+const root=path.resolve(__dirname,'../..');
+const sourceOnly=process.env.VC_E2E_SOURCE==='1'&&!process.env.CI;
+const site=sourceOnly?root:path.join(root,'dist');
+const ready=`document.readyState==='complete'&&typeof window.VC_SCOUT_VIDEO_BRIDGE?.createProMatch==='function'&&typeof window.v121AwardPoint==='function'&&typeof window.v121UndoRally==='function'&&typeof window.v11Navigate==='function'&&typeof window.VC_RALLY_WRITER_20555?.create==='function'`;
+const state=`(()=>{const b=window.VC_SCOUT_VIDEO_BRIDGE,m=b.getActive(),s=b.getCurrentSet(m);return {id:m.id,us:s.scoreUs,op:s.scoreOpponent,rotation:m.rotationNo,server:m.servingTeam,rallies:s.rallies.length,live:m.liveRally.actions.length,code:m.liveRally.actions[0]?.code??null,lineup:m.baseLineup.ours}})()`;
+test('published app: create match, register a real quick code, award and undo a point, persist and reopen, navigate', {timeout:180000},async()=>{
+ assert.ok(fs.existsSync(path.join(site,'index.html')),'Build dist with npm run build before E2E');
+ if(!sourceOnly)assert.ok(fs.existsSync(path.join(site,'assets')),'E2E must use Vite dist');
+ let server,browser;
+ try{
+  server=await serve(site);browser=await launch();const {command,evaluate,until}=browser;
+  const nav=await command('Page.navigate',{url:server.url});assert.ok(!nav.errorText,nav.errorText);
+  await until(ready);
+  // Synthetic roster only in the temporary, disconnected browser profile.
+  const id=await evaluate(`(()=>{const b=window.VC_SCOUT_VIDEO_BRIDGE;
+   jugadoresEquipo.splice(0,jugadoresEquipo.length,...Array.from({length:6},(_,i)=>({id:9001+i,number:i+1,name:'E2E Player '+(i+1),position:'Receptor'})));
+   const m=b.createProMatch({opponent:'E2E offline rival',servingTeam:'opponent',rotationNo:1});
+   b.saveProLineup({ours:Object.fromEntries(Array.from({length:6},(_,i)=>['p'+(i+1),9001+i])),opponent:Object.fromEntries(Array.from({length:6},(_,i)=>['p'+(i+1),'#'+(i+7)])),rotationNo:1,opponentRotationNo:1,liberoAuto:false});
+   window.MatchState?.sync?.('e2e-fixture');b.render();window.v11Navigate('match');return m.id;})()`);
+  assert.ok(Number.isFinite(id));
+  await until(`window.MatchState?.getActive?.()?.id===${id}`);
+  await until(`document.getElementById('v800-code')&&document.getElementById('v857-add-code-btn')`);
+  const initial=await evaluate(state);assert.deepEqual([initial.us,initial.op,initial.rallies,initial.live,initial.rotation,initial.server],[0,0,0,0,1,'opponent']);
+  await evaluate(`(()=>{document.getElementById('v800-code').value='R7S+';document.getElementById('v857-add-code-btn').click();return true;})()`);
+  await until(`window.VC_SCOUT_VIDEO_BRIDGE.getActive().liveRally.actions.length===1`);
+  const action=await evaluate(state);assert.ok(action.code,'Native parser must retain the recorded code');
+  // Exercise the same public commands as the match buttons, including the
+  // asynchronous save coordinator. Verify real state, not just UI text.
+  await evaluate(`window.v121AwardPoint('ours')`);
+  await until(`window.VC_SCOUT_VIDEO_BRIDGE.getCurrentSet(window.VC_SCOUT_VIDEO_BRIDGE.getActive()).scoreUs===1`);
+  const point=await evaluate(state);assert.deepEqual([point.us,point.op,point.rallies,point.live,point.rotation,point.server],[1,0,1,0,6,'ours']);
+  await delay(300);await evaluate(`window.v121UndoRally()`);
+  await until(`window.VC_SCOUT_VIDEO_BRIDGE.getCurrentSet(window.VC_SCOUT_VIDEO_BRIDGE.getActive()).rallies.length===0`);
+  const undone=await evaluate(state);assert.deepEqual([undone.us,undone.op,undone.rallies,undone.live,undone.rotation,undone.server,undone.code],[0,0,0,1,1,'opponent',action.code]);assert.deepEqual(undone.lineup,initial.lineup);
+  await delay(300);await evaluate(`window.v121AwardPoint('ours')`);
+  await until(`window.VC_SCOUT_VIDEO_BRIDGE.getCurrentSet(window.VC_SCOUT_VIDEO_BRIDGE.getActive()).scoreUs===1`);
+  await until(`window.scoutV902PerformanceDiagnostics().commitBusy===false`);
+  assert.equal(await evaluate(`window.scoutV902Flush()`),true,'Real local save must complete');
+  const oldTimeOrigin=await evaluate('performance.timeOrigin');
+  await command('Page.reload',{ignoreCache:true});await until(`performance.timeOrigin!==${oldTimeOrigin}&&(${ready})`);
+  await until(`window.VC_SCOUT_VIDEO_BRIDGE.getMatches().some(m=>m.id===${id})`);
+  const saved=await evaluate(`(()=>{const m=window.VC_SCOUT_VIDEO_BRIDGE.getMatches().find(m=>m.id===${id}),s=m.sets[0];return [s.scoreUs,s.scoreOpponent,s.rallies.length,s.rallies[0]?.actions.length,s.rallies[0]?.actions[0]?.code]})()`);
+  assert.deepEqual(saved,[1,0,1,1,action.code]);
+  await evaluate(`window.v11Navigate('training');true`);await until(`document.getElementById('entrenamiento')?.classList.contains('active')`);
+  await evaluate(`window.v11Navigate('video');true`);await until(`document.getElementById('scout-video-hub')?.classList.contains('active')`);
+  const alerts=browser.events.filter(e=>e.method==='Page.javascriptDialogOpening'&&e.params.type==='alert').map(e=>e.params.message);assert.deepEqual(alerts,[],'Unexpected application alert');
+ }finally{browser?.close();server?.close();}
+});

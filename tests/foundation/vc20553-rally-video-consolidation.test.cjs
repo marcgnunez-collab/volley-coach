@@ -18,7 +18,7 @@ const last=source.indexOf('function scoutNormalizeSet(',first);
 assert.ok(begin>0&&finish>begin&&first>finish&&last>first);
 const modernPrelude=source.slice(begin,finish);
 const modernRally=source.slice(first,last);
-const compiled=()=>import('../../vc2055-domain-core.mjs');
+const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 
 function harness(mode,bridge){
  const context=vm.createContext({

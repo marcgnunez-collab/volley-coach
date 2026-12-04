@@ -6,7 +6,7 @@ const path=require('node:path');
 const vm=require('node:vm');
 const source=fs.readFileSync(path.join(require('node:path').resolve(__dirname,'../..'),'021-core-scouting-v150-monolithic.js'),'utf8');
 const read=name=>fs.readFileSync(path.join(require('node:path').resolve(__dirname,'../..'),name),'utf8');
-const compiled=()=>import('../../vc2055-domain-core.mjs');
+const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 
 test('V20.5.77 typed editor bridge is immutable, pure and installed once',async()=>{
  const mod=await compiled(),host={},api=mod.installRallyEditorLane(host);

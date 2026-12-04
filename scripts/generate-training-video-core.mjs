@@ -4,6 +4,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {readTrainingParts,writeTrainingParts} from './assemble-legacy-training.mjs';
+import {compileCompatFragment} from './compile-compat-fragment.mjs';
 const ts=createRequire(import.meta.url)('typescript');
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
 const training='002-core-training-v150-monolithic.js',video='026-v720-clip-studio-module.js';
@@ -27,7 +28,7 @@ export function renderRoute(root,r,id){
  const tree=ast(r.source,readFileSync(path.join(root,r.source),'utf8'),ts.ScriptKind.TS);
  if(tree.statements.some(ts.isImportDeclaration))throw Error('Unexpected dependency: '+r.source);
  const source=[...r.deps,r.method].map(name=>{const nodes=tree.statements.filter(n=>ts.isFunctionDeclaration(n)&&n.name?.text===name);if(nodes.length!==1)throw Error('Missing function '+name);return nodes[0].getText(tree).replace(/^export /,'');}).join('\n');
- const body=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.None,removeComments:true}}).outputText.trim();
+ const body=compileCompatFragment(source).trim();
  return `/* VC2083_GENERATED_${id}_BEGIN */\nreturn (()=>{\n${body}\nreturn ${r.method}(${r.args});\n})();\n/* VC2083_GENERATED_${id}_END */`;
 }
 export function rewrite(root,file,source,initial=false){

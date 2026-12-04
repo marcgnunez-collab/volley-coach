@@ -1,6 +1,6 @@
 /* Synthetic-only baseline for measuring serialization costs. Never touches club data. */
 import {performance} from 'node:perf_hooks';
-import {serializeClubSnapshot,serializeClubIndependentLibrary} from '../vc2055-domain-core.mjs';
+import {serializeClubSnapshot,serializeClubIndependentLibrary} from '../dist-domain/vc2055-domain-core.mjs';
 
 const requested=Number(process.argv.find(v=>v.startsWith('--rallies='))?.slice(10)||10000);
 if(!Number.isSafeInteger(requested)||requested<100||requested>50000)

@@ -22,7 +22,7 @@ const oldFirst=between(archive,'const v690NormMatchBase=scoutNormalizeMatch;',
 const oldSecond=archive.slice(archive.indexOf('const v6102NormMatchBase=scoutNormalizeMatch;'));
 const v6102Prelude=between(source,'/* V20.5.51 · V6.10.2 finalization',
  '/* V20.5.54 · Preserve V6.10.2');
-const compiled=()=>import('../../vc2055-domain-core.mjs');
+const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 
 function harness(mode,bridge){
  const context=vm.createContext({

@@ -9,7 +9,7 @@ const legacy=fs.readFileSync(path.join(root,'021-core-scouting-v150-monolithic.j
 const sourceHTML=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const sw=fs.readFileSync(path.join(root,'service-worker.js'),'utf8');
 
-const domain=()=>import('../../vc2055-domain-core.mjs');
+const domain=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 function nativeFunction(name,nextMarker){
  const start=legacy.indexOf('function '+name+'(');
  assert.ok(start>=0,name);

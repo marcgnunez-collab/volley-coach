@@ -5,6 +5,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {readScoutingParts,writeScoutingParts,CORE} from './assemble-legacy-scouting.mjs';
+import {compileCompatFragment} from './compile-compat-fragment.mjs';
 const ts=createRequire(import.meta.url)('typescript');
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
 export const routes=Object.freeze([
@@ -27,7 +28,7 @@ export function renderCommand(root,route){
  const tree=ts.createSourceFile(route.file,text,ts.ScriptTarget.Latest,true,ts.ScriptKind.TS);
  const declarations=tree.statements.filter(ts.isFunctionDeclaration);
  if(tree.parseDiagnostics.length||declarations.length!==1||declarations[0].name?.text!==route.name||!declarations[0].body||tree.statements.some(n=>!ts.isFunctionDeclaration(n)&&!ts.isInterfaceDeclaration(n)&&!ts.isTypeAliasDeclaration(n)))throw Error('Unexpected command declarations: '+route.file);
- const js=ts.transpileModule(declarations[0].getText(tree).replace(/^export\s+/,''),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.None,removeComments:true}}).outputText.trim();
+ const js=compileCompatFragment(declarations[0].getText(tree).replace(/^export\s+/,'')).trim();
  const virtual=path.join(root,'src/domain/__command_check.js'),opts={target:ts.ScriptTarget.ES2022,allowJs:true,checkJs:true,noEmit:true,types:[],lib:['lib.es2022.d.ts']};
  const host=ts.createCompilerHost(opts),get=host.getSourceFile.bind(host);
  host.getSourceFile=(name,...rest)=>name===virtual?ts.createSourceFile(name,js,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS):get(name,...rest);

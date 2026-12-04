@@ -14,7 +14,7 @@ const from=source.indexOf('/* V20.5.47 · One normalized-field pass');
 const to=source.indexOf('function v840InferBlockTarget(',from);
 assert.ok(from>=0&&to>from,'canonical V20.5.47 wrapper exists');
 const replacement=source.slice(from,to);
-const compiled=()=>import('../../vc2055-domain-core.mjs');
+const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 
 function harness(mode,bridge){
  const context={window:mode==='new'&&bridge?{VC_SCOUT_TACTICAL_FIELDS_20547:bridge}: {},calls:0};

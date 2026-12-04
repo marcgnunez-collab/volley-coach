@@ -7,7 +7,7 @@ import {performance} from 'node:perf_hooks';
 import {deepStrictEqual} from 'node:assert/strict';
 import {normalizeAnalysisMatch,filterAnalysis,evaluateAnalysisContacts,
  calculateAnalysisPoints,inspectAnalysisCoverage,reconcileAnalysisPoints,
- exportAnalysisCSV,invalidateAnalysisIndex,inspectAnalysisIndexDiagnostics} from '../vc2055-domain-core.mjs';
+ exportAnalysisCSV,invalidateAnalysisIndex,inspectAnalysisIndexDiagnostics} from '../dist-domain/vc2055-domain-core.mjs';
 
 const require=createRequire(import.meta.url);
 const historical=require('../189-vc1938-professional-data-engine.js');

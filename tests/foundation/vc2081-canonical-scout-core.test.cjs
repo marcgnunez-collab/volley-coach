@@ -20,5 +20,5 @@ test('four retired bridges are absent from modern source and composition root; c
   assert.ok(!fs.existsSync(path.join(root,'src/domain',name+'-runtime.ts')));
   assert.ok(!read('src/vc2055-entry.ts').includes(name+'-runtime'));
  }
- assert.match(JSON.parse(read('package.json')).scripts.prebuild,/generate-scout-fallbacks\.mjs --check/);
+ assert.match(JSON.parse(read('package.json')).scripts.prebuild,/verify-generated\.mjs/);assert.ok(require('node:fs').readFileSync(require('node:path').resolve(__dirname,'../../scripts/verify-generated.mjs'),'utf8').includes('generate-scout-fallbacks.mjs'));
 });

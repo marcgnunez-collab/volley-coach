@@ -7,7 +7,7 @@ const vm=require('node:vm');
 const crypto=require('node:crypto');
 
 const read=name=>fs.readFileSync(path.join(require('node:path').resolve(__dirname,'../..'),name),'utf8');
-const compiled=()=>import('../../vc2055-domain-core.mjs');
+const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 const source=read('021-core-scouting-v150-monolithic.js');
 const json=value=>JSON.parse(JSON.stringify(value));
 function part(start,end){

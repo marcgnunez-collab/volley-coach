@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
 const read=name=>fs.readFileSync(path.join(require('node:path').resolve(__dirname,'../..'),name),'utf8');
-const compiled=()=>import('../../vc2055-domain-core.mjs');
+const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 const local=(initial='{"equiposData":{"A":{"jugadores":[]}}}')=>{
  let current=initial;const log={get:0,put:0,remove:0};
  return {log,store:{getItem(){log.get++;return current},

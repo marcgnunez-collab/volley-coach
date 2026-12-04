@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const root=require('node:path').resolve(__dirname,'../..');
-const compiled=()=>import('../../vc2055-domain-core.mjs');
+const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 
 /* Exercise the actual V6.10.8, V8.3, V8.4, V8.6, V8.7 and V8.8 parser
  * wrappers, stubbing only roster lookup and unrelated normalization/rendering.

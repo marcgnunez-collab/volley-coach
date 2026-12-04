@@ -16,7 +16,7 @@ test('canonical JSON generates the exact classic startup file and prebuild enfor
  const json=JSON.parse(read('vc20742-training-catalog.json'));
  assert.equal(renderClassicTrainingCatalog(json),read('vc2076-training-catalog-data.js'));
  assert.equal(generateTrainingCatalog(root).bytes,481364);
- assert.ok(require('../../package.json').scripts.prebuild.includes('node scripts/generate-training-catalog.mjs --check'));
+ assert.ok(require('../../package.json').scripts.prebuild.includes('verify-generated.mjs'));assert.ok(require('node:fs').readFileSync(require('node:path').resolve(__dirname,'../../scripts/verify-generated.mjs'),'utf8').includes('generate-training-catalog.mjs'));
  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'vc-catalog-'));
  try {
   fs.writeFileSync(path.join(tmp,'vc20742-training-catalog.json'),JSON.stringify(json));

@@ -8,7 +8,7 @@ const read=name=>fs.readFileSync(path.join(require('node:path').resolve(__dirnam
 const source=read('021-core-scouting-v150-monolithic.js');
 const lines=source.split('\n');
 const exact=(marker,guard='')=>lines.find(line=>line.startsWith(marker)&&line.includes(guard));
-const compiled=()=>import('../../vc2055-domain-core.mjs');
+const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 const POS=['p1','p2','p3','p4','p5','p6'];
 const slots=(start=1)=>Object.fromEntries(POS.map((p,i)=>[p,start+i]));
 const clone=v=>structuredClone(v);

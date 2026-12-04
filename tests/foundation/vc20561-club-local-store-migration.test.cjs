@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const path=require('node:path');
 const read=name=>fs.readFileSync(path.join(require('node:path').resolve(__dirname,'../..'),name),'utf8');
-const compiled=()=>import('../../vc2055-domain-core.mjs');
+const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 const monolith=read('002-core-training-v150-monolithic.js');
 const start=monolith.indexOf('/* V15.3.1 · Guardado local compacto');
 const end=monolith.indexOf("const APP_STORAGE_KEY='volleyCoachStateV43';",start);

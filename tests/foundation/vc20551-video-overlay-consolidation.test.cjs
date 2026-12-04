@@ -22,7 +22,7 @@ const modern=part(source,'/* V20.5.51 · V6.10.2 finalization',
 const oldFirst=part(old,'const v6102NormMatchBase=scoutNormalizeMatch;',
  '/* V7.0 · Historical video overlay');
 const oldSecond=old.slice(old.indexOf('const v700NormMatchBase=scoutNormalizeMatch;'));
-const compiled=()=>import('../../vc2055-domain-core.mjs');
+const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 
 function harness(mode,bridge){
  const context=vm.createContext({

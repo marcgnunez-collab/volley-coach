@@ -58,6 +58,10 @@ jobs:
       - name: TypeScript, build Vite y pruebas de arquitectura
         run: npm run test:foundation
 
+      - name: Exigir un build sin modificaciones de fuentes versionadas
+        if: ${{ inputs.origen == 'main' }}
+        run: git diff --exit-code HEAD
+
       - name: Diario, conflictos CAS y dos dispositivos simulados
         run: >-
           node --test
@@ -97,6 +101,17 @@ jobs:
             echo '::error::Ha fallado la prueba real; no se repetirá un fallo funcional.'
             exit 1
           fi
+
+      - name: Presupuesto de arquitectura de la compilación
+        if: ${{ inputs.origen == 'main' }}
+        run: npm run audit:budget
+
+      - name: E2E del partido y navegación en la aplicación publicada
+        if: ${{ inputs.origen == 'main' }}
+        env:
+          DBUS_SESSION_BUS_ADDRESS: ""
+          NO_AT_BRIDGE: "1"
+        run: npm run test:e2e
 
       - name: Comprobar archivos publicados
         run: |

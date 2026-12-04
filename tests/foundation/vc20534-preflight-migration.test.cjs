@@ -8,7 +8,7 @@ const crypto=require('node:crypto');
 const original=require('../../vc2073-diagnostics-unified.js').VC_SCOUT_EXPERT_2051;
 const {readSource}=require('../../test-audit/canonical-analysis-fixture.cjs');
 const read=file=>readSource(require('node:path').resolve(__dirname,'../..'),file);
-const compiled=()=>import('../../vc2055-domain-core.mjs');
+const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 const live={id:42,status:'live'};
 const result=code=>{
  if(code==='7A#')return {action:{team:'ours',playerId:7,playerNumberSnapshot:'7',skill:'A',evaluation:'#',startZone:'4B',endZone:'5D',tempo:'T'}};

@@ -19,7 +19,7 @@ const modern=part(source,'/* V20.5.49 · V6.9 media fields','function v690Normal
 const oldFirst=part(old,'const v690NormActionBase=scoutNormalizeAction;',
  '/* V6.10.0 · Opponent identity');
 const oldSecond=old.slice(old.indexOf('const v6100NormActionBase=scoutNormalizeAction;'));
-const compiled=()=>import('../../vc2055-domain-core.mjs');
+const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 
 function harness(mode,bridge){
  const context=vm.createContext({window:mode==='new'&&bridge?{VC_SCOUT_IDENTITY_FIELDS_20549:bridge}:{},

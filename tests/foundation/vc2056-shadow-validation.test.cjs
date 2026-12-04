@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const root=require('node:path').resolve(__dirname,'../..');
-const compiled=()=>import('../../vc2055-domain-core.mjs');
+const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 const native=require('../../vc2073-diagnostics-unified.js').VC_SCOUT_EXPERT_2051;
 
 test('V20.5.6 compares a previously parsed preview without invoking the native parser twice',async()=>{

@@ -44,7 +44,7 @@ test('unchanged refresh retains live draft; changed markup and context reset rep
 test('workflow generator is wired into prebuild, cache revision and scoped invalidation',async()=>{
  const {generateTrainingWorkflow}=await import('../../scripts/generate-training-workflow.mjs');assert.ok(generateTrainingWorkflow(root).bytes>0);
  const pkg=JSON.parse(read('package.json')),ui=read('legacy-src/training-workflow/runtime.js.part');
- assert.match(pkg.scripts.prebuild,/assemble-workspace-sources\.mjs --check/);assert.match(pkg.scripts.prebuild,/generate-training-workflow\.mjs --check/);
+ assert.match(pkg.scripts.prebuild,/verify-generated\.mjs/);assert.ok(require('node:fs').readFileSync(require('node:path').resolve(__dirname,'../../scripts/verify-generated.mjs'),'utf8').includes('assemble-workspace-sources.mjs'));assert.match(pkg.scripts.prebuild,/verify-generated\.mjs/);assert.ok(require('node:fs').readFileSync(require('node:path').resolve(__dirname,'../../scripts/verify-generated.mjs'),'utf8').includes('generate-training-workflow.mjs'));
  assert.match(read('index.html'),/226-vc2040-training-pro-workflow\.js\?v=20\.4\.0&amp;rev=20\.10\.2/);
  assert.match(ui,/if\(data\.team!==lastTeam\).*currentMarkup\.reset/);assert.match(ui,/if\(data\.meta!==currentMeta\).*currentMarkup\.reset/);
  assert.match(ui,/if\(record!==lastHistoryRecord\).*historyMarkup\.reset/);assert.match(ui,/currentMarkup\.reset\(\);renderCurrent\(\)/);assert.match(ui,/historyMarkup\.reset\(\);renderHistory\(\)/);

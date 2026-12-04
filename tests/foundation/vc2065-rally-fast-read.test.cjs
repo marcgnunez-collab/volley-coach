@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const read=name=>fs.readFileSync(path.join(require('node:path').resolve(__dirname,'../..'),name),'utf8');
-const compiled=()=>import('../../vc2055-domain-core.mjs');
+const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 const arr=value=>Array.isArray(value)?value:[];
 const nativeRefs=m=>arr(m?.sets).flatMap((set,si)=>arr(set?.rallies).map((rally,ri)=>({set,rally,si,ri})));
 const fixture=()=>({id:'match',sets:[

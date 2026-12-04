@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const read=file=>fs.readFileSync(path.join(require('node:path').resolve(__dirname,'../..'),file),'utf8');
-const compiled=()=>import('../../vc2055-domain-core.mjs');
+const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 const monolith=read('021-core-scouting-v150-monolithic.js');
 const helperStart=monolith.indexOf('/* V20.5.57 · Typed rally record parity');
 const helperEnd=monolith.indexOf('const vcSubRefreshBase=',helperStart);

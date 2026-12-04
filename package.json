@@ -1,18 +1,18 @@
 {
   "name": "volley-coach",
-  "version": "20.10.4",
+  "version": "20.11.1",
   "private": true,
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "audit:assets": "node scripts/audit-runtime-assets.mjs",
     "audit:retirement": "node scripts/preview-retired-cleanup.mjs",
     "audit:retirement:simulate": "node scripts/retirement-rehearsal.mjs",
-    "prebuild": "npm run audit:repository && npm run audit:architecture && npm run audit:features && npm run audit:assets && node scripts/generate-training-catalog.mjs --check && node scripts/generate-report-video-adapters.mjs --check && node scripts/generate-scout-fallbacks.mjs --check && node scripts/assemble-legacy-scouting.mjs --check && node scripts/generate-training-video-core.mjs --check && node scripts/generate-tactical-query-core.mjs --check && node scripts/generate-scout-team-context.mjs --check && node scripts/generate-scout-command-core.mjs --check && node scripts/generate-scout-rally-core.mjs --check && node scripts/generate-scout-session.mjs --check && node scripts/generate-scout-workspace.mjs --check && node scripts/generate-training-menu.mjs --check && node scripts/assemble-legacy-training.mjs --check && node scripts/assemble-workspace-sources.mjs --check && node scripts/generate-training-workflow.mjs --check",
-    "build": "npm run build:domain && vite build",
-    "build:domain": "vite build --config vite.domain.config.mjs --logLevel error && node scripts/publish-domain.mjs",
+    "prebuild": "npm run audit:repository && npm run audit:architecture && npm run audit:features && npm run audit:assets && node scripts/verify-generated.mjs && npm run audit:budget:source",
+    "build": "vite build",
+    "build:domain": "vite build --config vite.domain.config.mjs --logLevel error",
     "preview": "vite preview --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
-    "test:foundation": "npm run typecheck && npm run build && npm run test:unit",
+    "test:foundation": "npm run typecheck && npm run build:domain && npm run build && npm run test:unit",
     "test:browser-recovery": "node --test --test-force-exit test-audit/vc20519-browser-recovery.test.cjs",
     "benchmark:analysis": "npm run build:domain && node scripts/benchmark-analysis-normalizer.mjs",
     "test:unit": "node scripts/run-foundation-tests.mjs",
@@ -34,7 +34,11 @@
     "generate:training-menu": "node scripts/generate-training-menu.mjs --write",
     "generate:training-source": "node scripts/assemble-legacy-training.mjs --write",
     "generate:workspace-sources": "node scripts/assemble-workspace-sources.mjs --write",
-    "generate:training-workflow": "node scripts/generate-training-workflow.mjs --write"
+    "generate:training-workflow": "node scripts/generate-training-workflow.mjs --write",
+    "audit:budget:source": "node scripts/architecture-budget.mjs --source",
+    "audit:budget": "node scripts/architecture-budget.mjs --dist",
+    "test:e2e": "node --test --test-force-exit tests/e2e/published-app.test.cjs",
+    "build:domain:legacy": "npm run build:domain && node scripts/publish-domain.mjs"
   },
   "devDependencies": {
     "typescript": "5.9.3",

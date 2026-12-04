@@ -1,4 +1,4 @@
-/* Mechanical output copy after Vite library build, never deletes sources. */
+/* Optional historical standalone refresh; never used by Vite publication or CI. */
 import {copyFile,stat} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';

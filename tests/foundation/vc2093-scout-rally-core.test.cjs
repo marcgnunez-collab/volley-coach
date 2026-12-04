@@ -22,7 +22,7 @@ test('all six canonical blocks regenerate exactly, missing markers fail and reti
  const {generateRallyCore,rewriteRallyCore}=await import('../../scripts/generate-scout-rally-core.mjs');
  assert.equal(generateRallyCore(root),6);assert.equal(rewriteRallyCore(root,source),source);
  assert.throws(()=>rewriteRallyCore(root,source.replace(begin,'/* broken */')), /boundary/);
- assert.match(JSON.parse(read('package.json')).scripts.prebuild,/generate-scout-rally-core\.mjs --check/);
+ assert.match(JSON.parse(read('package.json')).scripts.prebuild,/verify-generated\.mjs/);assert.ok(require('node:fs').readFileSync(require('node:path').resolve(__dirname,'../../scripts/verify-generated.mjs'),'utf8').includes('generate-scout-rally-core.mjs'));
  for(const name of ['VC_RALLY_COMMAND_LANE_20579','VC_RALLY_CONTROLLER_20580','VC_NATIVE_SCORE_RULES_20581'])assert.ok(!source.includes('window.'+name));
 });
 test('generated production controller is equivalent to canonical typed controller under nine success/failure scenarios',async()=>{

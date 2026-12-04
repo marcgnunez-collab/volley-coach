@@ -32,7 +32,7 @@ test('canonical command blocks exactly generated from typed lanes and prebuild r
  const {generateCommands,rewriteCommands,routes}=await import('../../scripts/generate-scout-command-core.mjs');
  assert.equal(generateCommands(root),2);assert.equal(routes.length,2);assert.equal(rewriteCommands(root,core),core);
  assert.throws(()=>rewriteCommands(root,core.replace('/* VC2092_COMMAND_DIRECT_BEGIN */','/* damaged */')),/boundary/);
- assert.match(JSON.parse(read('package.json')).scripts.prebuild,/generate-scout-command-core\.mjs --check/);
+ assert.match(JSON.parse(read('package.json')).scripts.prebuild,/verify-generated\.mjs/);assert.ok(require('node:fs').readFileSync(require('node:path').resolve(__dirname,'../../scripts/verify-generated.mjs'),'utf8').includes('generate-scout-command-core.mjs'));
  const entry=read('src/vc2055-entry.ts');for(const name of ['installScoutRegistrationLane','installScoutDirectActionLane']){assert.ok(!entry.includes(`${name}(window)`));assert.ok(entry.includes(`export {${name}}`));}
 });
 test('synchronous quick code and direct action preserve historical outcomes, identity, diagnostics and single dispatch',()=>{

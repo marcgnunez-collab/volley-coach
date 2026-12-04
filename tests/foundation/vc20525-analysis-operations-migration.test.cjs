@@ -8,7 +8,7 @@ const crypto=require('node:crypto');
 const legacy=require('../../193-vc19312-video-scoreboard.js').VC_DATA_ENGINE_1938;
 const {readSource}=require('../../test-audit/canonical-analysis-fixture.cjs');
 const read=file=>readSource(require('node:path').resolve(__dirname,'../..'),file);
-const compiled=()=>import('../../vc2055-domain-core.mjs');
+const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 
 function sample(n=42){
  const rallies=Array.from({length:n},(_,i)=>({

@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const path=require('node:path');
 const read=name=>fs.readFileSync(path.join(require('node:path').resolve(__dirname,'../..'),name),'utf8');
-const compiled=()=>import('../../vc2055-domain-core.mjs');
+const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 const native=read('021-core-scouting-v150-monolithic.js');
 const begin=native.indexOf('let v931JournalDBPromise=null;');
 const end=native.indexOf('function v902FastRender(',begin);
