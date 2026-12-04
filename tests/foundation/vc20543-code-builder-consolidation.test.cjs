@@ -146,8 +146,8 @@ test('V20.5.43 publishes one final wrapper, no replacement of action writes or m
  assert.equal((source.match(/scoutBuildCode=function\(a\)/g)||[]).length,3);
  assert.ok(source.includes('push:action=>scoutPushAction(action)'));
  assert.ok(read('src/vc2055-entry.ts').includes('installScoutCodeBuilderBridge(window)'));
- const pure=read('src/domain/scout-code-builder.ts'),
-  runtime=read('src/domain/scout-code-builder-runtime.ts');
+ const pure=read('src/features/scouting/engine/scout-code-builder.ts'),
+  runtime=read('src/features/scouting/engine/scout-code-builder-runtime.ts');
  for(const forbidden of ['indexedDB','localStorage','supabase','fetch(', 'scoutSave(',
   'scoutPushAction(', 'scoutPlayer(', 'v121AwardPoint'])
   assert.equal(pure.includes(forbidden)||runtime.includes(forbidden),false,forbidden);

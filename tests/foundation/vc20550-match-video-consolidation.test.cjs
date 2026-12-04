@@ -160,8 +160,8 @@ test('V20.5.50 removes only the duplicate match wrapper and preserves score/vide
  assert.ok(source.includes('push:action=>scoutPushAction(action)'));
  assert.ok(read('src/vc2055-entry.ts').includes('installScoutMatchVideoContainerBridge(window)'));
  assert.ok(read('213-vc2021-scouting-speed-pro.js').includes('vc20550MatchVideo'));
- const pure=read('src/domain/scout-match-video-container.ts'),
-  runtime=read('src/domain/scout-match-video-container-runtime.ts');
+ const pure=read('src/features/video/scout-match-video-container.ts'),
+  runtime=read('src/features/video/scout-match-video-container-runtime.ts');
  for(const forbidden of ['Date.now','scoutNow','localStorage','indexedDB','supabase',
   'scoutPushAction(', 'scoutSave(', 'v121AwardPoint','window.MatchState='])
   assert.equal(pure.includes(forbidden)||runtime.includes(forbidden),false,forbidden);

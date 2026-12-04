@@ -15,8 +15,8 @@ test('V20.5.78 restore lane exposes a frozen pure guard, never another writer',a
  assert.ok(Object.isFrozen(lane));
  assert.equal(host.VC_HISTORICAL_RESTORE_LANE_20578,lane);
  assert.equal(mod.installHistoricalRestoreLane(host),lane);
- const typed=read('src/domain/scout-historical-restore-gate.ts')+
-  read('src/domain/scout-historical-restore-runtime.ts');
+ const typed=read('src/infrastructure/recovery/scout-historical-restore-gate.ts')+
+  read('src/infrastructure/recovery/scout-historical-restore-runtime.ts');
  for(const forbidden of ['scoutSave(', 'scoutPushAction(', 'localStorage',
   'indexedDB','supabase','fetch(','.awardPoint(','.undoRally(','.push('])
   assert.equal(typed.includes(forbidden),false,forbidden);

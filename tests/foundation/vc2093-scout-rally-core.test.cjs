@@ -29,8 +29,8 @@ test('generated production controller is equivalent to canonical typed controlle
  // Load the actual TS source, not a stale compiled bundle; build the comparison
  // harness with the historical Vite-primary controller as the reference.
  const ts=require('typescript');
- const lane=read('src/domain/scout-rally-command-lane.ts').replace(/^export /gm,'');
- const controller=read('src/domain/scout-rally-controller.ts').replace(/^import[\s\S]*?from '\.\/scout-rally-command-lane';\n/m,'').replace(/^export /gm,'');
+ const lane=read('src/features/match/scout-rally-command-lane.ts').replace(/^export /gm,'');
+ const controller=read('src/features/match/scout-rally-controller.ts').replace(/^import[\s\S]*?from '\.\/scout-rally-command-lane';\n/m,'').replace(/^export /gm,'');
  const js=ts.transpileModule(lane+'\n'+controller,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.None}}).outputText;
  const original=js+'\nwindow.VC_RALLY_CONTROLLER_20580={VERSION:"20.5.80",nativeOnly:true,singleNativeWriter:true,create:createLiveRallyController};\n'+old.controller;
  for(const mode of ['ok','none','before','partial','after','switch','stale','closed','finished']){

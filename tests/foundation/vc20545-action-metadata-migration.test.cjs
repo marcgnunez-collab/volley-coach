@@ -181,8 +181,8 @@ test('V20.5.45 keeps native video, score, source identification and journal writ
  assert.ok(code.includes('const v880PushBase=scoutPushAction'));
  assert.ok(workspace.includes('window.scoutPushAction=function(action)'));
  assert.ok(read('src/vc2055-entry.ts').includes('installScoutActionMetadataBridge(window)'));
- const pure=read('src/domain/scout-action-metadata.ts'),
-  runtime=read('src/domain/scout-action-metadata-runtime.ts');
+ const pure=read('src/features/scouting/engine/scout-action-metadata.ts'),
+  runtime=read('src/features/scouting/engine/scout-action-metadata-runtime.ts');
  for(const forbidden of ['indexedDB','localStorage','supabase','fetch(', 'scoutSave(',
   'scoutPushAction(', 'window.MatchState=', 'v121AwardPoint'])
   assert.equal(pure.includes(forbidden)||runtime.includes(forbidden),false,forbidden);

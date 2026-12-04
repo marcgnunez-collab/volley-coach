@@ -99,7 +99,7 @@ test('V20.5.34 is integrated as one read-only classifier, without modifying nati
  assert.ok(html.includes('vc2073-diagnostics-unified.js?v=20.7.3'));
  assert.ok(sw.includes('scout-preflight-20.5.34'));
  assert.ok(read('src/vc2055-entry.ts').includes('installScoutingPreflightBridge(window)'));
- const source=read('src/state/scouting-preflight.ts'),runtime=read('src/state/scouting-preflight-runtime.ts');
+ const source=read('src/features/scouting/state/scouting-preflight.ts'),runtime=read('src/features/scouting/state/scouting-preflight-runtime.ts');
  for(const forbidden of ['indexedDB','supabase','scoutSave(', 'scoutPushAction(',
   'v121AwardPoint=', 'window.MatchState=', 'localStorage','setItem(','fetch('])
   assert.equal(source.includes(forbidden)||runtime.includes(forbidden),false,forbidden);

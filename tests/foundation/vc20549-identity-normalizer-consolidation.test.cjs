@@ -155,8 +155,8 @@ test('one early wrapper keeps both normalization boundaries and leaves writers u
  assert.ok(source.includes('push:action=>scoutPushAction(action)'));
  assert.ok(read('src/vc2055-entry.ts').includes('installScoutIdentityFieldsBridge(window)'));
  assert.ok(read('213-vc2021-scouting-speed-pro.js').includes('vc20549Identity'));
- const pure=read('src/domain/scout-action-identity-fields.ts'),
-  runtime=read('src/domain/scout-action-identity-fields-runtime.ts');
+ const pure=read('src/features/scouting/engine/scout-action-identity-fields.ts'),
+  runtime=read('src/features/scouting/engine/scout-action-identity-fields-runtime.ts');
  for(const prohibited of ['Date.now','scoutNow','localStorage','indexedDB','supabase',
   'scoutPushAction(', 'scoutSave(', 'v121AwardPoint','window.MatchState='])
   assert.equal(pure.includes(prohibited)||runtime.includes(prohibited),false,prohibited);

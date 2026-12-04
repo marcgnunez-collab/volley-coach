@@ -51,7 +51,7 @@ test('V20.5.79 exports an immutable native-only bridge, without a second writer'
  assert.equal(api.singleNativeWriter,true);assert.ok(Object.isFrozen(api));
  assert.equal(host.VC_RALLY_COMMAND_LANE_20579,api);
  assert.equal(mod.installRallyCommandLane(host),api);
- const typed=read('src/domain/scout-rally-command-lane.ts')+read('src/domain/scout-rally-command-runtime.ts');
+ const typed=read('src/features/match/scout-rally-command-lane.ts')+read('src/features/match/scout-rally-command-runtime.ts');
  for(const forbidden of ['scoutSave(', 'localStorage','indexedDB','supabase','fetch(',
   '.scoreUs++','.scoreOpponent++','.rallies.push(','.rallies.pop('])
   assert.equal(typed.includes(forbidden),false,forbidden);

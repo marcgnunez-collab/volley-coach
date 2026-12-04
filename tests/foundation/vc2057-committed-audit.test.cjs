@@ -165,7 +165,7 @@ test('release sources use one TS bundle, preserve native writers and carry a new
  const {auditCommittedMatch,mountCommittedPanel}=await compiled();
  assert.equal(typeof auditCommittedMatch,'function');
  assert.equal(typeof mountCommittedPanel,'function');
- for(const name of ['src/domain/committed-audit.ts','src/domain/committed-runtime.ts']){
+ for(const name of ['src/domain/committed-audit.ts','src/diagnostics/domain-committed-runtime.ts']){
   const source=fs.readFileSync(path.join(root,name),'utf8');
   for(const forbidden of ['scoutSave(', 'scoutPushAction(', 'localStorage', 'indexedDB', 'supabase', 'cloudClient.', 'v121AwardPoint=', 'window.MatchState='])
    assert.equal(source.includes(forbidden),false,`${name}: ${forbidden}`);

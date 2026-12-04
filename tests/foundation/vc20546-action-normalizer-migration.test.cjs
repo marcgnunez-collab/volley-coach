@@ -146,8 +146,8 @@ test('V20.5.46 publishes the canonical state reader and removes only the duplica
  assert.ok(source.includes('push:action=>scoutPushAction(action)'));
  assert.ok(read('src/vc2055-entry.ts').includes('installScoutActionNormalizerBridge(window)'));
  assert.ok(read('src/state/match-state-contract.ts').includes('export function readCanonicalLiveActions('));
- const pure=read('src/domain/scout-action-normalizer.ts'),
-  runtime=read('src/domain/scout-action-normalizer-runtime.ts');
+ const pure=read('src/features/scouting/engine/scout-action-normalizer.ts'),
+  runtime=read('src/features/scouting/engine/scout-action-normalizer-runtime.ts');
  for(const forbidden of ['Date.now','scoutNow','localStorage','indexedDB','supabase',
   'scoutPushAction(', 'scoutSave(', 'v121AwardPoint','window.MatchState='])
   assert.equal(pure.includes(forbidden)||runtime.includes(forbidden),false,forbidden);

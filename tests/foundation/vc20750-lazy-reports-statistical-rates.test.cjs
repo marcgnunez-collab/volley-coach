@@ -18,11 +18,11 @@ function loadTS(name){
  return module.exports;
 }
 const layout=()=>import('../../vc20750-report-layout.mjs');
-const loader=()=>import('../../src/reports/report-runtime.ts');
+const loader=()=>import('../../src/features/reports/report-runtime.ts');
 
 test('standalone report resource is exact, not eagerly imported, and included once in offline shell',async()=>{
- assert.equal(read('vc20750-report-layout.mjs'),read('src/reports/match-report-layout.mjs'));
- assert.match(read('src/reports/report-runtime.ts'),/import type \{reportLayout\}/);
+ assert.equal(read('vc20750-report-layout.mjs'),read('src/features/reports/match-report-layout.mjs'));
+ assert.match(read('src/features/reports/report-runtime.ts'),/import type \{reportLayout\}/);
  assert.ok(!read('index.html').includes('vc20750-report-layout.mjs'));
  const sandbox={self:{addEventListener(){}},URL};vm.runInNewContext(read('service-worker.js')+'\nglobalThis.shell=SHELL;',sandbox);
  assert.equal(sandbox.shell.filter(item=>item==='./vc20750-report-layout.mjs').length,1);
@@ -94,9 +94,9 @@ test('canonical rates reproduce exact prior arithmetic over empty, negative and 
 });
 test('live set, player, domain and tactical query use the shared efficiency and preserve data coverage policies',()=>{
  const {attackEfficiency,sideOutBreakPoint}=loadTS('src/domain/statistics.ts');
- const {inspectLiveSetStatistics}=loadTS('src/state/live-statistics.ts');
- const {inspectPlayerBoxscore}=loadTS('src/state/player-boxscore.ts');
- const {evaluateAnalysisContacts,calculateAnalysisPoints}=loadTS('src/state/analysis-operations.ts');
+ const {inspectLiveSetStatistics}=loadTS('src/features/analytics/live-statistics.ts');
+ const {inspectPlayerBoxscore}=loadTS('src/features/players/player-boxscore.ts');
+ const {evaluateAnalysisContacts,calculateAnalysisPoints}=loadTS('src/features/analytics/analysis-operations.ts');
  const make=(skill,evaluation)=>({team:'ours',skill,evaluation,playerId:101,playerNumberSnapshot:8});
  const actions=[...['#','#','#','=','/','+'].map(v=>make('A',v)),...['#','+','-'].map(v=>make('R',v))];
  const rallies=[{winner:'ours',servingBefore:'opponent',rotationBefore:1,actions},

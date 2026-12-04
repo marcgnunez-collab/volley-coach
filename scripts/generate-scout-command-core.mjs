@@ -8,7 +8,7 @@ import {readScoutingParts,writeScoutingParts,CORE} from './assemble-legacy-scout
 const ts=createRequire(import.meta.url)('typescript');
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
 export const routes=Object.freeze([
- {id:'DIRECT',file:'src/domain/scout-direct-action-lane.ts',name:'dispatchNativeDirectAction',call:`return dispatchNativeDirectAction({action,expectedMatch:m,expectedSet:s,port:{
+ {id:'DIRECT',file:'src/features/scouting/engine/scout-direct-action-lane.ts',name:'dispatchNativeDirectAction',call:`return dispatchNativeDirectAction({action,expectedMatch:m,expectedSet:s,port:{
     current:()=>{
       const open=current();
       if(!open){v20576DirectStats.rejected++;alert('El partido o set ha cambiado. Vuelve a registrar la acción.');}
@@ -16,7 +16,7 @@ export const routes=Object.freeze([
     },
     push(candidate){v20576DirectStats.native++;v20576DirectStats.nativePushes++;return scoutPushAction(candidate);}
   }});`},
- {id:'REGISTER',file:'src/domain/scout-registration-lane.ts',name:'registerNativeScoutingAction',call:`return registerNativeScoutingAction({raw,match:m,before,port:{
+ {id:'REGISTER',file:'src/features/scouting/engine/scout-registration-lane.ts',name:'registerNativeScoutingAction',call:`return registerNativeScoutingAction({raw,match:m,before,port:{
     parse:()=>v857PrepareNativeOnce(raw,m),isCurrent:stillCurrent,
     push:action=>scoutPushAction(action),countAfter:()=>v857LiveCount(m),
     lastAction:()=>scoutArr(m.liveRally?.actions).slice(-1)[0]

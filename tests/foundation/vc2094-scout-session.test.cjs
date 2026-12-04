@@ -35,7 +35,7 @@ test('canonical state factory regenerates exactly; reversing only the 134 state 
  assert.match(JSON.parse(read('package.json')).scripts.prebuild,/generate-scout-session\.mjs --check/);
 });
 test('typed and generated sessions retain exact array and match identity, independently across 300 replacements',async()=>{
- const {createScoutSession}=await import('../../src/domain/scout-session.ts');
+ const {createScoutSession}=await import('../../src/features/match/scout-session.ts');
  for(const factory of [createScoutSession,factoryFromClassic()]){
   const a=[{id:1}],b=[{id:2}],one=factory(a,1),two=factory(b,2);
   assert.strictEqual(one.scoutingMatches,a);assert.strictEqual(two.scoutingMatches,b);

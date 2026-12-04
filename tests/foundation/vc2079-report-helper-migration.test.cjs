@@ -72,7 +72,7 @@ test('Scouting passes only native read-only dependencies when requesting PDF rep
 });
 
 test('real report helper calculations and final HTML equal original with and without a closed rally',async()=>{
- const {reportLayout}=await import('../../src/reports/match-report-layout.mjs');
+ const {reportLayout}=await import('../../src/features/reports/match-report-layout.mjs');
  const before=pdf.slice(0,pdf.indexOf('/* VC2078_SCOUT_REPORT_LAYOUT_END */'));
  const runtime={window:{}};vm.runInNewContext(before,runtime,{filename:'011-v5115-pdf-rosters-script.js'});
  for(const withRallies of [false,true]){

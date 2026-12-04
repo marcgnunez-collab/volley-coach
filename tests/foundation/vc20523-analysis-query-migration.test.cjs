@@ -190,7 +190,7 @@ test('V20.5.23 publishes a typed query, stable legacy adapter and no new scoring
  assert.ok(legacy.includes('VC_ANALYSIS_QUERY_20523'));
  assert.ok(!legacy.includes('VC_SCOUT_QUERY_20523'));
  assert.ok(require('../../scripts/foundation-suites.json').includes('vc20523-analysis-query-migration.test.cjs'));
- for(const file of ['src/state/analysis-query.ts','src/state/analysis-query-runtime.ts']){
+ for(const file of ['src/features/analytics/analysis-query.ts','src/features/analytics/analysis-query-runtime.ts']){
   const text=read(file);
   for(const forbidden of ['scoutSave(', 'scoutPushAction(', 'indexedDB', 'localStorage',
    'supabase','cloudClient.','v121AwardPoint=', 'window.MatchState='])

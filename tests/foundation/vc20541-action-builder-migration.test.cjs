@@ -166,8 +166,8 @@ test('V20.5.41 pure builder is installed without a second writer or schema chang
  assert.ok(source.includes("v6108SelectDraft('own'"));
  assert.ok(source.includes('push:action=>scoutPushAction(action)'));
  assert.ok(read('src/vc2055-entry.ts').includes('installScoutActionBuilderBridge(window)'));
- const pure=read('src/domain/scout-action-builder.ts'),
-  runtime=read('src/domain/scout-action-builder-runtime.ts');
+ const pure=read('src/features/scouting/engine/scout-action-builder.ts'),
+  runtime=read('src/features/scouting/engine/scout-action-builder-runtime.ts');
  for(const forbidden of ['indexedDB','localStorage','supabase','fetch(', 'scoutSave(',
   'scoutPushAction(', 'v121AwardPoint','scoutFindOpponentByNumber','scoutFindOwnByNumber'])
   assert.equal(pure.includes(forbidden)||runtime.includes(forbidden),false,forbidden);

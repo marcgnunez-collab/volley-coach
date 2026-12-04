@@ -65,13 +65,13 @@ export function refreshReportRates(report,source){
 export function generateAdapters(root=ROOT,write=false){
  const read=name=>readFileSync(path.join(root,name),'utf8');
  const report=read(REPORT_FILE),{start,end}=reportBounds(report);
- const reportSource='src/reports/match-report-layout.mjs';
+ const reportSource='src/features/reports/match-report-layout.mjs';
  const previous=read(reportSource),canonicalReport=refreshReportRates(previous,read('src/domain/statistical-rates.ts'));
  if(write)writeFileSync(path.join(root,reportSource),canonicalReport,'utf8');
  else assert.equal(previous,canonicalReport,'Report shared rates differ from canonical TypeScript');
  const block=renderReportBlock(canonicalReport);
  const expectedReport=report.slice(0,start)+block+report.slice(end);
- const expectedTimeline=renderClassicTimeline(read('src/video/timeline-core.mjs'));
+ const expectedTimeline=renderClassicTimeline(read('src/features/video/timeline-core.mjs'));
  for(const [name,expected] of [[REPORT_FILE,expectedReport],[TIMELINE_FILE,expectedTimeline],[LAZY_REPORT_FILE,canonicalReport]]){
   if(write)writeFileSync(path.join(root,name),expected,'utf8');
   else assert.equal(read(name),expected,`${name} differs from its ESM source; run node scripts/generate-report-video-adapters.mjs --write`);

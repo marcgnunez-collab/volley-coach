@@ -101,7 +101,7 @@ test('memory diagnostic is an estimate of references, never a promise of module 
  assert.ok(metrics.peakEstimatedReferenceBytes>=metrics.lastEstimatedReferenceBytes);
  assert.ok(!JSON.stringify(metrics).includes('Club Secret Ñ'));
  assert.ok(!JSON.stringify(metrics).includes('Marta'));
- const ui=read('src/state/analysis-query-runtime.ts');
+ const ui=read('src/features/analytics/analysis-query-runtime.ts');
  assert.ok(ui.includes('Heap JS navegador'));
  assert.ok(ui.includes('NO memoria real atribuible al módulo'));
  assert.ok(ui.includes("'No disponible'"),'unsupported browsers must not invent a heap reading');
@@ -117,7 +117,7 @@ test('V20.5.27 bundles typed indexes without native writes or legacy removals',(
  assert.ok(entry.includes('installAnalysisExportBridge(window)'));
  assert.ok(require('../../scripts/foundation-suites.json').includes('vc20527-multidimensional-index-memory.test.cjs'));
  assert.ok(read('189-vc1938-professional-data-engine.js').includes('filter:filterCompat'));
- for(const file of ['src/state/analysis-index.ts','src/state/analysis-operations.ts'])
+ for(const file of ['src/features/analytics/analysis-index.ts','src/features/analytics/analysis-operations.ts'])
   for(const forbidden of ['localStorage','indexedDB','supabase','scoutSave(',
    'scoutPushAction(','v121AwardPoint=','window.MatchState='])
    assert.equal(read(file).includes(forbidden),false,`${file}: ${forbidden}`);

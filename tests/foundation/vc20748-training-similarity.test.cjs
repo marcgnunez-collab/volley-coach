@@ -10,7 +10,7 @@ const plain=x=>JSON.parse(JSON.stringify(x));
 const fixtures=[...catalog.defaults,...catalog.EJERCICIOS_PROPIOS_183,...catalog.EJERCICIOS_PROPIOS_287_NUEVOS].map((e,i)=>({...e,id:i+1}));
 fixtures.push({id:9001,nombre:'Recepción 6x6',fundamento:'Recepción',descripcion:'Balones y control',tipo:'Juego'}, {id:9002,nombre:'Recepcion 6x6',fundamentos:['Recepción'],descripcion:'Balones y control',tipo:'Juego'}, {id:9003,nombre:'',fundamento:[]}, {id:9004,nombre:'a',fundamento:'   '}, {id:9005,nombre:'aa aa aa',fundamentos:['A','A',null]},{id:9006,nombre:'aaaaaa',fundamento:'A'});
 let modulePromise;
-const load=()=>modulePromise??=import('../../src/training/library-similarity.ts');
+const load=()=>modulePromise??=import('../../src/features/training/library-similarity.ts');
 test('typed duplicate search preserves exact native rankings, scores, thresholds and IDs on real catalog',async()=>{
  const {findSimilarExercises}=await load();const c=context(fixtures);const snapshot=JSON.stringify(fixtures);
  for(const draft of [...fixtures.filter((_,i)=>i%29===0),...fixtures.slice(-6)]){

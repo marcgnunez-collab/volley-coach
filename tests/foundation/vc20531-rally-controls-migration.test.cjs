@@ -199,11 +199,11 @@ test('V20.5.31 contains exactly one new search control layer and no native write
  assert.ok(sw.includes('rally-search-controls-20.5.31'));
  assert.ok(entry.includes('installRallySearchControls(window)'));
  assert.ok(read('190-vc1939-rally-search-pro.js').includes('VC_RALLY_CONTROLS_20531'));
- assert.ok(read('src/state/analysis-query-runtime.ts').includes('Controles Rally Search Pro migrados a TypeScript'));
+ assert.ok(read('src/features/analytics/analysis-query-runtime.ts').includes('Controles Rally Search Pro migrados a TypeScript'));
  assert.ok(require('../../scripts/foundation-suites.json').includes('vc20531-rally-controls-migration.test.cjs'));
  for(const forbidden of ['indexedDB','supabase','scoutSave(','scoutPushAction(',
   'v121AwardPoint=','window.MatchState='])
-  assert.equal(read('src/state/rally-search-controls.ts').includes(forbidden),false,forbidden);
+  assert.equal(read('src/features/analytics/rally-search-controls.ts').includes(forbidden),false,forbidden);
  const hash=file=>crypto.createHash('sha256').update(read(file).trimEnd()).digest('hex');
  assert.equal(hash('233-vc20512-match-state-core.js'),'a718483a44036e299869bfc46b4bddd02719b40d981245056768c1153bb46afe');
  assert.equal(hash('234-vc20512-match-state-adapters.js'),'683e6387048a402526a4ceabe27f75c09599744e42bd37ccbfee11ace231a4a8');

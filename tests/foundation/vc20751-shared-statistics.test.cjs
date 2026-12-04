@@ -18,10 +18,10 @@ function loadTS(name){
 }
 // Synthetic reference match: all six grades, both teams, unknown serve/winner,
 // an unfinished rally, and both sets. No real player or club information.
-const {inspectLiveSetStatistics}=loadTS('src/state/live-statistics.ts');
-const {inspectPlayerBoxscore}=loadTS('src/state/player-boxscore.ts');
+const {inspectLiveSetStatistics}=loadTS('src/features/analytics/live-statistics.ts');
+const {inspectPlayerBoxscore}=loadTS('src/features/players/player-boxscore.ts');
 const {attackEfficiency,sideOutBreakPoint}=loadTS('src/domain/statistics.ts');
-const {calculateAnalysisPoints,evaluateAnalysisContacts}=loadTS('src/state/analysis-operations.ts');
+const {calculateAnalysisPoints,evaluateAnalysisContacts}=loadTS('src/features/analytics/analysis-operations.ts');
 const {emptyPhaseTotals,recordPhase,isRatedContact,isPositiveReception,summarizeReception,summarizeAttack}=loadTS('src/domain/statistical-rates.ts');
 const make=(team,skill,evaluation,playerId=1)=>({team,skill,evaluation,playerId,playerNumberSnapshot:playerId});
 const rally=(servingBefore,winner,rotationBefore,actions=[])=>({servingBefore,winner,rotationBefore,opponentRotationBefore:7-rotationBefore,actions});

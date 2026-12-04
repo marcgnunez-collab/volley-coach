@@ -74,10 +74,10 @@ test('compiled videoteca installs only a read-only mount and no second video/Ind
  assert.equal(events[0].opts.once,true);
  assert.equal(mod.mountVideoLibraryHealth(window),true);
  assert.equal(events.length,1,'idempotent browser registration');
- assert.match(read('src/video/library-health.ts'),/db\.transaction\('chunks','readonly'\)/);
- assert.match(read('src/video/library-health.ts'),/req\.onupgradeneeded=\(\)=>\{req\.transaction\?\.abort\(\)/);
+ assert.match(read('src/features/video/library-health.ts'),/db\.transaction\('chunks','readonly'\)/);
+ assert.match(read('src/features/video/library-health.ts'),/req\.onupgradeneeded=\(\)=>\{req\.transaction\?\.abort\(\)/);
  for(const mutator of ['deleteDatabase(','store.put(','store.delete(','store.add(','store.clear(','createObjectStore('])
-  assert.ok(!read('src/video/library-health.ts').includes(mutator),'no '+mutator);
+  assert.ok(!read('src/features/video/library-health.ts').includes(mutator),'no '+mutator);
 });
 test('new and historic videoteca mounts keep the same visible controls, messages and recorder',async()=>{
  const mod=await typed();

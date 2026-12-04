@@ -223,5 +223,5 @@ test('management exposes a visible, explicitly manual pilot with deletion and or
  assert.ok(legacy.includes('vc1531WriteState(APP_STORAGE_KEY,raw)'));
  assert.ok(read('service-worker.js').includes('club-repository-pilot-20.5.63'));
  assert.ok(html.includes('vc2055-domain-core.mjs?v=20.7.0'));
- assert.equal(read('src/state/club-repository-runtime.ts').includes('guardarEstadoLocalSinCloud('),false);
+ assert.equal(read('src/infrastructure/storage/club-repository-runtime.ts').includes('guardarEstadoLocalSinCloud('),false);
 });

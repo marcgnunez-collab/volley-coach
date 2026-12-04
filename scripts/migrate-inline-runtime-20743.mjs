@@ -71,6 +71,9 @@ export function verifyInlineRuntime(){
  assert.equal(reconstructed.split(tacticalRevised).length,2,'the tactical registry URL must use the current release');
  let restored=reconstructed.replaceAll(revised,historical).replace(tacticalRevised,tacticalHistorical);
  for(const [active,original] of videoHotfixes)restored=restored.replaceAll(active,original);
+ const workspaceTag='<script id="vc2095-scout-workspace" src="./vc2095-scout-workspace.js?v=20.9.5" data-vc-module="true"></script>\n';
+ assert.equal(restored.split(workspaceTag).length,2,"one independent workspace loader");
+ restored=restored.replace(workspaceTag,'');
  assert.equal(digest(restored),manifest.sourceIndexSha256,'Reinserting the scripts and restoring only the approved core and tactical revisions and video hotfix edits must recover pre-migration index.html');
  const sw=readFileSync(join(root,'service-worker.js'),'utf8');
  const cachePaths=Array.from(sw.matchAll(/'\.\/(inline-v2074[3456]-[^']+\.js)'/g),m=>m[1]);

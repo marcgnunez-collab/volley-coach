@@ -200,7 +200,7 @@ test('versioned bundle, stylesheet and cache stay aligned with existing PWA publ
  assert.ok(html.includes('vc2055-domain.css?v=20.7.0'));
  assert.ok(css.includes('.vc2058-grammar'));
  assert.ok(sw.includes('code-grammar-20.5.8'));
- for(const file of ['src/domain/code-grammar.ts','src/domain/grammar-runtime.ts']){
+ for(const file of ['src/domain/code-grammar.ts','src/diagnostics/domain-grammar-runtime.ts']){
   const source=fs.readFileSync(path.join(root,file),'utf8');
   for(const forbidden of ['scoutSave(', 'scoutPushAction(', 'localStorage', 'indexedDB', 'supabase', 'cloudClient.', 'v121AwardPoint=', 'window.MatchState='])
    assert.equal(source.includes(forbidden),false,file+' '+forbidden);

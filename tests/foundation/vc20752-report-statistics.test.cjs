@@ -5,13 +5,13 @@ const read=name=>fs.readFileSync(path.join(require('node:path').resolve(__dirnam
 const plain=x=>JSON.parse(JSON.stringify(x));
 function deps(rows){return {scoutArr:x=>Array.isArray(x)?x:[],scoutActionRows:()=>rows,scoutPlayerKey:x=>x.playerId,esc:String};}
 const old=()=>import('../../test-audit/fixtures/v20751-report-layout-reference.mjs');
-const current=()=>import('../../src/reports/match-report-layout.mjs');
+const current=()=>import('../../src/features/reports/match-report-layout.mjs');
 test('canonical source, lazy ESM and classic adapter use the same arithmetic, with explicit rounding order',async()=>{
  const {renderReportRates,generateAdapters}=await import('../../scripts/generate-report-video-adapters.mjs');
  const source=read('src/domain/statistical-rates.ts'),js=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
  const module={exports:{}};new Function('module','exports',js)(module,module.exports);
  const api=module.exports;assert.ok(generateAdapters(require('node:path').resolve(__dirname,'../..')).reportBytes>43000);
- const report=read('src/reports/match-report-layout.mjs');assert.ok(report.includes(renderReportRates(source)));
+ const report=read('src/features/reports/match-report-layout.mjs');assert.ok(report.includes(renderReportRates(source)));
  assert.equal(report,read('vc20750-report-layout.mjs'));
  for(let d=1;d<=300;d++)for(let n=-d;n<=d;n++){
   assert.equal(api.roundWholePercent(n,d,'multiply-first'),Math.round(n*100/d));
@@ -37,7 +37,7 @@ test('active report helpers agree with frozen V20.7.51 over grade mixtures, phas
  }
 });
 test('untouched helpers and both HTML templates are byte-identical to reference; only seven declared helpers change',()=>{
- const reference=read('test-audit/fixtures/v20751-report-layout-reference.mjs'),current=read('src/reports/match-report-layout.mjs');
+ const reference=read('test-audit/fixtures/v20751-report-layout-reference.mjs'),current=read('src/features/reports/match-report-layout.mjs');
  const blocks=(s,tag)=>new Map([...s.matchAll(new RegExp(`/\\* ${tag}_BEGIN:([^ ]+) \\*/\\n([\\s\\S]*?)\\n/\\* ${tag}_END:\\1 \\*/`,'g'))].map(m=>[m[1],m[2]]));
  const a=blocks(reference,'VC2079_HELPER'),b=blocks(current,'VC2079_HELPER');assert.equal(a.size,26);assert.equal(b.size,26);
  assert.deepEqual([...a.keys()].filter(k=>a.get(k)!==b.get(k)),['v757Pct','v757SkillRows','v757PhaseAttack','v890PdfPct','v890PdfOutcome','v961Pct','v961Group']);

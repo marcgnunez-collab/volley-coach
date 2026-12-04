@@ -130,8 +130,8 @@ test('V20.5.38 source integration keeps action writer, video and sync boundaries
   assert.ok(html.includes(src+'?v=20.7.0'),src);
  assert.ok(sw.includes('scout-extensions-20.5.38'));
  assert.ok(read('src/vc2055-entry.ts').includes('installScoutingExtensionsBridge(window)'));
- const ts=read('src/domain/scout-grammar-extensions.ts'),
-  runtime=read('src/domain/scout-grammar-extensions-runtime.ts');
+ const ts=read('src/features/scouting/engine/scout-grammar-extensions.ts'),
+  runtime=read('src/features/scouting/engine/scout-grammar-extensions-runtime.ts');
  for(const forbidden of ['indexedDB','localStorage','supabase','fetch(', 'scoutSave(',
   'scoutPushAction(', 'v121AwardPoint', 'videoTime', 'playerNameSnapshot'])
   assert.equal(ts.includes(forbidden)||runtime.includes(forbidden),false,forbidden);

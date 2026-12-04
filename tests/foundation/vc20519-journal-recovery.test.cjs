@@ -173,7 +173,7 @@ test('V20.5.19 is strictly read-only and keeps the original IndexedDB/CAS files'
  const sha=file=>crypto.createHash('sha256').update(read(file).trimEnd()).digest('hex');
  assert.equal(sha('233-vc20512-match-state-core.js'),'a718483a44036e299869bfc46b4bddd02719b40d981245056768c1153bb46afe');
  assert.equal(sha('234-vc20512-match-state-adapters.js'),'683e6387048a402526a4ceabe27f75c09599744e42bd37ccbfee11ace231a4a8');
- for(const source of ['src/domain/journal-recovery-inspector.ts','src/domain/rally-recovery-evidence.ts']){
+ for(const source of ['src/infrastructure/recovery/journal-recovery-inspector.ts','src/infrastructure/recovery/rally-recovery-evidence.ts']){
   const body=read(source);
   for(const forbidden of ['scoutSave(', 'localStorage', '.put(', '.delete(', 'removeMany(', '.acknowledge(',
    'window.', 'document.', 'getSnapshot(', 'v121AwardPoint='])

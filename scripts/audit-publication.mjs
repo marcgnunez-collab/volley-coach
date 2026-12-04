@@ -23,7 +23,7 @@ export function auditPublishedAssets(root=ROOT,dist=path.join(root,'dist')){
  for(const name of expected){
   if(!actual.has(name)||['index.html','service-worker.js'].includes(name))continue;
   try{
-   const source=name===REPORT_FILE?Buffer.from(stripReportLayout(read(name).toString('utf8'),read('src/reports/match-report-layout.mjs').toString('utf8'))):read(name);
+   const source=name===REPORT_FILE?Buffer.from(stripReportLayout(read(name).toString('utf8'),read('src/features/reports/match-report-layout.mjs').toString('utf8'))):read(name);
    if(!source.equals(built(name)))errors.push('Published bytes differ: '+name);
   }catch(error){errors.push(name+': '+error.message);}
  }

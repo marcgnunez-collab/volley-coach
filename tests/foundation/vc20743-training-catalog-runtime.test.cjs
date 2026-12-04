@@ -7,13 +7,13 @@ const path=require('node:path');
 const root=require('node:path').resolve(__dirname,'../..');
 const read=path=>fs.readFileSync(require('node:path').join(root,path),'utf8');
 test('The new typed catalog stays read-only and the old training startup remains authoritative',()=>{
- const runtime=read('src/training/catalog-runtime.ts');
+ const runtime=read('src/features/training/catalog-runtime.ts');
  const entry=read('src/vc2055-entry.ts');
- const loader=read('src/training/catalog-loader.ts');
+ const loader=read('src/features/training/catalog-loader.ts');
  assert.ok(runtime.includes('readOnly:true'));
  assert.ok(runtime.includes('win.document.addEventListener(\'click\''));
  assert.ok(runtime.includes('warmTrainingCatalog().then('));
- assert.ok(entry.includes("from './training/catalog-runtime'"));
+ assert.ok(entry.includes("from './features/training/catalog-runtime'"));
  assert.ok(entry.includes(' installTrainingCatalogBridge(window);'));
  assert.ok(loader.includes('fetch(new URL(CATALOG_FILE, base))'));
  assert.ok(read('index.html').includes('id="vc2076-training-catalog-data"'));

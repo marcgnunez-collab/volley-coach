@@ -78,7 +78,7 @@ test('V20.5.33 publishes an optional sequence check while preserving every write
  assert.ok(html.includes('vc2021-scouting-speed-pro.css?v=20.5.33'));
  assert.ok(sw.includes('scouting-sequence-check-20.5.33'));
  assert.ok(read('src/vc2055-entry.ts').includes('inspectScoutingSequence'));
- const source=read('src/state/scouting-sequence-check.ts');
+ const source=read('src/features/scouting/state/scouting-sequence-check.ts');
  for(const forbidden of ['indexedDB','supabase','scoutSave(', 'scoutPushAction(',
   'v121AwardPoint=', 'window.MatchState=', 'localStorage','setItem(','fetch('])
   assert.equal(source.includes(forbidden),false,forbidden);

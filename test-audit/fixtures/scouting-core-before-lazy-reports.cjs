@@ -19,7 +19,17 @@ const recordAdapters={
 const oldFallbacks=require('./scout-fallbacks-v2080.json');
 // Reverse only the explicitly migrated session binding references for historical
 // byte-level regression checks. Behavior tests run the real new source.
+function restoreWorkspaceBoundary(core){
+ const stub="\n\n/* VC2095_WORKSPACE_PORT_BEGIN */\nconst scoutWorkspaceInstaller=window.VC_SCOUT_WORKSPACE_INSTALL_2095;\nif(typeof scoutWorkspaceInstaller!=='function')throw new Error('Missing Scouting workspace module');\nscoutWorkspaceInstaller({$85:(...args)=>$85(...args), SCOUT_POS, VC_POS_META, a85:(...args)=>a85(...args), esc85:(...args)=>esc85(...args), scoutActive:(...args)=>scoutActive(...args), scoutElapsed:(...args)=>scoutElapsed(...args), scoutNow:(...args)=>scoutNow(...args), scoutPlayer:(...args)=>scoutPlayer(...args), scoutSave:(...args)=>scoutSave(...args), scoutSet:(...args)=>scoutSet(...args), scoutV6100FmtMs:(...args)=>scoutV6100FmtMs(...args), scoutV690EnsureMatch:(...args)=>scoutV690EnsureMatch(...args), scoutV690RenderWorkflow:(...args)=>scoutV690RenderWorkflow(...args), v850CurrentStageRate:(...args)=>v850CurrentStageRate(...args), v850ScoreContext:(...args)=>v850ScoreContext(...args), vcApplyAutoLibero:(...args)=>vcApplyAutoLibero(...args), vcEnsureProMatch:(...args)=>vcEnsureProMatch(...args), vcHasRole:(...args)=>vcHasRole(...args), vcPlayerRole:(...args)=>vcPlayerRole(...args)})/* VC2095_WORKSPACE_PORT_END */;";
+ if(!core.includes('/* VC2095_WORKSPACE_PORT_BEGIN */'))return core;
+ assert.equal(core.split(stub).length,2,'exact workspace extraction boundary');
+ const source=require('node:fs').readFileSync(require('node:path').resolve(__dirname,'../../src/features/scouting/workspace/install-scout-workspace.mjs'),'utf8');
+ const header="/* V20.9.5: independent workspace installer. Existing window/DOM adapters remain. */\nexport function installScoutWorkspace({$85,SCOUT_POS,VC_POS_META,a85,esc85,scoutActive,scoutElapsed,scoutNow,scoutPlayer,scoutSave,scoutSet,scoutV6100FmtMs,scoutV690EnsureMatch,scoutV690RenderWorkflow,v850CurrentStageRate,v850ScoreContext,vcApplyAutoLibero,vcEnsureProMatch,vcHasRole,vcPlayerRole}) {\n";
+ assert.ok(source.startsWith(header)&&source.endsWith('}\n'));
+ return core.replace(stub,source.slice(header.length,-2));
+}
 function restoreSessionBindings(core){
+ core=restoreWorkspaceBoundary(core);
  const begin='/* VC2094_SESSION_BEGIN */',end='/* VC2094_SESSION_END */';
  const a=core.indexOf(begin),b=core.indexOf(end,a);
  if(a<0){assert.ok(!core.includes(end));return core;}

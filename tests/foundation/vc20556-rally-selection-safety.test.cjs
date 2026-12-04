@@ -167,7 +167,7 @@ test('V20.5.56 release wires selection to the one writer without touching CAS or
  assert.ok(state.includes('releaseSelection=await prepare()'));
  assert.ok(state.includes('}finally{try{releaseSelection()}catch(_){}}'));
  assert.ok(html.includes('vc2055-domain-core.mjs?v=20.7.0'));
- const typed=read('src/domain/rally-transaction-pilot.ts');
+ const typed=read('src/features/match/rally-transaction-pilot.ts');
  for(const forbidden of ['localStorage','indexedDB','supabase','scoutSave(', 'window.scoutAwardPoint='])
   assert.equal(typed.includes(forbidden),false,forbidden);
 });

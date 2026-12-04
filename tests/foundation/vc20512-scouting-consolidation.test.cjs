@@ -108,9 +108,9 @@ test('readCanonicalMatch centralizes legacy fallbacks without copying or writing
 
 test('all TypeScript scouting consumers use the single safe match-reader contract',()=>{
  for(const file of [
-  'src/domain/runtime.ts','src/domain/committed-runtime.ts'
+  'src/diagnostics/domain-runtime.ts','src/diagnostics/domain-committed-runtime.ts'
  ])assert.ok(read(file).includes('readCanonicalMatch('),file);
- for(const file of ['src/state/live-statistics-runtime.ts','src/state/player-boxscore-runtime.ts'])
+ for(const file of ['src/features/analytics/live-statistics-runtime.ts','src/features/players/player-boxscore-runtime.ts'])
   assert.ok(read(file).includes('readSharedMatch('),file);
  assert.ok(read('src/state/match-observable.ts').includes('findCanonicalMatchSource(win)'));
  const contract=read('src/state/match-state-contract.ts');

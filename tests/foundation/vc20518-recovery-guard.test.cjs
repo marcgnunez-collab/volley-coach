@@ -223,7 +223,7 @@ test('V20.5.18 is exported but remains offline in UI; CAS/native sources are byt
  const sha=file=>crypto.createHash('sha256').update(read(file).trimEnd()).digest('hex');
  assert.equal(sha('233-vc20512-match-state-core.js'),'a718483a44036e299869bfc46b4bddd02719b40d981245056768c1153bb46afe');
  assert.equal(sha('234-vc20512-match-state-adapters.js'),'683e6387048a402526a4ceabe27f75c09599744e42bd37ccbfee11ace231a4a8');
- for(const file of ['src/domain/rally-recovery-evidence.ts','src/domain/rally-transaction-pilot.ts']){
+ for(const file of ['src/infrastructure/recovery/rally-recovery-evidence.ts','src/features/match/rally-transaction-pilot.ts']){
   const src=read(file);
   for(const forbidden of ['scoutSave(', 'localStorage', 'indexedDB', 'supabase',
    'window.', 'document.', 'getSnapshot(', 'v121AwardPoint='])

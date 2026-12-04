@@ -158,9 +158,9 @@ test('V20.5.30 adds modular Rally Search while keeping native scoring, cloud and
  assert.ok(sw.includes('rally-search-view-20.5.30'));
  assert.ok(entry.includes('installRallySearchViewBridge(window)'));
  assert.ok(read('190-vc1939-rally-search-pro.js').includes('VC_RALLY_VIEW_20530'));
- assert.ok(read('src/state/analysis-query-runtime.ts').includes('Vista Rally Search Pro migrada a TypeScript'));
+ assert.ok(read('src/features/analytics/analysis-query-runtime.ts').includes('Vista Rally Search Pro migrada a TypeScript'));
  assert.ok(require('../../scripts/foundation-suites.json').includes('vc20530-rally-search-view.test.cjs'));
- for(const file of ['src/state/rally-search-view.ts','src/state/rally-search-view-runtime.ts'])
+ for(const file of ['src/features/analytics/rally-search-view.ts','src/features/analytics/rally-search-view-runtime.ts'])
   for(const forbidden of ['localStorage','indexedDB','supabase','scoutSave(',
    'scoutPushAction(','v121AwardPoint=','window.MatchState='])
    assert.equal(read(file).includes(forbidden),false,`${file} contains ${forbidden}`);

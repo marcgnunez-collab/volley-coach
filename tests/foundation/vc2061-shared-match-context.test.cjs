@@ -158,8 +158,8 @@ test('Video retains its original selection if typed reader differs or fails',()=
 });
 
 test('Scouting projection, LIVE and boxscore all use the shared read-through without alternate writers',()=>{
- const files=['src/state/scouting-projections.ts','src/state/live-statistics-runtime.ts',
-  'src/state/player-boxscore-runtime.ts'];
+ const files=['src/features/scouting/state/scouting-projections.ts','src/features/analytics/live-statistics-runtime.ts',
+  'src/features/players/player-boxscore-runtime.ts'];
  for(const file of files){const source=read(file);
   assert.ok(source.includes('readSharedMatch(win)'),file);
   assert.ok(!source.includes('readCanonicalMatch(win)'),file);

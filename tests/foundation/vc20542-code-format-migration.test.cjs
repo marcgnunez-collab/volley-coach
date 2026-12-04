@@ -163,8 +163,8 @@ test('V20.5.42 loads typed effective code formatter without a second writer',()=
  assert.ok(source.includes('v6108SelectFormat(\'code\''));
  assert.ok(source.includes('push:action=>scoutPushAction(action)'));
  assert.ok(read('src/vc2055-entry.ts').includes('installScoutCodeFormatBridge(window)'));
- const pure=read('src/domain/scout-code-format.ts'),
-  runtime=read('src/domain/scout-code-format-runtime.ts');
+ const pure=read('src/features/scouting/engine/scout-code-format.ts'),
+  runtime=read('src/features/scouting/engine/scout-code-format-runtime.ts');
  for(const forbidden of ['indexedDB','localStorage','supabase','fetch(', 'scoutSave(',
   'scoutPushAction(', 'v121AwardPoint','scoutPlayer('])
   assert.equal(pure.includes(forbidden)||runtime.includes(forbidden),false,forbidden);

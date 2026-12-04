@@ -147,7 +147,7 @@ test('V20.5.10 assets and Vite entry are versioned without a second writer or cl
  assert.ok(sw.includes('live-statistics-20.5.10'));
  const entry=fs.readFileSync(path.join(root,'src/vc2055-entry.ts'),'utf8');
  assert.ok(entry.includes('mountLiveStatisticsPanel(window)'));
- for(const file of ['src/state/live-statistics.ts','src/state/live-statistics-runtime.ts']){
+ for(const file of ['src/features/analytics/live-statistics.ts','src/features/analytics/live-statistics-runtime.ts']){
   const source=fs.readFileSync(path.join(root,file),'utf8');
   for(const forbidden of ['scoutSave(', 'scoutPushAction(', 'localStorage', 'indexedDB', 'supabase', 'cloudClient.', 'v121AwardPoint=', 'window.MatchState='])
    assert.equal(source.includes(forbidden),false,`${file}: ${forbidden}`);

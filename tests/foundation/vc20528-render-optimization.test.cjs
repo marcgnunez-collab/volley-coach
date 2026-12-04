@@ -144,7 +144,7 @@ test('V20.5.28 integrates telemetry in Gestión without changing the native scor
  assert.equal(pkg.version,require('../../scripts/retained-legacy-assets.json').updatedIn);
  assert.ok(html.includes('vc2055-domain-core.mjs?v=20.7.0'));
  assert.ok(read('service-worker.js').includes('render-optimization-20.5.28'));
- assert.ok(read('src/state/analysis-query-runtime.ts').includes('Actualizaciones visuales de Scouting y Análisis'));
+ assert.ok(read('src/features/analytics/analysis-query-runtime.ts').includes('Actualizaciones visuales de Scouting y Análisis'));
  assert.ok(read('src/vc2055-entry.ts').includes('installRenderMetricsBridge(window)'));
  assert.ok(require('../../scripts/foundation-suites.json').includes('vc20528-render-optimization.test.cjs'));
  const hash=file=>crypto.createHash('sha256').update(read(file).trimEnd()).digest('hex');

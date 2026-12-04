@@ -51,8 +51,8 @@ test('V20.5.75 typed lane has no writer of its own and is installed once',async(
  assert.equal(api.VERSION,'20.5.75');assert.equal(api.nativeOnly,true);
  assert.equal(api.singleNativeWriter,true);assert.equal(host.VC_SCOUT_REG_LANE_20575,api);
  assert.equal(mod.installScoutRegistrationLane(host),api);assert.ok(Object.isFrozen(api));
- const src=read('src/domain/scout-registration-lane.ts')+
-  read('src/domain/scout-registration-lane-runtime.ts');
+ const src=read('src/features/scouting/engine/scout-registration-lane.ts')+
+  read('src/features/scouting/engine/scout-registration-lane-runtime.ts');
  for(const forbidden of ['scoutSave(', 'scoutPushAction(', 'localStorage','indexedDB',
   'supabase','fetch(','.awardPoint(','.undoRally(','window.scoutPushAction'])
   assert.equal(src.includes(forbidden),false,forbidden);
@@ -176,5 +176,5 @@ test('V20.5.75 retains one native writer, original rally/undo path, Vite and PWA
  assert.ok(source.includes('return scoutPushAction(action);'),
   'typed adapter reaches the one native dispatch');
  assert.ok(source.includes('scoutUndoRally'));
- assert.ok(!read('src/domain/scout-registration-lane.ts').includes('localStorage'));
+ assert.ok(!read('src/features/scouting/engine/scout-registration-lane.ts').includes('localStorage'));
 });

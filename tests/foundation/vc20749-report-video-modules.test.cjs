@@ -5,18 +5,18 @@ const read=name=>fs.readFileSync(path.join(require('node:path').resolve(__dirnam
 const plain=x=>JSON.parse(JSON.stringify(x));
 const reportName='011-v5115-pdf-rosters-script.js',timelineName='179-vc1923-video-timeline-model.js';
 const sourceReport=read(reportName),sourceTimeline=read(timelineName);
-const reportModule=()=>import('../../src/reports/match-report-layout.mjs');
-const timelineModule=()=>import('../../src/video/timeline-core.mjs');
+const reportModule=()=>import('../../src/features/reports/match-report-layout.mjs');
+const timelineModule=()=>import('../../src/features/video/timeline-core.mjs');
 const generator=()=>import('../../scripts/generate-report-video-adapters.mjs');
 
 test('canonical ESM sources reproduce the complete synchronous clock and report block without modifying historical code',async()=>{
  const {generateAdapters,renderClassicTimeline,renderReportBlock}=await generator();
  assert.ok(generateAdapters(require('node:path').resolve(__dirname,'../..')).reportBytes>43000);
- assert.equal(renderClassicTimeline(read('src/video/timeline-core.mjs')),sourceTimeline);
- assert.ok(sourceReport.includes(renderReportBlock(read('src/reports/match-report-layout.mjs'))));
+ assert.equal(renderClassicTimeline(read('src/features/video/timeline-core.mjs')),sourceTimeline);
+ assert.ok(sourceReport.includes(renderReportBlock(read('src/features/reports/match-report-layout.mjs'))));
 });
 test('Vite transformation removes only the duplicated report layout, refuses drift and retains other synchronous PDF/analysis code',async()=>{
- const {stripReportLayout,renderReportBlock}=await generator();const module=read('src/reports/match-report-layout.mjs');
+ const {stripReportLayout,renderReportBlock}=await generator();const module=read('src/features/reports/match-report-layout.mjs');
  const block=renderReportBlock(module),published=stripReportLayout(sourceReport,module);
  assert.equal(published,sourceReport.replace(block,'/* VC20749_REPORT_LAYOUT_COMPILED_ESM */'));
  assert.ok(sourceReport.includes('window.VC_SCOUT_REPORT_LAYOUT_2078='));
@@ -29,7 +29,7 @@ test('Vite transformation removes only the duplicated report layout, refuses dri
  assert.ok(read('src/vc2055-entry.ts').includes('installMatchReportLoader(window)'));
 });
 test('modern report loader publishes the original frozen API only on demand and preserves the classic implementation',async()=>{
- const {installMatchReportLoader}=await import('../../src/reports/report-runtime.ts');
+ const {installMatchReportLoader}=await import('../../src/features/reports/report-runtime.ts');
  const {reportLayout,createReportHelpers}=await reportModule();
  const modern={document:{baseURI:'https://example.test/volley/'}},urls=[];
  const loader=installMatchReportLoader(modern,async url=>{urls.push(url);return {reportLayout};});

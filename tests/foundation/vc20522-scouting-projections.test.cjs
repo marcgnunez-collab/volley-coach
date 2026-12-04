@@ -141,7 +141,7 @@ test('V20.5.22 release includes one Vite gateway, no second scoring writer and a
  assert.match(html,/vc2055-domain-core\.mjs\?v=20\.7\.0/);
  assert.match(sw,/scouting-projections-20\.5\.22/);
  assert.ok(require('../../scripts/foundation-suites.json').includes('vc20522-scouting-projections.test.cjs'));
- const file='src/state/scouting-projections.ts',contents=read(file);
+ const file='src/features/scouting/state/scouting-projections.ts',contents=read(file);
  for(const forbidden of ['localStorage','indexedDB','supabase','scoutSave(', 'scoutPushAction(',
   'v121AwardPoint=','window.MatchState=','setItem('])
   assert.ok(!contents.includes(forbidden),`unsafe source in ${file}: ${forbidden}`);

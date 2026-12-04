@@ -154,8 +154,8 @@ test('V20.5.44 replaces three scouting preparation wrappers with one, leaving wr
  assert.equal((source.match(/scoutPushAction=function\(action\)/g)||[]).length,3);
  assert.ok(source.includes('push:action=>scoutPushAction(action)'));
  assert.ok(read('src/vc2055-entry.ts').includes('installScoutRegistrationBridge(window)'));
- const pure=read('src/domain/scout-action-registration.ts'),
-  runtime=read('src/domain/scout-action-registration-runtime.ts');
+ const pure=read('src/features/scouting/engine/scout-action-registration.ts'),
+  runtime=read('src/features/scouting/engine/scout-action-registration-runtime.ts');
  for(const forbidden of ['localStorage','indexedDB','supabase','fetch(', 'scoutSave(',
   'scoutPushAction(', 'scoutPlayer(', 'v121AwardPoint'])
   assert.equal(pure.includes(forbidden)||runtime.includes(forbidden),false,forbidden);

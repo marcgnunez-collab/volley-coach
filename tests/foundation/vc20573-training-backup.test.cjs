@@ -218,6 +218,6 @@ test('V20.5.73 release retains original single writer and publishes export UI',(
  assert.ok(read('src/vc2055-entry.ts').includes('prepareTrainingShadowBackup'));
  const original=read('002-core-training-v150-monolithic.js');
  assert.equal((original.match(/vc1531WriteState\(APP_STORAGE_KEY,raw\)/g)||[]).length,1);
- assert.ok(!read('src/state/training-shadow-backup.ts').includes('localStorage.setItem'));
- assert.ok(!read('src/state/training-shadow-backup.ts').includes('supabase'));
+ assert.ok(!read('src/infrastructure/storage/training-shadow-backup.ts').includes('localStorage.setItem'));
+ assert.ok(!read('src/infrastructure/storage/training-shadow-backup.ts').includes('supabase'));
 });

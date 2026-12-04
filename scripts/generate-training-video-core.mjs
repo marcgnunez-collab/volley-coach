@@ -6,7 +6,7 @@ import {createRequire} from 'node:module';
 const ts=createRequire(import.meta.url)('typescript');
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
 const training='002-core-training-v150-monolithic.js',video='026-v720-clip-studio-module.js';
-const t='src/training/session-core.ts',v='src/video/clip-read-core.ts';
+const t='src/features/training/session-core.ts',v='src/features/video/clip-read-core.ts';
 const route=(file,name,method,args,deps=[])=>({file,name,method,args,deps,source:file===training?t:v});
 export const routes=[
  route(training,'fundamentosConMinutos','minutesByFundamental','lista,normalizarFundamentos'),

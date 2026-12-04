@@ -241,5 +241,5 @@ test('V20.5.72 release installs training mirror only after original confirmed sa
  assert.ok(writer.indexOf('vc1531WriteState(APP_STORAGE_KEY,raw)')<
   writer.indexOf('VC_TRAINING_SHADOW_20572'));
  assert.ok(read('src/vc2055-entry.ts').includes('mountTrainingShadowPanel(window)'));
- assert.ok(!read('src/state/training-shadow-runtime.ts').includes('supabase'));
+ assert.ok(!read('src/infrastructure/storage/training-shadow-runtime.ts').includes('supabase'));
 });

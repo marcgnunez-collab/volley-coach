@@ -14,7 +14,7 @@ test('V20.5.77 typed editor bridge is immutable, pure and installed once',async(
  assert.equal(api.singleNativeWriter,true);assert.ok(Object.isFrozen(api));
  assert.equal(host.VC_RALLY_EDITOR_LANE_20577,api);
  assert.equal(mod.installRallyEditorLane(host),api);
- const typed=read('src/domain/rally-editor-lane.ts')+read('src/domain/rally-editor-lane-runtime.ts');
+ const typed=read('src/features/match/rally-editor-lane.ts')+read('src/features/match/rally-editor-lane-runtime.ts');
  for(const forbidden of ['scoutSave(', 'scoutPushAction(', 'localStorage', 'indexedDB',
   'supabase','fetch(','.awardPoint(','.undoRally(','.scoreUs='])
   assert.equal(typed.includes(forbidden),false,forbidden);

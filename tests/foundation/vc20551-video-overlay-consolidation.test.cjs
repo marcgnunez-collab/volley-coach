@@ -175,8 +175,8 @@ test('V20.5.51 removes only the V7.0 match wrapper, preserving V7.0 video and sc
  assert.ok(source.includes('push:action=>scoutPushAction(action)'));
  assert.ok(read('src/vc2055-entry.ts').includes('installMatchVideoOverlayBridge(window)'));
  assert.ok(read('213-vc2021-scouting-speed-pro.js').includes('vc20551VideoOverlay'));
- const pure=read('src/domain/scout-match-video-overlay.ts'),
-  runtime=read('src/domain/scout-match-video-overlay-runtime.ts');
+ const pure=read('src/features/video/scout-match-video-overlay.ts'),
+  runtime=read('src/features/video/scout-match-video-overlay-runtime.ts');
  for(const forbidden of ['Date.now','scoutNow','localStorage','indexedDB','supabase',
   'scoutPushAction(', 'scoutSave(', 'v121AwardPoint','window.MatchState='])
   assert.equal(pure.includes(forbidden)||runtime.includes(forbidden),false,forbidden);

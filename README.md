@@ -9,7 +9,7 @@ Requisitos: Node.js 24 o superior, npm. `npm ci`, `npm run dev`. Para comprobar 
 ## Estructura
 
 - `legacy-src/scouting/`: 17 fragmentos ordenados del código clásico de Scouting. El archivo raíz `021-core-scouting-v150-monolithic.js` es una salida generada, no una segunda fuente editable.
-- `src/`: módulos TypeScript y ESM de dominio, estado, interfaz e infraestructura.
+- `src/`: `features/` para módulos funcionales, `domain/` para reglas compartidas, `infrastructure/` para persistencia y recuperación, `app/` para arranque y `state/` para contratos compartidos.
 - `tests/foundation/`: suites de arquitectura y regresión, ejecutadas explícitamente por `test:foundation`.
 - `test-audit/`: ensayos de sincronización, fixtures y recuperación real (se mantienen las rutas de navegador en esta fase).
 - `scripts/`: compilación, auditorías y generación de adaptadores.
@@ -21,6 +21,8 @@ Requisitos: Node.js 24 o superior, npm. `npm ci`, `npm run dev`. Para comprobar 
 
 ## Código clásico de Scouting
 
-Editar los fragmentos registrados en `legacy-src/scouting/manifest.json`. Para modificar una de las veinte funciones canónicas, editar su TypeScript en `src/domain/`. Ejecutar `npm run generate:scout-fallbacks` para regenerar los fragmentos y el archivo raíz, y `npm run prebuild` para verificar la correspondencia exacta. Para ensamblar únicamente el archivo raíz: `npm run generate:scouting-source`. Los fragmentos conservan una sola clausura léxica; todavía no son módulos ESM independientes.
+Editar los fragmentos registrados en `legacy-src/scouting/manifest.json`. Para modificar una de las veinte funciones canónicas, editar su TypeScript en su carpeta propietaria (inventario `scripts/feature-source-migration.json`). Ejecutar `npm run generate:scout-fallbacks` para regenerar los fragmentos y el archivo raíz, y `npm run prebuild` para verificar la correspondencia exacta. Para ensamblar únicamente el archivo raíz: `npm run generate:scouting-source`. Los fragmentos conservan una sola clausura léxica; todavía no son módulos ESM independientes.
 
-Para modificar los cálculos canónicos de sesión de entrenamiento y clips: editar `src/training/session-core.ts` o `src/video/clip-read-core.ts` y ejecutar `npm run generate:training-video`. No editar manualmente los bloques `VC2083_GENERATED`.
+Para modificar los cálculos canónicos de sesión de entrenamiento y clips: editar `src/features/training/session-core.ts` o `src/features/video/clip-read-core.ts` y ejecutar `npm run generate:training-video`. No editar manualmente los bloques `VC2083_GENERATED`.
+
+Desde V20.9.5 el espacio de alineaciones y notas de vídeo tiene su propia fuente en `src/features/scouting/workspace/install-scout-workspace.mjs`. Ejecutar `npm run generate:scout-workspace` para regenerar su archivo clásico independiente. La auditoría `npm run audit:features` comprueba la propiedad de los módulos trasladados y la separación de las reglas de dominio. Véase [arquitectura por funcionalidades](docs/migracion/V20.10.0_FEATURE_ARCHITECTURE.md).

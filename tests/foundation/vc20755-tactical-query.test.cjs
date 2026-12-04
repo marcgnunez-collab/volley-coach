@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),ts=require('typescript');
 const cache=new Map();function loadTS(name){const file=path.resolve(require('node:path').resolve(__dirname,'../..'),name);if(cache.has(file))return cache.get(file).exports;const mod={exports:{}};cache.set(file,mod);const js=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;new Function('module','exports','require',js)(mod,mod.exports,dep=>{assert.ok(dep.startsWith('.'));return loadTS(path.resolve(path.dirname(file),dep+'.ts'));});return mod.exports;}
-const typed=loadTS('src/domain/scout-tactical-query.ts');
+const typed=loadTS('src/features/tactical/scout-tactical-query.ts');
 const {historicalTacticalProjection,reference}=require('../../test-audit/fixtures/tactical-historical-projection.cjs');
 const source=fs.readFileSync(path.resolve(__dirname,'../../011-v5115-pdf-rosters-script.js'),'utf8');
 function registry(text=source){const begin=text.indexOf('/* VC20713_ANALYSIS_QUERY_BEGIN'),end=text.indexOf('/* VC20713_ANALYSIS_QUERY_END */',begin);assert.ok(begin>=0&&end>begin);const window={};vm.runInNewContext(text.slice(begin,end),{window});return window;}

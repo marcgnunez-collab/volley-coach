@@ -10,7 +10,7 @@ const ROOT=fileURLToPath(new URL('../',import.meta.url));
 export const BEGIN='/* VC2091_TEAM_CONTEXT_BEGIN */', END='/* VC2091_TEAM_CONTEXT_END */';
 export const names=['scoutContextMatches','scoutContextActiveId','scoutContextFind','scoutContextSet','scoutContextOpenId'];
 export function renderTeamContext(root=ROOT){
- const file='src/domain/scout-team-context.ts',source=readFileSync(path.join(root,file),'utf8');
+ const file='src/features/match/scout-team-context.ts',source=readFileSync(path.join(root,file),'utf8');
  const ast=ts.createSourceFile(file,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TS);
  if(ast.parseDiagnostics.length||ast.statements.length!==names.length||ast.statements.some((n,i)=>!ts.isFunctionDeclaration(n)||n.name?.text!==names[i]||!n.body))throw Error('Unexpected team context declaration');
  const plain=ast.statements.map(n=>n.getText(ast).replace(/^export\s+/, '')).join('\n');

@@ -7,7 +7,7 @@ import {createRequire} from 'node:module';
 const ts=createRequire(import.meta.url)('typescript');
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
 function walk(dir){return readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(dir,e.name)):e.isFile()&&/\.(?:ts|mjs|js)$/.test(e.name)?[path.join(dir,e.name)]:[]);}
-export function auditArchitecture(root=ROOT){
+export function auditArchitecture(root=ROOT,{includeEdges=false}={}){
  root=path.resolve(root);
  const src=path.join(root,'src'),relative=p=>path.relative(root,p).replaceAll(path.sep,'/');
  const config=JSON.parse(readFileSync(path.join(root,'tsconfig.json'),'utf8'));
@@ -50,7 +50,7 @@ export function auditArchitecture(root=ROOT){
  const eager=new Set();function reachEager(n){if(eager.has(n)||!eagerGraph.has(n))return;eager.add(n);for(const d of eagerGraph.get(n))reachEager(d);}
  reachEager('src/vc2055-entry.ts');reachEager('src/vc2054-entry.ts');
  const ownership={};for(const file of nodes){const section=file.split('/').length>2?file.split('/')[1]:'entry';ownership[section]=(ownership[section]||0)+1;}
- return {errors:[...new Set(errors)].sort(),modules:nodes.length,edges:edges.length,runtimeEdges:edges.filter(e=>!e.typeOnly).length,typeEdges:edges.filter(e=>e.typeOnly).length,cycles,external,dynamic:[...new Set(dynamic)].sort(),ownership,eagerModules:eager.size,lazyOnly:nodes.filter(n=>reachable.has(n)&&!eager.has(n)),notRuntimeReachable:nodes.filter(n=>!reachable.has(n))};
+ return {...(includeEdges?{dependencyEdges:edges}:{}),errors:[...new Set(errors)].sort(),modules:nodes.length,edges:edges.length,runtimeEdges:edges.filter(e=>!e.typeOnly).length,typeEdges:edges.filter(e=>e.typeOnly).length,cycles,external,dynamic:[...new Set(dynamic)].sort(),ownership,eagerModules:eager.size,lazyOnly:nodes.filter(n=>reachable.has(n)&&!eager.has(n)),notRuntimeReachable:nodes.filter(n=>!reachable.has(n))};
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const result=auditArchitecture();console.log(JSON.stringify(result,null,2));if(result.errors.length)process.exitCode=1;

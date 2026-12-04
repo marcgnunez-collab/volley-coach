@@ -1,4 +1,5 @@
 [
+  "vc20100-feature-layout.test.cjs",
   "vc2050-foundation.test.cjs",
   "vc2051-scouting-expert.test.cjs",
   "vc20510-live-statistics.test.cjs",
@@ -154,5 +155,6 @@
   "vc2091-scout-team-context.test.cjs",
   "vc2092-scout-command-core.test.cjs",
   "vc2093-scout-rally-core.test.cjs",
-  "vc2094-scout-session.test.cjs"
+  "vc2094-scout-session.test.cjs",
+  "vc2095-scout-workspace.test.cjs"
 ]

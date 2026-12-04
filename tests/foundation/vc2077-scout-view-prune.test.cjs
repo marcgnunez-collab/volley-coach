@@ -40,7 +40,7 @@ test('native point, undo, lineup and live-action ownership stays in Scouting',()
   ['window.scoutAwardPoint=',9],['window.scoutUndoRally=',6],
   ['window.scoutSaveLineup=',8],['window.scoutAddManualAction=',7],
   ['window.scoutCreateMatch=',3]
- ])assert.equal(core.split(name).length-1,count,name);
+ ])assert.equal((core+read('vc2095-scout-workspace.js')).split(name).length-1,count,name);
  assert.ok(core.includes('const V902_JOURNAL_DB='));
  assert.ok(core.includes('let v20560TypedCheckpoints='));
  assert.ok(core.includes('window.VC_SCOUT_VIDEO_BRIDGE='));

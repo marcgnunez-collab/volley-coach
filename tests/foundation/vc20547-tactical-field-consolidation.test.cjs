@@ -134,8 +134,8 @@ test('V20.5.47 only removes V8.3/V8.4 field wrappers and leaves original writers
  assert.ok(read('src/vc2055-entry.ts').includes('installScoutTacticalFieldsBridge(window)'));
  const speed=read('213-vc2021-scouting-speed-pro.js');
  assert.ok(speed.includes('vc20547Tactical'));
- const pure=read('src/domain/scout-action-tactical-fields.ts'),
-  runtime=read('src/domain/scout-action-tactical-fields-runtime.ts');
+ const pure=read('src/features/scouting/engine/scout-action-tactical-fields.ts'),
+  runtime=read('src/features/scouting/engine/scout-action-tactical-fields-runtime.ts');
  for(const forbidden of ['Date.now','scoutNow','localStorage','indexedDB','supabase','scoutPushAction(',
   'scoutSave(', 'v121AwardPoint','window.MatchState='])
   assert.equal(pure.includes(forbidden)||runtime.includes(forbidden),false,forbidden);

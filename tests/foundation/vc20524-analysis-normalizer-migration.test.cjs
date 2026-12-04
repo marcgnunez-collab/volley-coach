@@ -141,7 +141,7 @@ test('V20.5.24 preserves legacy writers, module ordering and the published asset
  assert.ok(require('../../scripts/foundation-suites.json').includes('vc20524-analysis-normalizer-migration.test.cjs'));
  assert.ok(pkg.scripts['benchmark:analysis'].includes('scripts/benchmark-analysis-normalizer.mjs'));
  assert.ok(read('scripts/benchmark-analysis-normalizer.mjs').includes('BENCH-SYNTHETIC'));
- for(const file of ['src/state/analysis-normalizer.ts','src/state/analysis-normalize-runtime.ts']){
+ for(const file of ['src/features/analytics/analysis-normalizer.ts','src/features/analytics/analysis-normalize-runtime.ts']){
   const source=read(file);
   for(const forbidden of ['localStorage','indexedDB','supabase','scoutSave(',
    'scoutPushAction(','v121AwardPoint=','window.MatchState='])

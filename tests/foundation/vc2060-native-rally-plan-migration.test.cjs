@@ -69,8 +69,8 @@ test('V20.6.0 exports pure, frozen plans and a single native-only Vite bridge',a
  assert.equal(host.VC_NATIVE_RALLY_PLAN_2060,bridge);
  assert.equal(mod.installNativeRallyPlan(host),bridge);
  for(const name of ['nextRotation','point','undo'])assert.equal(typeof bridge[name],'function');
- const typed=read('src/domain/scout-native-rally-plan.ts')+
-  read('src/domain/scout-native-rally-plan-runtime.ts');
+ const typed=read('src/features/match/scout-native-rally-plan.ts')+
+  read('src/features/match/scout-native-rally-plan-runtime.ts');
  for(const forbidden of ['scoutSave(', 'localStorage','indexedDB','supabase','fetch(',
   '.scoreUs++','.scoreOpponent++','.rallies.push(','.rallies.pop('])
   assert.equal(typed.includes(forbidden),false,forbidden);

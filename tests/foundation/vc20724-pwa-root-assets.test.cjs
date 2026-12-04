@@ -110,7 +110,7 @@ test('Vite publishes exactly the active root assets, with only the documented ES
   'Vite must publish the TypeScript replacement, not the legacy diagnostic');
  const {REPORT_FILE,stripReportLayout}=await import('../../scripts/generate-report-video-adapters.mjs');
  for(const file of canonical){
-  const expected=file===REPORT_FILE?Buffer.from(stripReportLayout(read(file),read('src/reports/match-report-layout.mjs'))):fs.readFileSync(path.join(root,file));
+  const expected=file===REPORT_FILE?Buffer.from(stripReportLayout(read(file),read('src/features/reports/match-report-layout.mjs'))):fs.readFileSync(path.join(root,file));
   assert.deepEqual(fs.readFileSync(path.join(dist,file)),expected,file+' matches its expected publication bytes');
  }
  const hashed=fs.readdirSync(path.join(dist,'assets'));

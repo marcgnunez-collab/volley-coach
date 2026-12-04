@@ -18,7 +18,7 @@ test('assembly gate detects source drift, unknown parts and missing fragments; w
 });
 test('canonical training and clip source has exactly 17 generated routes and no retired global adapters',async()=>{
  const {generateTrainingVideo,rewrite}=await import('../../scripts/generate-training-video-core.mjs');assert.equal(generateTrainingVideo(root),17);
- for(const name of ['src/training/session-runtime.ts','src/video/clip-read-runtime.ts'])assert.ok(!fs.existsSync(path.join(root,name)));
+ for(const name of ['src/training/session-runtime.ts','src/video/clip-read-runtime.ts','src/features/training/session-runtime.ts','src/features/video/clip-read-runtime.ts'])assert.ok(!fs.existsSync(path.join(root,name)));
  for(const name of ['002-core-training-v150-monolithic.js','026-v720-clip-studio-module.js','src/vc2055-entry.ts'])assert.doesNotMatch(read(name),/VC_TRAINING_SESSION_20761|VC_CLIP_READ_20761|installTrainingSessionBridge|installClipReadBridge/);
  const source=read('002-core-training-v150-monolithic.js');assert.throws(()=>rewrite(root,'002-core-training-v150-monolithic.js',source.replace('/* VC2083_GENERATED_fundamentosConMinutos_0_BEGIN */','/* damaged */')),/Missing generated boundary/);
 });

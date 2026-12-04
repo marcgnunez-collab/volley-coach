@@ -9,7 +9,7 @@ const ts=createRequire(import.meta.url)('typescript');
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
 export const BEGIN='/* VC2094_SESSION_BEGIN */', END='/* VC2094_SESSION_END */';
 export function renderSession(root=ROOT){
- const file='src/domain/scout-session.ts',source=readFileSync(path.join(root,file),'utf8');
+ const file='src/features/match/scout-session.ts',source=readFileSync(path.join(root,file),'utf8');
  const ast=ts.createSourceFile(file,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TS);
  if(ast.parseDiagnostics.length||ast.statements.length!==1||!ts.isFunctionDeclaration(ast.statements[0])||ast.statements[0].name?.text!=='createScoutSession')throw Error('Unexpected session declaration');
  const js=ts.transpileModule(ast.statements[0].getText(ast).replace(/^export\s+/,''),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.None,removeComments:true}}).outputText.trim();

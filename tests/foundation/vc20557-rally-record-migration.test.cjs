@@ -164,7 +164,7 @@ test('release publishes the typed record bridge without changing scoring, storag
  assert.ok(monolith.includes("scoutV20557SelectRecord('restore'"));
  assert.ok(monolith.includes('const vcIntegrityEventsBefore=scoutArr(m.events).length'));
  assert.ok(monolith.includes('scoutSave();'));
- const pure=read('src/domain/rally-record.ts'),runtime=read('src/domain/rally-record-runtime.ts');
+ const pure=read('src/features/match/rally-record.ts'),runtime=read('src/features/match/rally-record-runtime.ts');
  for(const forbidden of ['localStorage','indexedDB','supabase','scoutSave(', 'scoutAwardPoint(', 'scoutUndoRally('])
   assert.ok(!pure.includes(forbidden)&&!runtime.includes(forbidden),forbidden);
 });

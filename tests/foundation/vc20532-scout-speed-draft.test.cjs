@@ -94,8 +94,8 @@ test('legacy dock automatically falls back if the TypeScript bridge is missing, 
 
 test('release installs exactly one input-only TS bridge, preserves native writers and cache version',()=>{
  const pkg=JSON.parse(read('package.json')),entry=read('src/vc2055-entry.ts'),
-  html=read('index.html'),sw=read('service-worker.js'),runtime=read('src/state/scouting-speed-draft-runtime.ts'),
-  typed=read('src/state/scouting-speed-draft.ts');
+  html=read('index.html'),sw=read('service-worker.js'),runtime=read('src/features/scouting/state/scouting-speed-draft-runtime.ts'),
+  typed=read('src/features/scouting/state/scouting-speed-draft.ts');
  assert.equal(pkg.version,require('../../scripts/retained-legacy-assets.json').updatedIn);
  assert.ok(require('../../scripts/foundation-suites.json').includes('vc20532-scout-speed-draft.test.cjs'));
  assert.ok(html.includes('vc2055-domain-core.mjs?v=20.7.0'));

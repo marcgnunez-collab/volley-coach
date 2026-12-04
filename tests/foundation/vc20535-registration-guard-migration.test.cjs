@@ -106,7 +106,7 @@ test('V20.5.35 publishes a single pure guard without a second scorer, DB or clou
  assert.ok(html.includes('vc2055-domain-core.mjs?v=20.7.0'));
  assert.ok(sw.includes('native-registration-guard-20.5.35'));
  assert.ok(read('src/vc2055-entry.ts').includes('installRegistrationGuardBridge(window)'));
- const source=read('src/domain/scout-registration-guard.ts'),runtime=read('src/domain/scout-registration-guard-runtime.ts');
+ const source=read('src/features/scouting/engine/scout-registration-guard.ts'),runtime=read('src/features/scouting/engine/scout-registration-guard-runtime.ts');
  for(const forbidden of ['indexedDB','supabase','scoutSave(', 'scoutPushAction(',
   'v121AwardPoint=', 'window.MatchState=', 'localStorage','setItem(','fetch('])
   assert.equal(source.includes(forbidden)||runtime.includes(forbidden),false,forbidden);

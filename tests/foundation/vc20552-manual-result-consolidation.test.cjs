@@ -183,7 +183,7 @@ test('V20.5.52 removes only V8.6.1 normalization wrapper and keeps manual score 
  assert.ok(source.includes('v20554FinalizationReady=true'));
  assert.ok(read('src/vc2055-entry.ts').includes('installMatchManualResultBridge(window)'));
  assert.ok(read('213-vc2021-scouting-speed-pro.js').includes('vc20552ManualResult'));
- const pure=read('src/domain/scout-match-manual-result.ts'),runtime=read('src/domain/scout-match-manual-result-runtime.ts');
+ const pure=read('src/features/match/scout-match-manual-result.ts'),runtime=read('src/features/match/scout-match-manual-result-runtime.ts');
  for(const forbidden of ['Date.now','scoutNow','localStorage','indexedDB','supabase',
   'scoutPushAction(', 'scoutSave(', 'v121AwardPoint','window.MatchState='])
   assert.ok(!pure.includes(forbidden)&&!runtime.includes(forbidden),forbidden);

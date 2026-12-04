@@ -156,7 +156,7 @@ test('source release exports the pilot but never mounts a second production writ
  assert.ok(html.includes('vc2055-domain-core.mjs?v=20.7.0'));
  assert.ok(html.includes('vc2055-domain.css?v=20.7.0'));
  assert.ok(sw.includes('transaction-pilot-20.5.16'));
- const module=read('src/domain/rally-transaction-pilot.ts');
+ const module=read('src/features/match/rally-transaction-pilot.ts');
  const entry=read('src/vc2055-entry.ts');
  assert.ok(entry.includes("export {createRallyTransactionPilot}"));
  assert.equal(entry.includes('createRallyTransactionPilot(window)'),false);

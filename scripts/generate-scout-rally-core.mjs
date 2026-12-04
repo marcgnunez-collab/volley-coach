@@ -8,7 +8,7 @@ import {createRequire} from 'node:module';
 import {readScoutingParts,writeScoutingParts,CORE} from './assemble-legacy-scouting.mjs';
 const ts=createRequire(import.meta.url)('typescript');
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
-const domain='src/domain/';
+const domain='src/features/match/';
 function declarations(root,file,names){
  const full=path.join(root,domain+file+'.ts');
  const ast=ts.createSourceFile(full,readFileSync(full,'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TS);

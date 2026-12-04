@@ -68,7 +68,7 @@ test('cumulative retirement inventory and service worker keep original source fi
  for(const file of retired){
   if(fs.existsSync(path.join(require('node:path').resolve(__dirname,'../..'),file)))continue;
   if(file==='182-vc1925-library-health.js'){
-   assert.ok(read('src/video/library-health.ts').includes('auditLibraryIndices'),
+   assert.ok(read('src/features/video/library-health.ts').includes('auditLibraryIndices'),
     'the typed video-library projection remains available when its legacy source is absent');
   }else{
    assert.equal(sha(read(file)),hashes[file],file+' remains verifiable in its canonical bundle');

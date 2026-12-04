@@ -159,7 +159,7 @@ test('V20.5.25 deployment keeps existing writers and bridge ordering intact',()=
  for(const name of ['filter','evaluate','points','coverage','reconcile'])
   assert.ok(engine.includes(`${name}:${name}Compat`),name);
  assert.ok(require('../../scripts/foundation-suites.json').includes('vc20525-analysis-operations-migration.test.cjs'));
- for(const file of ['src/state/analysis-operations.ts','src/state/analysis-operations-runtime.ts']){
+ for(const file of ['src/features/analytics/analysis-operations.ts','src/features/analytics/analysis-operations-runtime.ts']){
   for(const forbidden of ['localStorage','indexedDB','supabase','scoutSave(',
    'scoutPushAction(','v121AwardPoint=','window.MatchState='])
    assert.ok(!read(file).includes(forbidden),`${file}: ${forbidden}`);

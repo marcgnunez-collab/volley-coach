@@ -114,7 +114,7 @@ test('published assets, source and optional bundle reference V20.5.6 without a n
   'the stable domain module remains in source only; Vite uses the hashed bundle');
  const {mountShadowPanel,classifyPreflight,createShadowSession}=await compiled();
  for(const fn of [mountShadowPanel,classifyPreflight,createShadowSession])assert.equal(typeof fn,'function');
- for(const file of ['src/domain/shadow-validation.ts','src/domain/shadow-runtime.ts']){
+ for(const file of ['src/domain/shadow-validation.ts','src/diagnostics/domain-shadow-runtime.ts']){
   const code=fs.readFileSync(path.join(root,file),'utf8');
   for(const forbidden of ['scoutSave(', 'scoutPushAction(', 'localStorage', 'indexedDB', 'supabase', 'cloudClient.', 'v121AwardPoint=', 'window.MatchState='])
    assert.ok(!code.includes(forbidden),`${file}: ${forbidden}`);

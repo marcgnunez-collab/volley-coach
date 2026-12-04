@@ -185,7 +185,7 @@ test('V20.5.11 is bundled, versioned and never writes to the legacy match or clo
  assert.ok(css.includes('.vc20511-boxscore'));
  assert.ok(sw.includes('player-boxscore-20.5.11'));
  assert.ok(entry.includes('mountPlayerBoxscore(window)'));
- for(const file of ['src/state/player-boxscore.ts','src/state/player-boxscore-runtime.ts']){
+ for(const file of ['src/features/players/player-boxscore.ts','src/features/players/player-boxscore-runtime.ts']){
   const source=fs.readFileSync(path.join(root,file),'utf8');
   for(const forbidden of ['scoutSave(', 'scoutPushAction(', 'localStorage', 'indexedDB', 'supabase', 'cloudClient.', 'v121AwardPoint=', 'window.MatchState='])
    assert.equal(source.includes(forbidden),false,`${file}: ${forbidden}`);

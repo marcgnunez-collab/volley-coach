@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const root=path.resolve(__dirname,'../..'),read=n=>fs.readFileSync(path.join(root,n),'utf8');
 const source=read('021-core-scouting-v150-monolithic.js');
 const changes=require('../../test-audit/fixtures/scout-team-context-v2090.json');
-const compiled=()=>import('../../src/domain/scout-team-context.ts');
+const compiled=()=>import('../../src/features/match/scout-team-context.ts');
 function context(){const start=source.indexOf('/* VC2091_TEAM_CONTEXT_BEGIN */'),end=source.indexOf('/* VC2091_TEAM_CONTEXT_END */');const c={};vm.runInNewContext(source.slice(start,end),c);return c;}
 const old={matches:(raw,normalize)=>(Array.isArray(raw)?raw:[]).map(normalize),active:raw=>Number(raw)||null,find:(records,id)=>records.find(m=>Number(m.id)===Number(id))||null,set:m=>m?.sets?.find(s=>Number(s.number)===Number(m.currentSet))||null,open:(matches,id)=>{const wanted=Number(id)||0;return wanted&&matches.some(x=>Number(x.id)===wanted&&x.status!=='finished')?wanted:null;}};
 test('canonical source generates the exact synchronous runtime, with every migrated callsite accounted for',async()=>{

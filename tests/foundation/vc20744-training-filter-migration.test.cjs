@@ -10,9 +10,9 @@ const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 test('Training filters use typed primary computation with native fallback and unchanged storage',()=>{
  const entry=read('src/vc2055-entry.ts');
  const native=read('002-core-training-v150-monolithic.js');
- const core=read('src/training/library-filter.ts');
- const runtime=read('src/training/library-filter-runtime.ts');
- assert.ok(entry.includes("from './training/library-filter-runtime'"));
+ const core=read('src/features/training/library-filter.ts');
+ const runtime=read('src/features/training/library-filter-runtime.ts');
+ assert.ok(entry.includes("from './features/training/library-filter-runtime'"));
  assert.ok(entry.includes(' installTrainingFilterBridge(window);'));
  assert.ok(core.includes('export function filterTrainingLibrary'));
  assert.ok(!/\b(?:localStorage|indexedDB|supabase|fetch|document)\b/i.test(core));
@@ -30,7 +30,7 @@ test('Training filters use typed primary computation with native fallback and un
 test('Typed filter matches the original predicate on exercise searches, sections and custom/favorite data',()=>{
  const code=String.raw`
  import assert from 'node:assert/strict';
- import {filterTrainingLibrary} from './src/training/library-filter.ts';
+ import {filterTrainingLibrary} from './src/features/training/library-filter.ts';
  const fixtures=[
  {id:1,nombre:'Recepción 6x6',descripcion:'Partido',objetivo:'Salida K1',fundamentos:['Recepción'],nivel:'Avanzado',escuela:'Propia',favorito:true,tipo:'Juego',material:'Balones',sector:'t'},
  {id:2,nombre:'Ataque rápido',descripcion:'Tiempo corto',objetivo:'Central',fundamentos:['Ataque'],nivel:null,escuela:'Italia',favorito:false,tipo:'Analítico',material:'Red',sector:'r'},

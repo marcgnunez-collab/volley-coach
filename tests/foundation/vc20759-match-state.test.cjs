@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),ts=require('typescript');
 const {stripMatchStateAdapters}=require('../../test-audit/fixtures/scouting-core-before-lazy-reports.cjs');
 const cache=new Map();function loadTS(name){const file=path.resolve(require('node:path').resolve(__dirname,'../..'),name);if(cache.has(file))return cache.get(file).exports;const mod={exports:{}};cache.set(file,mod);const js=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;new Function('module','exports','require',js)(mod,mod.exports,dep=>loadTS(path.resolve(path.dirname(file),dep+'.ts')));return mod.exports;}
-const canonical=loadTS('src/domain/scout-match-state.ts');
+const canonical=loadTS('src/features/match/scout-match-state.ts');
 const core=fs.readFileSync(require('node:path').resolve(__dirname,'../..')+'/021-core-scouting-v150-monolithic.js','utf8');const original=stripMatchStateAdapters(core);
 const keys=['scoutEmptyLineup','scoutNormalizeLineup','scoutNormalizeRoles','scoutNormalizeLibero','scoutCurrentRallySnapshot','scoutActionCount'];
 const names=['emptyLineup','normalizeLineup','normalizeRoles','normalizeLibero','rallySnapshot','actionCount'];

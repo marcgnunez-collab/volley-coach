@@ -169,8 +169,9 @@ test('diagnostic mounts in Gestión, reads canonical data and disposes event lis
 });
 
 test('TypeScript source and generated domain module contain no second writer or storage path',()=>{
- const dir=path.join(root,'src/domain');
- const texts=fs.readdirSync(dir).filter(name=>name.endsWith('.ts')).map(name=>fs.readFileSync(path.join(dir,name),'utf8'));
+ const manifest=require('../../scripts/feature-source-migration.json');
+ const files=manifest.previousDomainFiles.map(name=>manifest.moves[name]||name);
+ const texts=files.map(name=>fs.readFileSync(path.join(root,name),'utf8'));
  texts.push(fs.readFileSync(path.join(root,'src/vc2055-entry.ts'),'utf8'));
  for(const source of texts)for(const forbidden of ['scoutSave(', 'scoutPushAction(', 'localStorage', 'indexedDB', 'supabase', 'cloudClient.', 'v121AwardPoint=', 'window.MatchState='])
   assert.equal(source.includes(forbidden),false,forbidden);

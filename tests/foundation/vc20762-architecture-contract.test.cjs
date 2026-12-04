@@ -38,7 +38,7 @@ async function fixture(){
  const retired=new Set(require('../../scripts/retained-legacy-assets.json').groups.flatMap(g=>g.files));
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'vc-publication-'));const write=(n,v)=>fs.writeFileSync(path.join(dir,n),v);
  for(const e of fs.readdirSync(root,{withFileTypes:true}))if(e.isFile()&&STATIC_EXT.test(e.name)&&!excludedFromPublication(e.name,retired)){
-  if(e.name===REPORT_FILE)write(e.name,stripReportLayout(read(e.name),read('src/reports/match-report-layout.mjs')));
+  if(e.name===REPORT_FILE)write(e.name,stripReportLayout(read(e.name),read('src/features/reports/match-report-layout.mjs')));
   else fs.copyFileSync(path.join(root,e.name),path.join(dir,e.name));
  }
  for(const name of LAZY_ASSETS)fs.copyFileSync(path.join(root,name),path.join(dir,name));

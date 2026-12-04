@@ -44,7 +44,7 @@ function preserveLegacyRuntime(){
     if(Object.values(bundle).some(asset=>asset.fileName===entry.name))continue;
     const source=entry.name===REPORT_FILE
      ?stripReportLayout(await readFile(path.join(ROOT,entry.name),'utf8'),
-       await readFile(path.join(ROOT,'src/reports/match-report-layout.mjs'),'utf8'))
+       await readFile(path.join(ROOT,'src/features/reports/match-report-layout.mjs'),'utf8'))
      :await readFile(path.join(ROOT,entry.name));
     this.emitFile({type:'asset',fileName:entry.name,source});
    }

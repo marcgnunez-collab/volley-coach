@@ -35,7 +35,7 @@ test('native classic lexical arrays are reused, with zero network calls and isol
  import assert from 'node:assert/strict';
  import {runInThisContext} from 'node:vm';
  import {readFileSync} from 'node:fs';
- import {loadTrainingCatalog,loadTrainingGroup} from './src/training/catalog-loader.ts';
+ import {loadTrainingCatalog,loadTrainingGroup} from './src/features/training/catalog-loader.ts';
  const expected=JSON.parse(readFileSync('vc20742-training-catalog.json','utf8')).groups;
  runInThisContext(readFileSync('vc2076-training-catalog-data.js','utf8'));
  assert.equal(Object.hasOwn(globalThis,'defaults'),false,'classic bindings are lexical, not global properties');
@@ -52,7 +52,7 @@ test('incomplete or invalid classic data falls back to one validated JSON reques
  import assert from 'node:assert/strict';
  import {runInThisContext} from 'node:vm';
  import {readFileSync} from 'node:fs';
- import {loadTrainingCatalog} from './src/training/catalog-loader.ts';
+ import {loadTrainingCatalog} from './src/features/training/catalog-loader.ts';
  const payload=JSON.parse(readFileSync('vc20742-training-catalog.json','utf8'));
  runInThisContext('const defaults=[];');
  let calls=0;globalThis.fetch=async()=>{calls++;return {ok:true,json:async()=>payload};};
@@ -63,7 +63,7 @@ test('invalid complete native catalog cannot bypass schema checks; offline failu
  import assert from 'node:assert/strict';
  import {runInThisContext} from 'node:vm';
  import {readFileSync} from 'node:fs';
- import {loadTrainingCatalog} from './src/training/catalog-loader.ts';
+ import {loadTrainingCatalog} from './src/features/training/catalog-loader.ts';
  const payload=JSON.parse(readFileSync('vc20742-training-catalog.json','utf8'));
  runInThisContext(readFileSync('vc2076-training-catalog-data.js','utf8'));
  runInThisContext('defaults.pop()');

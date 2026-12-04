@@ -187,7 +187,7 @@ test('release keeps only typed readers and one original writer while publishing 
  assert.ok(sw.includes('rally-shadow-20.5.15'));
  assert.ok(css.includes('.vc20515-shadow'));
  assert.ok(read('src/vc2055-entry.ts').includes('mountRallyShadowPanel(window)'));
- for(const file of ['src/domain/rally-shadow.ts','src/domain/rally-shadow-runtime.ts']){
+ for(const file of ['src/domain/rally-shadow.ts','src/diagnostics/domain-rally-shadow-runtime.ts']){
   const text=read(file);
   for(const illegal of ['scoutSave(', 'scoutPushAction(', 'localStorage', 'indexedDB', 'supabase',
    'cloudClient.', 'getSnapshot(', 'v121AwardPoint=', 'window.scoutAwardPoint='])

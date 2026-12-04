@@ -14,7 +14,9 @@ test('all 20 synchronous routes are generated exactly from their canonical typed
 });
 test('four retired bridges are absent from modern source and composition root; canonical TypeScript remains',()=>{
  for(const name of ['scout-match-state','scout-record-normalization','scout-match-summary','scout-analytics']){
-  assert.ok(fs.existsSync(path.join(root,'src/domain',(name==='scout-analytics'?'scout-player-statistics':name)+'.ts')));
+  const owner=['scout-match-state','scout-record-normalization'].includes(name)?'match':'analytics';
+  assert.ok(fs.existsSync(path.join(root,'src/features',owner,(name==='scout-analytics'?'scout-player-statistics':name)+'.ts')));
+  assert.ok(!fs.existsSync(path.join(root,'src/features',owner,name+'-runtime.ts')));
   assert.ok(!fs.existsSync(path.join(root,'src/domain',name+'-runtime.ts')));
   assert.ok(!read('src/vc2055-entry.ts').includes(name+'-runtime'));
  }

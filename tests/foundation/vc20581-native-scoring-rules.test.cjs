@@ -80,8 +80,8 @@ test('V20.5.81 frozen bridge exports only pure rules; Vite installs it once',asy
  assert.equal(mod.installNativeScoreRules(host),bridge);
  for(const method of ['target','hasWinner','countWonSets','rotateValues'])
   assert.equal(typeof bridge[method],'function');
- const typed=read('src/domain/scout-native-score-rules.ts')+
-  read('src/domain/scout-native-score-rules-runtime.ts');
+ const typed=read('src/features/match/scout-native-score-rules.ts')+
+  read('src/features/match/scout-native-score-rules-runtime.ts');
  for(const forbidden of ['scoutSave(', 'localStorage','indexedDB',
   'supabase','fetch(','.scoreUs++','.scoreOpponent++','.rallies.push('])
   assert.equal(typed.includes(forbidden),false,forbidden);

@@ -127,8 +127,8 @@ test('V20.5.37 lexer remains syntax-only and is included in source, tests and Vi
  assert.ok(read('src/vc2055-entry.ts').includes('installScoutingLexerBridge(window)'));
  assert.ok(read('021-core-scouting-v150-monolithic.js').includes('const lexical=v6108CheckedLex(raw)'));
  assert.ok(read('021-core-scouting-v150-monolithic.js').includes('push:action=>scoutPushAction(action)'));
- const lexer=read('src/domain/scout-code-lexer.ts'),
-  runtime=read('src/domain/scout-code-lexer-runtime.ts');
+ const lexer=read('src/features/scouting/engine/scout-code-lexer.ts'),
+  runtime=read('src/features/scouting/engine/scout-code-lexer-runtime.ts');
  for(const forbidden of ['scoutSave(', 'scoutPushAction(', 'v121AwardPoint', 'indexedDB',
   'localStorage','fetch(', 'supabase', 'setItem(', 'videoTime', 'playerNameSnapshot'])
   assert.equal(lexer.includes(forbidden)||runtime.includes(forbidden),false,forbidden);

@@ -154,7 +154,7 @@ test('all effective legacy installers and panel mounts remain inside one ordered
 });
 
 test('boot coordinator neither stores canonical matches nor owns media or sync writes',()=>{
- const source=read('src/state/bootstrap-coordinator.ts');
+ const source=read('src/app/bootstrap-coordinator.ts');
  for(const forbidden of ['scoutSave(', 'scoutAwardPoint(', 'scoutPushAction(',
   'localStorage', 'indexedDB','supabase','fetch(','.rallies.push(','.scoreUs++',
   'window.MatchState=', 'getSnapshot(', 'stopLiveDelay(', 'startLiveDelay('])

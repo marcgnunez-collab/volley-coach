@@ -103,8 +103,8 @@ test('V20.5.40 ships one directional/block wrapper, new player bridge and protec
  assert.ok(source.includes('const p=v6108ChooseOwnPlayer(num,oldAction)'));
  assert.ok(source.includes('push:action=>scoutPushAction(action)'));
  assert.ok(read('src/vc2055-entry.ts').includes('installScoutPlayerResolverBridge(window)'));
- const pure=read('src/domain/scout-player-resolution.ts'),
-  runtime=read('src/domain/scout-player-resolution-runtime.ts');
+ const pure=read('src/features/scouting/engine/scout-player-resolution.ts'),
+  runtime=read('src/features/scouting/engine/scout-player-resolution-runtime.ts');
  for(const forbidden of ['indexedDB','localStorage','supabase','fetch(', 'scoutSave(',
   'scoutPushAction(', 'v121AwardPoint', 'videoTime'])
   assert.equal(pure.includes(forbidden)||runtime.includes(forbidden),false,forbidden);

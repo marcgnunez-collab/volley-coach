@@ -39,7 +39,7 @@ test('one shared V43 reader keeps both old mirror error messages and exact compr
  }
  assert.equal(mod.CONFIRMED_CLUB_STORAGE_KEY,'volleyCoachStateV43');
  assert.equal(probe.log.put,0);assert.equal(probe.log.remove,0);
- for(const file of ['src/state/player-shadow-runtime.ts','src/state/training-shadow-runtime.ts']){
+ for(const file of ['src/infrastructure/storage/player-shadow-runtime.ts','src/infrastructure/storage/training-shadow-runtime.ts']){
   assert.match(read(file),/readConfirmedClubState\(win,/);
   assert.doesNotMatch(read(file),/const MAIN_KEY=/);
  }
@@ -130,7 +130,7 @@ test('manual Gestion control only executes on click and does not add a second st
  assert.equal(output.dataset.state,'verified');
  assert.equal(button.disabled,false);assert.equal(probe.log.put,0);
  for(const forbidden of ['fetch(','indexedDB.open(','localStorage.setItem(','localStorage.removeItem('])
-  assert.ok(!read('src/state/confirmed-storage-check-runtime.ts').includes(forbidden),forbidden);
+  assert.ok(!read('src/infrastructure/storage/confirmed-storage-check-runtime.ts').includes(forbidden),forbidden);
 });
 
 test('canonical active reader and set are shared by Scouting scope and observable projections',async()=>{
@@ -159,8 +159,8 @@ test('release uses one compiled TypeScript entry and preserves existing native w
  assert.match(read('src/vc2055-entry.ts'),/mountConfirmedStoragePanel\(window\)/);
  for(const marker of ['window.scoutAwardPoint=','window.scoutUndoRally=','const V902_JOURNAL_DB='])
   assert.ok(main.includes(marker),marker);
- assert.match(read('src/state/confirmed-club-state.ts'),/getItem\(CONFIRMED_CLUB_STORAGE_KEY\)/);
- assert.ok(!read('src/state/confirmed-club-state.ts').includes('setItem('));
+ assert.match(read('src/infrastructure/storage/confirmed-club-state.ts'),/getItem\(CONFIRMED_CLUB_STORAGE_KEY\)/);
+ assert.ok(!read('src/infrastructure/storage/confirmed-club-state.ts').includes('setItem('));
  assert.ok(require('../../scripts/foundation-suites.json').includes('vc20720-confirmed-storage.test.cjs'));
 });
 

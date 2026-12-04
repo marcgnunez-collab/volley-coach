@@ -234,7 +234,7 @@ test('V20.6.4 application shell, Vite exports and safe read-only policy are wire
  assert.ok(read('src/vc2055-entry.ts').includes('installRuntimeHealthBridge(window)'));
  assert.ok(read('src/vc2055-entry.ts').includes('mountRuntimeHealthPanel(window)'));
  assert.ok(read('vc2055-domain-core.mjs').includes('VC_RUNTIME_HEALTH_2064'));
- const source=read('src/state/runtime-health.ts')+read('src/state/runtime-health-runtime.ts');
+ const source=read('src/diagnostics/runtime-health.ts')+read('src/diagnostics/runtime-health-runtime.ts');
  for(const forbidden of ['scoutSave(', 'scoutAwardPoint(', 'scoutPushAction(',
   'localStorage','indexedDB','supabase','fetch(','.rallies.push(','.scoreUs++',
   'connectRealtime(', 'refreshPresence(', 'setItem(', 'getItem('])

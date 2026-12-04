@@ -62,8 +62,8 @@ test('V20.5.80 native-only controller bridge is immutable and installed once',as
  assert.equal(host.VC_RALLY_CONTROLLER_20580,lane);
  assert.equal(mod.installLiveRallyController(host),lane);
  assert.equal(typeof lane.create,'function');
- const typed=read('src/domain/scout-rally-controller.ts')+
-  read('src/domain/scout-rally-controller-runtime.ts');
+ const typed=read('src/features/match/scout-rally-controller.ts')+
+  read('src/features/match/scout-rally-controller-runtime.ts');
  for(const forbidden of ['scoutSave(', 'localStorage','indexedDB','supabase','fetch(',
   '.scoreUs++','.scoreOpponent++','.rallies.push(','.rallies.pop('])
   assert.equal(typed.includes(forbidden),false,forbidden);

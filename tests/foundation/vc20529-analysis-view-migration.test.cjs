@@ -110,9 +110,9 @@ test('V20.5.29 releases a typed analysis view without a new native or cloud writ
  assert.ok(sw.includes('analysis-view-20.5.29'));
  assert.ok(entry.includes('installAnalysisViewBridge(window)'));
  assert.ok(read('189-vc1938-professional-data-engine.js').includes('VC_ANALYSIS_VIEW_20529'));
- assert.ok(read('src/state/analysis-query-runtime.ts').includes('Vista Data Engine migrada a TypeScript'));
+ assert.ok(read('src/features/analytics/analysis-query-runtime.ts').includes('Vista Data Engine migrada a TypeScript'));
  assert.ok(require('../../scripts/foundation-suites.json').includes('vc20529-analysis-view-migration.test.cjs'));
- for(const file of ['src/state/analysis-view.ts','src/state/analysis-view-runtime.ts'])
+ for(const file of ['src/features/analytics/analysis-view.ts','src/features/analytics/analysis-view-runtime.ts'])
   for(const forbidden of ['localStorage','indexedDB','supabase','scoutSave(',
    'scoutPushAction(','v121AwardPoint=','window.MatchState='])
    assert.equal(read(file).includes(forbidden),false,`${file} contains ${forbidden}`);

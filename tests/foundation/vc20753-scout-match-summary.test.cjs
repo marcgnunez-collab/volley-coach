@@ -4,7 +4,7 @@ const restore=require('../../test-audit/fixtures/scouting-core-before-lazy-repor
 const read=name=>fs.readFileSync(path.join(require('node:path').resolve(__dirname,'../..'),name),'utf8');
 const cache=new Map();
 function loadTS(name){const file=path.resolve(require('node:path').resolve(__dirname,'../..'),name);if(cache.has(file))return cache.get(file).exports;const mod={exports:{}};cache.set(file,mod);const js=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;new Function('module','exports','require',js)(mod,mod.exports,dep=>{assert.ok(dep.startsWith('.'));return loadTS(path.resolve(path.dirname(file),dep+'.ts'));});return mod.exports;}
-const {summarizeScoutMatch}=loadTS('src/domain/scout-match-summary.ts');
+const {summarizeScoutMatch}=loadTS('src/features/analytics/scout-match-summary.ts');
 const core=read('021-core-scouting-v150-monolithic.js');
 const skills={S:'Saque',R:'Recepción',A:'Ataque',B:'Bloqueo',E:'Colocación',D:'Defensa'};
 function native(source,window={}){const start=source.indexOf('function scoutPercent('),end=source.indexOf('function scoutMatchForAnalysis(',start);assert.ok(start>=0&&end>start);return vm.runInNewContext(source.slice(start,end)+'\nscoutAnalysis;', {window,SCOUT_SKILLS:skills,scoutArr:x=>Array.isArray(x)?x:[],scoutAllRallies:m=>m.rallies});}

@@ -7,7 +7,7 @@ import {createRequire} from 'node:module';
 const ts=createRequire(import.meta.url)('typescript');
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
 export const FILE='011-v5115-pdf-rosters-script.js';
-export const SOURCE='src/domain/scout-tactical-query.ts';
+export const SOURCE='src/features/tactical/scout-tactical-query.ts';
 export const NAMES=Object.freeze(['scoutV640ActionRowsByRally','scoutV640DistributionEvents','scoutV640FilterAttacks','scoutV650Attacks','scoutV640FilterDistribution','scoutV650FilterSetter','scoutV650FilterAttacker']);
 const START='/* VC209_TACTICAL_CORE_BEGIN */',END='/* VC209_TACTICAL_CORE_END */';
 export function renderCore(root=ROOT){

@@ -136,7 +136,7 @@ test('release retains original scorer and V12.1 saves, with only the adapter as 
  assert.ok(adapter.includes('awardPoint:captured.point,undoRally:captured.undo'));
  assert.equal(adapter.includes('window.scoutAwardPoint='),false);
  assert.equal(adapter.includes('window.scoutUndoRally='),false);
- const ts=read('src/domain/rally-writer-runtime.ts');
+ const ts=read('src/features/match/rally-writer-runtime.ts');
  for(const forbidden of ['localStorage','indexedDB','supabase','scoutSave(', 'window.scoutAwardPoint=','window.scoutUndoRally='])
   assert.equal(ts.includes(forbidden),false,forbidden);
 });

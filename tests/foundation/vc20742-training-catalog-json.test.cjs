@@ -29,7 +29,7 @@ test('V20.7.42 new module only loads JSON on first call, validates it and protec
  const script=`
  import assert from 'node:assert/strict';
  import {readFileSync} from 'node:fs';
- import {loadTrainingCatalog,loadTrainingGroup,TRAINING_CATALOG_SCHEMA} from './src/training/catalog-loader.ts';
+ import {loadTrainingCatalog,loadTrainingGroup,TRAINING_CATALOG_SCHEMA} from './src/features/training/catalog-loader.ts';
  const data=JSON.parse(readFileSync('vc20742-training-catalog.json','utf8'));
  globalThis.document={baseURI:'https://volley-coach.example/app/index.html'};
  let calls=0;
@@ -53,7 +53,7 @@ test('V20.7.42 module loader rejects invalid data and permits retry',()=>{
  const script=`
  import assert from 'node:assert/strict';
  import {readFileSync} from 'node:fs';
- import {loadTrainingCatalog} from './src/training/catalog-loader.ts';
+ import {loadTrainingCatalog} from './src/features/training/catalog-loader.ts';
  const data=JSON.parse(readFileSync('vc20742-training-catalog.json','utf8'));
  globalThis.document={baseURI:'https://volley-coach.example/app/index.html'};
  let calls=0;
@@ -68,8 +68,8 @@ test('V20.7.42 module loader rejects invalid data and permits retry',()=>{
 });
 test('V20.7.42 only ESM exposes lazy catalog; old classic script stays the source for boot',()=>{
  const entry=read('src/vc2055-entry.ts');
- assert.ok(entry.includes("from './training/catalog-loader'"));
- assert.ok(read('src/training/catalog-loader.ts').includes("new URL(CATALOG_FILE, base)"));
+ assert.ok(entry.includes("from './features/training/catalog-loader'"));
+ assert.ok(read('src/features/training/catalog-loader.ts').includes("new URL(CATALOG_FILE, base)"));
  const html=read('index.html');
  assert.ok(!html.includes('vc20742-training-catalog.json'));
 });

@@ -9,8 +9,8 @@ import {readScoutingParts,writeScoutingParts} from './assemble-legacy-scouting.m
 const ts=createRequire(import.meta.url)('typescript');
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
 export const CORE='021-core-scouting-v150-monolithic.js';
-const state='src/domain/scout-match-state.ts',records='src/domain/scout-record-normalization.ts';
-const summary='src/domain/scout-match-summary.ts',players='src/domain/scout-player-statistics.ts',tactics='src/domain/scout-tactical-sequences.ts',rates='src/domain/statistical-rates.ts';
+const state='src/features/match/scout-match-state.ts',records='src/features/match/scout-record-normalization.ts';
+const summary='src/features/analytics/scout-match-summary.ts',players='src/features/analytics/scout-player-statistics.ts',tactics='src/features/tactical/scout-tactical-sequences.ts',rates='src/domain/statistical-rates.ts';
 const rateDeps=['roundWholePercent','wholePercent'];
 // Explicit dependency closure, including all clock and native normalization ports.
 // A missing declaration or an unexpected free variable is rejected at generation.
@@ -39,7 +39,7 @@ export const routes=Object.freeze([
 function ast(name,source,kind=ts.ScriptKind.TS){const tree=ts.createSourceFile(name,source,ts.ScriptTarget.Latest,true,kind);if(tree.parseDiagnostics.length)throw Error('Cannot parse '+name);return tree;}
 function declarations(root,file,names){
  const tree=ast(file,readFileSync(path.join(root,file),'utf8'));
- for(const n of tree.statements.filter(ts.isImportDeclaration))if(![summary,players,tactics].includes(file)||n.moduleSpecifier.text!=='./statistical-rates')throw Error(file+': unsupported compatibility dependency');
+ for(const n of tree.statements.filter(ts.isImportDeclaration))if(![summary,players,tactics].includes(file)||path.posix.normalize(path.posix.join(path.posix.dirname(file),n.moduleSpecifier.text+'.ts'))!==rates)throw Error(file+': unsupported compatibility dependency');
  return names.map(name=>{
   const found=tree.statements.filter(n=>ts.isFunctionDeclaration(n)&&n.name?.text===name||ts.isVariableStatement(n)&&n.declarationList.declarations.length===1&&n.declarationList.declarations[0].name.getText(tree)===name);
   if(found.length!==1)throw Error(file+': expected one declaration '+name);

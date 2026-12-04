@@ -141,8 +141,8 @@ test('V20.5.53 removes only the V7.0 rally wrapper, not video mapping or scoring
  assert.ok(source.includes('v20552ManualResultReady=true'));
  assert.ok(read('src/vc2055-entry.ts').includes('installRallyVideoBoundsBridge(window)'));
  assert.ok(read('213-vc2021-scouting-speed-pro.js').includes('vc20553RallyVideo'));
- const pure=read('src/domain/scout-rally-video-bounds.ts'),
-  runtime=read('src/domain/scout-rally-video-bounds-runtime.ts');
+ const pure=read('src/features/video/scout-rally-video-bounds.ts'),
+  runtime=read('src/features/video/scout-rally-video-bounds-runtime.ts');
  for(const forbidden of ['Date.now','scoutNow','localStorage','indexedDB','supabase',
   'scoutPushAction(', 'scoutSave(', 'v121AwardPoint','window.MatchState='])
   assert.ok(!pure.includes(forbidden)&&!runtime.includes(forbidden),forbidden);

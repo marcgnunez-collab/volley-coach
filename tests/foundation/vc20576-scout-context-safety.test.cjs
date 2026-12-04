@@ -43,8 +43,8 @@ test('V20.5.76 publishes one immutable native-only direct action lane',async()=>
  assert.equal(host.VC_SCOUT_DIRECT_LANE_20576,api);
  assert.equal(mod.installScoutDirectActionLane(host),api);
  assert.ok(Object.isFrozen(api));
- const typed=read('src/domain/scout-direct-action-lane.ts')+
-  read('src/domain/scout-direct-action-runtime.ts');
+ const typed=read('src/features/scouting/engine/scout-direct-action-lane.ts')+
+  read('src/features/scouting/engine/scout-direct-action-runtime.ts');
  for(const illegal of ['scoutSave(', 'scoutPushAction(', 'localStorage',
   'indexedDB','supabase','fetch(','.awardPoint(','.undoRally('])
   assert.equal(typed.includes(illegal),false,illegal);

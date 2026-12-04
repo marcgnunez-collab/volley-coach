@@ -130,7 +130,7 @@ test('V20.5.36 installs a typed preparation boundary and preserves protected wri
  assert.ok(html.includes('021-core-scouting-v150-monolithic.js?v=20.7.0'));
  assert.ok(sw.includes('scout-action-preparation-20.5.36'));
  assert.ok(read('src/vc2055-entry.ts').includes('installScoutingPreparationBridge(window)'));
- const typed=read('src/domain/scout-action-preparation.ts'),runtime=read('src/domain/scout-action-preparation-runtime.ts');
+ const typed=read('src/features/scouting/engine/scout-action-preparation.ts'),runtime=read('src/features/scouting/engine/scout-action-preparation-runtime.ts');
  for(const forbidden of ['indexedDB','supabase','scoutSave(', 'scoutPushAction(',
   'v121AwardPoint=', 'window.MatchState=', 'localStorage','setItem(','fetch('])
   assert.equal(typed.includes(forbidden)||runtime.includes(forbidden),false,forbidden);
