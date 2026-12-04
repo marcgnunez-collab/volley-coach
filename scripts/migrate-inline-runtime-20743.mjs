@@ -56,8 +56,10 @@ export function verifyInlineRuntime(){
  const revised=`./021-core-scouting-v150-monolithic.js?v=20.7.0&amp;rev=${version}`;
  const historical='./021-core-scouting-v150-monolithic.js?v=20.7.0&amp;rev=20.7.18';
  assert.equal(reconstructed.split(revised).length,3,'the two native core URLs must use the current scouting core revision');
+ const trainingRevised=`./002-core-training-v150-monolithic.js?v=20.7.6&amp;rev=${version}`;
+ const trainingHistorical='./002-core-training-v150-monolithic.js?v=20.7.6';
+ assert.equal(reconstructed.split(trainingRevised).length,3,'the two native training core URLs must use the current release');
  const videoHotfixes=[
-  ['./002-core-training-v150-monolithic.js?v=20.7.6&amp;rev=20.7.61','./002-core-training-v150-monolithic.js?v=20.7.6'],
   ['./026-v720-clip-studio-module.js?v=16.0.2.1&amp;rev=20.7.10&amp;hotfix=20.7.56&amp;core=20.7.61','./026-v720-clip-studio-module.js?v=16.0.2.1&amp;rev=20.7.10&amp;hotfix=20.7.56'],
   ['\n          <option value="fullhd">Full HD · hasta 1080p / 30 FPS</option>',''],
   ['./026-v720-clip-studio-module.js?v=16.0.2.1&amp;rev=20.7.10&amp;hotfix=20.7.56','./026-v720-clip-studio-module.js?v=16.0.2.1&amp;rev=20.7.10'],
@@ -69,12 +71,17 @@ export function verifyInlineRuntime(){
  const tacticalRevised=`./011-v5115-pdf-rosters-script.js?v=16.0.2.1&amp;rev=${version}`;
  const tacticalHistorical='./011-v5115-pdf-rosters-script.js?v=16.0.2.1&amp;rev=20.7.18';
  assert.equal(reconstructed.split(tacticalRevised).length,2,'the tactical registry URL must use the current release');
- let restored=reconstructed.replaceAll(revised,historical).replace(tacticalRevised,tacticalHistorical);
+ let restored=reconstructed.replaceAll(revised,historical).replace(tacticalRevised,tacticalHistorical).replaceAll(trainingRevised,trainingHistorical);
  for(const [active,original] of videoHotfixes)restored=restored.replaceAll(active,original);
  const workspaceTag='<script id="vc2095-scout-workspace" src="./vc2095-scout-workspace.js?v=20.9.5" data-vc-module="true"></script>\n';
  assert.equal(restored.split(workspaceTag).length,2,"one independent workspace loader");
  restored=restored.replace(workspaceTag,'');
- assert.equal(digest(restored),manifest.sourceIndexSha256,'Reinserting the scripts and restoring only the approved core and tactical revisions and video hotfix edits must recover pre-migration index.html');
+ const trainingMenuTag='<script id="vc20101-training-menu" src="./vc20101-training-menu.js?v=20.10.1" data-vc-module="true"></script>\n';
+ assert.equal(restored.split(trainingMenuTag).length,2,'one independent training menu loader');
+ const trainingCoreTag='<script id="core-training-v150-monolithic"';
+ assert.ok(restored.includes(trainingMenuTag+trainingCoreTag),'training menu must load immediately before the native training core');
+ restored=restored.replace(trainingMenuTag,'');
+ assert.equal(digest(restored),manifest.sourceIndexSha256,'Reinserting the scripts and reversing only approved loader, core revision and video hotfix edits must recover pre-migration index.html');
  const sw=readFileSync(join(root,'service-worker.js'),'utf8');
  const cachePaths=Array.from(sw.matchAll(/'\.\/(inline-v2074[3456]-[^']+\.js)'/g),m=>m[1]);
  assert.deepEqual(cachePaths,manifest.scripts.filter(r=>r.status==='extracted').map(r=>r.path),'PWA must precache all extracted scripts in order');
