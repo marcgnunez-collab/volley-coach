@@ -1,3 +1,4 @@
+import {runStartupGroup} from './app/startup-plan';
 /* V20.5.5 · typed volleyball-domain library, with a read-only live consumer. */
 import {mountDomainDiagnostic,inspectMatchDomain} from './domain/runtime';
 import {mountShadowPanel} from './domain/shadow-runtime';
@@ -274,90 +275,110 @@ export {readCanonicalMatch,readCanonicalLiveActions,canonicalReaders};
 export {findCanonicalMatchSource,readCanonicalSet} from './state/match-state-contract';
 
 if(typeof window!=='undefined'&&window.document){
- installStabilityDiagnostics(window);
- installMatchReportLoader(window);
  const bootstrap=installBootstrapCoordinator(window,{
  installBridges:()=>{
- installTrainingPlanningBridge(window);
- installTrainingSessionBridge(window);
- installClipReadBridge(window);
- installTrainingCatalogBridge(window);
- installTrainingFilterBridge(window);
- installScoutingDraftBridge(window);
- installScoutingPreflightBridge(window);
- installRegistrationGuardBridge(window);
- installScoutingPreparationBridge(window);
- installScoutingLexerBridge(window);
- installScoutingExtensionsBridge(window);
- installScoutPlayerResolverBridge(window);
- installScoutActionBuilderBridge(window);
- installScoutCodeFormatBridge(window);
- installScoutCodeBuilderBridge(window);
- installScoutRegistrationBridge(window);
- installScoutRegistrationLane(window);
- installScoutDirectActionLane(window);
- installRallyEditorLane(window);
- installHistoricalRestoreLane(window);
- installRallyCommandLane(window);
- installLiveRallyController(window);
- installNativeScoreRules(window);
- installScoutMatchSummary(window);
- installScoutMatchState(window);
- installScoutRecordNormalization(window);
- installScoutAnalytics(window);
- installScoutTacticalQueries(window);
- installNativeRallyPlan(window);
- installSharedMatchContext(window);
- installSharedRallyTimeline(window);
- installRuntimeHealthBridge(window);
- installScoutActionMetadataBridge(window);
- installScoutActionNormalizerBridge(window);
- installScoutTacticalFieldsBridge(window);
- installScoutAdvancedFieldsBridge(window);
- installScoutIdentityFieldsBridge(window);
- installScoutMatchVideoContainerBridge(window);
- installMatchVideoOverlayBridge(window);
- installMatchManualResultBridge(window);
- installRallyVideoBoundsBridge(window);
- installMatchFinalizationBridge(window);
- installLiveRallyWriterBridge(window);
- installRallyRecordBridge(window);
- installLocalSaveReceiptBridge(window);
- installLocalReadbackBridge(window);
- installScoutIndexedJournalBridge(window);
- installClubLocalStoreBridge(window);
- installClubSnapshotBridge(window);
- installMultiDeviceAPI(window);
- installRenderMetricsBridge(window);
- installAnalysisViewBridge(window);
- installRallySearchViewBridge(window);
- installRallySearchControls(window);
- installAnalysisQueryBridge(window);
- installAnalysisNormalizeBridge(window);
- installAnalysisOperationsBridge(window);
- installAnalysisExportBridge(window);
- mountVideoLibraryHealth(window);
+ runStartupGroup(window,'early',[
+  ['installStabilityDiagnostics',()=>{ return installStabilityDiagnostics(window);}],
+  ['installMatchReportLoader',()=>{ return installMatchReportLoader(window);}],
+ ]);
+ runStartupGroup(window,'training-video',[
+  ['installTrainingPlanningBridge',()=>{ return installTrainingPlanningBridge(window);}],
+  ['installTrainingSessionBridge',()=>{ return installTrainingSessionBridge(window);}],
+  ['installClipReadBridge',()=>{ return installClipReadBridge(window);}],
+  ['installTrainingCatalogBridge',()=>{ return installTrainingCatalogBridge(window);}],
+  ['installTrainingFilterBridge',()=>{ return installTrainingFilterBridge(window);}],
+ ]);
+ runStartupGroup(window,'scouting-commands',[
+  ['installScoutingDraftBridge',()=>{ return installScoutingDraftBridge(window);}],
+  ['installScoutingPreflightBridge',()=>{ return installScoutingPreflightBridge(window);}],
+  ['installRegistrationGuardBridge',()=>{ return installRegistrationGuardBridge(window);}],
+  ['installScoutingPreparationBridge',()=>{ return installScoutingPreparationBridge(window);}],
+  ['installScoutingLexerBridge',()=>{ return installScoutingLexerBridge(window);}],
+  ['installScoutingExtensionsBridge',()=>{ return installScoutingExtensionsBridge(window);}],
+  ['installScoutPlayerResolverBridge',()=>{ return installScoutPlayerResolverBridge(window);}],
+  ['installScoutActionBuilderBridge',()=>{ return installScoutActionBuilderBridge(window);}],
+  ['installScoutCodeFormatBridge',()=>{ return installScoutCodeFormatBridge(window);}],
+  ['installScoutCodeBuilderBridge',()=>{ return installScoutCodeBuilderBridge(window);}],
+  ['installScoutRegistrationBridge',()=>{ return installScoutRegistrationBridge(window);}],
+  ['installScoutRegistrationLane',()=>{ return installScoutRegistrationLane(window);}],
+  ['installScoutDirectActionLane',()=>{ return installScoutDirectActionLane(window);}],
+  ['installRallyEditorLane',()=>{ return installRallyEditorLane(window);}],
+  ['installHistoricalRestoreLane',()=>{ return installHistoricalRestoreLane(window);}],
+  ['installRallyCommandLane',()=>{ return installRallyCommandLane(window);}],
+  ['installLiveRallyController',()=>{ return installLiveRallyController(window);}],
+  ['installNativeScoreRules',()=>{ return installNativeScoreRules(window);}],
+ ]);
+ runStartupGroup(window,'match-context',[
+  ['installScoutMatchSummary',()=>{ return installScoutMatchSummary(window);}],
+  ['installScoutMatchState',()=>{ return installScoutMatchState(window);}],
+  ['installScoutRecordNormalization',()=>{ return installScoutRecordNormalization(window);}],
+  ['installScoutAnalytics',()=>{ return installScoutAnalytics(window);}],
+  ['installScoutTacticalQueries',()=>{ return installScoutTacticalQueries(window);}],
+  ['installNativeRallyPlan',()=>{ return installNativeRallyPlan(window);}],
+  ['installSharedMatchContext',()=>{ return installSharedMatchContext(window);}],
+  ['installSharedRallyTimeline',()=>{ return installSharedRallyTimeline(window);}],
+  ['installRuntimeHealthBridge',()=>{ return installRuntimeHealthBridge(window);}],
+ ]);
+ runStartupGroup(window,'scouting-fields',[
+  ['installScoutActionMetadataBridge',()=>{ return installScoutActionMetadataBridge(window);}],
+  ['installScoutActionNormalizerBridge',()=>{ return installScoutActionNormalizerBridge(window);}],
+  ['installScoutTacticalFieldsBridge',()=>{ return installScoutTacticalFieldsBridge(window);}],
+  ['installScoutAdvancedFieldsBridge',()=>{ return installScoutAdvancedFieldsBridge(window);}],
+  ['installScoutIdentityFieldsBridge',()=>{ return installScoutIdentityFieldsBridge(window);}],
+  ['installScoutMatchVideoContainerBridge',()=>{ return installScoutMatchVideoContainerBridge(window);}],
+  ['installMatchVideoOverlayBridge',()=>{ return installMatchVideoOverlayBridge(window);}],
+  ['installMatchManualResultBridge',()=>{ return installMatchManualResultBridge(window);}],
+  ['installRallyVideoBoundsBridge',()=>{ return installRallyVideoBoundsBridge(window);}],
+  ['installMatchFinalizationBridge',()=>{ return installMatchFinalizationBridge(window);}],
+ ]);
+ runStartupGroup(window,'persistence-sync',[
+  ['installLiveRallyWriterBridge',()=>{ return installLiveRallyWriterBridge(window);}],
+  ['installRallyRecordBridge',()=>{ return installRallyRecordBridge(window);}],
+  ['installLocalSaveReceiptBridge',()=>{ return installLocalSaveReceiptBridge(window);}],
+  ['installLocalReadbackBridge',()=>{ return installLocalReadbackBridge(window);}],
+  ['installScoutIndexedJournalBridge',()=>{ return installScoutIndexedJournalBridge(window);}],
+  ['installClubLocalStoreBridge',()=>{ return installClubLocalStoreBridge(window);}],
+  ['installClubSnapshotBridge',()=>{ return installClubSnapshotBridge(window);}],
+  ['installMultiDeviceAPI',()=>{ return installMultiDeviceAPI(window);}],
+ ]);
+ runStartupGroup(window,'analysis-video',[
+  ['installRenderMetricsBridge',()=>{ return installRenderMetricsBridge(window);}],
+  ['installAnalysisViewBridge',()=>{ return installAnalysisViewBridge(window);}],
+  ['installRallySearchViewBridge',()=>{ return installRallySearchViewBridge(window);}],
+  ['installRallySearchControls',()=>{ return installRallySearchControls(window);}],
+  ['installAnalysisQueryBridge',()=>{ return installAnalysisQueryBridge(window);}],
+  ['installAnalysisNormalizeBridge',()=>{ return installAnalysisNormalizeBridge(window);}],
+  ['installAnalysisOperationsBridge',()=>{ return installAnalysisOperationsBridge(window);}],
+  ['installAnalysisExportBridge',()=>{ return installAnalysisExportBridge(window);}],
+  ['mountVideoLibraryHealth',()=>{ return mountVideoLibraryHealth(window);}],
+ ]);
  },
  mountUi:()=>{
-  mountObservablePanel(window);
-  mountScoutingProjectionStore(window);
-  mountAnalysisQueryPerformance(window);
-  mountDomainDiagnostic(window);
-  mountShadowPanel(window);
-  mountCommittedPanel(window);
-  mountGrammarPanel(window);
-  mountLiveStatisticsPanel(window);
-  mountPlayerBoxscore(window);
-  mountRallyShadowPanel(window);
-  mountMultiDevicePanel(window);
-  mountClubPilotPanel(window);
-  mountClubEntityPanel(window);
-  mountClubRecoveryPanel(window);
-  mountClubRehydrationPanel(window);
-  mountPlayerShadowPanel(window);
-  mountTrainingShadowPanel(window);
-  mountConfirmedStoragePanel(window);
-  mountRuntimeHealthPanel(window);
+ runStartupGroup(window,'ui-scouting',[
+  ['mountObservablePanel',()=>{ return mountObservablePanel(window);}],
+  ['mountScoutingProjectionStore',()=>{ return mountScoutingProjectionStore(window);}],
+  ['mountAnalysisQueryPerformance',()=>{ return mountAnalysisQueryPerformance(window);}],
+  ['mountDomainDiagnostic',()=>{ return mountDomainDiagnostic(window);}],
+  ['mountShadowPanel',()=>{ return mountShadowPanel(window);}],
+  ['mountCommittedPanel',()=>{ return mountCommittedPanel(window);}],
+  ['mountGrammarPanel',()=>{ return mountGrammarPanel(window);}],
+  ['mountLiveStatisticsPanel',()=>{ return mountLiveStatisticsPanel(window);}],
+  ['mountPlayerBoxscore',()=>{ return mountPlayerBoxscore(window);}],
+  ['mountRallyShadowPanel',()=>{ return mountRallyShadowPanel(window);}],
+ ]);
+ runStartupGroup(window,'ui-club',[
+  ['mountMultiDevicePanel',()=>{ return mountMultiDevicePanel(window);}],
+  ['mountClubPilotPanel',()=>{ return mountClubPilotPanel(window);}],
+  ['mountClubEntityPanel',()=>{ return mountClubEntityPanel(window);}],
+  ['mountClubRecoveryPanel',()=>{ return mountClubRecoveryPanel(window);}],
+  ['mountClubRehydrationPanel',()=>{ return mountClubRehydrationPanel(window);}],
+  ['mountPlayerShadowPanel',()=>{ return mountPlayerShadowPanel(window);}],
+  ['mountTrainingShadowPanel',()=>{ return mountTrainingShadowPanel(window);}],
+ ]);
+ runStartupGroup(window,'ui-health',[
+  ['mountConfirmedStoragePanel',()=>{ return mountConfirmedStoragePanel(window);}],
+  ['mountRuntimeHealthPanel',()=>{ return mountRuntimeHealthPanel(window);}],
+ ]);
  }});
  bootstrap.start();
 }

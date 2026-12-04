@@ -1,3 +1,4 @@
+import {memoReadOnlyPort} from '../shared/read-only-port';
 /* V20.5.54 · Read-only bridge for V6.10.2 finalization normalizer. */
 import {normalizeMatchFinalizationFields} from './scout-match-finalization-fields';
 
@@ -9,13 +10,9 @@ export interface ScoutMatchFinalizationBridge{
 export type ScoutMatchFinalizationWindow=Window&{
  VC_SCOUT_MATCH_FINALIZATION_20554?:Readonly<ScoutMatchFinalizationBridge>;
 };
-const installed=new WeakMap<Window,Readonly<ScoutMatchFinalizationBridge>>();
+const installed=new WeakMap<ScoutMatchFinalizationWindow,Readonly<ScoutMatchFinalizationBridge>>();
 export function installMatchFinalizationBridge(win:ScoutMatchFinalizationWindow):Readonly<ScoutMatchFinalizationBridge>{
- const previous=installed.get(win);if(previous)return previous;
- const api:Readonly<ScoutMatchFinalizationBridge>=Object.freeze({
+ return memoReadOnlyPort(installed,win,'VC_SCOUT_MATCH_FINALIZATION_20554',()=>Object.freeze({
   VERSION:'20.5.54',pureOnly:true,normalize:normalizeMatchFinalizationFields
- });
- installed.set(win,api);
- if(!win.VC_SCOUT_MATCH_FINALIZATION_20554)win.VC_SCOUT_MATCH_FINALIZATION_20554=api;
- return api;
+ }));
 }

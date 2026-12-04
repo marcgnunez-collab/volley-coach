@@ -1,3 +1,4 @@
+import {memoReadOnlyPort} from '../shared/read-only-port';
 /* V20.5.46 · Pure normalization bridge, native writers and clocks preserved. */
 import {normalizeScoutingActionBase} from './scout-action-normalizer';
 
@@ -9,13 +10,9 @@ export interface ScoutActionNormalizerBridge{
 export type ScoutActionNormalizerWindow=Window&{
  VC_SCOUT_ACTION_NORMALIZER_20546?:Readonly<ScoutActionNormalizerBridge>;
 };
-const installed=new WeakMap<Window,Readonly<ScoutActionNormalizerBridge>>();
+const installed=new WeakMap<ScoutActionNormalizerWindow,Readonly<ScoutActionNormalizerBridge>>();
 export function installScoutActionNormalizerBridge(win:ScoutActionNormalizerWindow):Readonly<ScoutActionNormalizerBridge>{
- const previous=installed.get(win);if(previous)return previous;
- const api:Readonly<ScoutActionNormalizerBridge>=Object.freeze({
+ return memoReadOnlyPort(installed,win,'VC_SCOUT_ACTION_NORMALIZER_20546',()=>Object.freeze({
   VERSION:'20.5.46',pureOnly:true,normalizeBase:normalizeScoutingActionBase
- });
- installed.set(win,api);
- if(!win.VC_SCOUT_ACTION_NORMALIZER_20546)win.VC_SCOUT_ACTION_NORMALIZER_20546=api;
- return api;
+ }));
 }

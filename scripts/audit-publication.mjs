@@ -1,0 +1,61 @@
+/* V20.7.62 — validate actual Vite output, not the pre-write bundler snapshot. */
+import {existsSync,readFileSync,readdirSync,statSync} from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import {fileURLToPath} from 'node:url';
+import {STATIC_EXT,excludedFromPublication,LAZY_ASSETS} from './publication-policy.mjs';
+import {REPORT_FILE,stripReportLayout} from './generate-report-video-adapters.mjs';
+const ROOT=fileURLToPath(new URL('../',import.meta.url));
+function files(dir){return existsSync(dir)?readdirSync(dir,{withFileTypes:true}):[];}
+export function auditPublishedAssets(root=ROOT,dist=path.join(root,'dist')){
+ root=path.resolve(root);dist=path.resolve(dist);
+ const errors=[],read=name=>readFileSync(path.join(root,name)),built=name=>readFileSync(path.join(dist,name));
+ const manifest=JSON.parse(read('scripts/retained-legacy-assets.json'));
+ const retired=new Set(manifest.groups.flatMap(group=>group.files));
+ const expected=new Set(files(root).filter(e=>e.isFile()&&STATIC_EXT.test(e.name)&&!excludedFromPublication(e.name,retired)).map(e=>e.name));
+ LAZY_ASSETS.forEach(name=>expected.add(name));
+ const entries=files(dist),actual=new Set(entries.filter(e=>e.isFile()).map(e=>e.name));
+ for(const name of expected)if(!actual.has(name))errors.push('Missing published asset: '+name);
+ for(const name of actual)if(!expected.has(name))errors.push('Unexpected published asset: '+name);
+ for(const e of entries)if(!e.isFile()&&!(e.isDirectory()&&e.name==='assets'))errors.push('Unexpected publication entry: '+e.name);
+ for(const name of expected){
+  if(!actual.has(name)||['index.html','service-worker.js'].includes(name))continue;
+  try{
+   const source=name===REPORT_FILE?Buffer.from(stripReportLayout(read(name).toString('utf8'),read('src/reports/match-report-layout.mjs').toString('utf8'))):read(name);
+   if(!source.equals(built(name)))errors.push('Published bytes differ: '+name);
+  }catch(error){errors.push(name+': '+error.message);}
+ }
+ const assets=files(path.join(dist,'assets'));
+ if(assets.some(e=>!e.isFile()))errors.push('Unexpected nested generated asset directory');
+ const generated=assets.filter(e=>e.isFile()).map(e=>'assets/'+e.name);
+ if(!generated.some(n=>/^assets\/index-[\w-]+\.js$/.test(n)))errors.push('Missing fingerprinted Vite entry');
+ const local=(url,owner)=>{
+  if(!url.startsWith('./'))return;
+  const relative=url.slice(2).split(/[?#]/,1)[0];
+  const target=path.resolve(dist,relative);
+  if(!relative||!target.startsWith(dist+path.sep)||!existsSync(target)||!statSync(target).isFile())errors.push(owner+': unresolved local asset '+url);
+ };
+ for(const name of ['index.html','recuperacion.html'])if(actual.has(name)){
+  const html=built(name).toString('utf8');
+  for(const m of html.matchAll(/\b(?:src|href|poster)\s*=\s*["'](\.\/[^"']+)["']/gi))local(m[1],name);
+  for(const m of html.matchAll(/\burl\(\s*["']?(\.\/[^"')\s]+)["']?\s*\)/gi))local(m[1],name);
+ }
+ for(const name of actual)if(name.endsWith('.css'))for(const m of built(name).toString('utf8').matchAll(/\burl\(\s*["']?(\.\/[^"')\s]+)["']?\s*\)/gi))local(m[1],name);
+ if(actual.has('manifest.webmanifest'))for(const icon of JSON.parse(built('manifest.webmanifest')).icons??[])local(icon.src,'manifest.webmanifest');
+ let shell=[];
+ if(actual.has('service-worker.js'))try{
+  const code=built('service-worker.js').toString('utf8'),sandbox={self:{addEventListener(){}},URL};
+  vm.runInNewContext(code+'\n;globalThis.__files=SHELL;',sandbox,{timeout:1500});
+  shell=Array.from(sandbox.__files);
+  if(new Set(shell).size!==shell.length)errors.push('Duplicate precache entry');
+  for(const entry of shell){if(typeof entry!=='string'||!entry.startsWith('./'))errors.push('Invalid precache entry: '+entry);else local(entry,'service-worker.js');}
+  for(const name of generated.filter(n=>/\.(?:js|css)$/.test(n)))if(!shell.includes('./'+name))errors.push('Generated asset not precached: '+name);
+  const version=JSON.parse(read('package.json')).version;
+  if(!code.includes(`const CACHE_NAME='volley-coach-v${version}';`))errors.push('Service worker release does not match package.json');
+  if(code.includes('VC2054_VITE_PRECACHE_INSERTION'))errors.push('Unresolved Vite precache marker');
+ }catch(error){errors.push('Service worker audit: '+error.message);}
+ return {errors,rootFiles:actual.size,generatedFiles:generated.length,precached:shell.length};
+}
+if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+ const result=auditPublishedAssets();console.log(JSON.stringify(result,null,2));if(result.errors.length)process.exitCode=1;
+}

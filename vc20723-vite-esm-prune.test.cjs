@@ -16,7 +16,7 @@ const compiledSW=()=>{
 
 test('V20.7.23 raw source retains ESM files while Vite omits four duplicate payloads',()=>{
  const html=read('index.html'),built=read('dist/index.html');
- const config=read('vite.config.mjs');
+ const config=read('scripts/publication-policy.mjs');
  let omittedBytes=0;
  for(const file of replaced){
   assert.ok(fs.existsSync(path.join(root,file)),file+' kept for classic runtime');

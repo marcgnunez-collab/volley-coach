@@ -144,7 +144,7 @@ test('all effective legacy installers and panel mounts remain inside one ordered
  assert.equal(new Set(installers).size,installers.length,'No duplicated installers');
  assert.equal(new Set(mounts).size,mounts.length,'No duplicated mounts');
  assert.equal(mounts.length,19);
- assert.equal(installers[0],'installTrainingPlanningBridge(window)');
+ assert.deepEqual(installers.slice(0,3),['installStabilityDiagnostics(window)','installMatchReportLoader(window)','installTrainingPlanningBridge(window)']);
  assert.equal(installers.at(-1),'installAnalysisExportBridge(window)');
  assert.equal(mounts[0],'mountObservablePanel(window)');
  assert.equal(mounts.at(-1),'mountRuntimeHealthPanel(window)');

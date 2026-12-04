@@ -1,3 +1,4 @@
+import {memoReadOnlyPort} from '../shared/read-only-port';
 /* V20.5.45 · Read-only field selectors with historical runtime parity. */
 import {projectDataVolleyFields,readActionVideoTime,
  normalizeActionVideoTimestamp} from './scout-action-metadata';
@@ -12,15 +13,11 @@ export interface ScoutActionMetadataBridge{
 export type ScoutActionMetadataWindow=Window&{
  VC_SCOUT_ACTION_METADATA_20545?:Readonly<ScoutActionMetadataBridge>;
 };
-const installed=new WeakMap<Window,Readonly<ScoutActionMetadataBridge>>();
+const installed=new WeakMap<ScoutActionMetadataWindow,Readonly<ScoutActionMetadataBridge>>();
 export function installScoutActionMetadataBridge(win:ScoutActionMetadataWindow):Readonly<ScoutActionMetadataBridge>{
- const previous=installed.get(win);if(previous)return previous;
- const api:Readonly<ScoutActionMetadataBridge>=Object.freeze({
+ return memoReadOnlyPort(installed,win,'VC_SCOUT_ACTION_METADATA_20545',()=>Object.freeze({
   VERSION:'20.5.45',pureOnly:true,
   dvFields:projectDataVolleyFields,
   actionTime:readActionVideoTime,normalizeTime:normalizeActionVideoTimestamp
- });
- installed.set(win,api);
- if(!win.VC_SCOUT_ACTION_METADATA_20545)win.VC_SCOUT_ACTION_METADATA_20545=api;
- return api;
+ }));
 }

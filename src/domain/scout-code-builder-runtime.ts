@@ -1,3 +1,4 @@
+import {memoReadOnlyPort} from '../shared/read-only-port';
 /* V20.5.43 · Read-only code-building decisions with native parity fallback. */
 import {prepareScoutingCodeInput,finishScoutingCode} from './scout-code-builder';
 
@@ -10,14 +11,10 @@ export interface ScoutCodeBuilderBridge{
 export type ScoutCodeBuilderWindow=Window&{
  VC_SCOUT_CODE_BUILDER_20543?:Readonly<ScoutCodeBuilderBridge>;
 };
-const installed=new WeakMap<Window,Readonly<ScoutCodeBuilderBridge>>();
+const installed=new WeakMap<ScoutCodeBuilderWindow,Readonly<ScoutCodeBuilderBridge>>();
 export function installScoutCodeBuilderBridge(win:ScoutCodeBuilderWindow):Readonly<ScoutCodeBuilderBridge>{
- const previous=installed.get(win);if(previous)return previous;
- const api:Readonly<ScoutCodeBuilderBridge>=Object.freeze({
+ return memoReadOnlyPort(installed,win,'VC_SCOUT_CODE_BUILDER_20543',()=>Object.freeze({
   VERSION:'20.5.43',pureOnly:true,
   prepare:prepareScoutingCodeInput,finish:finishScoutingCode
- });
- installed.set(win,api);
- if(!win.VC_SCOUT_CODE_BUILDER_20543)win.VC_SCOUT_CODE_BUILDER_20543=api;
- return api;
+ }));
 }

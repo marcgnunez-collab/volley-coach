@@ -154,7 +154,7 @@ test('Vite publication excludes retained historical assets while source files su
  const replaced=new Set([
   'vc2052-match-contract.mjs','vc2053-match-reader.mjs',
   'vc2053-modular-core.mjs','vc2055-domain-core.mjs',
-  '142-vc1661-runtime-stability.js'
+  '142-vc1661-runtime-stability.js','vite.config.mjs','vite.domain.config.mjs'
  ]);
  const eligible=/\.(?:js|mjs|css|webmanifest|png|jpe?g|webp|gif|svg|ico|woff2?|html)$/i;
  const expected=fs.readdirSync(root,{withFileTypes:true})

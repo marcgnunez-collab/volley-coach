@@ -1,3 +1,4 @@
+import {memoReadOnlyPort} from '../shared/read-only-port';
 /* V20.5.47 · Read-only direction, reception and blocking normalization. */
 import {normalizeTacticalActionFields} from './scout-action-tactical-fields';
 
@@ -9,13 +10,9 @@ export interface ScoutTacticalFieldsBridge{
 export type ScoutTacticalFieldsWindow=Window&{
  VC_SCOUT_TACTICAL_FIELDS_20547?:Readonly<ScoutTacticalFieldsBridge>;
 };
-const installed=new WeakMap<Window,Readonly<ScoutTacticalFieldsBridge>>();
+const installed=new WeakMap<ScoutTacticalFieldsWindow,Readonly<ScoutTacticalFieldsBridge>>();
 export function installScoutTacticalFieldsBridge(win:ScoutTacticalFieldsWindow):Readonly<ScoutTacticalFieldsBridge>{
- const previous=installed.get(win);if(previous)return previous;
- const api:Readonly<ScoutTacticalFieldsBridge>=Object.freeze({
+ return memoReadOnlyPort(installed,win,'VC_SCOUT_TACTICAL_FIELDS_20547',()=>Object.freeze({
   VERSION:'20.5.47',pureOnly:true,normalize:normalizeTacticalActionFields
- });
- installed.set(win,api);
- if(!win.VC_SCOUT_TACTICAL_FIELDS_20547)win.VC_SCOUT_TACTICAL_FIELDS_20547=api;
- return api;
+ }));
 }

@@ -84,7 +84,8 @@ test('Classic fallback stays in source; Vite compiles the replacement only once'
  const html=read('index.html'),config=read('vite.config.mjs');
  assert.match(html,/<script id="vc1661-runtime-stability" src="\.\/142-vc1661-runtime-stability\.js\?v=16\.6\.1" data-vc-module="true" defer><\/script>/);
  assert.match(config,/removeMigratedClassicForVite\(\)/);
- assert.match(config,/VITE_REPLACED_CLASSIC\.has\(entry\.name\)/);
+ assert.match(config,/excludedFromPublication\(entry\.name,retired\)/);
+ assert.match(read('scripts/publication-policy.mjs'),/VITE_REPLACED_CLASSIC\.has\(name\)/);
  assert.match(read('src/vc2055-entry.ts'),/installStabilityDiagnostics\(window\)/);
  assert.match(read('src/diagnostics/stability-runtime.ts'),/from '\.\/stability-core'/);
  assert.match(read('src/diagnostics/stability-core.ts'),/export function summarizeStability/);

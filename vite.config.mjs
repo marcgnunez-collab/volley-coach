@@ -7,20 +7,10 @@ import {readdir,readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {REPORT_FILE,stripReportLayout} from './scripts/generate-report-video-adapters.mjs';
+import {STATIC_EXT,COMPILED_ESM,excludedFromPublication} from './scripts/publication-policy.mjs';
+import {auditPublishedAssets} from './scripts/audit-publication.mjs';
 
 const ROOT=fileURLToPath(new URL('.',import.meta.url));
-const STATIC_EXT=/\.(?:js|mjs|css|webmanifest|png|jpe?g|webp|gif|svg|ico|woff2?|html)$/i;
-// Vite incorporates these four ESM entrypoints into its fingerprinted bundle.
-// Keep the stable files in source for classic GitHub Pages and Node tests;
-// publishing the same modules twice wastes bytes and offline precache space.
-const COMPILED_ESM=new Set([
- 'vc2052-match-contract.mjs','vc2053-match-reader.mjs',
- 'vc2053-modular-core.mjs','vc2055-domain-core.mjs'
-]);
-// Classic diagnostic replaced in the Vite bundle. Its original remains in source
-// for standalone HTML / rollback, but is not shipped with Vite.
-const VITE_REPLACED_CLASSIC=new Set(['142-vc1661-runtime-stability.js']);
-
 // The application already publishes these stable paths at its root. Vite's
 // default HTML rewriting would emit a second hashed copy of each binary;
 // hashing the manifest also breaks its relative start_url/scope/icon paths.
@@ -48,7 +38,7 @@ function preserveLegacyRuntime(){
    const entries=await readdir(ROOT,{withFileTypes:true});
    for(const entry of entries){
     if(!entry.isFile()||entry.name==='index.html'||entry.name==='service-worker.js'||!STATIC_EXT.test(entry.name))continue;
-    if(retired.has(entry.name)||COMPILED_ESM.has(entry.name)||VITE_REPLACED_CLASSIC.has(entry.name))continue;
+    if(excludedFromPublication(entry.name,retired))continue;
     // Vite emits hashed modern bundles. Original filenames remain available
     // for active legacy scripts, video tools and the existing service worker.
     if(Object.values(bundle).some(asset=>asset.fileName===entry.name))continue;
@@ -83,14 +73,9 @@ function preserveLegacyRuntime(){
   // Rolldown may not expose an asset emitted in generateBundle through the
   // current bundle snapshot. Verify the actual written output instead.
   async writeBundle(options){
-   const clip='026-v720-clip-studio-module.js';
-   const dir=path.resolve(ROOT,options.dir??'dist');
-   const expected=await readFile(path.join(ROOT,clip));
-   let actual;
-   try{actual=await readFile(path.join(dir,clip));}
-   catch(error){throw new Error('Missing critical clip studio output: '+clip,{cause:error});}
-   if(!actual.equals(expected)||!actual.includes(Buffer.from('VC20710_SOURCE_BEGIN:'+clip)))
-    throw Error('Invalid critical clip studio output: '+clip);
+   const result=auditPublishedAssets(ROOT,path.resolve(ROOT,options.dir??'dist'));
+   if(result.errors.length)throw Error('Publication contract failed:\n'+result.errors.join('\n'));
+   console.log(`VC publication verified: ${result.rootFiles} root files, ${result.generatedFiles} compiled files, ${result.precached} cached paths`);
   }
  };
 }
