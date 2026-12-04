@@ -81,6 +81,9 @@ export function verifyInlineRuntime(){
  const trainingCoreTag='<script id="core-training-v150-monolithic"';
  assert.ok(restored.includes(trainingMenuTag+trainingCoreTag),'training menu must load immediately before the native training core');
  restored=restored.replace(trainingMenuTag,'');
+ const workflowRevised='./226-vc2040-training-pro-workflow.js?v=20.4.0&amp;rev=20.10.2';
+ assert.equal(restored.split(workflowRevised).length,2,'one revised training workflow loader');
+ restored=restored.replace(workflowRevised,'./226-vc2040-training-pro-workflow.js?v=20.4.0');
  assert.equal(digest(restored),manifest.sourceIndexSha256,'Reinserting the scripts and reversing only approved loader, core revision and video hotfix edits must recover pre-migration index.html');
  const sw=readFileSync(join(root,'service-worker.js'),'utf8');
  const cachePaths=Array.from(sw.matchAll(/'\.\/(inline-v2074[3456]-[^']+\.js)'/g),m=>m[1]);

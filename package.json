@@ -1,13 +1,13 @@
 {
   "name": "volley-coach",
-  "version": "20.10.1",
+  "version": "20.10.2",
   "private": true,
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "audit:assets": "node scripts/audit-runtime-assets.mjs",
     "audit:retirement": "node scripts/preview-retired-cleanup.mjs",
     "audit:retirement:simulate": "node scripts/retirement-rehearsal.mjs",
-    "prebuild": "npm run audit:repository && npm run audit:architecture && npm run audit:features && npm run audit:assets && node scripts/generate-training-catalog.mjs --check && node scripts/generate-report-video-adapters.mjs --check && node scripts/generate-scout-fallbacks.mjs --check && node scripts/assemble-legacy-scouting.mjs --check && node scripts/generate-training-video-core.mjs --check && node scripts/generate-tactical-query-core.mjs --check && node scripts/generate-scout-team-context.mjs --check && node scripts/generate-scout-command-core.mjs --check && node scripts/generate-scout-rally-core.mjs --check && node scripts/generate-scout-session.mjs --check && node scripts/generate-scout-workspace.mjs --check && node scripts/generate-training-menu.mjs --check && node scripts/assemble-legacy-training.mjs --check",
+    "prebuild": "npm run audit:repository && npm run audit:architecture && npm run audit:features && npm run audit:assets && node scripts/generate-training-catalog.mjs --check && node scripts/generate-report-video-adapters.mjs --check && node scripts/generate-scout-fallbacks.mjs --check && node scripts/assemble-legacy-scouting.mjs --check && node scripts/generate-training-video-core.mjs --check && node scripts/generate-tactical-query-core.mjs --check && node scripts/generate-scout-team-context.mjs --check && node scripts/generate-scout-command-core.mjs --check && node scripts/generate-scout-rally-core.mjs --check && node scripts/generate-scout-session.mjs --check && node scripts/generate-scout-workspace.mjs --check && node scripts/generate-training-menu.mjs --check && node scripts/assemble-legacy-training.mjs --check && node scripts/assemble-workspace-sources.mjs --check && node scripts/generate-training-workflow.mjs --check",
     "build": "npm run build:domain && vite build",
     "build:domain": "vite build --config vite.domain.config.mjs --logLevel error && node scripts/publish-domain.mjs",
     "preview": "vite preview --host 127.0.0.1",
@@ -32,7 +32,9 @@
     "generate:scout-workspace": "node scripts/generate-scout-workspace.mjs --write",
     "audit:features": "node scripts/audit-feature-layout.mjs",
     "generate:training-menu": "node scripts/generate-training-menu.mjs --write",
-    "generate:training-source": "node scripts/assemble-legacy-training.mjs --write"
+    "generate:training-source": "node scripts/assemble-legacy-training.mjs --write",
+    "generate:workspace-sources": "node scripts/assemble-workspace-sources.mjs --write",
+    "generate:training-workflow": "node scripts/generate-training-workflow.mjs --write"
   },
   "devDependencies": {
     "typescript": "5.9.3",

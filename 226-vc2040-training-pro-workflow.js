@@ -11,6 +11,7 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
  'use strict';
  const VERSION='20.4.0';
+/* Pure training follow-up calculations; no browser, persistence or network. */
  const ATTENDANCE=['Sin registrar','Presente','Parcial','Ausencia justificada','Ausencia','Lesionado'];
  const EXERCISE_STATES=['Pendiente','Hecho','Parcial','No hecho'];
  const RESULTS=['Pendiente','Sí','Parcialmente','No'];
@@ -59,6 +60,19 @@
   }
   return {sessions:ids.size,reviewed,fullyCompleted,attendanceConfirmed};
  }
+/* Only for containers owned by the training workflow. Retain the live DOM
+ * (including input drafts and focus) on a refresh with unchanged markup. */
+function createOwnedMarkupRenderer(){
+ let rendered=new WeakMap();
+ return {
+  write(node,html){
+   if(!node)return false;
+   if(rendered.get(node)===html)return false;
+   node.innerHTML=html;rendered.set(node,html);return true;
+  },
+  reset(){rendered=new WeakMap();}
+ };
+}
  function options(values,current){return values.map(v=>`<option value="${escape(v)}"${v===current?' selected':''}>${escape(v)}</option>`).join('')}
  function state(){
   if(typeof meta==='undefined'||typeof sesionActual==='undefined'||typeof baseDeDatos==='undefined'||typeof jugadoresEquipo==='undefined'||typeof historial==='undefined')return null;
@@ -80,6 +94,8 @@
   });
  }
  let shell=null,historyBox=null,mode='plan',historyId='',lastTeam='',lastHistoryTeam='',notice='',refreshQueued=false;
+ const currentMarkup=createOwnedMarkupRenderer(),historyMarkup=createOwnedMarkupRenderer();
+ let currentMeta=null,lastHistoryRecord=null;
  const $=id=>document.getElementById(id);
  function summaryHtml(r){return `<div class="vc2040-metrics"><div><small>Presentes</small><strong>${r.present}</strong><span>${r.partial} parciales · ${r.confirmed} estados registrados</span></div><div><small>Ejercicios hechos</small><strong>${r.finished}/${r.totalExercises}</strong><span>${r.partialExercises} parciales</span></div><div><small>Sin verificar</small><strong>${Math.max(0,r.roster-r.confirmed)}</strong><span>Jugadores sin asistencia registrada</span></div></div>`}
  function exerciseList(data,pro){
@@ -93,16 +109,17 @@
  function renderCurrent(){
   if(!shell)return;
   const data=state();if(!data)return;
-  if(data.team!==lastTeam){lastTeam=data.team;mode='plan';}
+  if(data.team!==lastTeam){lastTeam=data.team;mode='plan';currentMarkup.reset();}
+  if(data.meta!==currentMeta){currentMeta=data.meta;currentMarkup.reset();}
   const pro=normalizePro(data.meta.trainingPro),row=attendanceRows(data),r=report(data.exercises,row,pro);
   const plan=data.plans.find(p=>String(p.id)===String(data.meta.planificacionId||''));
   shell.querySelectorAll('[data-vc2040-tab]').forEach(b=>{b.setAttribute('aria-selected',b.dataset.vc2040Tab===mode?'true':'false')});
   ['plan','live','review'].forEach(name=>{const view=$('vc2040-'+name);if(view)view.hidden=name!==mode});
   const planner=$('vc186-planner');if(planner){planner.classList.remove('vc2040-mode-plan','vc2040-mode-live','vc2040-mode-review');planner.classList.add('vc2040-mode-'+mode)}
   $('vc2040-context').textContent=`${data.meta.fecha||'Sin fecha'} · ${data.exercises.length} ejercicios · ${plan?(plan.realizado?'Plan realizado':'Planificación vinculada'):'Borrador sin planificación'}`;
-  $('vc2040-plan').innerHTML=`<div class="vc2040-block"><div class="vc2040-block-head"><div><h3>Objetivos de trabajo</h3><p>Conectados con esta sesión y su planificación, sin modificar los ejercicios originales.</p></div><span class="vc2040-pill">PASO 1 / 3</span></div><div class="vc2040-two"><label>Objetivo colectivo específico<textarea maxlength="500" rows="2" data-vc2040-field="goal" placeholder="Qué habilidad queremos conseguir">${escape(pro.goal)}</textarea></label><label>Criterio para valorar el éxito<textarea maxlength="900" rows="2" data-vc2040-field="success" placeholder="Qué observarás en la sesión">${escape(pro.success)}</textarea></label></div><details><summary>Objetivos individuales (${data.players.length} jugadores)</summary><div class="vc2040-goal-grid">${playerGoalsHtml(data,pro)}</div></details></div>`;
-  $('vc2040-live').innerHTML=`<div class="vc2040-block"><div class="vc2040-block-head"><div><h3>Registro rápido del entrenamiento</h3><p>El vídeo del ejercicio seleccionado permanece arriba. A la derecha tienes la asistencia original.</p></div><span class="vc2040-pill">${r.finished}/${r.totalExercises} hechos</span></div><div class="vc2040-exercises">${exerciseList(data,pro)}</div><details><summary>Objetivos individuales y consignas</summary><div class="vc2040-goal-grid">${playerGoalsHtml(data,pro)}</div></details><div class="vc2040-actions"><button type="button" data-vc2040-action="review" class="vc2040-primary">Ir a Evaluar →</button></div></div>`;
-  $('vc2040-review').innerHTML=`${summaryHtml(r)}<div class="vc2040-columns"><article class="vc2040-block"><h3>Evaluación del entrenador</h3><p class="vc2040-help">La planificación y los hechos registrados permanecen separados.</p><div class="vc2040-two"><label>Objetivo conseguido<select data-vc2040-field="result">${options(RESULTS,pro.evaluation.result)}</select></label><label>Criterio previsto<textarea rows="2" data-vc2040-field="success">${escape(pro.success)}</textarea></label></div><label>Valoración de esta sesión<textarea rows="4" data-vc2040-field="review" maxlength="2000" placeholder="Qué ha funcionado y por qué">${escape(pro.evaluation.review)}</textarea></label><label>Qué trabajar a continuación<textarea rows="3" data-vc2040-field="next" maxlength="900" placeholder="Propuesta para la siguiente sesión">${escape(pro.evaluation.next)}</textarea></label></article><article class="vc2040-block"><h3>Comprobación antes del cierre</h3><div class="vc2040-check">${r.totalExercises?'✓':'!'} ${r.totalExercises} ejercicios planificados, ${r.finished} confirmados como hechos</div><div class="vc2040-check">${r.confirmed===r.roster?'✓':'!'} ${r.confirmed} de ${r.roster} asistencias verificadas</div><div class="vc2040-check">${pro.evaluation.result!=='Pendiente'?'✓':'!'} Valoración del objetivo: ${escape(pro.evaluation.result)}</div><p class="vc2040-help">Finalizar utiliza el guardado original de Historial. Si existe un plan pendiente, tendrás que marcarlo «Realizado» en el calendario, como hasta ahora.</p><div class="vc2040-actions"><button type="button" data-vc2040-action="finish" class="vc2040-primary">Finalizar y guardar en Historial</button><button type="button" data-vc2040-action="calendar">Ver calendario</button></div></article></div>`;
+  currentMarkup.write($('vc2040-plan'),`<div class="vc2040-block"><div class="vc2040-block-head"><div><h3>Objetivos de trabajo</h3><p>Conectados con esta sesión y su planificación, sin modificar los ejercicios originales.</p></div><span class="vc2040-pill">PASO 1 / 3</span></div><div class="vc2040-two"><label>Objetivo colectivo específico<textarea maxlength="500" rows="2" data-vc2040-field="goal" placeholder="Qué habilidad queremos conseguir">${escape(pro.goal)}</textarea></label><label>Criterio para valorar el éxito<textarea maxlength="900" rows="2" data-vc2040-field="success" placeholder="Qué observarás en la sesión">${escape(pro.success)}</textarea></label></div><details><summary>Objetivos individuales (${data.players.length} jugadores)</summary><div class="vc2040-goal-grid">${playerGoalsHtml(data,pro)}</div></details></div>`);
+  currentMarkup.write($('vc2040-live'),`<div class="vc2040-block"><div class="vc2040-block-head"><div><h3>Registro rápido del entrenamiento</h3><p>El vídeo del ejercicio seleccionado permanece arriba. A la derecha tienes la asistencia original.</p></div><span class="vc2040-pill">${r.finished}/${r.totalExercises} hechos</span></div><div class="vc2040-exercises">${exerciseList(data,pro)}</div><details><summary>Objetivos individuales y consignas</summary><div class="vc2040-goal-grid">${playerGoalsHtml(data,pro)}</div></details><div class="vc2040-actions"><button type="button" data-vc2040-action="review" class="vc2040-primary">Ir a Evaluar →</button></div></div>`);
+  currentMarkup.write($('vc2040-review'),`${summaryHtml(r)}<div class="vc2040-columns"><article class="vc2040-block"><h3>Evaluación del entrenador</h3><p class="vc2040-help">La planificación y los hechos registrados permanecen separados.</p><div class="vc2040-two"><label>Objetivo conseguido<select data-vc2040-field="result">${options(RESULTS,pro.evaluation.result)}</select></label><label>Criterio previsto<textarea rows="2" data-vc2040-field="success">${escape(pro.success)}</textarea></label></div><label>Valoración de esta sesión<textarea rows="4" data-vc2040-field="review" maxlength="2000" placeholder="Qué ha funcionado y por qué">${escape(pro.evaluation.review)}</textarea></label><label>Qué trabajar a continuación<textarea rows="3" data-vc2040-field="next" maxlength="900" placeholder="Propuesta para la siguiente sesión">${escape(pro.evaluation.next)}</textarea></label></article><article class="vc2040-block"><h3>Comprobación antes del cierre</h3><div class="vc2040-check">${r.totalExercises?'✓':'!'} ${r.totalExercises} ejercicios planificados, ${r.finished} confirmados como hechos</div><div class="vc2040-check">${r.confirmed===r.roster?'✓':'!'} ${r.confirmed} de ${r.roster} asistencias verificadas</div><div class="vc2040-check">${pro.evaluation.result!=='Pendiente'?'✓':'!'} Valoración del objetivo: ${escape(pro.evaluation.result)}</div><p class="vc2040-help">Finalizar utiliza el guardado original de Historial. Si existe un plan pendiente, tendrás que marcarlo «Realizado» en el calendario, como hasta ahora.</p><div class="vc2040-actions"><button type="button" data-vc2040-action="finish" class="vc2040-primary">Finalizar y guardar en Historial</button><button type="button" data-vc2040-action="calendar">Ver calendario</button></div></article></div>`);
   $('vc2040-notice').textContent=notice||'Los cambios de campos y selectores se guardan localmente al salir del campo. El estado real de nube se consulta en el indicador original de sincronización.';
  }
  function saveCurrentField(field,id,value){
@@ -111,7 +128,7 @@
   data.meta.trainingPro=next;
   if(typeof save==='function')save();
   notice='Seguimiento guardado en la sesión actual.';
-  renderCurrent();
+  currentMarkup.reset();renderCurrent();
  }
  function saveHistoryField(field,value){
   const data=state(),h=data?.history.find(x=>String(x.id)===historyId);if(!h)return;
@@ -123,23 +140,24 @@
   if(typeof guardarEstadoLocalSinCloud==='function')guardarEstadoLocalSinCloud();
   if(typeof programarSubidaCloud==='function')programarSubidaCloud();
   notice='Evaluación del historial guardada localmente. Comprueba la nube en su indicador oficial.';
-  renderHistory();
+  historyMarkup.reset();renderHistory();
  }
  function renderHistory(){
   if(!historyBox)return;
   const data=state();if(!data)return;
-  if(data.team!==lastHistoryTeam){historyId='';lastHistoryTeam=data.team;}
+  if(data.team!==lastHistoryTeam){historyId='';lastHistoryTeam=data.team;historyMarkup.reset();lastHistoryRecord=null;}
   const histories=data.history.slice().filter(h=>h&&validId(h.id)).sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||''))||Number(b.id)-Number(a.id));
   const trend=summarizeHistory(histories),trendBox=$('vc2040-history-trend');
-  if(trendBox)trendBox.innerHTML=`<div><strong>${trend.sessions}</strong><span>Sesiones en Historial</span></div><div><strong>${trend.reviewed}</strong><span>Objetivos evaluados</span></div><div><strong>${trend.fullyCompleted}</strong><span>Ejercicios «Hecho»</span></div><div><strong>${trend.attendanceConfirmed}</strong><span>Estados de asistencia registrados</span></div>`;
   if(!histories.some(x=>String(x.id)===historyId))historyId=histories.length?String(histories[0].id):'';
   const record=histories.find(x=>String(x.id)===historyId);
-  const picker=$('vc2040-history-picker');if(picker)picker.innerHTML=histories.map(h=>`<option value="${escape(h.id)}"${String(h.id)===historyId?' selected':''}>${escape(h.fecha||'Sin fecha')} · ${escape(clean(h.objetivo,90)||'Entrenamiento')} · ${escape(h.id)}</option>`).join('');
+  if(record!==lastHistoryRecord){lastHistoryRecord=record;historyMarkup.reset();}
+  if(trendBox)historyMarkup.write(trendBox,`<div><strong>${trend.sessions}</strong><span>Sesiones en Historial</span></div><div><strong>${trend.reviewed}</strong><span>Objetivos evaluados</span></div><div><strong>${trend.fullyCompleted}</strong><span>Ejercicios «Hecho»</span></div><div><strong>${trend.attendanceConfirmed}</strong><span>Estados de asistencia registrados</span></div>`);
+  const picker=$('vc2040-history-picker');if(picker)historyMarkup.write(picker,histories.map(h=>`<option value="${escape(h.id)}"${String(h.id)===historyId?' selected':''}>${escape(h.fecha||'Sin fecha')} · ${escape(clean(h.objetivo,90)||'Entrenamiento')} · ${escape(h.id)}</option>`).join(''));
   const details=$('vc2040-history-detail');if(!details)return;
-  if(!record){details.innerHTML='<p class="vc2040-empty">Finaliza un entrenamiento para consultar su evaluación y evolución en el historial.</p>';return}
+  if(!record){historyMarkup.write(details,'<p class="vc2040-empty">Finaliza un entrenamiento para consultar su evaluación y evolución en el historial.</p>');return}
   const pro=normalizePro(record.trainingPro),attendance=arr(record.attendanceStatus),r=report(record.ejercicios,attendance,pro);
   const played=arr(record.ejercicios).filter(e=>pro.exerciseStatus[String(e?.id)]?.status==='Hecho');
-  details.innerHTML=`${summaryHtml(r)}<div class="vc2040-history-columns"><div><h4>${escape(record.objetivo||'Sesión sin objetivo')}</h4><p class="vc2040-help">${escape(record.fecha||'Sin fecha')} · ${Number(record.duracion)||0} minutos planificados · ${record.planificacionId?'Vinculado a Planificación':'Sin plan vinculado'}</p><p><b>Objetivo específico:</b> ${escape(pro.goal||'No registrado')}</p><p><b>Criterio:</b> ${escape(pro.success||'No registrado')}</p><p><b>Ejercicios marcados como hechos:</b> ${played.length?played.map(x=>escape(x.nombre||'Ejercicio')).join(' · '):'Sin confirmar'}</p></div><div><label>Resultado del objetivo<select data-vc2040-history="result">${options(RESULTS,pro.evaluation.result)}</select></label><label>Valoración<textarea data-vc2040-history="review" rows="3" maxlength="2000">${escape(pro.evaluation.review)}</textarea></label><label>Próximo objetivo<textarea data-vc2040-history="next" rows="2" maxlength="900">${escape(pro.evaluation.next)}</textarea></label></div></div>`;
+  historyMarkup.write(details,`${summaryHtml(r)}<div class="vc2040-history-columns"><div><h4>${escape(record.objetivo||'Sesión sin objetivo')}</h4><p class="vc2040-help">${escape(record.fecha||'Sin fecha')} · ${Number(record.duracion)||0} minutos planificados · ${record.planificacionId?'Vinculado a Planificación':'Sin plan vinculado'}</p><p><b>Objetivo específico:</b> ${escape(pro.goal||'No registrado')}</p><p><b>Criterio:</b> ${escape(pro.success||'No registrado')}</p><p><b>Ejercicios marcados como hechos:</b> ${played.length?played.map(x=>escape(x.nombre||'Ejercicio')).join(' · '):'Sin confirmar'}</p></div><div><label>Resultado del objetivo<select data-vc2040-history="result">${options(RESULTS,pro.evaluation.result)}</select></label><label>Valoración<textarea data-vc2040-history="review" rows="3" maxlength="2000">${escape(pro.evaluation.review)}</textarea></label><label>Próximo objetivo<textarea data-vc2040-history="next" rows="2" maxlength="900">${escape(pro.evaluation.next)}</textarea></label></div></div>`);
  }
  function navigate(view){if(typeof showView==='function')showView(view,typeof botonVista==='function'?botonVista(view):null)}
  function schedule(){if(refreshQueued)return;refreshQueued=true;const callback=()=>{refreshQueued=false;renderCurrent();renderHistory()};if(typeof requestAnimationFrame==='function')requestAnimationFrame(callback);else queueMicrotask(callback)}

@@ -1,0 +1,155 @@
+{
+  "schema": "vc-workspace-sources/1",
+  "bundles": [
+    {
+      "output": "153-vc1780-cross-analysis.js",
+      "marker": "VC20717",
+      "header": "/* V20.7.17 \u00b7 Source-preserving defer bundle. Original scripts in exact execution order. */\n",
+      "parts": [
+        {
+          "file": "video/149-vc1751-video-production-workspace.js.part",
+          "name": "149-vc1751-video-production-workspace.js",
+          "after": "\n\n"
+        },
+        {
+          "file": "scouting/150-vc1752-scouting-fast-flow.js.part",
+          "name": "150-vc1752-scouting-fast-flow.js",
+          "after": "\n\n"
+        },
+        {
+          "file": "video/152-vc1770-video-pro.js.part",
+          "name": "152-vc1770-video-pro.js",
+          "after": "\n\n"
+        },
+        {
+          "file": "analytics/153-vc1780-cross-analysis.js.part",
+          "name": "153-vc1780-cross-analysis.js",
+          "after": "\n"
+        }
+      ]
+    },
+    {
+      "output": "166-vc1860-training-planner.js",
+      "marker": "VC20717",
+      "header": "/* V20.7.17 \u00b7 Source-preserving defer bundle. Original scripts in exact execution order. */\n",
+      "parts": [
+        {
+          "file": "video/163-vc1845-video-polish.js.part",
+          "name": "163-vc1845-video-polish.js",
+          "after": "\n\n"
+        },
+        {
+          "file": "dashboard/164-vc1850-home-dashboard.js.part",
+          "name": "164-vc1850-home-dashboard.js",
+          "after": "\n\n"
+        },
+        {
+          "file": "match/165-vc1851-match-center-pro.js.part",
+          "name": "165-vc1851-match-center-pro.js",
+          "after": "\n\n"
+        },
+        {
+          "file": "training/166-vc1860-training-planner.js.part",
+          "name": "166-vc1860-training-planner.js",
+          "after": "\n"
+        }
+      ]
+    },
+    {
+      "output": "193-vc19312-video-scoreboard.js",
+      "marker": "VC20717",
+      "header": "/* V20.7.17 \u00b7 Source-preserving defer bundle. Original scripts in exact execution order. */\n",
+      "parts": [
+        {
+          "file": "analytics/184-vc1933-analysis-engine.js.part",
+          "name": "184-vc1933-analysis-engine.js",
+          "after": "\n\n"
+        },
+        {
+          "file": "tactical/185-vc1934-setter-attack-intelligence.js.part",
+          "name": "185-vc1934-setter-attack-intelligence.js",
+          "after": "\n\n"
+        },
+        {
+          "file": "analytics/186-vc1935-analysis-workspace.js.part",
+          "name": "186-vc1935-analysis-workspace.js",
+          "after": "\n\n"
+        },
+        {
+          "file": "analytics/187-vc1936-analysis-three-pane.js.part",
+          "name": "187-vc1936-analysis-three-pane.js",
+          "after": "\n\n"
+        },
+        {
+          "file": "tactical/183-vc1930-tactical-rival-desk.js.part",
+          "name": "183-vc1930-tactical-rival-desk.js",
+          "after": "\n\n"
+        },
+        {
+          "file": "analytics/189-vc1938-professional-data-engine.js.part",
+          "name": "189-vc1938-professional-data-engine.js",
+          "after": "\n\n// Test/Node consumers receive the original read-only API from this live bundle.\nif(typeof module==='object'&&module.exports)module.__vc20727DataEngine=module.exports;\n\n"
+        },
+        {
+          "file": "analytics/190-vc1939-rally-search-pro.js.part",
+          "name": "190-vc1939-rally-search-pro.js",
+          "after": "\n\nif(typeof module==='object'&&module.exports)module.__vc20727RallySearch=module.exports;\n\n"
+        },
+        {
+          "file": "analytics/188-vc1937-analysis-main-rebuild.js.part",
+          "name": "188-vc1937-analysis-main-rebuild.js",
+          "after": "\n\n"
+        },
+        {
+          "file": "analytics/192-vc19311-professional-analysis-screens.js.part",
+          "name": "192-vc19311-professional-analysis-screens.js",
+          "after": "\n\n// Capture the already bundled, read-only formula engine for Node consumers.\n// Browser globals and the original, byte-identical source block stay intact.\nif(typeof module==='object'&&module.exports)module.__vc20726Screens=module.exports;\n\n"
+        },
+        {
+          "file": "video/193-vc19312-video-scoreboard.js.part",
+          "name": "193-vc19312-video-scoreboard.js",
+          "after": "\n\nif(typeof module==='object'&&module.exports&&module.__vc20726Screens){\n Object.defineProperty(module.exports,'VC_ANALYSIS_SCREENS_19311',{\n  value:module.__vc20726Screens,enumerable:false\n });\n if(module.__vc20727DataEngine)Object.defineProperty(module.exports,'VC_DATA_ENGINE_1938',{\n  value:module.__vc20727DataEngine,enumerable:false\n });\n if(module.__vc20727RallySearch)Object.defineProperty(module.exports,'VC_RALLY_SEARCH_1939',{\n  value:module.__vc20727RallySearch,enumerable:false\n });\n}\n"
+        }
+      ]
+    },
+    {
+      "output": "134-vc1644-training-planning.js",
+      "marker": "VC20719",
+      "header": "",
+      "parts": [
+        {
+          "file": "training/133-vc1643-training-pro.js.part",
+          "name": "133-vc1643-training-pro.js",
+          "after": "\n\n"
+        },
+        {
+          "file": "training/134-vc1644-training-planning.js.part",
+          "name": "134-vc1644-training-planning.js",
+          "after": "\n"
+        }
+      ]
+    },
+    {
+      "output": "181-vc1924-clip-studio-workbench.js",
+      "marker": "VC20719",
+      "header": "",
+      "parts": [
+        {
+          "file": "video/176-vc1920-video-connection-hub.js.part",
+          "name": "176-vc1920-video-connection-hub.js",
+          "after": "\n\n"
+        },
+        {
+          "file": "video/180-vc1923-video-scout-links.js.part",
+          "name": "180-vc1923-video-scout-links.js",
+          "after": "\n\n"
+        },
+        {
+          "file": "video/181-vc1924-clip-studio-workbench.js.part",
+          "name": "181-vc1924-clip-studio-workbench.js",
+          "after": "\n"
+        }
+      ]
+    }
+  ]
+}
