@@ -4,6 +4,21 @@
 // are permitted exceptions to its digest.
 const assert=require('node:assert/strict');
 
+const matchStateAdapters={
+  "function scoutEmptyLineup(){": "/* VC20759_emptyLineup_BEGIN */const typed=typeof window!=='undefined'?window.VC_SCOUT_MATCH_STATE_20759:null;if(typed?.VERSION==='20.7.59'&&typed.pureOnly===true&&typeof typed.emptyLineup==='function'){try{return typed.emptyLineup()}catch(_){}}/* VC20759_emptyLineup_END */",
+  "function scoutNormalizeLineup(raw){": "/* VC20759_normalizeLineup_BEGIN */const typed=typeof window!=='undefined'?window.VC_SCOUT_MATCH_STATE_20759:null;if(typed?.VERSION==='20.7.59'&&typed.pureOnly===true&&typeof typed.normalizeLineup==='function'){try{return typed.normalizeLineup(raw)}catch(_){}}/* VC20759_normalizeLineup_END */",
+  "function scoutNormalizeRoles(raw){": "/* VC20759_normalizeRoles_BEGIN */const typed=typeof window!=='undefined'?window.VC_SCOUT_MATCH_STATE_20759:null;if(typed?.VERSION==='20.7.59'&&typed.pureOnly===true&&typeof typed.normalizeRoles==='function'){try{return typed.normalizeRoles(raw)}catch(_){}}/* VC20759_normalizeRoles_END */",
+  "function scoutNormalizeLibero(raw){": "/* VC20759_normalizeLibero_BEGIN */const typed=typeof window!=='undefined'?window.VC_SCOUT_MATCH_STATE_20759:null;if(typed?.VERSION==='20.7.59'&&typed.pureOnly===true&&typeof typed.normalizeLibero==='function'){try{return typed.normalizeLibero(raw)}catch(_){}}/* VC20759_normalizeLibero_END */",
+  "function scoutActionCount(m){": "/* VC20759_actionCount_BEGIN */const typed=typeof window!=='undefined'?window.VC_SCOUT_MATCH_STATE_20759:null;if(typed?.VERSION==='20.7.59'&&typed.pureOnly===true&&typeof typed.actionCount==='function'){try{return typed.actionCount(m)}catch(_){}}/* VC20759_actionCount_END */",
+  "function scoutCurrentRallySnapshot(m){": "/* VC20759_rallySnapshot_BEGIN */const typed=typeof window!=='undefined'?window.VC_SCOUT_MATCH_STATE_20759:null;if(typed?.VERSION==='20.7.59'&&typed.pureOnly===true&&typeof typed.rallySnapshot==='function'){try{return typed.rallySnapshot(m,scoutSet(m),scoutClone)}catch(_){}}/* VC20759_rallySnapshot_END */"
+};
+function stripMatchStateAdapters(core){
+ for(const [signature,adapter] of Object.entries(matchStateAdapters)){
+  if(core.includes(adapter)){assert.equal(core.split(signature+adapter).length,2,"exact V20.7.59 state adapter");core=core.replace(signature+adapter,signature);}
+ }
+ assert.ok(!core.includes("/* VC20759_"),"no unknown state adapter");return core;
+}
+
 const analyticsAdapters={
  "function scoutBuildPlayerStats(m,team='ours'){": "/* VC20754_playerStats_BEGIN */const typed=typeof window!=='undefined'?window.VC_SCOUT_ANALYTICS_20754:null;if(typed?.VERSION==='20.7.54'&&typed.readOnly===true&&typeof typed.playerStats==='function'){try{return typed.playerStats(m,team,scoutActionRows(m,true),{positions:SCOUT_POS,skills:Object.keys(SCOUT_SKILLS),player:scoutPlayer,playerName:scoutPlayerName,key:scoutPlayerKey,label:scoutActionPlayerLabel})}catch(_){}}/* VC20754_playerStats_END */",
  "function scoutSkillMetric(st,skill){": "/* VC20754_skillMetric_BEGIN */const typed=typeof window!=='undefined'?window.VC_SCOUT_ANALYTICS_20754:null;if(typed?.VERSION==='20.7.54'&&typed.readOnly===true&&typeof typed.skillMetric==='function'){try{return typed.skillMetric(st,skill)}catch(_){}}/* VC20754_skillMetric_END */",
@@ -13,6 +28,7 @@ const analyticsAdapters={
  "function scoutTacticalRotationProfiles(m,team='ours'){": "/* VC20754_rotationProfiles_BEGIN */const typed=typeof window!=='undefined'?window.VC_SCOUT_ANALYTICS_20754:null;if(typed?.VERSION==='20.7.54'&&typed.readOnly===true&&typeof typed.rotationProfiles==='function'){try{return typed.rotationProfiles(scoutSequenceRows(m,team),team,SCOUT_POS)}catch(_){}}/* VC20754_rotationProfiles_END */"
 };
 function stripAnalyticsAdapters(core){
+ core=stripMatchStateAdapters(core);
  for(const [signature,adapter] of Object.entries(analyticsAdapters)){
   if(core.includes(adapter)){assert.equal(core.split(signature+adapter).length,2,"exact V20.7.54 read-only adapter");core=core.replace(signature+adapter,signature);}
  }
@@ -45,3 +61,5 @@ module.exports=function scoutingCoreBeforeLazyReports(core){
 module.exports.stripSummaryAdapter=stripSummaryAdapter;
 
 module.exports.stripAnalyticsAdapters=stripAnalyticsAdapters;
+
+module.exports.stripMatchStateAdapters=stripMatchStateAdapters;
