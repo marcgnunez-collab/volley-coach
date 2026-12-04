@@ -432,7 +432,7 @@ scoutActive=function(){
   if(v6106SuppressActiveRecovery)return null;
   const candidates=[
     Number(scoutingActiveId)||null,
-    Number(equiposData?.[equipoActivo]?.scoutingActiveId)||null,
+    scoutContextActiveId(equiposData?.[equipoActivo]?.scoutingActiveId),
     scoutV6106PinnedId()
   ].filter(Boolean);
   for(const id of candidates){

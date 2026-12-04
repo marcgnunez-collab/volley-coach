@@ -377,8 +377,8 @@ window.scoutV891RecoverLostScoutings=async function(manual=false){
 
     if(result.rescued||result.replaced){
       /* Rebind active-team globals after rescuing. */
-      scoutingMatches=scoutArr(equiposData?.[equipoActivo]?.scoutingMatches).map(scoutNormalizeMatch);
-      scoutingActiveId=Number(equiposData?.[equipoActivo]?.scoutingActiveId)||null;
+      scoutingMatches=scoutContextMatches(equiposData?.[equipoActivo]?.scoutingMatches,scoutNormalizeMatch);
+      scoutingActiveId=scoutContextActiveId(equiposData?.[equipoActivo]?.scoutingActiveId);
       guardarEstadoLocalSinCloud();
       try{scoutRender()}catch(_){}
       try{scoutRenderHome()}catch(_){}

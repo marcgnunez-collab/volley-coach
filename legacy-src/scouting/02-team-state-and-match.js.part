@@ -1,12 +1,12 @@
 
 /* Estado por equipo / Supabase */
 const scoutPrevEmpty=estadoEquipoVacio;estadoEquipoVacio=function(id){const s=scoutPrevEmpty(id);if(!Array.isArray(s.scoutingMatches))s.scoutingMatches=[];if(s.scoutingActiveId===undefined)s.scoutingActiveId=null;return s};
-const scoutPrevClean=limpiarEquipo;limpiarEquipo=function(raw,id){const s=scoutPrevClean(raw,id);s.scoutingMatches=scoutArr(raw?.scoutingMatches||s.scoutingMatches).map(scoutNormalizeMatch);s.scoutingActiveId=raw?.scoutingActiveId?Number(raw.scoutingActiveId):null;return s};
+const scoutPrevClean=limpiarEquipo;limpiarEquipo=function(raw,id){const s=scoutPrevClean(raw,id);s.scoutingMatches=scoutContextMatches(raw?.scoutingMatches||s.scoutingMatches,scoutNormalizeMatch);s.scoutingActiveId=raw?.scoutingActiveId?Number(raw.scoutingActiveId):null;return s};
 const scoutPrevMem=guardarEquipoEnMemoria;guardarEquipoEnMemoria=function(){scoutPrevMem();if(!equiposData[equipoActivo])equiposData[equipoActivo]=estadoEquipoVacio(equipoActivo);equiposData[equipoActivo].scoutingMatches=scoutClone(scoutingMatches);equiposData[equipoActivo].scoutingActiveId=scoutingActiveId||null};
-const scoutPrevLoad=cargarEquipoEnVariables;cargarEquipoEnVariables=function(id){const out=scoutPrevLoad(id);scoutingMatches=scoutArr(equiposData?.[id]?.scoutingMatches).map(scoutNormalizeMatch);scoutingActiveId=Number(equiposData?.[id]?.scoutingActiveId)||null;return out};
+const scoutPrevLoad=cargarEquipoEnVariables;cargarEquipoEnVariables=function(id){const out=scoutPrevLoad(id);scoutingMatches=scoutContextMatches(equiposData?.[id]?.scoutingMatches,scoutNormalizeMatch);scoutingActiveId=scoutContextActiveId(equiposData?.[id]?.scoutingActiveId);return out};
 /* Enrutado */
 botonVista=function(id){return document.querySelector(`.tab-btn[data-view="${id}"]`)||null};
-const scoutPrevTeam=window.cambiarEquipo;window.cambiarEquipo=function(id){const out=scoutPrevTeam(id);scoutingMatches=scoutArr(equiposData?.[equipoActivo]?.scoutingMatches).map(scoutNormalizeMatch);scoutingActiveId=Number(equiposData?.[equipoActivo]?.scoutingActiveId)||null;scoutRender();return out};
+const scoutPrevTeam=window.cambiarEquipo;window.cambiarEquipo=function(id){const out=scoutPrevTeam(id);scoutingMatches=scoutContextMatches(equiposData?.[equipoActivo]?.scoutingMatches,scoutNormalizeMatch);scoutingActiveId=scoutContextActiveId(equiposData?.[equipoActivo]?.scoutingActiveId);scoutRender();return out};
 function scoutSetsScore(m){const done=scoutArr(m?.sets).filter(s=>s.finished),native={us:done.filter(s=>s.winner==='ours').length,opponent:done.filter(s=>s.winner==='opponent').length};const lane=window.VC_NATIVE_SCORE_RULES_20581;if(lane?.VERSION==='20.5.81'&&lane.nativeOnly===true&&lane.singleNativeWriter===true&&typeof lane.countWonSets==='function'){try{const x=lane.countWonSets(m);if(x?.us===native.us&&x?.opponent===native.opponent)return x}catch(_){}}return native}
 function scoutActionCount(m){/* VC2081_GENERATED_scoutActionCount_BEGIN */
 return (()=>{

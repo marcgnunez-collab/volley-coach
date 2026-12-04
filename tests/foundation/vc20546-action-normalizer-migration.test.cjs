@@ -15,7 +15,7 @@ function part(start,end){
  assert.ok(a>=0&&b>a,'extract '+start);return source.slice(a,b);
 }
 const base=part('function scoutNormalizeAction(a){','function scoutNormalizeRally(r){');
-const modern=part('/* V20.5.46 · The existing V6.8','let scoutingMatches=scoutArr(');
+const modern=part('/* V20.5.46 · The existing V6.8','/* VC2091_TEAM_CONTEXT_BEGIN */');
 const v690=part('const v690NormActionBase=scoutNormalizeAction;','function v690NormalizeWorkflow(');
 const v700=read('test-audit/fixtures/v20545-duplicate-video-normalization.txt');
 

@@ -17,7 +17,21 @@ const recordAdapters={
 // Restoring them before the previous exact adapter checks preserves every frozen
 // historical digest, including all untouched native mutation/writer bytes.
 const oldFallbacks=require('./scout-fallbacks-v2080.json');
+function restoreTeamContext(core){
+ const begin='/* VC2091_TEAM_CONTEXT_BEGIN */',end='/* VC2091_TEAM_CONTEXT_END */\n';
+ const a=core.indexOf(begin),b=core.indexOf(end,a);
+ if(a<0){assert.ok(!core.includes(end),'unpaired team context');return core;}
+ assert.ok(b>a&&core.indexOf(begin,a+1)<0&&core.indexOf(end,b+1)<0,'exact team context boundaries');
+ core=core.slice(0,a)+core.slice(b+end.length);
+ for(const {before,after,count} of require('./scout-team-context-v2090.json')){
+  assert.equal(core.split(after).length-1,count,'exact team context callsites');
+  core=core.replaceAll(after,before);
+ }
+ assert.doesNotMatch(core,/scoutContext(?:Matches|ActiveId|Find|Set|OpenId)\(/);
+ return core;
+}
 function restoreHistoricFallbacks(core){
+ core=restoreTeamContext(core);
  for(const [name,old] of Object.entries(oldFallbacks)){
   const begin=`/* VC2081_GENERATED_${name}_BEGIN */`,end=`/* VC2081_GENERATED_${name}_END */`;
   const a=core.indexOf(begin),b=core.indexOf(end,a);

@@ -1,0 +1,62 @@
+[
+  {
+    "before": "scoutArr(equiposData?.[equipoActivo]?.scoutingMatches).map(scoutNormalizeMatch)",
+    "after": "scoutContextMatches(equiposData?.[equipoActivo]?.scoutingMatches,scoutNormalizeMatch)",
+    "count": 5
+  },
+  {
+    "before": "scoutArr(equiposData?.[id]?.scoutingMatches).map(scoutNormalizeMatch)",
+    "after": "scoutContextMatches(equiposData?.[id]?.scoutingMatches,scoutNormalizeMatch)",
+    "count": 1
+  },
+  {
+    "before": "scoutArr(equiposData[t].scoutingMatches).map(scoutNormalizeMatch)",
+    "after": "scoutContextMatches(equiposData[t].scoutingMatches,scoutNormalizeMatch)",
+    "count": 1
+  },
+  {
+    "before": "scoutArr(raw?.scoutingMatches||s.scoutingMatches).map(scoutNormalizeMatch)",
+    "after": "scoutContextMatches(raw?.scoutingMatches||s.scoutingMatches,scoutNormalizeMatch)",
+    "count": 1
+  },
+  {
+    "before": "scoutArr(list).map(scoutNormalizeMatch)",
+    "after": "scoutContextMatches(list,scoutNormalizeMatch)",
+    "count": 1
+  },
+  {
+    "before": "Number(equiposData?.[equipoActivo]?.scoutingActiveId)||null",
+    "after": "scoutContextActiveId(equiposData?.[equipoActivo]?.scoutingActiveId)",
+    "count": 6
+  },
+  {
+    "before": "Number(equiposData?.[id]?.scoutingActiveId)||null",
+    "after": "scoutContextActiveId(equiposData?.[id]?.scoutingActiveId)",
+    "count": 1
+  },
+  {
+    "before": "Number(equiposData[t].scoutingActiveId)||null",
+    "after": "scoutContextActiveId(equiposData[t].scoutingActiveId)",
+    "count": 1
+  },
+  {
+    "before": "scoutingMatches.find(m=>Number(m.id)===Number(scoutingActiveId))||null",
+    "after": "scoutContextFind(scoutingMatches,scoutingActiveId)",
+    "count": 1
+  },
+  {
+    "before": "m?.sets?.find(s=>Number(s.number)===Number(m.currentSet))||null",
+    "after": "scoutContextSet(m)",
+    "count": 1
+  },
+  {
+    "before": "(jugadoresEquipo||[]).find(p=>Number(p.id)===Number(id))||null",
+    "after": "scoutContextFind(jugadoresEquipo||[],id)",
+    "count": 1
+  },
+  {
+    "before": "const wanted=Number(activeId)||0;\n    scoutingActiveId=wanted&&scoutingMatches.some(x=>Number(x.id)===wanted&&x.status!=='finished')?wanted:null;",
+    "after": "scoutingActiveId=scoutContextOpenId(scoutingMatches,activeId);",
+    "count": 1
+  }
+]

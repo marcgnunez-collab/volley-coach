@@ -221,7 +221,7 @@ const scoutRenderV610=scoutRender;window.scoutRender=function(){const out=scoutR
 /* Enter en consola */
 $('scout-code-input')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();scoutAddCode()}});
 /* Migración segura del estado ya cargado */
-try{['infantil','cadete'].forEach(t=>{if(equiposData?.[t]){equiposData[t].scoutingMatches=scoutArr(equiposData[t].scoutingMatches).map(scoutNormalizeMatch);equiposData[t].scoutingActiveId=Number(equiposData[t].scoutingActiveId)||null}});scoutingMatches=scoutArr(equiposData?.[equipoActivo]?.scoutingMatches).map(scoutNormalizeMatch);scoutingActiveId=Number(equiposData?.[equipoActivo]?.scoutingActiveId)||null;guardarEquipoEnMemoria();guardarEstadoLocalSinCloud();scoutRender()}catch(err){console.warn('V6.0 scouting migration',err)}
+try{['infantil','cadete'].forEach(t=>{if(equiposData?.[t]){equiposData[t].scoutingMatches=scoutContextMatches(equiposData[t].scoutingMatches,scoutNormalizeMatch);equiposData[t].scoutingActiveId=scoutContextActiveId(equiposData[t].scoutingActiveId)}});scoutingMatches=scoutContextMatches(equiposData?.[equipoActivo]?.scoutingMatches,scoutNormalizeMatch);scoutingActiveId=scoutContextActiveId(equiposData?.[equipoActivo]?.scoutingActiveId);guardarEquipoEnMemoria();guardarEstadoLocalSinCloud();scoutRender()}catch(err){console.warn('V6.0 scouting migration',err)}
 /* ===== V6.1.3 · FIX: PRO ROTATIONS EXECUTED INSIDE SCOUT ENGINE SCOPE ===== */
 const VC_POS_META={p1:{zone:'Z1',line:'Zaguero',serve:true},p2:{zone:'Z2',line:'Delantero'},p3:{zone:'Z3',line:'Delantero'},p4:{zone:'Z4',line:'Delantero'},p5:{zone:'Z5',line:'Zaguero'},p6:{zone:'Z6',line:'Zaguero'}};
 const VC_BACK_POS=['p1','p5','p6'];
