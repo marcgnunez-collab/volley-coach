@@ -38,8 +38,6 @@ import {installRallyCommandLane} from './domain/scout-rally-command-runtime';
 import {installLiveRallyController} from './domain/scout-rally-controller-runtime';
 import {installNativeScoreRules} from './domain/scout-native-score-rules-runtime';
 import {installScoutMatchSummary} from './domain/scout-match-summary-runtime';
-import {installScoutRecordNormalization} from './domain/scout-record-normalization-runtime';
-import {installScoutMatchState} from './domain/scout-match-state-runtime';
 import {installScoutAnalytics} from './domain/scout-analytics-runtime';
 import {installScoutTacticalQueries} from './domain/scout-tactical-query-runtime';
 export {installScoutAnalytics} from './domain/scout-analytics-runtime';
@@ -310,8 +308,6 @@ if(typeof window!=='undefined'&&window.document){
  ]);
  runStartupGroup(window,'match-context',[
   ['installScoutMatchSummary',()=>{ return installScoutMatchSummary(window);}],
-  ['installScoutMatchState',()=>{ return installScoutMatchState(window);}],
-  ['installScoutRecordNormalization',()=>{ return installScoutRecordNormalization(window);}],
   ['installScoutAnalytics',()=>{ return installScoutAnalytics(window);}],
   ['installScoutTacticalQueries',()=>{ return installScoutTacticalQueries(window);}],
   ['installNativeRallyPlan',()=>{ return installNativeRallyPlan(window);}],

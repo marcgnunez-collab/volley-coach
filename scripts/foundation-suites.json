@@ -147,5 +147,6 @@
   "vc20761-training-video-core.test.cjs",
   "vc20762-architecture-contract.test.cjs",
   "vc20763-runtime-performance.test.cjs",
-  "vc2080-repository-layout.test.cjs"
+  "vc2080-repository-layout.test.cjs",
+  "vc2081-canonical-scout-core.test.cjs"
 ]

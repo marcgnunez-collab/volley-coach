@@ -35,28 +35,104 @@ function v20553SelectRallyVideoBounds(r){
 }
 window.VC_SCOUT_RALLY_VIDEO_DIAGNOSTICS_20553=()=>Object.freeze({...v20553RallyVideoStats,
   videoEnabled:v20553RallyVideoReady});
-function scoutEmptyLineup(){/* VC20759_emptyLineup_BEGIN */const typed=typeof window!=='undefined'?window.VC_SCOUT_MATCH_STATE_20759:null;if(typed?.VERSION==='20.7.59'&&typed.pureOnly===true&&typeof typed.emptyLineup==='function'){try{return typed.emptyLineup()}catch(_){}}/* VC20759_emptyLineup_END */return {ours:{p1:null,p2:null,p3:null,p4:null,p5:null,p6:null},opponent:{p1:'',p2:'',p3:'',p4:'',p5:'',p6:''}}}
-function scoutEmptySet(n){return {number:n,scoreUs:0,scoreOpponent:0,finished:false,winner:null,rallies:[],startedAt:scoutNow(),endedAt:null}}
-function scoutNormalizeLineup(raw){/* VC20759_normalizeLineup_BEGIN */const typed=typeof window!=='undefined'?window.VC_SCOUT_MATCH_STATE_20759:null;if(typed?.VERSION==='20.7.59'&&typed.pureOnly===true&&typeof typed.normalizeLineup==='function'){try{return typed.normalizeLineup(raw)}catch(_){}}/* VC20759_normalizeLineup_END */const base=scoutEmptyLineup();SCOUT_POS.forEach(p=>{base.ours[p]=raw?.ours?.[p]!=null&&raw?.ours?.[p]!==''?Number(raw.ours[p]):null;base.opponent[p]=String(raw?.opponent?.[p]||'')});return base}
-function scoutNormalizeRoles(raw){/* VC20759_normalizeRoles_BEGIN */const typed=typeof window!=='undefined'?window.VC_SCOUT_MATCH_STATE_20759:null;if(typed?.VERSION==='20.7.59'&&typed.pureOnly===true&&typeof typed.normalizeRoles==='function'){try{return typed.normalizeRoles(raw)}catch(_){}}/* VC20759_normalizeRoles_END */const base={ours:{},opponent:{}};SCOUT_POS.forEach(p=>{base.ours[p]=String(raw?.ours?.[p]||'');base.opponent[p]=String(raw?.opponent?.[p]||'')});return base}
-function scoutNormalizeLibero(raw){/* VC20759_normalizeLibero_BEGIN */const typed=typeof window!=='undefined'?window.VC_SCOUT_MATCH_STATE_20759:null;if(typed?.VERSION==='20.7.59'&&typed.pureOnly===true&&typeof typed.normalizeLibero==='function'){try{return typed.normalizeLibero(raw)}catch(_){}}/* VC20759_normalizeLibero_END */
-  const id=x=>x!=null&&x!==''&&Number.isFinite(Number(x))&&Number(x)>0?Number(x):null;
-  const mode=['central','phase'].includes(raw?.mode)?raw.mode:'single';
-  return {...(raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{}),enabled:!!raw?.enabled,auto:raw?.auto!==false,
-    playerId:id(raw?.playerId),secondPlayerId:id(raw?.secondPlayerId),mode,
-    centralAssignments:{first:id(raw?.centralAssignments?.first),second:id(raw?.centralAssignments?.second)},
-    phaseAssignments:{K1:id(raw?.phaseAssignments?.K1),K2:id(raw?.phaseAssignments?.K2)},
-    centralIds:[...new Set(scoutArr(raw?.centralIds).map(id).filter(Boolean))],
-    activeForId:id(raw?.activeForId),activePosition:String(raw?.activePosition||''),
-    activePlayerId:id(raw?.activePlayerId)||((raw?.activeForId&&raw?.activePosition)?id(raw?.playerId):null),
-    lastReplacementAt:Number.isFinite(Number(raw?.lastReplacementAt))?Number(raw.lastReplacementAt):-1,
-    pendingReason:String(raw?.pendingReason||'')
-  };
+function scoutEmptyLineup(){/* VC2081_GENERATED_scoutEmptyLineup_BEGIN */
+return (()=>{
+function emptyLineup() {
+    return { ours: { p1: null, p2: null, p3: null, p4: null, p5: null, p6: null }, opponent: { p1: '', p2: '', p3: '', p4: '', p5: '', p6: '' } };
 }
+return emptyLineup();
+})();
+/* VC2081_GENERATED_scoutEmptyLineup_END */}
+function scoutEmptySet(n){return {number:n,scoreUs:0,scoreOpponent:0,finished:false,winner:null,rallies:[],startedAt:scoutNow(),endedAt:null}}
+function scoutNormalizeLineup(raw){/* VC2081_GENERATED_scoutNormalizeLineup_BEGIN */
+return (()=>{
+const positions = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
+function emptyLineup() {
+    return { ours: { p1: null, p2: null, p3: null, p4: null, p5: null, p6: null }, opponent: { p1: '', p2: '', p3: '', p4: '', p5: '', p6: '' } };
+}
+function normalizeLineup(raw) {
+    const base = emptyLineup();
+    for (const p of positions) {
+        base.ours[p] = raw?.ours?.[p] != null && raw?.ours?.[p] !== '' ? Number(raw.ours[p]) : null;
+        base.opponent[p] = String(raw?.opponent?.[p] || '');
+    }
+    return base;
+}
+return normalizeLineup(raw);
+})();
+/* VC2081_GENERATED_scoutNormalizeLineup_END */}
+function scoutNormalizeRoles(raw){/* VC2081_GENERATED_scoutNormalizeRoles_BEGIN */
+return (()=>{
+const positions = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
+function normalizeRoles(raw) {
+    const base = { ours: {}, opponent: {} };
+    for (const p of positions) {
+        base.ours[p] = String(raw?.ours?.[p] || '');
+        base.opponent[p] = String(raw?.opponent?.[p] || '');
+    }
+    return base;
+}
+return normalizeRoles(raw);
+})();
+/* VC2081_GENERATED_scoutNormalizeRoles_END */}
+function scoutNormalizeLibero(raw){/* VC2081_GENERATED_scoutNormalizeLibero_BEGIN */
+return (()=>{
+const arr = (v) => Array.isArray(v) ? v : [];
+function normalizeLibero(raw) {
+    const id = (x) => x != null && x !== '' && Number.isFinite(Number(x)) && Number(x) > 0 ? Number(x) : null;
+    const mode = ['central', 'phase'].includes(raw?.mode) ? raw.mode : 'single';
+    return { ...(raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}), enabled: !!raw?.enabled, auto: raw?.auto !== false,
+        playerId: id(raw?.playerId), secondPlayerId: id(raw?.secondPlayerId), mode,
+        centralAssignments: { first: id(raw?.centralAssignments?.first), second: id(raw?.centralAssignments?.second) },
+        phaseAssignments: { K1: id(raw?.phaseAssignments?.K1), K2: id(raw?.phaseAssignments?.K2) },
+        centralIds: [...new Set(arr(raw?.centralIds).map(id).filter(Boolean))], activeForId: id(raw?.activeForId), activePosition: String(raw?.activePosition || ''),
+        activePlayerId: id(raw?.activePlayerId) || ((raw?.activeForId && raw?.activePosition) ? id(raw?.playerId) : null),
+        lastReplacementAt: Number.isFinite(Number(raw?.lastReplacementAt)) ? Number(raw?.lastReplacementAt) : -1, pendingReason: String(raw?.pendingReason || '') };
+}
+return normalizeLibero(raw);
+})();
+/* VC2081_GENERATED_scoutNormalizeLibero_END */}
 function scoutNormalizeAction(a){return {...(a&&typeof a==='object'&&!Array.isArray(a)?a:{}),id:Number(a?.id)||Date.now(),seq:Number(a?.seq)||1,team:a?.team==='opponent'?'opponent':'ours',playerId:a?.playerId!=null&&a?.playerId!==''?Number(a.playerId):null,playerLabel:String(a?.playerLabel||''),playerNameSnapshot:String(a?.playerNameSnapshot||''),playerNumberSnapshot:a?.playerNumberSnapshot??'',skill:SCOUT_SKILLS[a?.skill]?a.skill:'S',evaluation:['#','+','!','-','/','='].includes(a?.evaluation)?a.evaluation:'!',startZone:String(a?.startZone||''),endZone:String(a?.endZone||''),serveType:['F','JF','JP','U'].includes(a?.serveType)?a.serveType:'',phase:['K1','K2','FB','TR'].includes(a?.phase)?a.phase:'',setTarget:['Z4','Z2','Z1','Z6','1T','31','BACK','PIPE','2T','OTR'].includes(a?.setTarget)?a.setTarget:'',attackCombo:['Z4','Z2','Z1','Z6','1T','31','BACK','PIPE','2T','OTR'].includes(a?.attackCombo)?a.attackCombo:'',attackTempo:['RAP','MED','ALT'].includes(a?.attackTempo)?a.attackTempo:'',blockers:['0','1','2','3'].includes(String(a?.blockers))?String(a.blockers):'',code:String(a?.code||''),validationWarnings:scoutArr(a?.validationWarnings).map(String).slice(0,8),createdAt:String(a?.createdAt||scoutNow()),scoutMs:Math.max(0,Number(a?.scoutMs)||0),videoTime:a?.videoTime==null?null:Number(a.videoTime),videoSource:String(a?.videoSource||'')}}
-function scoutNormalizeRally(r){/* VC20760_normalizeRally_BEGIN */const typed=typeof window!=='undefined'?window.VC_SCOUT_RECORDS_20760:null;if(typed?.VERSION==='20.7.60'&&typed.pureOnly===true&&typeof typed.normalizeRally==='function')return typed.normalizeRally(r,{nowId:()=>Date.now(),now:scoutNow,normalizeLineup:scoutNormalizeLineup,normalizeLibero:scoutNormalizeLibero,normalizeRoles:scoutNormalizeRoles,normalizeAction:scoutNormalizeAction,videoReady:v20553RallyVideoReady,videoBounds:v20553SelectRallyVideoBounds});/* VC20760_normalizeRally_END */const x={...(r&&typeof r==='object'&&!Array.isArray(r)?r:{}),id:Number(r?.id)||Date.now(),setNumber:Number(r?.setNumber)||1,servingBefore:r?.servingBefore==='opponent'?'opponent':'ours',rotationBefore:Math.min(6,Math.max(1,Number(r?.rotationBefore)||1)),opponentRotationBefore:Math.min(6,Math.max(1,Number(r?.opponentRotationBefore)||1)),lineupBefore:scoutNormalizeLineup(r?.lineupBefore),baseLineupBefore:r?.baseLineupBefore?scoutNormalizeLineup(r.baseLineupBefore):null,liberoBefore:r?.liberoBefore?scoutNormalizeLibero(r.liberoBefore):null,lineupRolesBefore:r?.lineupRolesBefore?scoutNormalizeRoles(r.lineupRolesBefore):null,scoreBefore:{us:Number(r?.scoreBefore?.us)||0,opponent:Number(r?.scoreBefore?.opponent)||0},scoreAfter:{us:Number(r?.scoreAfter?.us)||0,opponent:Number(r?.scoreAfter?.opponent)||0},winner:r?.winner==='opponent'?'opponent':'ours',actions:scoutArr(r?.actions).map(scoutNormalizeAction),startedAt:String(r?.startedAt||scoutNow()),endedAt:String(r?.endedAt||scoutNow()),scoutStartMs:Math.max(0,Number(r?.scoutStartMs)||0),scoutEndMs:Math.max(0,Number(r?.scoutEndMs)||0),editedAt:r?.editedAt?String(r.editedAt):null,editCount:Math.max(0,Number(r?.editCount)||0)};if(v20553RallyVideoReady){const video=v20553SelectRallyVideoBounds(r);x.videoStart=video.videoStart;x.videoEnd=video.videoEnd}return x}
-function scoutNormalizeSet(s,i=0){/* VC20760_normalizeSet_BEGIN */const typed=typeof window!=='undefined'?window.VC_SCOUT_RECORDS_20760:null;if(typed?.VERSION==='20.7.60'&&typed.pureOnly===true&&typeof typed.normalizeSet==='function')return typed.normalizeSet(s,i,{now:scoutNow,normalizeRally:scoutNormalizeRally});/* VC20760_normalizeSet_END */return {...(s&&typeof s==='object'&&!Array.isArray(s)?s:{}),number:Number(s?.number)||i+1,scoreUs:Number(s?.scoreUs)||0,scoreOpponent:Number(s?.scoreOpponent)||0,finished:!!s?.finished,winner:s?.winner==='opponent'?'opponent':s?.winner==='ours'?'ours':null,rallies:scoutArr(s?.rallies).map(scoutNormalizeRally),startedAt:String(s?.startedAt||scoutNow()),endedAt:s?.endedAt?String(s.endedAt):null}}
-function scoutNormalizeMatch(m){/* VC20760_normalizeMatch_BEGIN */const typed=typeof window!=='undefined'?window.VC_SCOUT_RECORDS_20760:null;if(typed?.VERSION==='20.7.60'&&typed.pureOnly===true&&typeof typed.normalizeMatch==='function')return typed.normalizeMatch(m,{nowId:()=>Date.now(),now:scoutNow,localDate:fechaLocalISO,normalizeSet:scoutNormalizeSet,normalizeLineup:scoutNormalizeLineup,normalizeRoles:scoutNormalizeRoles,normalizeLibero:scoutNormalizeLibero,emptySet:scoutEmptySet,normalizeAction:scoutNormalizeAction,clone:scoutClone});/* VC20760_normalizeMatch_END */const sets=scoutArr(m?.sets).map(scoutNormalizeSet);return {...(m&&typeof m==='object'&&!Array.isArray(m)?m:{}),dataVersion:String(m?.dataVersion||'6.8.0'),id:Number(m?.id)||Date.now(),linkedMatchId:m?.linkedMatchId?Number(m.linkedMatchId):null,date:String(m?.date||fechaLocalISO()),opponent:String(m?.opponent||'Rival'),competition:String(m?.competition||''),status:m?.status==='finished'?'finished':'live',currentSet:Math.max(1,Number(m?.currentSet)||1),servingTeam:m?.servingTeam==='opponent'?'opponent':'ours',rotationNo:Math.min(6,Math.max(1,Number(m?.rotationNo)||1)),opponentRotationNo:Math.min(6,Math.max(1,Number(m?.opponentRotationNo)||1)),lineup:scoutNormalizeLineup(m?.lineup),baseLineup:scoutNormalizeLineup(m?.baseLineup||m?.lineup),lineupRoles:scoutNormalizeRoles(m?.lineupRoles),libero:scoutNormalizeLibero(m?.libero),sets:sets.length?sets:[scoutEmptySet(1)],events:scoutArr(m?.events).map(e=>({...(e&&typeof e==='object'&&!Array.isArray(e)?e:{}),id:Number(e?.id)||Date.now(),type:['libero','libero_auto','substitution','timeout_ours','timeout_opponent','challenge_ours','challenge_opponent','card','injury','interruption','note'].includes(e?.type)?e.type:'substitution',team:e?.team==='opponent'?'opponent':'ours',setNumber:Number(e?.setNumber)||1,scoreUs:Number(e?.scoreUs)||0,scoreOpponent:Number(e?.scoreOpponent)||0,position:String(e?.position||''),uid:String(e?.uid||''),action:String(e?.action||''),rallyId:e?.rallyId!=null?(Number(e.rallyId)||null):null,rotationNo:Number(e?.rotationNo)||null,opponentRotationNo:Number(e?.opponentRotationNo)||null,videoTime:e?.videoTime==null?null:Number(e.videoTime),videoSource:String(e?.videoSource||''),videoExact:!!e?.videoExact,outPlayerId:e?.outPlayerId!=null?Number(e.outPlayerId):null,inPlayerId:e?.inPlayerId!=null?Number(e.inPlayerId):null,outLabel:String(e?.outLabel||''),inLabel:String(e?.inLabel||''),createdAt:String(e?.createdAt||scoutNow()),scoutMs:Math.max(0,Number(e?.scoutMs)||0)})),clockStartedAt:String(m?.clockStartedAt||m?.createdAt||scoutNow()),clockAccumulatedMs:Math.max(0,Number(m?.clockAccumulatedMs)||0),clockMode:'active-only',liveRally:{...(m?.liveRally&&typeof m.liveRally==='object'&&!Array.isArray(m.liveRally)?m.liveRally:{}),id:Number(m?.liveRally?.id)||Date.now(),actions:scoutArr(m?.liveRally?.actions).map(scoutNormalizeAction),startedAt:String(m?.liveRally?.startedAt||scoutNow()),scoutStartMs:Math.max(0,Number(m?.liveRally?.scoutStartMs)||0),startSnapshot:m?.liveRally?.startSnapshot?scoutClone(m.liveRally.startSnapshot):null},createdAt:String(m?.createdAt||scoutNow()),updatedAt:String(m?.updatedAt||scoutNow()),endedAt:m?.endedAt?String(m.endedAt):null}}
+function scoutNormalizeRally(r){/* VC2081_GENERATED_scoutNormalizeRally_BEGIN */
+return (()=>{
+const arr = (v) => Array.isArray(v) ? v : [];
+function normalizeRally(r, port) {
+    const x = { ...(r && typeof r === 'object' && !Array.isArray(r) ? r : {}), id: Number(r?.id) || port.nowId(), setNumber: Number(r?.setNumber) || 1, servingBefore: r?.servingBefore === 'opponent' ? 'opponent' : 'ours', rotationBefore: Math.min(6, Math.max(1, Number(r?.rotationBefore) || 1)), opponentRotationBefore: Math.min(6, Math.max(1, Number(r?.opponentRotationBefore) || 1)), lineupBefore: port.normalizeLineup(r?.lineupBefore), baseLineupBefore: r?.baseLineupBefore ? port.normalizeLineup(r.baseLineupBefore) : null, liberoBefore: r?.liberoBefore ? port.normalizeLibero(r.liberoBefore) : null, lineupRolesBefore: r?.lineupRolesBefore ? port.normalizeRoles(r.lineupRolesBefore) : null, scoreBefore: { us: Number(r?.scoreBefore?.us) || 0, opponent: Number(r?.scoreBefore?.opponent) || 0 }, scoreAfter: { us: Number(r?.scoreAfter?.us) || 0, opponent: Number(r?.scoreAfter?.opponent) || 0 }, winner: r?.winner === 'opponent' ? 'opponent' : 'ours', actions: arr(r?.actions).map(port.normalizeAction), startedAt: String(r?.startedAt || port.now()), endedAt: String(r?.endedAt || port.now()), scoutStartMs: Math.max(0, Number(r?.scoutStartMs) || 0), scoutEndMs: Math.max(0, Number(r?.scoutEndMs) || 0), editedAt: r?.editedAt ? String(r.editedAt) : null, editCount: Math.max(0, Number(r?.editCount) || 0) };
+    if (port.videoReady) {
+        const video = port.videoBounds(r);
+        x.videoStart = video.videoStart;
+        x.videoEnd = video.videoEnd;
+    }
+    return x;
+}
+return normalizeRally(r,{nowId:()=>Date.now(),now:scoutNow,normalizeLineup:scoutNormalizeLineup,normalizeLibero:scoutNormalizeLibero,normalizeRoles:scoutNormalizeRoles,normalizeAction:scoutNormalizeAction,videoReady:v20553RallyVideoReady,videoBounds:v20553SelectRallyVideoBounds});
+})();
+/* VC2081_GENERATED_scoutNormalizeRally_END */}
+function scoutNormalizeSet(s,i=0){/* VC2081_GENERATED_scoutNormalizeSet_BEGIN */
+return (()=>{
+const arr = (v) => Array.isArray(v) ? v : [];
+function normalizeSet(s, i, port) {
+    return { ...(s && typeof s === 'object' && !Array.isArray(s) ? s : {}), number: Number(s?.number) || i + 1, scoreUs: Number(s?.scoreUs) || 0, scoreOpponent: Number(s?.scoreOpponent) || 0, finished: !!s?.finished, winner: s?.winner === 'opponent' ? 'opponent' : s?.winner === 'ours' ? 'ours' : null, rallies: arr(s?.rallies).map(port.normalizeRally), startedAt: String(s?.startedAt || port.now()), endedAt: s?.endedAt ? String(s.endedAt) : null };
+}
+return normalizeSet(s,i,{now:scoutNow,normalizeRally:scoutNormalizeRally});
+})();
+/* VC2081_GENERATED_scoutNormalizeSet_END */}
+function scoutNormalizeMatch(m){/* VC2081_GENERATED_scoutNormalizeMatch_BEGIN */
+return (()=>{
+const arr = (v) => Array.isArray(v) ? v : [];
+function normalizeEvent(e, port) {
+    return { ...(e && typeof e === 'object' && !Array.isArray(e) ? e : {}), id: Number(e?.id) || port.nowId(), type: ['libero', 'libero_auto', 'substitution', 'timeout_ours', 'timeout_opponent', 'challenge_ours', 'challenge_opponent', 'card', 'injury', 'interruption', 'note'].includes(e?.type) ? e.type : 'substitution', team: e?.team === 'opponent' ? 'opponent' : 'ours', setNumber: Number(e?.setNumber) || 1, scoreUs: Number(e?.scoreUs) || 0, scoreOpponent: Number(e?.scoreOpponent) || 0, position: String(e?.position || ''), uid: String(e?.uid || ''), action: String(e?.action || ''), rallyId: e?.rallyId != null ? (Number(e.rallyId) || null) : null, rotationNo: Number(e?.rotationNo) || null, opponentRotationNo: Number(e?.opponentRotationNo) || null, videoTime: e?.videoTime == null ? null : Number(e.videoTime), videoSource: String(e?.videoSource || ''), videoExact: !!e?.videoExact, outPlayerId: e?.outPlayerId != null ? Number(e.outPlayerId) : null, inPlayerId: e?.inPlayerId != null ? Number(e.inPlayerId) : null, outLabel: String(e?.outLabel || ''), inLabel: String(e?.inLabel || ''), createdAt: String(e?.createdAt || port.now()), scoutMs: Math.max(0, Number(e?.scoutMs) || 0) };
+}
+function normalizeLiveRally(m, port) {
+    return { ...(m?.liveRally && typeof m.liveRally === 'object' && !Array.isArray(m.liveRally) ? m.liveRally : {}), id: Number(m?.liveRally?.id) || port.nowId(), actions: arr(m?.liveRally?.actions).map(port.normalizeAction), startedAt: String(m?.liveRally?.startedAt || port.now()), scoutStartMs: Math.max(0, Number(m?.liveRally?.scoutStartMs) || 0), startSnapshot: m?.liveRally?.startSnapshot ? port.clone(m.liveRally.startSnapshot) : null };
+}
+function normalizeMatch(m, port) {
+    const sets = arr(m?.sets).map(port.normalizeSet);
+    return { ...(m && typeof m === 'object' && !Array.isArray(m) ? m : {}), dataVersion: String(m?.dataVersion || '6.8.0'), id: Number(m?.id) || port.nowId(), linkedMatchId: m?.linkedMatchId ? Number(m.linkedMatchId) : null, date: String(m?.date || port.localDate()), opponent: String(m?.opponent || 'Rival'), competition: String(m?.competition || ''), status: m?.status === 'finished' ? 'finished' : 'live', currentSet: Math.max(1, Number(m?.currentSet) || 1), servingTeam: m?.servingTeam === 'opponent' ? 'opponent' : 'ours', rotationNo: Math.min(6, Math.max(1, Number(m?.rotationNo) || 1)), opponentRotationNo: Math.min(6, Math.max(1, Number(m?.opponentRotationNo) || 1)), lineup: port.normalizeLineup(m?.lineup), baseLineup: port.normalizeLineup(m?.baseLineup || m?.lineup), lineupRoles: port.normalizeRoles(m?.lineupRoles), libero: port.normalizeLibero(m?.libero), sets: sets.length ? sets : [port.emptySet(1)], events: arr(m?.events).map(e => normalizeEvent(e, port)), clockStartedAt: String(m?.clockStartedAt || m?.createdAt || port.now()), clockAccumulatedMs: Math.max(0, Number(m?.clockAccumulatedMs) || 0), clockMode: 'active-only', liveRally: normalizeLiveRally(m, port), createdAt: String(m?.createdAt || port.now()), updatedAt: String(m?.updatedAt || port.now()), endedAt: m?.endedAt ? String(m.endedAt) : null };
+}
+return normalizeMatch(m,{nowId:()=>Date.now(),now:scoutNow,localDate:fechaLocalISO,normalizeSet:scoutNormalizeSet,normalizeLineup:scoutNormalizeLineup,normalizeRoles:scoutNormalizeRoles,normalizeLibero:scoutNormalizeLibero,emptySet:scoutEmptySet,normalizeAction:scoutNormalizeAction,clone:scoutClone});
+})();
+/* VC2081_GENERATED_scoutNormalizeMatch_END */}
 /* V20.5.46 · The existing V6.8 normalizer owns IDs and timestamps exactly
  * once. A pure TypeScript projection may replace its result only after every
  * field agrees; all V6.9–V8.8 enrichments and MatchState writers stay native. */
@@ -104,36 +180,53 @@ let v902JournalFailures=0,v902LastJournalError='';
 /* V20.5.60 · Only successful IDB transaction completions count as typed writes. */
 let v20560TypedCheckpoints=0,v20560TypedDeltas=0,v20560NativeCheckpoints=0,v20560NativeDeltas=0,v20560TypedFailures=0;
 
-function v902MutationState(m){/* VC20760_mutationState_BEGIN */const typed=typeof window!=='undefined'?window.VC_SCOUT_RECORDS_20760:null;if(typed?.VERSION==='20.7.60'&&typed.pureOnly===true&&typeof typed.mutationState==='function')return typed.mutationState(m,scoutSet(m));/* VC20760_mutationState_END */
-  const s=scoutSet(m),
-    rallies=scoutArr(m?.sets).reduce((n,x)=>n+scoutArr(x?.rallies).length,0),
-    liveActions=scoutArr(m?.liveRally?.actions).length;
-  /* V9.3.1: do not recount every closed action on every input.
-     Editing an old rally is already protected by Editor checkpoints and is
-     consolidated by the idle/full save path. */
-  return {
-    id:Number(m?.id)||0,currentSet:Number(m?.currentSet)||1,status:String(m?.status||''),
-    scoreUs:Number(s?.scoreUs)||0,scoreOpponent:Number(s?.scoreOpponent)||0,rallies,liveActions,
-    rotationNo:Number(m?.rotationNo)||1,opponentRotationNo:Number(m?.opponentRotationNo)||1,
-    servingTeam:String(m?.servingTeam||''),lineup:JSON.stringify(m?.lineup||{})
-  };
+function v902MutationState(m){/* VC2081_GENERATED_v902MutationState_BEGIN */
+return (()=>{
+const arr = (v) => Array.isArray(v) ? v : [];
+function mutationState(m, s) {
+    const rallies = arr(m?.sets).reduce((n, x) => n + arr(x?.rallies).length, 0), liveActions = arr(m?.liveRally?.actions).length;
+    return {
+        id: Number(m?.id) || 0, currentSet: Number(m?.currentSet) || 1, status: String(m?.status || ''),
+        scoreUs: Number(s?.scoreUs) || 0, scoreOpponent: Number(s?.scoreOpponent) || 0, rallies, liveActions,
+        rotationNo: Number(m?.rotationNo) || 1, opponentRotationNo: Number(m?.opponentRotationNo) || 1,
+        servingTeam: String(m?.servingTeam || ''), lineup: JSON.stringify(m?.lineup || {})
+    };
 }
-function v902IsActionOnly(prev,next){/* VC20760_isActionOnly_BEGIN */const typed=typeof window!=='undefined'?window.VC_SCOUT_RECORDS_20760:null;if(typed?.VERSION==='20.7.60'&&typed.pureOnly===true&&typeof typed.isActionOnly==='function')return typed.isActionOnly(prev,next);/* VC20760_isActionOnly_END */
-  if(!prev||!next||prev.id!==next.id)return false;
-  return prev.currentSet===next.currentSet&&prev.status===next.status&&
-    prev.scoreUs===next.scoreUs&&prev.scoreOpponent===next.scoreOpponent&&prev.rallies===next.rallies&&
-    prev.rotationNo===next.rotationNo&&
-    prev.opponentRotationNo===next.opponentRotationNo&&prev.servingTeam===next.servingTeam&&
-    prev.lineup===next.lineup&&prev.liveActions!==next.liveActions;
+return mutationState(m,scoutSet(m));
+})();
+/* VC2081_GENERATED_v902MutationState_END */}
+function v902IsActionOnly(prev,next){/* VC2081_GENERATED_v902IsActionOnly_BEGIN */
+return (()=>{
+function sameCheckpoint(prev, next) {
+    return !!prev && !!next && prev.id === next.id &&
+        prev.currentSet === next.currentSet && prev.status === next.status &&
+        prev.scoreUs === next.scoreUs && prev.scoreOpponent === next.scoreOpponent &&
+        prev.rallies === next.rallies && prev.rotationNo === next.rotationNo &&
+        prev.opponentRotationNo === next.opponentRotationNo &&
+        prev.servingTeam === next.servingTeam && prev.lineup === next.lineup;
 }
-function v902IsCritical(prev,next){/* VC20760_isCritical_BEGIN */const typed=typeof window!=='undefined'?window.VC_SCOUT_RECORDS_20760:null;if(typed?.VERSION==='20.7.60'&&typed.pureOnly===true&&typeof typed.isCritical==='function')return typed.isCritical(prev,next);/* VC20760_isCritical_END */
-  if(!prev||!next||prev.id!==next.id)return true;
-  return prev.currentSet!==next.currentSet||prev.status!==next.status||
-    prev.scoreUs!==next.scoreUs||prev.scoreOpponent!==next.scoreOpponent||
-    prev.rallies!==next.rallies||
-    prev.rotationNo!==next.rotationNo||prev.opponentRotationNo!==next.opponentRotationNo||
-    prev.servingTeam!==next.servingTeam||prev.lineup!==next.lineup;
+function isActionOnly(prev, next) {
+    return sameCheckpoint(prev, next) && prev.liveActions !== next.liveActions;
 }
+return isActionOnly(prev,next);
+})();
+/* VC2081_GENERATED_v902IsActionOnly_END */}
+function v902IsCritical(prev,next){/* VC2081_GENERATED_v902IsCritical_BEGIN */
+return (()=>{
+function sameCheckpoint(prev, next) {
+    return !!prev && !!next && prev.id === next.id &&
+        prev.currentSet === next.currentSet && prev.status === next.status &&
+        prev.scoreUs === next.scoreUs && prev.scoreOpponent === next.scoreOpponent &&
+        prev.rallies === next.rallies && prev.rotationNo === next.rotationNo &&
+        prev.opponentRotationNo === next.opponentRotationNo &&
+        prev.servingTeam === next.servingTeam && prev.lineup === next.lineup;
+}
+function isCritical(prev, next) {
+    return !sameCheckpoint(prev, next);
+}
+return isCritical(prev,next);
+})();
+/* VC2081_GENERATED_v902IsCritical_END */}
 let v931JournalDBPromise=null;
 function v902OpenJournal(){
   if(v931JournalDBPromise)return v931JournalDBPromise;
@@ -506,22 +599,36 @@ const scoutPrevLoad=cargarEquipoEnVariables;cargarEquipoEnVariables=function(id)
 botonVista=function(id){return document.querySelector(`.tab-btn[data-view="${id}"]`)||null};
 const scoutPrevTeam=window.cambiarEquipo;window.cambiarEquipo=function(id){const out=scoutPrevTeam(id);scoutingMatches=scoutArr(equiposData?.[equipoActivo]?.scoutingMatches).map(scoutNormalizeMatch);scoutingActiveId=Number(equiposData?.[equipoActivo]?.scoutingActiveId)||null;scoutRender();return out};
 function scoutSetsScore(m){const done=scoutArr(m?.sets).filter(s=>s.finished),native={us:done.filter(s=>s.winner==='ours').length,opponent:done.filter(s=>s.winner==='opponent').length};const lane=window.VC_NATIVE_SCORE_RULES_20581;if(lane?.VERSION==='20.5.81'&&lane.nativeOnly===true&&lane.singleNativeWriter===true&&typeof lane.countWonSets==='function'){try{const x=lane.countWonSets(m);if(x?.us===native.us&&x?.opponent===native.opponent)return x}catch(_){}}return native}
-function scoutActionCount(m){/* VC20759_actionCount_BEGIN */const typed=typeof window!=='undefined'?window.VC_SCOUT_MATCH_STATE_20759:null;if(typed?.VERSION==='20.7.59'&&typed.pureOnly===true&&typeof typed.actionCount==='function'){try{return typed.actionCount(m)}catch(_){}}/* VC20759_actionCount_END */return scoutArr(m?.sets).reduce((n,s)=>n+scoutArr(s.rallies).reduce((a,r)=>a+scoutArr(r.actions).length,0),0)+scoutArr(m?.liveRally?.actions).length}
+function scoutActionCount(m){/* VC2081_GENERATED_scoutActionCount_BEGIN */
+return (()=>{
+const arr = (v) => Array.isArray(v) ? v : [];
+function actionCount(m) {
+    return arr(m?.sets).reduce((n, s) => n + arr(s.rallies).reduce((a, r) => a + arr(r.actions).length, 0), 0) + arr(m?.liveRally?.actions).length;
+}
+return actionCount(m);
+})();
+/* VC2081_GENERATED_scoutActionCount_END */}
 function scoutRotateTeamLineup(lineup,team='ours',dir=1){const l=scoutNormalizeLineup(lineup),key=team==='opponent'?'opponent':'ours',vals=SCOUT_POS.map(p=>l[key][p]),native=dir>=0?vals.slice(1).concat(vals[0]):[vals[5]].concat(vals.slice(0,5));let rotated=native;const lane=window.VC_NATIVE_SCORE_RULES_20581;if(lane?.VERSION==='20.5.81'&&lane.nativeOnly===true&&lane.singleNativeWriter===true&&typeof lane.rotateValues==='function'){try{const candidate=lane.rotateValues(vals,dir);if(Array.isArray(candidate)&&candidate.length===SCOUT_POS.length&&candidate.every((v,i)=>Object.is(v,native[i])))rotated=candidate}catch(_){}}SCOUT_POS.forEach((p,i)=>l[key][p]=rotated[i]);return l}
 /* V12.5 removed unreachable function: scoutRotateLineup */
 window.scoutRotate=function(dir=1){const m=scoutActive();if(!m||m.status==='finished')return;m.lineup=scoutRotateTeamLineup(m.lineup,'ours',dir);m.rotationNo=((m.rotationNo-1+(dir>=0?-1:1)+6)%6)+1;scoutSave()};
 window.scoutRotateOpponent=function(dir=1){const m=scoutActive();if(!m||m.status==='finished')return;m.lineup=scoutRotateTeamLineup(m.lineup,'opponent',dir);m.opponentRotationNo=((m.opponentRotationNo-1+(dir>=0?-1:1)+6)%6)+1;scoutSave()};
 const scoutClockRuntime=new Map();
-function scoutClockRecordedMax(m){/* VC20760_clockRecordedMax_BEGIN */const typed=typeof window!=='undefined'?window.VC_SCOUT_RECORDS_20760:null;if(typed?.VERSION==='20.7.60'&&typed.pureOnly===true&&typeof typed.clockRecordedMax==='function')return typed.clockRecordedMax(m);/* VC20760_clockRecordedMax_END */
-  let max=0;
-  scoutArr(m?.sets).forEach(s=>scoutArr(s?.rallies).forEach(r=>{
-    max=Math.max(max,Number(r?.scoutEndMs)||0,Number(r?.scoutStartMs)||0);
-    scoutArr(r?.actions).forEach(a=>max=Math.max(max,Number(a?.scoutMs)||0));
-  }));
-  scoutArr(m?.liveRally?.actions).forEach(a=>max=Math.max(max,Number(a?.scoutMs)||0));
-  scoutArr(m?.events).forEach(e=>max=Math.max(max,Number(e?.scoutMs)||0));
-  return Math.max(0,max);
+function scoutClockRecordedMax(m){/* VC2081_GENERATED_scoutClockRecordedMax_BEGIN */
+return (()=>{
+const arr = (v) => Array.isArray(v) ? v : [];
+function clockRecordedMax(m) {
+    let max = 0;
+    arr(m?.sets).forEach(s => arr(s?.rallies).forEach(r => {
+        max = Math.max(max, Number(r?.scoutEndMs) || 0, Number(r?.scoutStartMs) || 0);
+        arr(r?.actions).forEach(a => max = Math.max(max, Number(a?.scoutMs) || 0));
+    }));
+    arr(m?.liveRally?.actions).forEach(a => max = Math.max(max, Number(a?.scoutMs) || 0));
+    arr(m?.events).forEach(e => max = Math.max(max, Number(e?.scoutMs) || 0));
+    return Math.max(0, max);
 }
+return clockRecordedMax(m);
+})();
+/* VC2081_GENERATED_scoutClockRecordedMax_END */}
 function scoutClockEnsure(m){
   if(!m)return 0;
   if(!Number.isFinite(Number(m.clockAccumulatedMs))||Number(m.clockAccumulatedMs)<0)m.clockAccumulatedMs=0;
@@ -560,7 +667,14 @@ function scoutElapsed(m){
   const base=scoutClockEnsure(m),start=scoutClockRuntime.get(Number(m.id)||0);
   return base+(start?Math.max(0,Date.now()-start):0);
 }
-function scoutCurrentRallySnapshot(m){/* VC20759_rallySnapshot_BEGIN */const typed=typeof window!=='undefined'?window.VC_SCOUT_MATCH_STATE_20759:null;if(typed?.VERSION==='20.7.59'&&typed.pureOnly===true&&typeof typed.rallySnapshot==='function'){try{return typed.rallySnapshot(m,scoutSet(m),scoutClone)}catch(_){}}/* VC20759_rallySnapshot_END */const s=scoutSet(m);return {servingBefore:m.servingTeam,rotationBefore:m.rotationNo,opponentRotationBefore:m.opponentRotationNo,lineupBefore:scoutClone(m.lineup),scoreBefore:{us:s?.scoreUs||0,opponent:s?.scoreOpponent||0}}}
+function scoutCurrentRallySnapshot(m){/* VC2081_GENERATED_scoutCurrentRallySnapshot_BEGIN */
+return (()=>{
+function rallySnapshot(m, s, clone) {
+    return { servingBefore: m.servingTeam, rotationBefore: m.rotationNo, opponentRotationBefore: m.opponentRotationNo, lineupBefore: clone(m.lineup), scoreBefore: { us: s?.scoreUs || 0, opponent: s?.scoreOpponent || 0 } };
+}
+return rallySnapshot(m,scoutSet(m),scoutClone);
+})();
+/* VC2081_GENERATED_scoutCurrentRallySnapshot_END */}
 function scoutEnsureRallyStart(m){if(!m.liveRally.startSnapshot)m.liveRally.startSnapshot=scoutCurrentRallySnapshot(m)}
 function scoutResetLiveRally(m){m.liveRally={id:Date.now(),actions:[],startedAt:scoutNow(),scoutStartMs:scoutElapsed(m),startSnapshot:null}}
 function scoutBuildCode(a){let token='';if(a.team==='opponent'){const n=String(a.playerLabel||'').match(/\d+/)?.[0]||String(a.playerLabel||'').replace(/\s+/g,'').slice(0,4)||'?';token='R'+n}else{const p=scoutPlayer(a.playerId);token=p?.number!==''&&p?.number!=null?String(p.number):'P'}token+=a.skill+(a.evaluation||'!');if(a.startZone&&a.endZone)token+=`.${a.startZone}>${a.endZone}`;if(a.serveType)token+=`~${a.serveType}`;const combo=a.setTarget||a.attackCombo;if(combo)token+=`:${combo}`;if(a.phase)token+=`^${a.phase}`;if(a.blockers!==''&&a.blockers!=null)token+=`@${a.blockers}`;return token}

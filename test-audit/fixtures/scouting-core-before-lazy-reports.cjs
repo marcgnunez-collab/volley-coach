@@ -13,7 +13,22 @@ const recordAdapters={
   "function v902IsCritical(prev,next){": "/* VC20760_isCritical_BEGIN */const typed=typeof window!=='undefined'?window.VC_SCOUT_RECORDS_20760:null;if(typed?.VERSION==='20.7.60'&&typed.pureOnly===true&&typeof typed.isCritical==='function')return typed.isCritical(prev,next);/* VC20760_isCritical_END */",
   "function scoutClockRecordedMax(m){": "/* VC20760_clockRecordedMax_BEGIN */const typed=typeof window!=='undefined'?window.VC_SCOUT_RECORDS_20760:null;if(typed?.VERSION==='20.7.60'&&typed.pureOnly===true&&typeof typed.clockRecordedMax==='function')return typed.clockRecordedMax(m);/* VC20760_clockRecordedMax_END */"
 };
+// The independent V20.8.0 bodies are kept as test fixtures, not runtime assets.
+// Restoring them before the previous exact adapter checks preserves every frozen
+// historical digest, including all untouched native mutation/writer bytes.
+const oldFallbacks=require('./scout-fallbacks-v2080.json');
+function restoreHistoricFallbacks(core){
+ for(const [name,old] of Object.entries(oldFallbacks)){
+  const begin=`/* VC2081_GENERATED_${name}_BEGIN */`,end=`/* VC2081_GENERATED_${name}_END */`;
+  const a=core.indexOf(begin),b=core.indexOf(end,a);
+  if(a<0){assert.ok(!core.includes(end),'unpaired generated fallback');continue;}
+  assert.ok(b>a&&core.indexOf(begin,a+1)<0&&core.indexOf(end,b+1)<0,'exact generated fallback boundaries: '+name);
+  core=core.slice(0,a)+old+core.slice(b+end.length);
+ }
+ assert.ok(!core.includes('/* VC2081_GENERATED_'),'unknown generated fallback');return core;
+}
 function stripRecordAdapters(core){
+ core=restoreHistoricFallbacks(core);
  for(const [signature,adapter] of Object.entries(recordAdapters)){
   if(core.includes(adapter)){assert.equal(core.split(signature+adapter).length,2,"exact V20.7.60 record adapter");core=core.replace(signature+adapter,signature);}
  }
@@ -82,3 +97,5 @@ module.exports.stripAnalyticsAdapters=stripAnalyticsAdapters;
 module.exports.stripMatchStateAdapters=stripMatchStateAdapters;
 
 module.exports.stripRecordAdapters=stripRecordAdapters;
+
+module.exports.restoreHistoricFallbacks=restoreHistoricFallbacks;

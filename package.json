@@ -1,13 +1,13 @@
 {
   "name": "volley-coach",
-  "version": "20.8.0",
+  "version": "20.8.1",
   "private": true,
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "audit:assets": "node scripts/audit-runtime-assets.mjs",
     "audit:retirement": "node scripts/preview-retired-cleanup.mjs",
     "audit:retirement:simulate": "node scripts/retirement-rehearsal.mjs",
-    "prebuild": "npm run audit:repository && npm run audit:architecture && npm run audit:assets && node scripts/generate-training-catalog.mjs --check && node scripts/generate-report-video-adapters.mjs --check",
+    "prebuild": "npm run audit:repository && npm run audit:architecture && npm run audit:assets && node scripts/generate-training-catalog.mjs --check && node scripts/generate-report-video-adapters.mjs --check && node scripts/generate-scout-fallbacks.mjs --check",
     "build": "npm run build:domain && vite build",
     "build:domain": "vite build --config vite.domain.config.mjs --logLevel error && node scripts/publish-domain.mjs",
     "preview": "vite preview --host 127.0.0.1",
@@ -19,7 +19,8 @@
     "audit:architecture": "node scripts/audit-architecture.mjs",
     "audit:publication": "node scripts/audit-publication.mjs",
     "audit:repository": "node scripts/audit-repository.mjs",
-    "version:sync": "node scripts/release-version.mjs --write"
+    "version:sync": "node scripts/release-version.mjs --write",
+    "generate:scout-fallbacks": "node scripts/generate-scout-fallbacks.mjs --write"
   },
   "devDependencies": {
     "typescript": "5.9.3",
