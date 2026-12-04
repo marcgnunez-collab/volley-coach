@@ -7,7 +7,7 @@ import {readdir,readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {REPORT_FILE,stripReportLayout} from './scripts/generate-report-video-adapters.mjs';
-import {STATIC_EXT,COMPILED_ESM,excludedFromPublication} from './scripts/publication-policy.mjs';
+import {STATIC_EXT,COMPILED_ESM,excludedFromPublication,LAZY_SOURCES} from './scripts/publication-policy.mjs';
 import {auditPublishedAssets} from './scripts/audit-publication.mjs';
 import {useCanonicalDomainEntry} from './scripts/canonical-domain-entry.mjs';
 
@@ -19,6 +19,20 @@ const ROOT_PWA_ASSETS=new Set([
  'manifest.webmanifest','favicon-48.png','apple-touch-icon.png',
  'icon-192.png','icon-512.png','vc-logo-mark.png'
 ]);
+
+// Keep stable lazy URLs in development as well as in the published build.
+function serveCanonicalLazyAssets(){
+ return {name:'volley-coach-canonical-lazy-dev',apply:'serve',configureServer(server){
+  server.middlewares.use(async(req,res,next)=>{
+   const name=(req.url??'').split('?')[0].replace(/^\//,'');
+   if(!Object.hasOwn(LAZY_SOURCES,name))return next();
+   try{const source=await readFile(path.join(ROOT,LAZY_SOURCES[name]));
+    res.setHeader('Content-Type',name.endsWith('.json')?'application/json':'text/javascript');
+    res.end(source);
+   }catch(error){next(error);}
+  });
+ }};
+}
 
 function preserveLegacyRuntime(){
  return {
@@ -51,8 +65,8 @@ function preserveLegacyRuntime(){
    }
    // Stable, on-demand catalog URL; only fetched if the new typed API is used.
    // Not included in the shell precache, and never injected into the domain lib.
-   const catalog='vc20742-training-catalog.json';
-   this.emitFile({type:'asset',fileName:catalog,source:await readFile(path.join(ROOT,catalog))});
+   for(const [fileName,sourcePath] of Object.entries(LAZY_SOURCES))
+    this.emitFile({type:'asset',fileName,source:await readFile(path.join(ROOT,sourcePath))});
    // A fresh offline installation must have the fingerprinted Vite bundles,
    // even if the first page load happened before the SW took control.
    const generated=Object.values(bundle).filter(asset=>asset.fileName.startsWith('assets/')&&
@@ -139,6 +153,6 @@ export default defineConfig({
  root:ROOT,
  base:'./', // Also works under /volley-coach/ on GitHub Pages.
  publicDir:false,
- plugins:[buildIdentity(),removeMigratedClassicForVite(),restoreLegacyPreloads(),preserveLegacyRuntime()],
+ plugins:[serveCanonicalLazyAssets(),buildIdentity(),removeMigratedClassicForVite(),restoreLegacyPreloads(),preserveLegacyRuntime()],
  build:{outDir:'dist',emptyOutDir:true,assetsDir:'assets',sourcemap:false,reportCompressedSize:true},
 });

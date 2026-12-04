@@ -100,10 +100,10 @@ test('Vite publishes exactly the active root assets, with only the documented ES
   .filter(entry=>entry.isFile()&&!['index.html','service-worker.js'].includes(entry.name))
   .map(entry=>entry.name).sort();
  const catalog='vc20742-training-catalog.json';
- assert.deepEqual(published,[...canonical,catalog].sort(),
+ assert.deepEqual(published,[...canonical,catalog,'vc20750-report-layout.mjs'].sort(),
   'only active original assets plus the validated on-demand JSON catalog');
  assert.deepEqual(fs.readFileSync(path.join(dist,catalog)),
-  fs.readFileSync(path.join(root,catalog)),'lazy catalog has the same bytes in production');
+  fs.readFileSync(path.join(root,'src/features/training/data/training-catalog.json')),'lazy catalog has the same bytes in production');
  assert.ok(fs.existsSync(path.join(root,'142-vc1661-runtime-stability.js')),
   'classic fallback is kept in source for rollback');
  assert.ok(!fs.existsSync(path.join(dist,'142-vc1661-runtime-stability.js')),

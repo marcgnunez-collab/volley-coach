@@ -11,7 +11,7 @@ test('V20.7.42 seven canonical JSON groups preserve 846 exact legacy records',()
  const result=spawnSync(process.execPath,['scripts/verify-training-catalog-json.mjs'],{cwd:root,encoding:'utf8'});
  assert.equal(result.status,0,result.stderr);
  assert.match(result.stdout,/7 groups, 846 records/);
- const data=JSON.parse(read('vc20742-training-catalog.json'));
+ const data=JSON.parse(read('src/features/training/data/training-catalog.json'));
  assert.deepEqual(Object.keys(data.groups),[
   'defaults','EJERCICIOS_PROPIOS_183','EJERCICIOS_PROPIOS_287_NUEVOS',
   'LIMPIEZA_RECEPCION_V1','LIMPIEZA_COLOCACION_V1','LIMPIEZA_ATAQUE_V1','LIMPIEZA_DEFENSA_BLOQUEO_V1']);
@@ -30,7 +30,7 @@ test('V20.7.42 new module only loads JSON on first call, validates it and protec
  import assert from 'node:assert/strict';
  import {readFileSync} from 'node:fs';
  import {loadTrainingCatalog,loadTrainingGroup,TRAINING_CATALOG_SCHEMA} from './src/features/training/catalog-loader.ts';
- const data=JSON.parse(readFileSync('vc20742-training-catalog.json','utf8'));
+ const data=JSON.parse(readFileSync('src/features/training/data/training-catalog.json','utf8'));
  globalThis.document={baseURI:'https://volley-coach.example/app/index.html'};
  let calls=0;
  globalThis.fetch=async(url)=>{calls++;assert.equal(url.href,'https://volley-coach.example/app/vc20742-training-catalog.json');return {ok:true,json:async()=>data};};
@@ -54,7 +54,7 @@ test('V20.7.42 module loader rejects invalid data and permits retry',()=>{
  import assert from 'node:assert/strict';
  import {readFileSync} from 'node:fs';
  import {loadTrainingCatalog} from './src/features/training/catalog-loader.ts';
- const data=JSON.parse(readFileSync('vc20742-training-catalog.json','utf8'));
+ const data=JSON.parse(readFileSync('src/features/training/data/training-catalog.json','utf8'));
  globalThis.document={baseURI:'https://volley-coach.example/app/index.html'};
  let calls=0;
  globalThis.fetch=async()=>{calls++;return calls===1?{ok:true,json:async()=>({schema:'bad',groups:{}})}:{ok:true,json:async()=>data};};

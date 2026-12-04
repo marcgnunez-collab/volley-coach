@@ -26,7 +26,7 @@ test('warm-up shares pending request, allows retry, and invalid groups make no f
  const script=`
  import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
  import {warmTrainingCatalog,loadTrainingGroup} from './src/features/training/catalog-loader.ts';
- const data=JSON.parse(readFileSync('vc20742-training-catalog.json','utf8'));let requests=0;
+ const data=JSON.parse(readFileSync('src/features/training/data/training-catalog.json','utf8'));let requests=0;
  globalThis.fetch=async()=>{requests++;if(requests===1)throw Error('offline');return {ok:true,json:async()=>data};};
  await assert.rejects(loadTrainingGroup('unknown'),/nombre inválido/);assert.equal(requests,0);
  const errors=await Promise.allSettled([warmTrainingCatalog(),loadTrainingGroup('defaults')]);assert.ok(errors.every(x=>x.status==='rejected'));assert.equal(requests,1);

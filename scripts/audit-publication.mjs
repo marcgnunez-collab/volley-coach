@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import {createRequire} from 'node:module';
 const ts=createRequire(import.meta.url)('typescript');
 import {fileURLToPath} from 'node:url';
-import {STATIC_EXT,excludedFromPublication,LAZY_ASSETS} from './publication-policy.mjs';
+import {STATIC_EXT,excludedFromPublication,LAZY_ASSETS,LAZY_SOURCES} from './publication-policy.mjs';
 import {REPORT_FILE,stripReportLayout} from './generate-report-video-adapters.mjs';
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
 function files(dir){return existsSync(dir)?readdirSync(dir,{withFileTypes:true}):[];}
@@ -23,7 +23,7 @@ export function auditPublishedAssets(root=ROOT,dist=path.join(root,'dist')){
  for(const name of expected){
   if(!actual.has(name)||['index.html','service-worker.js'].includes(name))continue;
   try{
-   const source=name===REPORT_FILE?Buffer.from(stripReportLayout(read(name).toString('utf8'),read('src/features/reports/match-report-layout.mjs').toString('utf8'))):read(name);
+   const source=name===REPORT_FILE?Buffer.from(stripReportLayout(read(name).toString('utf8'),read('src/features/reports/match-report-layout.mjs').toString('utf8'))):read(LAZY_SOURCES[name]??name);
    if(!source.equals(built(name)))errors.push('Published bytes differ: '+name);
   }catch(error){errors.push(name+': '+error.message);}
  }

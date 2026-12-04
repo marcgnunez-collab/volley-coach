@@ -73,7 +73,7 @@ export function generateAdapters(root=ROOT,write=false){
  const block=renderReportBlock(canonicalReport);
  const expectedReport=report.slice(0,start)+block+report.slice(end);
  const expectedTimeline=renderClassicTimeline(read('src/features/video/timeline-core.mjs'));
- for(const [name,expected] of [[REPORT_FILE,expectedReport],[TIMELINE_FILE,expectedTimeline],[LAZY_REPORT_FILE,canonicalReport]]){
+ for(const [name,expected] of [[REPORT_FILE,expectedReport],[TIMELINE_FILE,expectedTimeline]]){
   if(write)writeFileSync(path.join(root,name),expected,'utf8');
   else assert.equal(read(name),expected,`${name} differs from its ESM source; run node scripts/generate-report-video-adapters.mjs --write`);
  }

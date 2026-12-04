@@ -17,11 +17,11 @@ function loadTS(name){
  catch(error){compiled.delete(filename);throw error;}
  return module.exports;
 }
-const layout=()=>import('../../vc20750-report-layout.mjs');
+const layout=()=>import('../../src/features/reports/match-report-layout.mjs');
 const loader=()=>import('../../src/features/reports/report-runtime.ts');
 
 test('standalone report resource is exact, not eagerly imported, and included once in offline shell',async()=>{
- assert.equal(read('vc20750-report-layout.mjs'),read('src/features/reports/match-report-layout.mjs'));
+ assert.equal(fs.existsSync(path.resolve(__dirname,'../../vc20750-report-layout.mjs')),false);
  assert.match(read('src/features/reports/report-runtime.ts'),/import type \{reportLayout\}/);
  assert.ok(!read('index.html').includes('vc20750-report-layout.mjs'));
  const sandbox={self:{addEventListener(){}},URL};vm.runInNewContext(read('service-worker.js')+'\nglobalThis.shell=SHELL;',sandbox);
@@ -39,9 +39,15 @@ test('failed report request is not cached as success; retry uses a new URL and r
  assert.deepEqual(urls,['https://example.test/volley/vc20750-report-layout.mjs','https://example.test/volley/vc20750-report-layout.mjs?retry=1','https://example.test/volley/vc20750-report-layout.mjs?retry=2']);
 });
 test('default importer resolves the actual standalone module when a PDF is requested',async()=>{
- const {installMatchReportLoader}=await loader();const win={document:{baseURI:new URL('index.html',require('node:url').pathToFileURL(require('node:path').resolve(__dirname,'../../index.html'))).href}};
- const api=installMatchReportLoader(win);assert.equal(win.VC_SCOUT_REPORT_LAYOUT_2078,undefined);
- assert.equal(await api.load(),(await layout()).reportLayout);
+ const {installMatchReportLoader}=await loader();
+ const dir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'vc-report-'));
+ try{
+  const {LAZY_SOURCES}=await import('../../scripts/publication-policy.mjs');
+  const name='vc20750-report-layout.mjs';fs.writeFileSync(path.join(dir,name),read(LAZY_SOURCES[name]));
+  const win={document:{baseURI:require('node:url').pathToFileURL(path.join(dir,'index.html')).href}};
+  const api=installMatchReportLoader(win);assert.equal(win.VC_SCOUT_REPORT_LAYOUT_2078,undefined);
+  assert.equal(await api.load(),(await import(require('node:url').pathToFileURL(path.join(dir,name)).href)).reportLayout);
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
 test('report loader leaves a compatible classic API alone, including during an in-flight import',async()=>{
  const {installMatchReportLoader}=await loader();const {reportLayout}=await layout();

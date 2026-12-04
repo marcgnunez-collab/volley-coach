@@ -5,6 +5,7 @@ import {existsSync,readFileSync,readdirSync,statSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import vm from 'node:vm';
+import {LAZY_SOURCES} from './publication-policy.mjs';
 
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
 const ASSET=/\.(?:js|mjs|css|webmanifest|html|png|svg|ico|webp|jpe?g|gif|woff2?)$/i;
@@ -72,7 +73,8 @@ export function auditRuntimeAssets(root=ROOT){
   const target=canonicalLocal(root,value);
   if(!target){errors.push(`${origin}: unsafe local reference ${value}`);return;}
   const name=path.relative(root,target).replaceAll(path.sep,'/');
-  if(!existsSync(target)||!statSync(target).isFile())errors.push(`${origin}: missing file ${name}`);
+  const physical=Object.hasOwn(LAZY_SOURCES,name)?path.join(root,LAZY_SOURCES[name]):target;
+  if(!existsSync(physical)||!statSync(physical).isFile())errors.push(`${origin}: missing file ${name}`);
   owner.add(name);
  };
  const htmls=['index.html','recuperacion.html'];

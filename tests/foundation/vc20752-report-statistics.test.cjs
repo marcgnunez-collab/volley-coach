@@ -12,7 +12,7 @@ test('canonical source, lazy ESM and classic adapter use the same arithmetic, wi
  const module={exports:{}};new Function('module','exports',js)(module,module.exports);
  const api=module.exports;assert.ok(generateAdapters(require('node:path').resolve(__dirname,'../..')).reportBytes>43000);
  const report=read('src/features/reports/match-report-layout.mjs');assert.ok(report.includes(renderReportRates(source)));
- assert.equal(report,read('vc20750-report-layout.mjs'));
+ assert.equal(fs.existsSync(path.resolve(__dirname,'../../vc20750-report-layout.mjs')),false);
  for(let d=1;d<=300;d++)for(let n=-d;n<=d;n++){
   assert.equal(api.roundWholePercent(n,d,'multiply-first'),Math.round(n*100/d));
   assert.equal(api.wholePercent(n,d),Math.round(n/d*100));
@@ -24,7 +24,7 @@ test('all three historical percent coercions are preserved, including empty and 
  for(const name of ['v757Pct','v890PdfPct','v961Pct'])for(const n of [0,1,-1,2.5,null,undefined,'','3','bad',NaN])for(const d of [0,1,3,200,null,undefined,'','0','3','bad',NaN])assert.equal(b[name](n,d),a[name](n,d),name);
 });
 test('active report helpers agree with frozen V20.7.51 over grade mixtures, phases, groups and incomplete contacts',async()=>{
- const ref=await old(),next=await current(),lazy=await import('../../vc20750-report-layout.mjs');
+ const ref=await old(),next=await current(),lazy=await import('../../src/features/reports/match-report-layout.mjs');
  const grades=['#','+','!','-','/','=','?',null,undefined];const skills=['S','R','A','B','E','D'];let seed=12345;
  const rnd=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed%n;};
  for(let sample=0;sample<160;sample++){

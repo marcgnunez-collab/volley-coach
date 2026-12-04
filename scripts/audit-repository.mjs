@@ -2,6 +2,7 @@
 import {readdirSync,readFileSync,existsSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {LAZY_SOURCES} from './publication-policy.mjs';
 import {releaseChanges} from './release-version.mjs';
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
 export function auditRepository(root=ROOT){
@@ -11,9 +12,13 @@ export function auditRepository(root=ROOT){
  const suites=read('scripts/foundation-suites.json');
  const inventory=new Set(entries.files);
  if(entries.schema!=='vc-legacy-root/1'||inventory.size!==entries.files.length||entries.files.some(n=>typeof n!=='string'||path.basename(n)!==n))errors.push('Invalid root runtime inventory');
- const config=new Set(['.gitignore','.gitattributes','README.md','package.json','package-lock.json','tsconfig.json','vite.config.mjs','vite.domain.config.mjs','vc20742-training-catalog.json']);
+ const config=new Set(['.gitignore','.gitattributes','README.md','package.json','package-lock.json','tsconfig.json','vite.config.mjs','vite.domain.config.mjs']);
  for(const name of names)if(!inventory.has(name)&&!config.has(name))errors.push('Unclassified root file: '+name);
  for(const name of inventory)if(!existsSync(path.join(root,name)))errors.push('Missing inventoried runtime file: '+name);
+ for(const [name,source] of Object.entries(LAZY_SOURCES)){
+  if(existsSync(path.join(root,name)))errors.push('Duplicate lazy asset in root: '+name);
+  if(!existsSync(path.join(root,source)))errors.push('Missing canonical lazy asset: '+source);
+ }
  const discovered=readdirSync(path.join(root,'tests/foundation'),{withFileTypes:true}).filter(x=>x.isFile()).map(x=>x.name);
  if(!Array.isArray(suites)||new Set(suites).size!==suites.length||suites.some(n=>typeof n!=='string'||!/^vc[\w.-]+\.test\.cjs$/.test(n)))errors.push('Invalid foundation suite manifest');
  for(const n of suites)if(!discovered.includes(n))errors.push('Missing foundation suite: '+n);

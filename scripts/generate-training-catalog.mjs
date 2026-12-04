@@ -18,7 +18,7 @@ export function renderClassicTrainingCatalog(value){
  }).join('');
 }
 export function generateTrainingCatalog(root=ROOT,write=false){
- const value=JSON.parse(readFileSync(join(root,'vc20742-training-catalog.json'),'utf8'));
+ const value=JSON.parse(readFileSync(join(root,'src/features/training/data/training-catalog.json'),'utf8'));
  const expected=renderClassicTrainingCatalog(value);
  const target=join(root,'vc2076-training-catalog-data.js');
  if(write)writeFileSync(target,expected,'utf8');

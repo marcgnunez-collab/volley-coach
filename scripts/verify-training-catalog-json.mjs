@@ -11,7 +11,7 @@ export const GROUP_COUNTS=Object.freeze({
  LIMPIEZA_ATAQUE_V1:14,LIMPIEZA_DEFENSA_BLOQUEO_V1:14
 });
 export function verifyTrainingCatalog(root=ROOT){
- const json=JSON.parse(readFileSync(join(root,'vc20742-training-catalog.json'),'utf8'));
+ const json=JSON.parse(readFileSync(join(root,'src/features/training/data/training-catalog.json'),'utf8'));
  assert.equal(json.schema,'vc-training-catalog/1');
  assert.deepEqual(Object.keys(json.groups),Object.keys(GROUP_COUNTS));
  const classic=readFileSync(join(root,'vc2076-training-catalog-data.js'),'utf8');
