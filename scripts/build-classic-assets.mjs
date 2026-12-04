@@ -4,6 +4,8 @@ import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import assert from 'node:assert/strict';
 import {BUILD_ONLY_WORKSPACES,WORKSPACE_MANIFEST,renderWorkspaceAsset} from './assemble-workspace-sources.mjs';
+import {readScoutingParts,CORE as SCOUT_CORE} from './assemble-legacy-scouting.mjs';
+import {renderScoutWorkspace,SOURCE as SCOUT_WORKSPACE_SOURCE,ASSET as SCOUT_WORKSPACE} from './generate-scout-workspace.mjs';
 export const GROUP_COUNTS=Object.freeze({
  defaults:379,EJERCICIOS_PROPIOS_183:158,EJERCICIOS_PROPIOS_287_NUEVOS:215,
  LIMPIEZA_RECEPCION_V1:44,LIMPIEZA_COLOCACION_V1:22,
@@ -21,6 +23,8 @@ export function renderClassicTrainingCatalog(value){
 }
 export const CLASSIC_BUILD_SOURCES=Object.freeze({
  'vc2076-training-catalog-data.js':'src/features/training/data/training-catalog.json',
+ [SCOUT_CORE]:'legacy-src/scouting/manifest.json',
+ [SCOUT_WORKSPACE]:SCOUT_WORKSPACE_SOURCE,
  ...Object.fromEntries(BUILD_ONLY_WORKSPACES.map(name=>[name,WORKSPACE_MANIFEST]))
 });
 export function readClassicTrainingCatalog(root){
@@ -28,7 +32,8 @@ export function readClassicTrainingCatalog(root){
 }
 export function renderClassicAsset(root,name){
  if(!Object.hasOwn(CLASSIC_BUILD_SOURCES,name))throw Error('Unknown build-only classic asset: '+name);
- return Buffer.from(BUILD_ONLY_WORKSPACES.includes(name)?renderWorkspaceAsset(root,name):readClassicTrainingCatalog(root),'utf8');
+ const source=name===SCOUT_CORE?readScoutingParts(root):name===SCOUT_WORKSPACE?renderScoutWorkspace(root):BUILD_ONLY_WORKSPACES.includes(name)?renderWorkspaceAsset(root,name):readClassicTrainingCatalog(root);
+ return Buffer.from(source,'utf8');
 }
 
 // Vite must not resolve the classic aliases as source files. Keep exact HTML

@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const root=path.resolve(__dirname,'../..'),read=name=>fs.readFileSync(path.join(root,name),'utf8');
+const root=path.resolve(__dirname,'../..'),read=name=>require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,name);
 const asset='162-vc1830-video-workspaces.js';
 function fixture(){
  let time=0,seq=0,active=false;const timers=new Map(),observers=new Set(),listeners=new Set();

@@ -97,7 +97,27 @@ function requireFrozenSource(root,name){
  const original=new Module(filename,module);
  original.filename=filename;
  original.paths=Module._nodeModulePaths(path.dirname(filename));
+ wireRuntimeDependencies(original,root);
  original._compile(source,filename);
  return original.exports;
 }
-module.exports={readRuntimeSource,readSource,requireFrozenSource,DIGESTS};
+// Scoped to fixture modules only; never monkey-patch the global Node loader.
+function wireRuntimeDependencies(mod,root){
+ const nativeRequire=mod.require.bind(mod);
+ const {CLASSIC_BUILD_SOURCES}=require('../scripts/build-classic-assets.mjs');
+ mod.require=specifier=>{
+  const name=typeof specifier==='string'&&specifier.startsWith('./')?specifier.slice(2):null;
+  if(name&&Object.hasOwn(CLASSIC_BUILD_SOURCES,name))return requireRuntimeSource(root,name);
+  return nativeRequire(specifier);
+ };
+}
+function requireRuntimeSource(root,name){
+ const {CLASSIC_BUILD_SOURCES}=require('../scripts/build-classic-assets.mjs');
+ if(!Object.hasOwn(CLASSIC_BUILD_SOURCES,name))throw Error('Unregistered build-only runtime '+name);
+ const filename=path.resolve(root,name),original=new Module(filename,module);
+ original.filename=filename;original.paths=Module._nodeModulePaths(path.dirname(filename));
+ wireRuntimeDependencies(original,root);
+ original._compile(readRuntimeSource(root,name),filename);
+ return original.exports;
+}
+module.exports={requireRuntimeSource,readRuntimeSource,readSource,requireFrozenSource,DIGESTS};

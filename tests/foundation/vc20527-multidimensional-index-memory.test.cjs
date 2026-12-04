@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const crypto=require('node:crypto');
-const legacy=require('../../193-vc19312-video-scoreboard.js').VC_DATA_ENGINE_1938;
+const legacy=require('../../test-audit/canonical-analysis-fixture.cjs').requireRuntimeSource(require('node:path').resolve(__dirname,'../..'),'193-vc19312-video-scoreboard.js').VC_DATA_ENGINE_1938;
 const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 const {readSource}=require('../../test-audit/canonical-analysis-fixture.cjs');
 const read=f=>readSource(require('node:path').resolve(__dirname,'../..'),f);

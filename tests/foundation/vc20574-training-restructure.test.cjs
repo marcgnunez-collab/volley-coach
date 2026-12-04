@@ -6,7 +6,7 @@ const path=require('node:path');
 const vm=require('node:vm');
 const {webcrypto}=require('node:crypto');
 const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
-const read=name=>fs.readFileSync(path.join(require('node:path').resolve(__dirname,'../..'),name),'utf8');
+const read=name=>require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(require('node:path').resolve(__dirname,'../..'),name);
 const copy=value=>value===undefined?undefined:JSON.parse(JSON.stringify(value));
 const fixture=()=>({version:5.8,equiposData:{infantil:{
  sesionActual:[{id:1,nombre:'PASE'}],historial:[{uuid:'H1',ejercicios:[]}],

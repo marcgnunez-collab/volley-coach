@@ -1,9 +1,21 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto'),ts=require('typescript');
-const root=path.resolve(__dirname,'../..'),read=n=>fs.readFileSync(path.join(root,n),'utf8');
+const root=path.resolve(__dirname,'../..'),read=n=>require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,n);
 const source=read('021-core-scouting-v150-monolithic.js');
 const {restoreSessionBindings}=require('../../test-audit/fixtures/scouting-core-before-lazy-reports.cjs');
-const old=restoreSessionBindings(source);
+// Reverse only the intentional V20.14 arbitration changes before checking
+// the earlier frozen session-migration digest. Keep that digest unchanged.
+function restorePriorArbitration(value){
+ const edits=[
+ ['pointBusy = false, undoBusy = false, inFlight = false, pointAttempts','pointBusy = false, undoBusy = false, pointAttempts'],
+ ["if (inFlight || (kind === 'point' ? pointBusy : undoBusy)) {","if (kind === 'point' ? pointBusy : undoBusy) {"],
+ ['        inFlight = true;\n',''],
+ ['            finally {\n                inFlight = false;\n            }\n','']
+ ];
+ for(const [now,before] of edits){assert.equal(value.split(now).length,2);value=value.replace(now,before);}
+ return value;
+}
+const old=restoreSessionBindings(restorePriorArbitration(source));
 const digest=s=>crypto.createHash('sha256').update(s).digest('hex');
 const BEGIN='/* VC2094_SESSION_BEGIN */',END='/* VC2094_SESSION_END */';
 function factoryFromClassic(){return vm.runInNewContext(source.slice(source.indexOf(BEGIN),source.indexOf(END))+'\ncreateScoutSession;');}

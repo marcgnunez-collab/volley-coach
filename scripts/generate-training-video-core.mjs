@@ -4,6 +4,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {readTrainingParts,writeTrainingParts} from './assemble-legacy-training.mjs';
+import {renderWorkspaceAsset,WORKSPACE_MANIFEST} from './assemble-workspace-sources.mjs';
 import {compileCompatFragment} from './compile-compat-fragment.mjs';
 const ts=createRequire(import.meta.url)('typescript');
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
@@ -51,7 +52,29 @@ export function rewrite(root,file,source,initial=false){
  let output=source;for(const c of changes.sort((a,b)=>b.start-a.start))output=output.slice(0,c.start)+c.after+output.slice(c.end);
  ast(file,output,ts.ScriptKind.JS);return {output,changes};
 }
-export function generateTrainingVideo(root=ROOT,write=false){let count=0;for(const file of [training,video]){const source=file===training?readTrainingParts(root):readFileSync(path.join(root,file),'utf8'),{output,changes}=rewrite(root,file,source);if(write){if(file===training)writeTrainingParts(root,output);else writeFileSync(path.join(root,file),output);}else if(output!==source||readFileSync(path.join(root,file),'utf8')!==source)throw Error('Generated training/video differs: '+file);count+=changes.length;}return count;}
+function writeClipParts(root,source){
+ const manifest=JSON.parse(readFileSync(path.join(root,WORKSPACE_MANIFEST),'utf8'));
+ const bundle=manifest.bundles.find(b=>b.output===video);
+ if(!bundle)throw Error('Missing clip source owner');
+ const updates=bundle.parts.map(p=>{
+  const begin=`/* ${bundle.marker}_SOURCE_BEGIN:${p.name} */\n`,end=`\n/* ${bundle.marker}_SOURCE_END:${p.name} */`;
+  const a=source.indexOf(begin),b=source.indexOf(end,a+begin.length);
+  if(a<0||b<a||source.indexOf(begin,a+1)>=0||source.indexOf(end,b+1)>=0)throw Error('Invalid clip source boundaries');
+  return [path.join(root,'legacy-src/workspaces',p.file),source.slice(a+begin.length,b)];
+ });
+ for(const [file,body] of updates)if(readFileSync(file,'utf8')!==body)writeFileSync(file,body);
+ if(renderWorkspaceAsset(root,video)!==source)throw Error('Clip round-trip differs');
+}
+export function generateTrainingVideo(root=ROOT,write=false){
+ let count=0;
+ for(const file of [training,video]){
+  const source=file===training?readTrainingParts(root):renderWorkspaceAsset(root,video),{output,changes}=rewrite(root,file,source);
+  if(write){if(file===training)writeTrainingParts(root,output);else writeClipParts(root,output);}
+  else if(output!==source||(file===training&&readFileSync(path.join(root,file),'utf8')!==source))throw Error('Generated training/video differs: '+file);
+  count+=changes.length;
+ }
+ return count;
+}
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const arg=process.argv[2];if(!['--check','--write'].includes(arg))throw Error('Use --check or --write');console.log(`${generateTrainingVideo(ROOT,arg==='--write')} canonical training/video routes verified`);
 }

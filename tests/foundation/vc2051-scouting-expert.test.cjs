@@ -3,11 +3,11 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const api=require('../../vc2073-diagnostics-unified.js').VC_SCOUT_EXPERT_2051;
+const api=require('../../test-audit/canonical-analysis-fixture.cjs').requireRuntimeSource(require('node:path').resolve(__dirname,'../..'),'vc2073-diagnostics-unified.js').VC_SCOUT_EXPERT_2051;
 const {readSource}=require('../../test-audit/canonical-analysis-fixture.cjs');
 const code=readSource(require('node:path').resolve(__dirname,'../..'),'231-vc2051-scouting-expert.js');
-const html=fs.readFileSync(path.join(require('node:path').resolve(__dirname,'../..'),'index.html'),'utf8');
-const sw=fs.readFileSync(path.join(require('node:path').resolve(__dirname,'../..'),'service-worker.js'),'utf8');
+const html=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(require('node:path').resolve(__dirname,'../..'),'index.html');
+const sw=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(require('node:path').resolve(__dirname,'../..'),'service-worker.js');
 const match={id:42,status:'live'};
 const parser=(input)=>{
  if(input==='7A#')return {action:{team:'ours',playerId:7,playerNumberSnapshot:'7',skill:'A',evaluation:'#'}};

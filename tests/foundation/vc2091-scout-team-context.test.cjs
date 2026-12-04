@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const root=path.resolve(__dirname,'../..'),read=n=>fs.readFileSync(path.join(root,n),'utf8');
+const root=path.resolve(__dirname,'../..'),read=n=>require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,n);
 const source=read('021-core-scouting-v150-monolithic.js');
 const changes=require('../../test-audit/fixtures/scout-team-context-v2090.json');
 const compiled=()=>import('../../src/features/match/scout-team-context.ts');

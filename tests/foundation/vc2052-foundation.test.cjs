@@ -5,10 +5,10 @@ const fs=require('node:fs');
 const path=require('node:path');
 const root=require('node:path').resolve(__dirname,'../..');
 const audit=require('../../scripts/vc2052-architecture-audit.cjs');
-const perf=require('../../vc2073-diagnostics-unified.js');
+const perf=require('../../test-audit/canonical-analysis-fixture.cjs').requireRuntimeSource(require('node:path').resolve(__dirname,'../..'),'vc2073-diagnostics-unified.js');
 const {readSource}=require('../../test-audit/canonical-analysis-fixture.cjs');
-const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-const sw=fs.readFileSync(path.join(root,'service-worker.js'),'utf8');
+const html=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,'index.html');
+const sw=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,'service-worker.js');
 
 test('architectural audit reports no missing assets and no duplicate script imports',()=>{
  const report=audit.scan();

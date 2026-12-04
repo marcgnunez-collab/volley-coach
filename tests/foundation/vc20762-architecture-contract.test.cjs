@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
-const root=require('node:path').resolve(__dirname,'../..'),read=n=>fs.readFileSync(path.join(root,n),'utf8');
+const root=require('node:path').resolve(__dirname,'../..'),read=n=>require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,n);
 const load=()=>import('../../src/app/startup-plan.ts');
 test('startup groups execute once, preserve order and expose immutable per-step results',async()=>{
  const {runStartupGroup}=await load(),host={},events=[];
@@ -68,7 +68,7 @@ test('publication contract checks all root bytes, references, cache and rejects 
   fs.writeFileSync(workspaceFile,workspaceBytes);assert.deepEqual(auditPublishedAssets(root,dir).errors,[]);
   const clip='026-v720-clip-studio-module.js';fs.unlinkSync(path.join(dir,clip));assert.ok(auditPublishedAssets(root,dir).errors.some(e=>e==='Missing published asset: '+clip));
   fs.writeFileSync(path.join(dir,clip),'damaged');assert.ok(auditPublishedAssets(root,dir).errors.includes('Published bytes differ: '+clip));
-  fs.copyFileSync(path.join(root,clip),path.join(dir,clip));fs.writeFileSync(path.join(dir,'vite.config.mjs'),'leak');assert.ok(auditPublishedAssets(root,dir).errors.includes('Unexpected published asset: vite.config.mjs'));
+  fs.writeFileSync(path.join(dir,clip),require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,clip));fs.writeFileSync(path.join(dir,'vite.config.mjs'),'leak');assert.ok(auditPublishedAssets(root,dir).errors.includes('Unexpected published asset: vite.config.mjs'));
   fs.unlinkSync(path.join(dir,'vite.config.mjs'));const sw=path.join(dir,'service-worker.js');fs.writeFileSync(sw,fs.readFileSync(sw,'utf8').replace('SHELL.push("./assets/index-fixture.js");',''));
   assert.ok(auditPublishedAssets(root,dir).errors.includes('Generated asset not precached: assets/index-fixture.js'));
  }finally{fs.rmSync(dir,{recursive:true,force:true});}

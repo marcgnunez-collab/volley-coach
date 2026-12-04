@@ -5,9 +5,9 @@ const fs=require('node:fs');
 const path=require('node:path');
 const root=require('node:path').resolve(__dirname,'../..');
 const dist=path.join(root,'dist');
-const sourceHTML=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const sourceHTML=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,'index.html');
 const builtHTML=fs.existsSync(path.join(dist,'index.html'))?fs.readFileSync(path.join(dist,'index.html'),'utf8'):null;
-const sourceSW=fs.readFileSync(path.join(root,'service-worker.js'),'utf8');
+const sourceSW=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,'service-worker.js');
 const builtSW=fs.existsSync(path.join(dist,'service-worker.js'))?fs.readFileSync(path.join(dist,'service-worker.js'),'utf8'):null;
 
 function allScripts(html){
@@ -22,8 +22,8 @@ function assetPath(url){return path.join(dist,url.split('?')[0].replace(/^\.\//,
 
 test('Vite configuration is a separate non-destructive development workflow',()=>{
  const pkg=require('../../package.json');
- const config=fs.readFileSync(path.join(root,'vite.config.mjs'),'utf8');
- const ts=JSON.parse(fs.readFileSync(path.join(root,'tsconfig.json'),'utf8'));
+ const config=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,'vite.config.mjs');
+ const ts=JSON.parse(require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,'tsconfig.json'));
  const [major,minor,patch]=pkg.version.split('.').map(Number);
  assert.ok(major===20&&(minor>5||(minor===5&&patch>=4)));
  assert.match(pkg.scripts.build,/vite build$/);
@@ -95,8 +95,8 @@ test('compiled service worker precaches the real Vite bundle and preserves cloud
 });
 
 test('TypeScript pilot does not take over the score writer or storage',()=>{
- const entry=fs.readFileSync(path.join(root,'src/vc2054-entry.ts'),'utf8');
- const contract=fs.readFileSync(path.join(root,'src/vc2054-build-contract.ts'),'utf8');
+ const entry=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,'src/vc2054-entry.ts');
+ const contract=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,'src/vc2054-build-contract.ts');
  for(const content of [entry,contract])for(const mutation of ['scoutSave(', 'scoutPushAction(', 'localStorage', 'indexedDB', 'supabase', 'v121AwardPoint=', 'window.MatchState='])
   assert.equal(content.includes(mutation),false,mutation);
 });

@@ -21,11 +21,11 @@ Requisitos: Node.js 24 o superior, npm. `npm ci`, `npm run dev`. Para comprobar 
 
 ## Código clásico de Scouting
 
-Editar los fragmentos registrados en `legacy-src/scouting/manifest.json`. Para modificar una de las veinte funciones canónicas, editar su TypeScript en su carpeta propietaria (inventario `scripts/feature-source-migration.json`). Ejecutar `npm run generate:scout-fallbacks` para regenerar los fragmentos y el archivo raíz, y `npm run prebuild` para verificar la correspondencia exacta. Para ensamblar únicamente el archivo raíz: `npm run generate:scouting-source`. Los fragmentos conservan una sola clausura léxica; todavía no son módulos ESM independientes.
+Editar los fragmentos registrados en `legacy-src/scouting/manifest.json`. Para modificar una de las veinte funciones canónicas, editar su TypeScript en su carpeta propietaria (inventario `scripts/feature-source-migration.json`). Ejecutar `npm run generate:scout-fallbacks` para regenerar los fragmentos, y `npm run prebuild` para verificar la correspondencia exacta. Para verificar el ensamblado sin escribir archivos: `npm run audit:scouting-source`. Vite entrega el archivo clásico al compilar o en desarrollo. Los fragmentos conservan una sola clausura léxica; todavía no son módulos ESM independientes.
 
 Para modificar los cálculos canónicos de sesión de entrenamiento y clips: editar `src/features/training/session-core.ts` o `src/features/video/clip-read-core.ts` y ejecutar `npm run generate:training-video`. No editar manualmente los bloques `VC2083_GENERATED`.
 
-Desde V20.9.5 el espacio de alineaciones y notas de vídeo tiene su propia fuente en `src/features/scouting/workspace/install-scout-workspace.mjs`. Ejecutar `npm run generate:scout-workspace` para regenerar su archivo clásico independiente. La auditoría `npm run audit:features` comprueba la propiedad de los módulos trasladados y la separación de las reglas de dominio. Véase [arquitectura por funcionalidades](docs/migracion/V20.10.0_FEATURE_ARCHITECTURE.md).
+Desde V20.9.5 el espacio de alineaciones y notas de vídeo tiene su propia fuente en `src/features/scouting/workspace/install-scout-workspace.mjs`. Ejecutar `npm run audit:scout-workspace` para verificar el archivo clásico que Vite genera en memoria. La auditoría `npm run audit:features` comprueba la propiedad de los módulos trasladados y la separación de las reglas de dominio. Véase [arquitectura por funcionalidades](docs/migracion/V20.10.0_FEATURE_ARCHITECTURE.md).
 
 ## Código clásico de Entrenamientos (V20.10.1)
 
@@ -48,4 +48,4 @@ El catálogo JSON `src/features/training/data/training-catalog.json` es la únic
 
 ## Paquetes clásicos solo durante la compilación (V20.13.2)
 
-14 paquetes de `legacy-src/workspaces/` se generan en memoria para Vite (dev/build) mediante el registro compartido; no existen como archivos duplicados en la raíz. Editar las partes y su manifiesto, nunca `dist/`. `npm run generate:workspace-sources` únicamente escribe las nueve salidas aún versionadas; la auditoría rechaza cualquier duplicado de los 14 paquetes migrados. Las URLs clásicas y el orden de arranque no cambian. Véase [retirada de salidas duplicadas](docs/migracion/V20.13.2_BUILD_ONLY_WORKSPACES.md).
+Los 23 paquetes de `legacy-src/workspaces/`, el núcleo y el instalador de Scouting se generan en memoria para Vite (dev/build) mediante `scripts/build-classic-assets.mjs`; no existen copias versionadas en la raíz. Editar las fuentes y sus manifiestos, nunca `dist/`. `npm run audit:workspace-sources` comprueba el ensamblado y rechaza duplicados. Las URLs clásicas y el orden de arranque no cambian. Véase [V20.14.0](docs/migracion/V20.14.0_SCOUT_BUILD_ONLY.md).

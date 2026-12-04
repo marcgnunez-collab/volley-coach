@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const crypto=require('node:crypto');
-const original=require('../../vc2073-diagnostics-unified.js').VC_SCOUT_EXPERT_2051;
+const original=require('../../test-audit/canonical-analysis-fixture.cjs').requireRuntimeSource(require('node:path').resolve(__dirname,'../..'),'vc2073-diagnostics-unified.js').VC_SCOUT_EXPERT_2051;
 const {readSource}=require('../../test-audit/canonical-analysis-fixture.cjs');
 const read=file=>readSource(require('node:path').resolve(__dirname,'../..'),file);
 const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');

@@ -429,7 +429,7 @@ function executeNativeRallyCommand(command) {
     return outcome(error === undefined ? 'unverified' : 'native-error', true, after, error);
 }
 function createLiveRallyController(port) {
-    let pointBusy = false, undoBusy = false, pointAttempts = 0, undoAttempts = 0;
+    let pointBusy = false, undoBusy = false, inFlight = false, pointAttempts = 0, undoAttempts = 0;
     let nativeDispatches = 0, committed = 0, rejected = 0, busyRejected = 0;
     let lastReason = 'idle';
     function feedback(message, level) {
@@ -461,12 +461,13 @@ function createLiveRallyController(port) {
             pointAttempts++;
         else
             undoAttempts++;
-        if (kind === 'point' ? pointBusy : undoBusy) {
+        if (inFlight || (kind === 'point' ? pointBusy : undoBusy)) {
             lastReason = 'busy';
             busyRejected++;
             rejected++;
             return false;
         }
+        inFlight = true;
         if (kind === 'point')
             pointBusy = true;
         else
@@ -525,6 +526,9 @@ function createLiveRallyController(port) {
             catch (error) {
                 port.logError('V20.5.80 command cooldown failed', error);
                 unlock();
+            }
+            finally {
+                inFlight = false;
             }
         }
     }

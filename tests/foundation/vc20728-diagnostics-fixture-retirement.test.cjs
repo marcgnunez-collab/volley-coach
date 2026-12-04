@@ -16,7 +16,7 @@ test('V20.7.28 three diagnostics modules are recoverable byte-for-byte from one 
  const directory=fs.mkdtempSync(path.join(os.tmpdir(),'volley-v28-diagnostics-'));
  const bundled=path.join(directory,BUNDLE);
  try{
-  fs.copyFileSync(path.join(require('node:path').resolve(__dirname,'../..'),BUNDLE),bundled);
+  fs.writeFileSync(bundled,readSource(require('node:path').resolve(__dirname,'../..'),BUNDLE));
   for(const file of SOURCES){
    assert.equal(fs.existsSync(path.join(directory,file)),false);
    const source=readSource(require('node:path').resolve(__dirname,'../..'),file);
@@ -33,7 +33,7 @@ test('V20.7.28 diagnostics fixture rejects mutated original code',()=>{
  const directory=fs.mkdtempSync(path.join(os.tmpdir(),'volley-v28-diagnostics-drift-'));
  const bundled=path.join(directory,BUNDLE);
  try{
-  const code=fs.readFileSync(path.join(require('node:path').resolve(__dirname,'../..'),BUNDLE),'utf8');
+  const code=readSource(require('node:path').resolve(__dirname,'../..'),BUNDLE);
   const altered=code.replace('/* Volley Coach V20.5.2 · Architecture',
    '/* Volley Coach V20.5.X · Architecture');
   assert.notEqual(altered,code);
@@ -46,7 +46,7 @@ test('V20.7.28 diagnostics fixture rejects mutated original code',()=>{
 });
 
 test('V20.7.28 diagnostics and preflight API are Node-only adapters, not new browser modules',()=>{
- const live=require('../../vc2073-diagnostics-unified.js');
+ const live=require('../../test-audit/canonical-analysis-fixture.cjs').requireRuntimeSource(require('node:path').resolve(__dirname,'../..'),'vc2073-diagnostics-unified.js');
  assert.equal(typeof live.summarize,'function');
  assert.equal(typeof live.VC_RELEASE_HEALTH_2050.check,'function');
  assert.equal(typeof live.VC_SCOUT_EXPERT_2051.inspect,'function');

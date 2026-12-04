@@ -12,7 +12,7 @@ const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
  * This is a syntax fixture, NOT a full native gameplay integration test.
  */
 function nativeSyntaxHarness(lexerBridge,extensionsBridge){
- const legacy=fs.readFileSync(path.join(root,'021-core-scouting-v150-monolithic.js'),'utf8');
+ const legacy=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,'021-core-scouting-v150-monolithic.js');
  const part=(start,end)=>{
   const a=legacy.indexOf(start);assert.ok(a>=0,start);
   const b=legacy.indexOf(end,a+start.length);assert.ok(b>a,`end after ${start}`);
@@ -190,9 +190,9 @@ test('Gestión reference mounts after the committed audit, only runs when reques
 });
 
 test('versioned bundle, stylesheet and cache stay aligned with existing PWA publishing',async()=>{
- const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
- const css=fs.readFileSync(path.join(root,'vc2055-domain.css'),'utf8');
- const sw=fs.readFileSync(path.join(root,'service-worker.js'),'utf8');
+ const html=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,'index.html');
+ const css=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,'vc2055-domain.css');
+ const sw=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,'service-worker.js');
  const pkg=require('../../package.json');
  assert.equal(pkg.version,require('../../scripts/retained-legacy-assets.json').updatedIn);
  assert.ok(require('../../scripts/foundation-suites.json').includes('vc2058-code-grammar.test.cjs'));
@@ -201,7 +201,7 @@ test('versioned bundle, stylesheet and cache stay aligned with existing PWA publ
  assert.ok(css.includes('.vc2058-grammar'));
  assert.ok(sw.includes('code-grammar-20.5.8'));
  for(const file of ['src/domain/code-grammar.ts','src/diagnostics/domain-grammar-runtime.ts']){
-  const source=fs.readFileSync(path.join(root,file),'utf8');
+  const source=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,file);
   for(const forbidden of ['scoutSave(', 'scoutPushAction(', 'localStorage', 'indexedDB', 'supabase', 'cloudClient.', 'v121AwardPoint=', 'window.MatchState='])
    assert.equal(source.includes(forbidden),false,file+' '+forbidden);
  }

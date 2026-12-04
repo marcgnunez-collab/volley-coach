@@ -63,7 +63,7 @@ export function renderFallback(root,route){
  if(diagnostics.length)throw Error(file+': '+diagnostics.map(d=>ts.flattenDiagnosticMessageText(d.messageText,' ')).join('; '));
  return `/* VC2081_GENERATED_${native}_BEGIN */\nreturn (()=>{\n${js}\nreturn ${method}(${args});\n})();\n/* VC2081_GENERATED_${native}_END */`;
 }
-export function rewriteFallbacks(root=ROOT,source=readFileSync(path.join(root,CORE),'utf8')){
+export function rewriteFallbacks(root=ROOT,source=readScoutingParts(root)){
  const tree=ast(CORE,source,ts.ScriptKind.JS),changes=[];
  for(const route of routes){
   const [native]=route;
@@ -80,7 +80,7 @@ export function rewriteFallbacks(root=ROOT,source=readFileSync(path.join(root,CO
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const args=process.argv.slice(2);if(args.length!==1||!['--write','--check'].includes(args[0]))throw Error('Use --write or --check');
- const file=path.join(ROOT,CORE),source=readScoutingParts(ROOT),{output,changes}=rewriteFallbacks(ROOT,source);
- if(args[0]==='--write')writeScoutingParts(ROOT,output);else if(source!==readFileSync(file,'utf8')||source!==output)throw Error('Generated scout fallbacks differ; run node scripts/generate-scout-fallbacks.mjs --write');
+ const source=readScoutingParts(ROOT),{output,changes}=rewriteFallbacks(ROOT,source);
+ if(args[0]==='--write')writeScoutingParts(ROOT,output);else if(source!==output)throw Error('Generated scout fallbacks differ; run node scripts/generate-scout-fallbacks.mjs --write');
  console.log(`${changes.length} canonical synchronous scout fallbacks verified`);
 }

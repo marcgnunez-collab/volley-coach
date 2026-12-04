@@ -45,7 +45,7 @@ test('repeated setters, filtered attacks, interleaved opponents, and edited rall
  rally.actions.splice(4,1);equal(modern.scoutV640DistributionEvents(m,'ours',bCtx),old.scoutV640DistributionEvents(m,'ours',aCtx));assert.equal(modern.scoutV640FilterAttacks(m,f,bCtx).length,1);
 });
 test('no late tactical installer remains; the original scorer and untouched report code are protected',()=>{
- const root=path.resolve(__dirname,'../..');const entry=fs.readFileSync(path.join(root,'src/vc2055-entry.ts'),'utf8');assert.doesNotMatch(entry,/installScoutTacticalQueries|scout-tactical-query-runtime/);assert.ok(!fs.existsSync(path.join(root,'src/domain/scout-tactical-query-runtime.ts')));
+ const root=path.resolve(__dirname,'../..');const entry=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,'src/vc2055-entry.ts');assert.doesNotMatch(entry,/installScoutTacticalQueries|scout-tactical-query-runtime/);assert.ok(!fs.existsSync(path.join(root,'src/domain/scout-tactical-query-runtime.ts')));
  const sha=s=>require('node:crypto').createHash('sha256').update(s).digest('hex');
- assert.equal(sha(require('../../test-audit/fixtures/scouting-core-before-lazy-reports.cjs').stripMatchStateAdapters(fs.readFileSync(path.join(root,'021-core-scouting-v150-monolithic.js'),'utf8'))),'59cae5bf128952c82cbf753b33662b3db839ba3c7b0c11b644eacf24d76b1330');assert.equal(sha(historicalTacticalProjection(source)),'3014617701ec2e1b03c987939cbda6f273b0e8d9b858ecfd38cd4f2ec74789d8');
+ assert.equal(sha(require('../../test-audit/fixtures/scouting-core-before-lazy-reports.cjs').stripMatchStateAdapters(require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,'021-core-scouting-v150-monolithic.js'))),'59cae5bf128952c82cbf753b33662b3db839ba3c7b0c11b644eacf24d76b1330');assert.equal(sha(historicalTacticalProjection(source)),'3014617701ec2e1b03c987939cbda6f273b0e8d9b858ecfd38cd4f2ec74789d8');
 });

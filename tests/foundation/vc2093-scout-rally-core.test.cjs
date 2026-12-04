@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const root=path.resolve(__dirname,'../..'),read=n=>fs.readFileSync(path.join(root,n),'utf8');
+const root=path.resolve(__dirname,'../..'),read=n=>require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,n);
 const source=read('021-core-scouting-v150-monolithic.js');
 const old=require('../../test-audit/fixtures/scout-rally-core-v2092.json');
 const begin='/* VC2093_RALLY_BEGIN */',end='/* VC2093_RALLY_END */';
@@ -49,4 +49,26 @@ test('generated score helpers preserve historical score and rotation results acr
   const lineup={ours:{p1:1,p2:2,p3:3,p4:4,p5:5,p6:6},opponent:{p1:7,p2:8,p3:9,p4:10,p5:11,p6:12}};
   const team=i%2?'ours':'opponent',dir=[-1,0,1][i%3];assert.equal(JSON.stringify(after.scoutRotateTeamLineup(lineup,team,dir)),JSON.stringify(before.scoutRotateTeamLineup(lineup,team,dir)));
  }
+});
+
+test('native scoring and undo cannot re-enter each other, even via synchronous UI callbacks',()=>{
+ const match={status:'live'},set={scoreUs:1,scoreOpponent:0,rallies:[{winner:'ours'}]},pending=[];
+ const nested=[],window={
+  scoutAwardPoint(w){nested.push(window.scoutUndoRally());set.scoreUs++;set.rallies.push({winner:w});},
+  scoutUndoRally(){nested.push(window.scoutAwardPoint('ours'));set.rallies.pop();set.scoreUs--;}
+ };
+ const ctx={window,v857SelectedMatch:()=>match,scoutActive:()=>match,v857Set:()=>set,scoutSet:()=>set,
+  v857Score:s=>({us:s.scoreUs,op:s.scoreOpponent}),v857RallyCount:s=>s.rallies.length,
+  v857Status:()=>{},v857Refresh:()=>{},console:{error:()=>{}},setTimeout:f=>pending.push(f)};
+ vm.runInNewContext(block,ctx);
+ assert.equal(window.scoutAwardPoint('ours'),true);assert.deepEqual(nested,[false]);
+ assert.equal(set.scoreUs,2);assert.equal(set.rallies.length,2);
+ // The opposite command remains available after the synchronous operation,
+ // without requiring the same-kind double-click cooldown to expire.
+ assert.equal(window.scoutUndoRally(),true);assert.deepEqual(nested,[false,false]);
+ assert.equal(set.scoreUs,1);assert.equal(set.rallies.length,1);
+ assert.equal(window.VC_RALLY_CONTROLLER_DIAGNOSTICS_20580().nativeDispatches,2);
+ assert.equal(window.VC_RALLY_CONTROLLER_DIAGNOSTICS_20580().busyRejected,2);
+ pending.splice(0).forEach(f=>f());
+ assert.equal(window.scoutAwardPoint('ours'),true);
 });

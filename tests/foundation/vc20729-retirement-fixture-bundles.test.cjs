@@ -49,7 +49,7 @@ test('V20.7.29 sync bridge fixture fails closed on an altered segment',()=>{
  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'volley-v29-sync-drift-'));
  const destination=path.join(tmp,'vc20722-sync-bridge-unified.js');
  try{
-  const original=fs.readFileSync(path.join(require('node:path').resolve(__dirname,'../..'),'vc20722-sync-bridge-unified.js'),'utf8');
+  const original=readSource(require('node:path').resolve(__dirname,'../..'),'vc20722-sync-bridge-unified.js');
   const changed=original.replace('/* Volley Coach V20.3.0 — confirmed Realtime protocol.',
    '/* Volley Coach V20.3.X — confirmed Realtime protocol.');
   assert.notEqual(changed,original);

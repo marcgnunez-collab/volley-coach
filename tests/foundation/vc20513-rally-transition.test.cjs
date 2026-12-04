@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
-const read=file=>fs.readFileSync(path.join(require('node:path').resolve(__dirname,'../..'),file),'utf8');
+const read=file=>require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(require('node:path').resolve(__dirname,'../..'),file);
 
 // Execute the exact two original writer function assignments, not a rewritten oracle.
 // Their non-scoring side effects are stubbed: video, lineup, storage, libero and clock.

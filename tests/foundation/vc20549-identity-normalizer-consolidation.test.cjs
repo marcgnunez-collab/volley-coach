@@ -6,7 +6,7 @@ const path=require('node:path');
 const vm=require('node:vm');
 const crypto=require('node:crypto');
 
-const read=name=>fs.readFileSync(path.join(require('node:path').resolve(__dirname,'../..'),name),'utf8');
+const read=name=>require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(require('node:path').resolve(__dirname,'../..'),name);
 const json=value=>JSON.parse(JSON.stringify(value));
 const source=read('021-core-scouting-v150-monolithic.js');
 const old=read('test-audit/fixtures/v20548-identity-video-normalizers.txt');

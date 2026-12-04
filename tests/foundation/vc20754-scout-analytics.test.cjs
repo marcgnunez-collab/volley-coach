@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),ts=require('typescript');
 const {stripAnalyticsAdapters}=require('../../test-audit/fixtures/scouting-core-before-lazy-reports.cjs');
 const cache=new Map();function loadTS(name){const file=path.resolve(require('node:path').resolve(__dirname,'../..'),name);if(cache.has(file))return cache.get(file).exports;const mod={exports:{}};cache.set(file,mod);const js=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;new Function('module','exports','require',js)(mod,mod.exports,dep=>{assert.ok(dep.startsWith('.'));return loadTS(path.resolve(path.dirname(file),dep+'.ts'));});return mod.exports;}
-const core=fs.readFileSync(require('node:path').resolve(__dirname,'../..')+'/021-core-scouting-v150-monolithic.js','utf8'),original=stripAnalyticsAdapters(core);
+const core=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(require('node:path').resolve(__dirname,'../..'),'021-core-scouting-v150-monolithic.js'),original=stripAnalyticsAdapters(core);
 const skills={S:1,R:1,A:1,B:1,E:1,D:1},positions=['p1','p2','p3','p4','p5','p6'];
 const arr=x=>Array.isArray(x)?x:[],plain=x=>JSON.parse(JSON.stringify(x));
 function freeze(x){if(x&&typeof x==='object'){Object.values(x).forEach(freeze);Object.freeze(x);}return x;}

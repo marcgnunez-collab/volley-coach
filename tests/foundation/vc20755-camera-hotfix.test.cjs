@@ -22,7 +22,7 @@ test('fluid publisher profile preserves landscape and portrait, HD profiles unch
  }
 });
 
-const delaySrc=fs.readFileSync(require('node:path').join(require('node:path').resolve(__dirname,'../..'),'028-v740-live-scout-video-module.js'),'utf8');
+const delaySrc=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(require('node:path').resolve(__dirname,'../..'),'028-v740-live-scout-video-module.js');
 const profiles=vm.runInNewContext(delaySrc.slice(delaySrc.indexOf('const QUALITY_PROFILES='),delaySrc.indexOf('function quality()'))+';QUALITY_PROFILES');
 test('Delay profiles increase encoding quality without changing the remote publisher profiles',()=>{
  for(const [name,w,h,fps,bps] of [['fluid',960,540,24,2400000],['balanced',1280,720,25,4000000],['high',1280,720,30,5500000]]){

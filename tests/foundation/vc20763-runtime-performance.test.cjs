@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),vm=require('node:vm');
 const {spawnSync}=require('node:child_process');
-const root=require('node:path').resolve(__dirname,'../..'),read=n=>fs.readFileSync(path.join(root,n),'utf8');
+const root=require('node:path').resolve(__dirname,'../..'),read=n=>require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,n);
 test('catalog warm-up creates no discarded public copy; single-group calls clone only selected records',()=>{
  const script=`
  import assert from 'node:assert/strict';

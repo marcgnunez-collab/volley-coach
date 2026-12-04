@@ -10,7 +10,7 @@ const read=name=>readSource(root,name);
 
 test('V20.7.26 comparison API is available from the canonical bundled script in Node',()=>{
  const old=requireFrozenSource(root,'139-vc1656-comparisons.js');
- const canonical=require('../../138-vc1655-tactical-video.js');
+ const canonical=require('../../test-audit/canonical-analysis-fixture.cjs').requireRuntimeSource(require('node:path').resolve(__dirname,'../..'),'138-vc1655-tactical-video.js');
  for(const name of ['metrics','buildPlayers','buildRivals','summarizeMatches']){
   assert.equal(typeof canonical[name],'function',name+' exposed by active bundle');
  }
@@ -28,7 +28,7 @@ test('V20.7.26 comparison API is available from the canonical bundled script in 
 
 test('read-only analysis screens are captured from the canonical dashboard bundle',()=>{
  const original=requireFrozenSource(root,'192-vc19311-professional-analysis-screens.js');
- const bundled=require('../../193-vc19312-video-scoreboard.js');
+ const bundled=require('../../test-audit/canonical-analysis-fixture.cjs').requireRuntimeSource(require('node:path').resolve(__dirname,'../..'),'193-vc19312-video-scoreboard.js');
  const canonical=bundled.VC_ANALYSIS_SCREENS_19311;
  assert.ok(canonical);
  assert.equal(typeof canonical.compileFormula,'function');

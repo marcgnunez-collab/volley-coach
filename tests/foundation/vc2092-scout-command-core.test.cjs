@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const root=path.resolve(__dirname,'../..'),read=n=>fs.readFileSync(path.join(root,n),'utf8');
+const root=path.resolve(__dirname,'../..'),read=n=>require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,n);
 const core=read('021-core-scouting-v150-monolithic.js');
 const old=require('../../test-audit/fixtures/scout-command-lanes-v2091.json');
 const first=core.indexOf('/* V20.5.75 · Typed orchestration'),last=core.indexOf('function v857StampVideo',first);

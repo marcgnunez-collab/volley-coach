@@ -1,6 +1,6 @@
 /* One ordered source tree for the still-coupled classic Scouting closure.
  * No execution, eval, loader or extra browser request. Preserve exact bytes. */
-import {readFileSync,writeFileSync,readdirSync} from 'node:fs';
+import {readFileSync,writeFileSync,readdirSync,existsSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
@@ -41,14 +41,13 @@ export function readScoutingParts(root=ROOT){
 export function writeScoutingParts(root,source){
  const m=manifest(root),cuts=boundaries(source,m);
  for(let i=0;i<m.parts.length;i++)writeFileSync(path.join(root,folder,m.parts[i].file),source.slice(cuts[i],cuts[i+1]),'utf8');
- writeFileSync(path.join(root,CORE),source,'utf8');
  return m.parts.length;
 }
-export function assembleScouting(root=ROOT,write=false){
+export function assembleScouting(root=ROOT){
  const source=readScoutingParts(root),file=path.join(root,CORE);
- if(write)writeFileSync(file,source,'utf8');else if(readFileSync(file,'utf8')!==source)throw Error('Generated scouting bundle differs: edit legacy-src/scouting, then npm run generate:scout-fallbacks');
+ if(existsSync(file))throw Error('Duplicate build-only scouting bundle: '+CORE);
  return {parts:manifest(root).parts.length,bytes:Buffer.byteLength(source)};
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- const arg=process.argv[2];if(!['--check','--write'].includes(arg))throw Error('Use --check or --write');console.log(JSON.stringify(assembleScouting(ROOT,arg==='--write')));
+ const arg=process.argv[2];if(arg!=='--check')throw Error('Use --check; scouting is emitted only by Vite');console.log(JSON.stringify(assembleScouting(ROOT)));
 }

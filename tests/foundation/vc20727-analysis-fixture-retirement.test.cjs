@@ -15,7 +15,7 @@ test('V20.7.27 bundled fixtures preserve original source byte-for-byte without d
  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'volley-v20727-fixture-'));
  const destination=path.join(tmp,BUNDLE);
  try{
-  fs.copyFileSync(path.join(require('node:path').resolve(__dirname,'../..'),BUNDLE),destination);
+  fs.writeFileSync(destination,readSource(require('node:path').resolve(__dirname,'../..'),BUNDLE));
   for(const file of HISTORICAL){
    assert.equal(fs.existsSync(path.join(tmp,file)),false);
    const original=readSource(require('node:path').resolve(__dirname,'../..'),file);
@@ -33,7 +33,7 @@ test('V20.7.27 test fixtures reject a modified canonical bundle rather than hidi
  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'volley-v20727-drift-'));
  const destination=path.join(tmp,BUNDLE);
  try{
-  const actual=fs.readFileSync(path.join(require('node:path').resolve(__dirname,'../..'),BUNDLE),'utf8');
+  const actual=readSource(require('node:path').resolve(__dirname,'../..'),BUNDLE);
   const modified=actual.replace('/* Volley Coach V19.3.9', '/* Volley Coach V19.3.X');
   assert.notEqual(modified,actual);
   fs.writeFileSync(destination,modified);
@@ -45,7 +45,7 @@ test('V20.7.27 test fixtures reject a modified canonical bundle rather than hidi
 });
 
 test('V20.7.27 canonical Node exports expose historical analysis APIs without expanding browser bundles',()=>{
- const bundle=require('../../193-vc19312-video-scoreboard.js');
+ const bundle=require('../../test-audit/canonical-analysis-fixture.cjs').requireRuntimeSource(require('node:path').resolve(__dirname,'../..'),'193-vc19312-video-scoreboard.js');
  const data=bundle.VC_DATA_ENGINE_1938;
  const search=bundle.VC_RALLY_SEARCH_1939;
  assert.equal(typeof data.normalize,'function');

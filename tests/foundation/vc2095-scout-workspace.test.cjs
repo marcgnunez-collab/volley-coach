@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const root=path.resolve(__dirname,'../..'),read=n=>fs.readFileSync(path.join(root,n),'utf8');
+const root=path.resolve(__dirname,'../..'),read=n=>require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,n);
 const source=read('src/features/scouting/workspace/install-scout-workspace.mjs'),core=read('021-core-scouting-v150-monolithic.js');
 const plain=v=>JSON.parse(JSON.stringify(v));
 function fixture(){
@@ -11,7 +11,7 @@ function fixture(){
  const c={...deps,scoutAwardPoint:w=>{events.push('point:'+w);return true;},scoutApplySubstitution:()=>{events.push('sub');return true;},scoutSaveLineup:()=>true,scoutRenderAnalysis:()=>{},document:doc,jugadoresEquipo:players,setTimeout:()=>0,clearTimeout(){},console,alert(){},confirm:()=>true};c.window=c;vm.createContext(c);return {c,deps,match,events};
 }
 test('standalone workspace has a reproducible classic compatibility asset and a single synchronous installation at the original position',async()=>{
- const {generateWorkspace,PORTS,ASSET}=await import('../../scripts/generate-scout-workspace.mjs');assert.equal(generateWorkspace(root).ports,20);assert.equal(PORTS.length,20);
+ const {generateWorkspace,PORTS,ASSET}=await import('../../scripts/generate-scout-workspace.mjs');assert.equal(generateWorkspace(root).ports,20);assert.equal(PORTS.length,20);assert.ok(!fs.existsSync(path.join(root,ASSET)));
  assert.ok(!core.includes('function v850LineupAudit('));assert.ok(read(ASSET).includes('function v850LineupAudit('));assert.equal(core.split('scoutWorkspaceInstaller({').length,2);
  const html=read('index.html');assert.ok(html.indexOf('id="vc2095-scout-workspace"')<html.indexOf('id="core-scouting-v150-monolithic"'));assert.ok(read('service-worker.js').includes("'./"+ASSET+"'"));
  assert.ok(!source.includes('scoutSession.'));

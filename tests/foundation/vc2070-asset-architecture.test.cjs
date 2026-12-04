@@ -6,7 +6,7 @@ const path=require('node:path');
 const os=require('node:os');
 const vm=require('node:vm');
 const crypto=require('node:crypto');
-const root=require('node:path').resolve(__dirname,'../..'),read=name=>fs.readFileSync(path.join(root,name),'utf8');
+const root=require('node:path').resolve(__dirname,'../..'),read=name=>require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,name);
 const audit=()=>import('../../scripts/audit-runtime-assets.mjs');
 
 test('V20.7.0 verifies the full runtime asset graph before production builds',async()=>{

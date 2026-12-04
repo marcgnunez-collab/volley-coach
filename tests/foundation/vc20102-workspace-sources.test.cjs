@@ -13,9 +13,8 @@ test('106 feature-owned sources rebuild 23 legacy assets; reject unregistered fi
   fs.mkdirSync(path.join(dir,'src/features/video'),{recursive:true});fs.cpSync(path.join(root,'src/features/video/runtime'),path.join(dir,'src/features/video/runtime'),{recursive:true});
   for(const b of m.bundles)if(!BUILD_ONLY_WORKSPACES.includes(b.output))fs.copyFileSync(path.join(root,b.output),path.join(dir,b.output));
   const duplicate=path.join(dir,BUILD_ONLY_WORKSPACES[0]);fs.writeFileSync(duplicate,read(BUILD_ONLY_WORKSPACES[0]));assert.throws(()=>assembleWorkspaces(dir),/Duplicate build-only workspace/);fs.unlinkSync(duplicate);
-  const retained=m.bundles.find(b=>!BUILD_ONLY_WORKSPACES.includes(b.output)).output;
-  const target=path.join(dir,retained);fs.appendFileSync(target,'\n');assert.throws(()=>assembleWorkspaces(dir),/Generated workspace differs/);
-  assembleWorkspaces(dir,true);assert.equal(fs.readFileSync(target,'utf8'),read(retained));
+  assert.equal(assembleWorkspaces(dir).bundles,23);
+  assert.ok(m.bundles.every(b=>!fs.existsSync(path.join(dir,b.output))));
   const extra=path.join(dir,'legacy-src/workspaces/extra.js.part');fs.writeFileSync(extra,'');assert.throws(()=>assembleWorkspaces(dir),/Unregistered or missing/);fs.unlinkSync(extra);
   const orphan=path.join(dir,'999-orphan.js');fs.writeFileSync(orphan,'/* VC20711_SOURCE_BEGIN:v999-example */\n');assert.throws(()=>assembleWorkspaces(dir),/Unregistered marked bundle/);fs.unlinkSync(orphan);
   const body=path.join(dir,'legacy-src/workspaces',m.bundles[0].parts[0].file);fs.unlinkSync(body);assert.throws(()=>assembleWorkspaces(dir));
@@ -55,7 +54,7 @@ test('workflow generator is wired into prebuild, cache revision and scoped inval
 
 // Frozen migration baseline from the V20.13.1 tracked outputs. Update a hash
 // only after an intentional change to the corresponding canonical source.
-test('V20.13.2 emits 14 byte-exact workspace assets without tracked duplicates',async()=>{
+test('V20.14.0 emits 23 byte-exact workspace assets without tracked duplicates',async()=>{
  const {BUILD_ONLY_WORKSPACES}=await import('../../scripts/assemble-workspace-sources.mjs');
  const {CLASSIC_BUILD_SOURCES,renderClassicAsset}=await import('../../scripts/build-classic-assets.mjs');
  const {createHash}=require('node:crypto');
@@ -73,7 +72,16 @@ test('V20.13.2 emits 14 byte-exact workspace assets without tracked duplicates',
   "vc2074-club-workspace-unified.js": "0131606ede36cdc11ca1e6d3ab499ca00ee056c80a72ff923a08496dc581cf8d",
   "vc2075-analysis-ui-unified.js": "e1c8aefdb8a1bd6d5d79213350f87c2dc171ff2887018a722a556ff81d151be6",
   "vc2072-tactical-intelligence-unified.js": "b35457ba6349d0d9385dd7d0d081a7fc3c469fcd976486361df92ea4a6eb3ad1",
-  "198-vc193161-distribution-intelligence.js": "3257da231c1b35c7d76b7fd59fcce6ba3901d2d96c8d70165cc30039e4dd85e0"
+  "198-vc193161-distribution-intelligence.js": "3257da231c1b35c7d76b7fd59fcce6ba3901d2d96c8d70165cc30039e4dd85e0",
+  "193-vc19312-video-scoreboard.js": "8b39418e472805d46f8995d2b2ca34ca025a2100269d795220c01fb336c5a968",
+  "inline-v5117-v51113-postmatch-stats.js": "27539a1b3b759ed45ec593a01fa0f5f9cf154f4fff84975272142a1b1c4086e4",
+  "138-vc1655-tactical-video.js": "337b4f99c773e9e467b8a488bd0ac4c0349e7d78084483858cabe6b4b6020028",
+  "026-v720-clip-studio-module.js": "83f0cb252f8fa0af86b58df1ba5d0f7b1b495fc2d204b1ffe9371205f30bfde4",
+  "028-v740-live-scout-video-module.js": "d648dc5d18d224c5522187e32a3e588a72e48ae6fa8daabed8b63504f57517a9",
+  "162-vc1830-video-workspaces.js": "8cf6c5ec1e71915a720a6598830f1c73aad215dfaf3c2c4f6f363f0f5530f6bb",
+  "vc2075-review-tools-unified.js": "2d440d38342af69496e12de122a8edee01d4447f1a99232351c3e5782c69081c",
+  "vc2073-diagnostics-unified.js": "70aaf1976b70376fb56547c31797b088f53859553ae1a9be659c139f888da62b",
+  "vc20722-sync-bridge-unified.js": "254a9632e0de637578b460b66e18e6d72d8c2b1375ce00362f2f785125c7d3a3"
 };
  assert.deepEqual([...BUILD_ONLY_WORKSPACES].sort(),Object.keys(expected).sort());
  const html=read('index.html'),sw=read('service-worker.js');

@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {readFileSync} from 'node:fs';
 import {generateAdapters} from './generate-report-video-adapters.mjs';
-import {CORE,rewriteFallbacks} from './generate-scout-fallbacks.mjs';
+import {rewriteFallbacks} from './generate-scout-fallbacks.mjs';
 import {readScoutingParts,assembleScouting} from './assemble-legacy-scouting.mjs';
 import {generateTrainingVideo} from './generate-training-video-core.mjs';
 import {generate as generateTactical} from './generate-tactical-query-core.mjs';
@@ -19,7 +19,7 @@ import {assembleWorkspaces,BUILD_ONLY_WORKSPACES} from './assemble-workspace-sou
 import {generateTrainingWorkflow} from './generate-training-workflow.mjs';
 function checkFallbacks(root){
  const source=readScoutingParts(root),{output,changes}=rewriteFallbacks(root,source);
- if(source!==readFileSync(path.join(root,CORE),'utf8')||source!==output)throw Error('Generated scout fallbacks differ');
+ if(source!==output)throw Error('Generated scout fallbacks differ');
  return changes.length;
 }
 const stages=Object.freeze([
@@ -42,7 +42,7 @@ export const checks=Object.freeze(stages.map(([name])=>name));
 export function verifyGeneratedAttributes(root){
  const read=name=>readFileSync(path.join(root,name),'utf8');
  const bundles=JSON.parse(read('legacy-src/workspaces/manifest.json')).bundles.map(b=>b.output);
- const expected=new Set([...bundles.filter(name=>!BUILD_ONLY_WORKSPACES.includes(name)),'002-core-training-v150-monolithic.js','021-core-scouting-v150-monolithic.js','vc2095-scout-workspace.js','vc20101-training-menu.js','226-vc2040-training-pro-workflow.js','179-vc1923-video-timeline-model.js','vc2055-domain-core.mjs']);
+ const expected=new Set([...bundles.filter(name=>!BUILD_ONLY_WORKSPACES.includes(name)),'002-core-training-v150-monolithic.js','vc20101-training-menu.js','226-vc2040-training-pro-workflow.js','179-vc1923-video-timeline-model.js','vc2055-domain-core.mjs']);
  const actual=new Set([...read('.gitattributes').matchAll(/^\/([^\s]+) linguist-generated=true$/gm)].map(m=>m[1]));
  if(actual.size!==expected.size||[...expected].some(n=>!actual.has(n)))throw Error('Generated file attributes must match the canonical outputs');
  return expected.size;

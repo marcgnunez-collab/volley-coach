@@ -23,7 +23,7 @@ export function rewriteSession(root,source){
 }
 export function generateSession(root=ROOT,write=false){
  const source=readScoutingParts(root),output=rewriteSession(root,source);
- if(write)writeScoutingParts(root,output);else if(source!==output||readFileSync(path.join(root,CORE),'utf8')!==output)throw Error('Generated session differs');
+ if(write)writeScoutingParts(root,output);else if(source!==output)throw Error('Generated session differs');
  return true;
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){

@@ -1,5 +1,5 @@
 /* Canonical feature-owned legacy bundles, assembled in unchanged browser order. */
-import {readFileSync,writeFileSync,readdirSync,existsSync} from 'node:fs';
+import {readFileSync,readdirSync,existsSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import vm from 'node:vm';
@@ -9,17 +9,26 @@ export const WORKSPACE_MANIFEST=DIR+'/manifest.json';
 export const BUILD_ONLY_WORKSPACES=Object.freeze([
  "153-vc1780-cross-analysis.js",
  "166-vc1860-training-planner.js",
+ "193-vc19312-video-scoreboard.js",
  "134-vc1644-training-planning.js",
  "181-vc1924-clip-studio-workbench.js",
  "030-v752-native-pdf-fix.js",
+ "inline-v5117-v51113-postmatch-stats.js",
  "102-vc1601-analysis-performance.js",
  "147-vc1730-analysis-workspace.js",
  "099-vc158-bench-runtime.js",
+ "138-vc1655-tactical-video.js",
  "168-vc1881-setter-pro.js",
+ "026-v720-clip-studio-module.js",
+ "028-v740-live-scout-video-module.js",
  "132-vc1642-video-studio-pro.js",
+ "162-vc1830-video-workspaces.js",
+ "vc2075-review-tools-unified.js",
  "vc2074-club-workspace-unified.js",
  "vc2075-analysis-ui-unified.js",
  "vc2072-tactical-intelligence-unified.js",
+ "vc2073-diagnostics-unified.js",
+ "vc20722-sync-bridge-unified.js",
  "198-vc193161-distribution-intelligence.js"
 ]);
 const buildOnly=new Set(BUILD_ONLY_WORKSPACES);
@@ -66,6 +75,7 @@ export function collectWorkspaceAssets(root=ROOT,selected=null){
  const found=walk(dir).map(p=>path.relative(dir,p).split(path.sep).join('/'));
  if(found.length!==expected.size||found.some(p=>!expected.has(p)))throw Error('Unregistered or missing workspace source');
  for(const name of buildOnly)if(!outputs.has(name))throw Error('Missing build-only workspace in manifest: '+name);
+ for(const name of outputs)if(!buildOnly.has(name))throw Error('Unregistered build-only workspace in manifest: '+name);
  return {generated,bundles:outputs.size,parts:names.size};
 }
 export function renderWorkspaceAsset(root,name){
@@ -74,17 +84,11 @@ export function renderWorkspaceAsset(root,name){
  if(generated.length!==1)throw Error('Missing workspace output: '+name);
  return generated[0].source;
 }
-export function assembleWorkspaces(root=ROOT,write=false){
+export function assembleWorkspaces(root=ROOT){
  const {generated,bundles,parts}=collectWorkspaceAssets(root);
- for(const g of generated){
-  const file=path.join(root,g.name);
-  if(buildOnly.has(g.name)){
-   if(existsSync(file))throw Error('Duplicate build-only workspace: '+g.name);
-  }else if(write)writeFileSync(file,g.source);
-  else if(readFileSync(file,'utf8')!==g.source)throw Error('Generated workspace differs: '+g.name);
- }
+ for(const g of generated)if(existsSync(path.join(root,g.name)))throw Error('Duplicate build-only workspace: '+g.name);
  return {bundles,parts,bytes:generated.reduce((n,g)=>n+Buffer.byteLength(g.source),0)};
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- const arg=process.argv[2];if(!['--check','--write'].includes(arg))throw Error('Use --check or --write');console.log(JSON.stringify(assembleWorkspaces(ROOT,arg==='--write')));
+ const arg=process.argv[2];if(arg!=='--check')throw Error('Use --check; workspaces are emitted only by Vite');console.log(JSON.stringify(assembleWorkspaces(ROOT)));
 }

@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const crypto=require('node:crypto');
-const read=name=>fs.readFileSync(path.join(require('node:path').resolve(__dirname,'../..'),name),'utf8');
+const read=name=>require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(require('node:path').resolve(__dirname,'../..'),name);
 const sha=s=>crypto.createHash('sha256').update(s).digest('hex');
 const scout=read('021-core-scouting-v150-monolithic.js'),pdf=read('011-v5115-pdf-rosters-script.js');
 const html=read('index.html'),sw=read('service-worker.js');

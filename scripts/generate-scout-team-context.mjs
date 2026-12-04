@@ -31,7 +31,7 @@ export function rewriteTeamContext(root,source){
 }
 export function generateTeamContext(root=ROOT,write=false){
  const source=readScoutingParts(root),output=rewriteTeamContext(root,source);
- if(write)writeScoutingParts(root,output);else if(source!==output||readFileSync(path.join(root,CORE),'utf8')!==output)throw Error('Generated team context differs');
+ if(write)writeScoutingParts(root,output);else if(source!==output)throw Error('Generated team context differs');
  return names.length;
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){

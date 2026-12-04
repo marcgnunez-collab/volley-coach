@@ -6,7 +6,7 @@ const path=require('node:path');
 const crypto=require('node:crypto');
 const vm=require('node:vm');
 const root=require('node:path').resolve(__dirname,'../..');
-const read=name=>fs.readFileSync(path.join(root,name),'utf8');
+const read=name=>require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,name);
 const source='inline-v5117-v51113-postmatch-stats.js';
 const html=read('index.html');
 const script=read(source);

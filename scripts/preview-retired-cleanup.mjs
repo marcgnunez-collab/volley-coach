@@ -6,6 +6,7 @@ import {existsSync,readFileSync,readdirSync,statSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {auditRuntimeAssets} from './audit-runtime-assets.mjs';
+import {CLASSIC_BUILD_SOURCES,renderClassicAsset} from './build-classic-assets.mjs';
 
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
 const CLIENT_SOURCE=/\.(?:html|webmanifest|js|mjs|css|ts)$/i;
@@ -73,6 +74,11 @@ export function createCleanupPreview(root=ROOT){
   const content=readFileSync(file,'utf8');
   return {name:path.relative(root,file).replaceAll(path.sep,'/'),content,blocks:blockComments(content)};
  });
+ // Include generated browser scripts even when they have no root copy.
+ for(const name of Object.keys(CLASSIC_BUILD_SOURCES)){
+  const content=renderClassicAsset(root,name).toString('utf8');
+  sources.push({name,content,blocks:blockComments(content)});
+ }
  const dist=path.join(root,'dist');
  if(!existsSync(path.join(dist,'index.html')))throw Error('Vite dist missing; run npm run build first');
  const rows=[];

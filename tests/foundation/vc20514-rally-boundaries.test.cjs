@@ -6,7 +6,7 @@ const path=require('node:path');
 const vm=require('node:vm');
 const crypto=require('node:crypto');
 const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
-const read=file=>fs.readFileSync(path.join(require('node:path').resolve(__dirname,'../..'),file),'utf8');
+const read=file=>require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(require('node:path').resolve(__dirname,'../..'),file);
 const monolith=read('021-core-scouting-v150-monolithic.js');
 const video=read('028-v740-live-scout-video-module.js');
 const nativeLines=monolith.split('\n');

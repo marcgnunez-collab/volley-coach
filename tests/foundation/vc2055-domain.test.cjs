@@ -5,9 +5,9 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const root=require('node:path').resolve(__dirname,'../..');
-const legacy=fs.readFileSync(path.join(root,'021-core-scouting-v150-monolithic.js'),'utf8');
-const sourceHTML=fs.readFileSync(path.join(root,'index.html'),'utf8');
-const sw=fs.readFileSync(path.join(root,'service-worker.js'),'utf8');
+const legacy=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,'021-core-scouting-v150-monolithic.js');
+const sourceHTML=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,'index.html');
+const sw=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,'service-worker.js');
 
 const domain=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 function nativeFunction(name,nextMarker){
@@ -26,7 +26,7 @@ test('TypeScript domain compiles to stable ES module and Vite uses it in the pro
  assert.ok(sourceHTML.includes('./vc2055-domain.css?v=20.7.0'));
  assert.ok(sw.includes("'./vc2055-domain-core.mjs'"));
  assert.ok(sw.includes('domain-20.5.5'));
- const built=fs.readFileSync(path.join(root,'dist/index.html'),'utf8');
+ const built=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,'dist/index.html');
  assert.ok(!built.includes('src/vc2055-entry.ts'));
  assert.ok(!built.includes('vc2055-domain-core.mjs?v=20.7.0'));
  assert.equal(fs.existsSync(path.join(root,'dist/vc2055-domain-core.mjs')),false,
@@ -171,8 +171,8 @@ test('diagnostic mounts in Gestión, reads canonical data and disposes event lis
 test('TypeScript source and generated domain module contain no second writer or storage path',()=>{
  const manifest=require('../../scripts/feature-source-migration.json');
  const files=manifest.previousDomainFiles.map(name=>manifest.moves[name]||name);
- const texts=files.map(name=>fs.readFileSync(path.join(root,name),'utf8'));
- texts.push(fs.readFileSync(path.join(root,'src/vc2055-entry.ts'),'utf8'));
+ const texts=files.map(name=>require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,name));
+ texts.push(require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,'src/vc2055-entry.ts'));
  for(const source of texts)for(const forbidden of ['scoutSave(', 'scoutPushAction(', 'localStorage', 'indexedDB', 'supabase', 'cloudClient.', 'v121AwardPoint=', 'window.MatchState='])
   assert.equal(source.includes(forbidden),false,forbidden);
 });

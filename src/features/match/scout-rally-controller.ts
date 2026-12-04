@@ -42,7 +42,7 @@ export interface LiveRallyController{
 
 export function createLiveRallyController<M extends LiveRallyMatch,S extends LiveRallySet>(
  port:LiveRallyControllerPort<M,S>):Readonly<LiveRallyController>{
- let pointBusy=false,undoBusy=false,pointAttempts=0,undoAttempts=0;
+ let pointBusy=false,undoBusy=false,inFlight=false,pointAttempts=0,undoAttempts=0;
  let nativeDispatches=0,committed=0,rejected=0,busyRejected=0;
  let lastReason:RallyControllerReason='idle';
 
@@ -59,9 +59,12 @@ export function createLiveRallyController<M extends LiveRallyMatch,S extends Liv
  }
  function perform(kind:RallyCommandKind,winner:RallyWinner='ours'):boolean{
   if(kind==='point')pointAttempts++;else undoAttempts++;
-  if(kind==='point'?pointBusy:undoBusy){
+  // A native writer can synchronously trigger UI callbacks. Never dispatch
+  // the opposite command while that writer is still on the stack.
+  if(inFlight||(kind==='point'?pointBusy:undoBusy)){
    lastReason='busy';busyRejected++;rejected++;return false;
   }
+  inFlight=true;
   if(kind==='point')pointBusy=true;else undoBusy=true;
   try{
    const match=port.selectedMatch();
@@ -106,7 +109,7 @@ export function createLiveRallyController<M extends LiveRallyMatch,S extends Liv
    const unlock=()=>{if(kind==='point')pointBusy=false;else undoBusy=false};
    try{port.scheduleUnlock(unlock)}catch(error){
     port.logError('V20.5.80 command cooldown failed',error);unlock();
-   }
+   }finally{inFlight=false;}
   }
  }
  return Object.freeze({

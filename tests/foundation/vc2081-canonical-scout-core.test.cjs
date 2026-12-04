@@ -1,6 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
-const root=path.resolve(__dirname,'../..'),read=n=>fs.readFileSync(path.join(root,n),'utf8');
+const {readRuntimeSource}=require('../../test-audit/canonical-analysis-fixture.cjs');
+const root=path.resolve(__dirname,'../..'),read=n=>readRuntimeSource(root,n);
 const {restoreHistoricFallbacks}=require('../../test-audit/fixtures/scouting-core-before-lazy-reports.cjs');
 test('all 20 synchronous routes are generated exactly from their canonical typed declarations',async()=>{
  const {CORE,routes,rewriteFallbacks}=await import('../../scripts/generate-scout-fallbacks.mjs');const current=read(CORE),r=rewriteFallbacks(root,current);

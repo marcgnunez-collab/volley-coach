@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const root=require('node:path').resolve(__dirname,'../..');
 const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
-const native=require('../../vc2073-diagnostics-unified.js').VC_SCOUT_EXPERT_2051;
+const native=require('../../test-audit/canonical-analysis-fixture.cjs').requireRuntimeSource(require('node:path').resolve(__dirname,'../..'),'vc2073-diagnostics-unified.js').VC_SCOUT_EXPERT_2051;
 
 test('V20.5.6 compares a previously parsed preview without invoking the native parser twice',async()=>{
  const {classifyPreflight}=await compiled();
@@ -98,9 +98,9 @@ test('management panel is read-only, renders preview counts and unsubscribes cle
 });
 
 test('published assets, source and optional bundle reference V20.5.6 without a new writer',async()=>{
- const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
- const css=fs.readFileSync(path.join(root,'vc2055-domain.css'),'utf8');
- const sw=fs.readFileSync(path.join(root,'service-worker.js'),'utf8');
+ const html=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,'index.html');
+ const css=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,'vc2055-domain.css');
+ const sw=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,'service-worker.js');
  const packageFile=require('../../package.json');
  assert.equal(packageFile.version,require('../../scripts/retained-legacy-assets.json').updatedIn);
  assert.ok(require('../../scripts/foundation-suites.json').includes('vc2056-shadow-validation.test.cjs'));
@@ -108,14 +108,14 @@ test('published assets, source and optional bundle reference V20.5.6 without a n
  assert.ok(html.includes('vc2055-domain.css?v=20.7.0'));
  assert.ok(css.includes('#vc2056-shadow')||css.includes('.vc2056-shadow'));
  assert.ok(sw.includes('shadow-validation-20.5.6'));
- const dist=fs.readFileSync(path.join(root,'dist/index.html'),'utf8');
+ const dist=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,'dist/index.html');
  assert.match(dist,/assets\/index-[\w-]+\.js/,'Vite should replace the module entrypoint with a hashed bundle');
  assert.equal(fs.existsSync(path.join(root,'dist/vc2055-domain-core.mjs')),false,
   'the stable domain module remains in source only; Vite uses the hashed bundle');
  const {mountShadowPanel,classifyPreflight,createShadowSession}=await compiled();
  for(const fn of [mountShadowPanel,classifyPreflight,createShadowSession])assert.equal(typeof fn,'function');
  for(const file of ['src/domain/shadow-validation.ts','src/diagnostics/domain-shadow-runtime.ts']){
-  const code=fs.readFileSync(path.join(root,file),'utf8');
+  const code=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,file);
   for(const forbidden of ['scoutSave(', 'scoutPushAction(', 'localStorage', 'indexedDB', 'supabase', 'cloudClient.', 'v121AwardPoint=', 'window.MatchState='])
    assert.ok(!code.includes(forbidden),`${file}: ${forbidden}`);
  }

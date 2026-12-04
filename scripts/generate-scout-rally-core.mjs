@@ -74,7 +74,7 @@ export function rewriteRallyCore(root,source){
 }
 export function generateRallyCore(root=ROOT,write=false){
  const source=readScoutingParts(root),output=rewriteRallyCore(root,source);
- if(write)writeScoutingParts(root,output);else if(source!==output||readFileSync(path.join(root,CORE),'utf8')!==output)throw Error('Generated rally core differs');
+ if(write)writeScoutingParts(root,output);else if(source!==output)throw Error('Generated rally core differs');
  return scoreRoutes.length+1;
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
