@@ -4,6 +4,22 @@
 // are permitted exceptions to its digest.
 const assert=require('node:assert/strict');
 
+const recordAdapters={
+  "function scoutNormalizeRally(r){": "/* VC20760_normalizeRally_BEGIN */const typed=typeof window!=='undefined'?window.VC_SCOUT_RECORDS_20760:null;if(typed?.VERSION==='20.7.60'&&typed.pureOnly===true&&typeof typed.normalizeRally==='function')return typed.normalizeRally(r,{nowId:()=>Date.now(),now:scoutNow,normalizeLineup:scoutNormalizeLineup,normalizeLibero:scoutNormalizeLibero,normalizeRoles:scoutNormalizeRoles,normalizeAction:scoutNormalizeAction,videoReady:v20553RallyVideoReady,videoBounds:v20553SelectRallyVideoBounds});/* VC20760_normalizeRally_END */",
+  "function scoutNormalizeSet(s,i=0){": "/* VC20760_normalizeSet_BEGIN */const typed=typeof window!=='undefined'?window.VC_SCOUT_RECORDS_20760:null;if(typed?.VERSION==='20.7.60'&&typed.pureOnly===true&&typeof typed.normalizeSet==='function')return typed.normalizeSet(s,i,{now:scoutNow,normalizeRally:scoutNormalizeRally});/* VC20760_normalizeSet_END */",
+  "function scoutNormalizeMatch(m){": "/* VC20760_normalizeMatch_BEGIN */const typed=typeof window!=='undefined'?window.VC_SCOUT_RECORDS_20760:null;if(typed?.VERSION==='20.7.60'&&typed.pureOnly===true&&typeof typed.normalizeMatch==='function')return typed.normalizeMatch(m,{nowId:()=>Date.now(),now:scoutNow,localDate:fechaLocalISO,normalizeSet:scoutNormalizeSet,normalizeLineup:scoutNormalizeLineup,normalizeRoles:scoutNormalizeRoles,normalizeLibero:scoutNormalizeLibero,emptySet:scoutEmptySet,normalizeAction:scoutNormalizeAction,clone:scoutClone});/* VC20760_normalizeMatch_END */",
+  "function v902MutationState(m){": "/* VC20760_mutationState_BEGIN */const typed=typeof window!=='undefined'?window.VC_SCOUT_RECORDS_20760:null;if(typed?.VERSION==='20.7.60'&&typed.pureOnly===true&&typeof typed.mutationState==='function')return typed.mutationState(m,scoutSet(m));/* VC20760_mutationState_END */",
+  "function v902IsActionOnly(prev,next){": "/* VC20760_isActionOnly_BEGIN */const typed=typeof window!=='undefined'?window.VC_SCOUT_RECORDS_20760:null;if(typed?.VERSION==='20.7.60'&&typed.pureOnly===true&&typeof typed.isActionOnly==='function')return typed.isActionOnly(prev,next);/* VC20760_isActionOnly_END */",
+  "function v902IsCritical(prev,next){": "/* VC20760_isCritical_BEGIN */const typed=typeof window!=='undefined'?window.VC_SCOUT_RECORDS_20760:null;if(typed?.VERSION==='20.7.60'&&typed.pureOnly===true&&typeof typed.isCritical==='function')return typed.isCritical(prev,next);/* VC20760_isCritical_END */",
+  "function scoutClockRecordedMax(m){": "/* VC20760_clockRecordedMax_BEGIN */const typed=typeof window!=='undefined'?window.VC_SCOUT_RECORDS_20760:null;if(typed?.VERSION==='20.7.60'&&typed.pureOnly===true&&typeof typed.clockRecordedMax==='function')return typed.clockRecordedMax(m);/* VC20760_clockRecordedMax_END */"
+};
+function stripRecordAdapters(core){
+ for(const [signature,adapter] of Object.entries(recordAdapters)){
+  if(core.includes(adapter)){assert.equal(core.split(signature+adapter).length,2,"exact V20.7.60 record adapter");core=core.replace(signature+adapter,signature);}
+ }
+ assert.ok(!core.includes("/* VC20760_"),"no unknown record adapter");return core;
+}
+
 const matchStateAdapters={
   "function scoutEmptyLineup(){": "/* VC20759_emptyLineup_BEGIN */const typed=typeof window!=='undefined'?window.VC_SCOUT_MATCH_STATE_20759:null;if(typed?.VERSION==='20.7.59'&&typed.pureOnly===true&&typeof typed.emptyLineup==='function'){try{return typed.emptyLineup()}catch(_){}}/* VC20759_emptyLineup_END */",
   "function scoutNormalizeLineup(raw){": "/* VC20759_normalizeLineup_BEGIN */const typed=typeof window!=='undefined'?window.VC_SCOUT_MATCH_STATE_20759:null;if(typed?.VERSION==='20.7.59'&&typed.pureOnly===true&&typeof typed.normalizeLineup==='function'){try{return typed.normalizeLineup(raw)}catch(_){}}/* VC20759_normalizeLineup_END */",
@@ -13,6 +29,7 @@ const matchStateAdapters={
   "function scoutCurrentRallySnapshot(m){": "/* VC20759_rallySnapshot_BEGIN */const typed=typeof window!=='undefined'?window.VC_SCOUT_MATCH_STATE_20759:null;if(typed?.VERSION==='20.7.59'&&typed.pureOnly===true&&typeof typed.rallySnapshot==='function'){try{return typed.rallySnapshot(m,scoutSet(m),scoutClone)}catch(_){}}/* VC20759_rallySnapshot_END */"
 };
 function stripMatchStateAdapters(core){
+ core=stripRecordAdapters(core);
  for(const [signature,adapter] of Object.entries(matchStateAdapters)){
   if(core.includes(adapter)){assert.equal(core.split(signature+adapter).length,2,"exact V20.7.59 state adapter");core=core.replace(signature+adapter,signature);}
  }
@@ -63,3 +80,5 @@ module.exports.stripSummaryAdapter=stripSummaryAdapter;
 module.exports.stripAnalyticsAdapters=stripAnalyticsAdapters;
 
 module.exports.stripMatchStateAdapters=stripMatchStateAdapters;
+
+module.exports.stripRecordAdapters=stripRecordAdapters;
