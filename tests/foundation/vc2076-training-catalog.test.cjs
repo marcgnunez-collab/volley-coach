@@ -11,7 +11,7 @@ const read=name=>fs.readFileSync(path.join(root,name),'utf8');
 const sha=text=>crypto.createHash('sha256').update(text).digest('hex');
 const dataName='vc2076-training-catalog-data.js';
 const coreName='002-core-training-v150-monolithic.js';
-const data=read(dataName),core=read(coreName),html=read('index.html'),sw=read('service-worker.js');
+const data=require('../../scripts/build-classic-assets.mjs').renderClassicAsset(root,dataName).toString('utf8'),core=read(coreName),html=read('index.html'),sw=read('service-worker.js');
 function stripTrainingFilterPort(source){
  const a=source.indexOf('function filtrarEjercicios(){');
  const b=source.indexOf('\nfunction renderizar(datos){',a);

@@ -29,8 +29,8 @@ test('one compiler emits classic fragments without compiler-dependent strict or 
 });
 test('registry covers every compatibility stage and every fully generated file is annotated',async()=>{
  const {checks,verifyGeneratedAttributes}=await import('../../scripts/verify-generated.mjs');
- const expected=['generate-training-catalog.mjs','generate-report-video-adapters.mjs','generate-scout-fallbacks.mjs','assemble-legacy-scouting.mjs','generate-training-video-core.mjs','generate-tactical-query-core.mjs','generate-scout-team-context.mjs','generate-scout-command-core.mjs','generate-scout-rally-core.mjs','generate-scout-session.mjs','generate-scout-workspace.mjs','generate-training-menu.mjs','assemble-legacy-training.mjs','assemble-workspace-sources.mjs','generate-training-workflow.mjs'];
- assert.deepEqual(checks,expected);assert.equal(verifyGeneratedAttributes(root),31);
+ const expected=['generate-report-video-adapters.mjs','generate-scout-fallbacks.mjs','assemble-legacy-scouting.mjs','generate-training-video-core.mjs','generate-tactical-query-core.mjs','generate-scout-team-context.mjs','generate-scout-command-core.mjs','generate-scout-rally-core.mjs','generate-scout-session.mjs','generate-scout-workspace.mjs','generate-training-menu.mjs','assemble-legacy-training.mjs','assemble-workspace-sources.mjs','generate-training-workflow.mjs'];
+ assert.deepEqual(checks,expected);assert.equal(verifyGeneratedAttributes(root),30);
  assert.ok(checks.every(n=>fs.existsSync(path.join(root,'scripts',n))));
  assert.doesNotMatch(read('.gitattributes'),/^\/011-.*linguist-generated=true$/m,'hybrid PDF source remains reviewable');
  assert.match(read('.gitattributes'),/^\/026-.*linguist-generated=true$/m,'assembled clips output is generated');

@@ -36,8 +36,12 @@ Desde V20.9.5 el espacio de alineaciones y notas de vídeo tiene su propia fuent
 
 ## Compilación y pruebas (V20.11.1)
 
-La publicación oficial utiliza `npm run build` (Vite, desde TypeScript). `npm run test:foundation` construye además una biblioteca de pruebas en `dist-domain/`, ignorada por Git. No modifica la salida histórica versionada. Solo para recuperación estática histórica: `npm run build:domain:legacy`.
+La publicación oficial utiliza `npm run build` (Vite, desde TypeScript). `npm run test:foundation` construye además una biblioteca de pruebas en `dist-domain/`, ignorada por Git. No modifica la salida histórica versionada. El comando `npm run build:domain:legacy` solo recompila el adaptador histórico del dominio; no prepara una publicación estática completa. Desde V20.13.1 el repositorio fuente no debe servirse directamente sin Vite.
 
 Los archivos totalmente generados están identificados en `.gitattributes`; las comprobaciones de `npm run prebuild` usan un registro común, sin escribir las salidas. `npm run audit:budget` comprueba el peso de los activos publicados; `npm run test:e2e` requiere el build y Chromium instalado. Ambos son obligatorios en CI antes de publicar.
 
 [Plan vigente de compilación y E2E](docs/migracion/V20.11.1_BUILD_E2E.md).
+
+## Recursos canónicos (V20.13.1)
+
+El catálogo JSON `src/features/training/data/training-catalog.json` es la única fuente editable de los 846 ejercicios. Vite emite `vc2076-training-catalog-data.js` en `dist/` y lo sirve en desarrollo mediante el registro `scripts/build-classic-assets.mjs`. No se guarda una segunda copia en Git. Las URLs, la secuencia de arranque y la precarga offline permanecen intactas. [Migración y validación](docs/migracion/V20.13.1_BUILD_ONLY_CLASSIC_CATALOG.md).

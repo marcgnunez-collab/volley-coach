@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const read=name=>fs.readFileSync(path.join(require('node:path').resolve(__dirname,'../..'),name),'utf8');
-const classic=read('vc2076-training-catalog-data.js');
+const classic=require('../../scripts/build-classic-assets.mjs').readClassicTrainingCatalog(path.resolve(__dirname,'../..'));
 const groups=JSON.parse(read('src/features/training/data/training-catalog.json')).groups;
 // Test the *actual* startup and persistence functions against JSON data, not a
 // replacement recovery implementation. Lexical declarations preserve classic

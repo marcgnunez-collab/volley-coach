@@ -10,7 +10,8 @@ const sw=fs.readFileSync(path.join(root,'service-worker.js'),'utf8');
 const api=require('../vc2073-diagnostics-unified.js').VC_RELEASE_HEALTH_2050;
 const {readSource}=require('./canonical-analysis-fixture.cjs');
 const references=[...html.matchAll(/(?:src|href)=["']\.\/([^"'?#]+)(?:\?[^"']*)?["']/g)].map(x=>x[1]);
-const absent=[...new Set(references)].filter(f=>!fs.existsSync(path.join(root,f)));
+const {CLASSIC_BUILD_SOURCES}=require('../scripts/build-classic-assets.mjs');
+const absent=[...new Set(references)].filter(f=>!fs.existsSync(path.join(root,CLASSIC_BUILD_SOURCES[f]??f)));
 
 test('all referenced JavaScript modules exist',()=>{
  assert.deepEqual(absent.filter(f=>f.endsWith('.js')),[]);

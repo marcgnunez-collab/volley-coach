@@ -6,6 +6,7 @@ import {createRequire} from 'node:module';
 const ts=createRequire(import.meta.url)('typescript');
 import {fileURLToPath} from 'node:url';
 import {STATIC_EXT,excludedFromPublication,LAZY_ASSETS,LAZY_SOURCES} from './publication-policy.mjs';
+import {CLASSIC_BUILD_SOURCES,renderClassicAsset} from './build-classic-assets.mjs';
 import {REPORT_FILE,stripReportLayout} from './generate-report-video-adapters.mjs';
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
 function files(dir){return existsSync(dir)?readdirSync(dir,{withFileTypes:true}):[];}
@@ -15,7 +16,7 @@ export function auditPublishedAssets(root=ROOT,dist=path.join(root,'dist')){
  const manifest=JSON.parse(read('scripts/retained-legacy-assets.json'));
  const retired=new Set(manifest.groups.flatMap(group=>group.files));
  const expected=new Set(files(root).filter(e=>e.isFile()&&STATIC_EXT.test(e.name)&&!excludedFromPublication(e.name,retired)).map(e=>e.name));
- LAZY_ASSETS.forEach(name=>expected.add(name));
+ [...LAZY_ASSETS,...Object.keys(CLASSIC_BUILD_SOURCES)].forEach(name=>expected.add(name));
  const entries=files(dist),actual=new Set(entries.filter(e=>e.isFile()).map(e=>e.name));
  for(const name of expected)if(!actual.has(name))errors.push('Missing published asset: '+name);
  for(const name of actual)if(!expected.has(name))errors.push('Unexpected published asset: '+name);
@@ -23,7 +24,7 @@ export function auditPublishedAssets(root=ROOT,dist=path.join(root,'dist')){
  for(const name of expected){
   if(!actual.has(name)||['index.html','service-worker.js'].includes(name))continue;
   try{
-   const source=name===REPORT_FILE?Buffer.from(stripReportLayout(read(name).toString('utf8'),read('src/features/reports/match-report-layout.mjs').toString('utf8'))):read(LAZY_SOURCES[name]??name);
+   const source=name===REPORT_FILE?Buffer.from(stripReportLayout(read(name).toString('utf8'),read('src/features/reports/match-report-layout.mjs').toString('utf8'))):Object.hasOwn(CLASSIC_BUILD_SOURCES,name)?renderClassicAsset(root,name):read(LAZY_SOURCES[name]??name);
    if(!source.equals(built(name)))errors.push('Published bytes differ: '+name);
   }catch(error){errors.push(name+': '+error.message);}
  }

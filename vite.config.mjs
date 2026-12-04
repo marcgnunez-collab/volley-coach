@@ -9,6 +9,7 @@ import path from 'node:path';
 import {REPORT_FILE,stripReportLayout} from './scripts/generate-report-video-adapters.mjs';
 import {STATIC_EXT,COMPILED_ESM,excludedFromPublication,LAZY_SOURCES} from './scripts/publication-policy.mjs';
 import {auditPublishedAssets} from './scripts/audit-publication.mjs';
+import {CLASSIC_BUILD_SOURCES,renderClassicAsset,preserveBuildOnlyScripts,restoreBuildOnlyScripts} from './scripts/build-classic-assets.mjs';
 import {useCanonicalDomainEntry} from './scripts/canonical-domain-entry.mjs';
 
 const ROOT=fileURLToPath(new URL('.',import.meta.url));
@@ -25,8 +26,8 @@ function serveCanonicalLazyAssets(){
  return {name:'volley-coach-canonical-lazy-dev',apply:'serve',configureServer(server){
   server.middlewares.use(async(req,res,next)=>{
    const name=(req.url??'').split('?')[0].replace(/^\//,'');
-   if(!Object.hasOwn(LAZY_SOURCES,name))return next();
-   try{const source=await readFile(path.join(ROOT,LAZY_SOURCES[name]));
+   if(!Object.hasOwn(LAZY_SOURCES,name)&&!Object.hasOwn(CLASSIC_BUILD_SOURCES,name))return next();
+   try{const source=Object.hasOwn(CLASSIC_BUILD_SOURCES,name)?renderClassicAsset(ROOT,name):await readFile(path.join(ROOT,LAZY_SOURCES[name]));
     res.setHeader('Content-Type',name.endsWith('.json')?'application/json':'text/javascript');
     res.end(source);
    }catch(error){next(error);}
@@ -67,6 +68,8 @@ function preserveLegacyRuntime(){
    // Not included in the shell precache, and never injected into the domain lib.
    for(const [fileName,sourcePath] of Object.entries(LAZY_SOURCES))
     this.emitFile({type:'asset',fileName,source:await readFile(path.join(ROOT,sourcePath))});
+   for(const fileName of Object.keys(CLASSIC_BUILD_SOURCES))
+    this.emitFile({type:'asset',fileName,source:renderClassicAsset(ROOT,fileName)});
    // A fresh offline installation must have the fingerprinted Vite bundles,
    // even if the first page load happened before the SW took control.
    const generated=Object.values(bundle).filter(asset=>asset.fileName.startsWith('assets/')&&
@@ -104,7 +107,7 @@ function buildIdentity(){
    // Classic-script preload hints must still target their original filenames.
    // Legacy stylesheet order also matters (the HTML has many inline rules).
    // Hide both temporarily from Vite then restore without changing positions.
-   const preserved=html.replace(/<link rel="preload" as="script" href="([^"]+)">/g,
+   const preserved=preserveBuildOnlyScripts(html).replace(/<link rel="preload" as="script" href="([^"]+)">/g,
     (_,href)=>`<!--vc2054-legacy-preload:${href}-->`)
     .replace(/<link\b[^>]*rel="stylesheet"[^>]*>/gi,tag=>{
      if(!/href="\.\/[^\"]+\.css(?:\?[^\"]*)?"/.test(tag))return tag;
@@ -139,7 +142,7 @@ function restoreLegacyPreloads(){
  return {
   name:'volley-coach-restore-script-preloads',
   transformIndexHtml:{order:'post',handler(html){
-   return html.replace(/<!--vc2054-legacy-preload:([^>]+)-->/g,
+   return restoreBuildOnlyScripts(html).replace(/<!--vc2054-legacy-preload:([^>]+)-->/g,
     (_,href)=>`<link rel="preload" as="script" href="${href}">`)
     .replace(/<!--vc2054-legacy-style:([A-Za-z0-9+/=]+)-->/g,
      (_,encoded)=>Buffer.from(encoded,'base64').toString('utf8'))

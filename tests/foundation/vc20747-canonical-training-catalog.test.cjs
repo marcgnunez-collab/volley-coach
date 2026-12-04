@@ -11,25 +11,26 @@ function execute(code){
  const r=spawnSync(process.execPath,['--experimental-strip-types','--input-type=module','--eval',code],{cwd:root,encoding:'utf8'});
  assert.equal(r.status,0,r.stderr||r.stdout);
 }
-test('canonical JSON generates the exact classic startup file and prebuild enforces parity',async()=>{
- const {renderClassicTrainingCatalog,generateTrainingCatalog}=await import('../../scripts/generate-training-catalog.mjs');
+test('canonical JSON generates exact historical boot bytes without writing sources',async()=>{
+ const {renderClassicTrainingCatalog,renderClassicAsset}=await import('../../scripts/build-classic-assets.mjs');
  const json=JSON.parse(read('src/features/training/data/training-catalog.json'));
- assert.equal(renderClassicTrainingCatalog(json),read('vc2076-training-catalog-data.js'));
- assert.equal(generateTrainingCatalog(root).bytes,481364);
- assert.ok(require('../../package.json').scripts.prebuild.includes('verify-generated.mjs'));assert.ok(require('node:fs').readFileSync(require('node:path').resolve(__dirname,'../../scripts/verify-generated.mjs'),'utf8').includes('generate-training-catalog.mjs'));
+ const bytes=renderClassicAsset(root,'vc2076-training-catalog-data.js');
+ assert.equal(require('node:crypto').createHash('sha256').update(bytes).digest('hex'),'01b8e8bb3bf39398b6670c1af2867cb858de829f357bb4b55b01b19adcf95cf7');
+ assert.equal(renderClassicTrainingCatalog(json),bytes.toString('utf8'));
+ assert.equal(bytes.length,481364);
+ assert.equal(fs.existsSync(path.join(root,'vc2076-training-catalog-data.js')),false);
  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'vc-catalog-'));
  try {
-  fs.mkdirSync(path.join(tmp,'src/features/training/data'),{recursive:true});fs.writeFileSync(path.join(tmp,'src/features/training/data/training-catalog.json'),JSON.stringify(json));
-  fs.writeFileSync(path.join(tmp,'vc2076-training-catalog-data.js'),'stale');
-  assert.throws(()=>generateTrainingCatalog(tmp),/out of sync/);
-  assert.equal(fs.readFileSync(path.join(tmp,'vc2076-training-catalog-data.js'),'utf8'),'stale','check never rewrites files');
-  generateTrainingCatalog(tmp,true);
-  assert.equal(fs.readFileSync(path.join(tmp,'vc2076-training-catalog-data.js'),'utf8'),read('vc2076-training-catalog-data.js'));
-  json.groups.defaults.pop();
-  fs.mkdirSync(path.join(tmp,'src/features/training/data'),{recursive:true});fs.writeFileSync(path.join(tmp,'src/features/training/data/training-catalog.json'),JSON.stringify(json));
-  assert.throws(()=>generateTrainingCatalog(tmp,true),/Invalid catalog group/);
-  assert.equal(fs.readFileSync(path.join(tmp,'vc2076-training-catalog-data.js'),'utf8'),read('vc2076-training-catalog-data.js'),'invalid input never overwrites the last valid generated catalog');
- } finally {fs.rmSync(tmp,{recursive:true,force:true});}
+  const canonical=path.join(tmp,'src/features/training/data/training-catalog.json');fs.mkdirSync(path.dirname(canonical),{recursive:true});fs.writeFileSync(canonical,JSON.stringify(json));
+  const output=path.join(tmp,'vc2076-training-catalog-data.js');
+  assert.deepEqual(renderClassicAsset(tmp,'vc2076-training-catalog-data.js'),bytes);
+  assert.equal(fs.existsSync(output),false);
+  fs.writeFileSync(output,'stale');assert.deepEqual(renderClassicAsset(tmp,'vc2076-training-catalog-data.js'),bytes);
+  assert.equal(fs.readFileSync(output,'utf8'),'stale');fs.unlinkSync(output);
+  json.groups.defaults.pop();fs.writeFileSync(canonical,JSON.stringify(json));
+  assert.throws(()=>renderClassicAsset(tmp,'vc2076-training-catalog-data.js'),/Invalid catalog group/);
+  assert.equal(fs.existsSync(output),false);
+ }finally{fs.rmSync(tmp,{recursive:true,force:true});}
 });
 test('native classic lexical arrays are reused, with zero network calls and isolated snapshots',()=>execute(`
  import assert from 'node:assert/strict';
@@ -37,7 +38,7 @@ test('native classic lexical arrays are reused, with zero network calls and isol
  import {readFileSync} from 'node:fs';
  import {loadTrainingCatalog,loadTrainingGroup} from './src/features/training/catalog-loader.ts';
  const expected=JSON.parse(readFileSync('src/features/training/data/training-catalog.json','utf8')).groups;
- runInThisContext(readFileSync('vc2076-training-catalog-data.js','utf8'));
+ runInThisContext((await import('./scripts/build-classic-assets.mjs')).renderClassicAsset(process.cwd(),'vc2076-training-catalog-data.js').toString('utf8'));
  assert.equal(Object.hasOwn(globalThis,'defaults'),false,'classic bindings are lexical, not global properties');
  let calls=0;globalThis.fetch=async()=>{calls++;throw Error('offline');};
  const [a,b]=await Promise.all([loadTrainingCatalog(),loadTrainingCatalog()]);
@@ -65,9 +66,19 @@ test('invalid complete native catalog cannot bypass schema checks; offline failu
  import {readFileSync} from 'node:fs';
  import {loadTrainingCatalog} from './src/features/training/catalog-loader.ts';
  const payload=JSON.parse(readFileSync('src/features/training/data/training-catalog.json','utf8'));
- runInThisContext(readFileSync('vc2076-training-catalog-data.js','utf8'));
+ runInThisContext((await import('./scripts/build-classic-assets.mjs')).renderClassicAsset(process.cwd(),'vc2076-training-catalog-data.js').toString('utf8'));
  runInThisContext('defaults.pop()');
  let calls=0;globalThis.fetch=async()=>{calls++;if(calls===1)throw Error('offline');return {ok:true,json:async()=>payload};};
  await assert.rejects(loadTrainingCatalog(),/offline/);
  assert.deepEqual(await loadTrainingCatalog(),payload.groups);assert.equal(calls,2);
 `));
+
+test('Vite HTML preservation keeps exact synchronous script position and attributes',async()=>{
+ const {preserveBuildOnlyScripts,restoreBuildOnlyScripts}=await import('../../scripts/build-classic-assets.mjs');
+ const html=read('index.html'),tag=html.match(/<script id="vc2076-training-catalog-data"[^>]*><\/script>/)[0];
+ const protectedHtml=preserveBuildOnlyScripts(html);
+ assert.notEqual(protectedHtml,html);assert.ok(!protectedHtml.includes(tag));
+ assert.equal(protectedHtml.match(/<!--vc2131-build-classic:/g).length,1);
+ assert.equal(restoreBuildOnlyScripts(protectedHtml),html);
+ assert.equal(protectedHtml.replace(/<!--vc2131-build-classic:[A-Za-z0-9+/=]+-->/,tag),html);
+});

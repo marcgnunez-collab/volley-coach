@@ -5,16 +5,13 @@ import {fileURLToPath} from 'node:url';
 import {join,dirname} from 'node:path';
 import assert from 'node:assert/strict';
 const ROOT=dirname(fileURLToPath(new URL('../package.json',import.meta.url)));
-export const GROUP_COUNTS=Object.freeze({
- defaults:379,EJERCICIOS_PROPIOS_183:158,EJERCICIOS_PROPIOS_287_NUEVOS:215,
- LIMPIEZA_RECEPCION_V1:44,LIMPIEZA_COLOCACION_V1:22,
- LIMPIEZA_ATAQUE_V1:14,LIMPIEZA_DEFENSA_BLOQUEO_V1:14
-});
+import {GROUP_COUNTS,readClassicTrainingCatalog} from './build-classic-assets.mjs';
+export {GROUP_COUNTS};
 export function verifyTrainingCatalog(root=ROOT){
  const json=JSON.parse(readFileSync(join(root,'src/features/training/data/training-catalog.json'),'utf8'));
  assert.equal(json.schema,'vc-training-catalog/1');
  assert.deepEqual(Object.keys(json.groups),Object.keys(GROUP_COUNTS));
- const classic=readFileSync(join(root,'vc2076-training-catalog-data.js'),'utf8');
+ const classic=readClassicTrainingCatalog(root);
  const lines=classic.split(/\r?\n/).filter(line=>line.startsWith('const '));
  assert.equal(lines.length,7);
  for(const [index,name] of Object.keys(GROUP_COUNTS).entries()){

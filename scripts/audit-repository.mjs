@@ -2,6 +2,7 @@
 import {readdirSync,readFileSync,existsSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {CLASSIC_BUILD_SOURCES,renderClassicAsset} from './build-classic-assets.mjs';
 import {LAZY_SOURCES} from './publication-policy.mjs';
 import {releaseChanges} from './release-version.mjs';
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
@@ -18,6 +19,11 @@ export function auditRepository(root=ROOT){
  for(const [name,source] of Object.entries(LAZY_SOURCES)){
   if(existsSync(path.join(root,name)))errors.push('Duplicate lazy asset in root: '+name);
   if(!existsSync(path.join(root,source)))errors.push('Missing canonical lazy asset: '+source);
+ }
+ for(const [name,source] of Object.entries(CLASSIC_BUILD_SOURCES)){
+  if(existsSync(path.join(root,name)))errors.push('Duplicate build-only classic asset in root: '+name);
+  if(!existsSync(path.join(root,source)))errors.push('Missing build-only classic source: '+source);
+  else try{renderClassicAsset(root,name);}catch(e){errors.push('Invalid build-only classic source: '+source+': '+e.message);}
  }
  const discovered=readdirSync(path.join(root,'tests/foundation'),{withFileTypes:true}).filter(x=>x.isFile()).map(x=>x.name);
  if(!Array.isArray(suites)||new Set(suites).size!==suites.length||suites.some(n=>typeof n!=='string'||!/^vc[\w.-]+\.test\.cjs$/.test(n)))errors.push('Invalid foundation suite manifest');

@@ -12,7 +12,8 @@ function scan(directory=root){
  const scripts=[...html.matchAll(/<script\b[^>]*\bsrc=["']\.\/([^"'?#]+)(?:\?[^"']*)?["']/gi)].map(m=>m[1]);
  const styles=[...html.matchAll(/<link\b[^>]*\brel=["']stylesheet["'][^>]*\bhref=["']\.\/([^"'?#]+)(?:\?[^"']*)?["']/gi)].map(m=>m[1]);
  const references=[...new Set([...scripts,...styles])];
- const missing=references.filter(name=>!fs.existsSync(path.join(directory,name)));
+ const {CLASSIC_BUILD_SOURCES}=require('./build-classic-assets.mjs');
+ const missing=references.filter(name=>!fs.existsSync(path.join(directory,name))&&!fs.existsSync(path.join(directory,CLASSIC_BUILD_SOURCES[name]??name)));
  const duplicates=[...new Set(scripts.filter((name,i)=>scripts.indexOf(name)!==i))];
  const js=list.filter(name=>name.endsWith('.js'));
  const hotspots=js.map(file=>{

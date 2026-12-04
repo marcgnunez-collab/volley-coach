@@ -100,7 +100,7 @@ test('Vite publishes exactly the active root assets, with only the documented ES
   .filter(entry=>entry.isFile()&&!['index.html','service-worker.js'].includes(entry.name))
   .map(entry=>entry.name).sort();
  const catalog='vc20742-training-catalog.json';
- assert.deepEqual(published,[...canonical,catalog,'vc20750-report-layout.mjs'].sort(),
+ assert.deepEqual(published,[...canonical,catalog,'vc20750-report-layout.mjs','vc2076-training-catalog-data.js'].sort(),
   'only active original assets plus the validated on-demand JSON catalog');
  assert.deepEqual(fs.readFileSync(path.join(dist,catalog)),
   fs.readFileSync(path.join(root,'src/features/training/data/training-catalog.json')),'lazy catalog has the same bytes in production');

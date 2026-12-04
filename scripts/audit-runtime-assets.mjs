@@ -5,6 +5,7 @@ import {existsSync,readFileSync,readdirSync,statSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import vm from 'node:vm';
+import {CLASSIC_BUILD_SOURCES} from './build-classic-assets.mjs';
 import {LAZY_SOURCES} from './publication-policy.mjs';
 
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
@@ -73,7 +74,7 @@ export function auditRuntimeAssets(root=ROOT){
   const target=canonicalLocal(root,value);
   if(!target){errors.push(`${origin}: unsafe local reference ${value}`);return;}
   const name=path.relative(root,target).replaceAll(path.sep,'/');
-  const physical=Object.hasOwn(LAZY_SOURCES,name)?path.join(root,LAZY_SOURCES[name]):target;
+  const physical=path.join(root,CLASSIC_BUILD_SOURCES[name]??LAZY_SOURCES[name]??name);
   if(!existsSync(physical)||!statSync(physical).isFile())errors.push(`${origin}: missing file ${name}`);
   owner.add(name);
  };

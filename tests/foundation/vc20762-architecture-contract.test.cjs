@@ -42,6 +42,8 @@ async function fixture(){
   else fs.copyFileSync(path.join(root,e.name),path.join(dir,e.name));
  }
  for(const name of LAZY_ASSETS)fs.copyFileSync(path.join(root,LAZY_SOURCES[name]),path.join(dir,name));
+ const {CLASSIC_BUILD_SOURCES,renderClassicAsset}=await import('../../scripts/build-classic-assets.mjs');
+ for(const name of Object.keys(CLASSIC_BUILD_SOURCES))write(name,renderClassicAsset(root,name));
  fs.mkdirSync(path.join(dir,'assets'));write('assets/index-fixture.js','export {};');
  let html=read('index.html');for(const name of [...COMPILED_ESM,'142-vc1661-runtime-stability.js'])html=html.replace(new RegExp('<script\\b[^>]*src="\\./'+name.replaceAll('.','\\.')+'[^"\\n]*"[^>]*><\\/script>','g'),'');
  write('index.html',html.replace('</head>','<script type="module" src="./assets/index-fixture.js"></script></head>'));
@@ -56,6 +58,10 @@ test('publication contract checks all root bytes, references, cache and rejects 
   const entry=path.join(dir,'assets/index-fixture.js');fs.writeFileSync(entry,'import "./missing-chunk.js";');
   assert.ok(auditPublishedAssets(root,dir).errors.includes('assets/index-fixture.js: unresolved local asset ./assets/missing-chunk.js'));
   fs.writeFileSync(entry,'export {};');
+  const classic='vc2076-training-catalog-data.js',classicFile=path.join(dir,classic),classicBytes=fs.readFileSync(classicFile);
+  fs.unlinkSync(classicFile);assert.ok(auditPublishedAssets(root,dir).errors.includes('Missing published asset: '+classic));
+  fs.writeFileSync(classicFile,'damaged');assert.ok(auditPublishedAssets(root,dir).errors.includes('Published bytes differ: '+classic));
+  fs.writeFileSync(classicFile,classicBytes);assert.deepEqual(auditPublishedAssets(root,dir).errors,[]);
   const clip='026-v720-clip-studio-module.js';fs.unlinkSync(path.join(dir,clip));assert.ok(auditPublishedAssets(root,dir).errors.some(e=>e==='Missing published asset: '+clip));
   fs.writeFileSync(path.join(dir,clip),'damaged');assert.ok(auditPublishedAssets(root,dir).errors.includes('Published bytes differ: '+clip));
   fs.copyFileSync(path.join(root,clip),path.join(dir,clip));fs.writeFileSync(path.join(dir,'vite.config.mjs'),'leak');assert.ok(auditPublishedAssets(root,dir).errors.includes('Unexpected published asset: vite.config.mjs'));
