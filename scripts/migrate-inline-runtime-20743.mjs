@@ -57,6 +57,8 @@ export function verifyInlineRuntime(){
  const historical='./021-core-scouting-v150-monolithic.js?v=20.7.0&amp;rev=20.7.18';
  assert.equal(reconstructed.split(revised).length,3,'the two native core URLs must use the current scouting core revision');
  const videoHotfixes=[
+  ['./002-core-training-v150-monolithic.js?v=20.7.6&amp;rev=20.7.61','./002-core-training-v150-monolithic.js?v=20.7.6'],
+  ['./026-v720-clip-studio-module.js?v=16.0.2.1&amp;rev=20.7.10&amp;hotfix=20.7.56&amp;core=20.7.61','./026-v720-clip-studio-module.js?v=16.0.2.1&amp;rev=20.7.10&amp;hotfix=20.7.56'],
   ['\n          <option value="fullhd">Full HD · hasta 1080p / 30 FPS</option>',''],
   ['./026-v720-clip-studio-module.js?v=16.0.2.1&amp;rev=20.7.10&amp;hotfix=20.7.56','./026-v720-clip-studio-module.js?v=16.0.2.1&amp;rev=20.7.10'],
   ['./036-v760-remote-camera-module.js?v=19.2.1&amp;hotfix=20.7.58','./036-v760-remote-camera-module.js?v=19.2.1'],
