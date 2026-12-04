@@ -9,25 +9,11 @@
  if(root&&root.document)api.mount(root);
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
  'use strict';
+ /* VC_VIDEO_VISIBLE_REFRESH */
  const VERSION='18.4.3',SCREENS=['camara','revision','clips','biblioteca'];
  const clean=x=>String(x??'').replace(/\s+/g,' ').trim();
  function validScreen(x){return SCREENS.includes(x)}
- function clipTime(x){const n=Number(x);if(!Number.isFinite(n)||n<0)return '--:--';const s=Math.floor(n);return (Math.floor(s/3600)?String(Math.floor(s/3600)).padStart(2,'0')+':':'')+String(Math.floor(s%3600/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
- function normalizeMarkers(rows,rangeForRow){
-  if(!Array.isArray(rows))return [];
-  const result=[],seen=new Set();
-  for(const row of rows){
-   if(!row||row.key==null||seen.has(String(row.key)))continue;
-   let range;try{range=rangeForRow(row)}catch(_){continue}
-   if(!range)continue;
-   const sec=Number(row.type==='rally'?range.start:(range.center??range.start));
-   if(!Number.isFinite(sec)||sec<0)continue;
-   const type=row.type==='rally'?'rally':row.skill==='S'?'saque':row.skill==='R'?'recepcion':row.skill==='A'?'ataque':'accion';
-   seen.add(String(row.key));
-   result.push({key:String(row.key),time:sec,type,label:clean(row.label)||'Jugada'});
-  }
-  return result.sort((a,b)=>a.time-b.time).slice(0,500);
- }
+ /* VC_VIDEO_TIMELINE_MARKERS */
  function mount(root){
   const doc=root.document;if(!doc)return false;
   function start(){
@@ -35,7 +21,8 @@
    const $=id=>doc.getElementById(id),studio=$('scout-video-hub'),hub=studio?.querySelector('.v780-hub'),main=hub?.querySelector('.v780-main');
    if(!studio||!hub||!main||!$('v780-video-frame')||!root.VC_VIDEO_STUDIO_1810)return false;
    const chrome=$('vc181-chrome');if(!chrome)return false;
-   const state={screen:'camara',changing:false,updates:0,markers:[],markerSig:'',lastError:'',busy:false};
+   const state={screen:'camara',changing:false,updates:0,markers:[],lastError:'',busy:false};
+   const renderTimelineIfChanged=createVideoTimelineRevision();
    // A new navigation level: Clips is a full workspace, not a panel under Live/Delay.
    const menu=doc.createElement('div');menu.id='vc183-navigation';menu.className='vc183-navigation';
    menu.innerHTML=`<div class="vc183-nav-caption">VIDEO STUDIO PRO · V18.4.3 · 4 ESPACIOS</div><nav aria-label="Áreas de Video Studio Pro">
@@ -204,23 +191,25 @@
     const filter=$('vc183-mark-filter')?.value||'all';
     const items=getMarkers().filter(x=>filter==='all'||x.type===filter);
     state.markers=items;
-    const count=$('vc183-mark-count');if(count)count.textContent=`${items.length} referencias con tiempo`;
+    const count=$('vc183-mark-count'),label=`${items.length} referencias con tiempo`;if(count&&count.textContent!==label)count.textContent=label;
     const rail=$('vc183-marker-rail'),list=$('vc183-marker-list');if(!rail||!list)return;
-    rail.replaceChildren();list.replaceChildren();
-    if(!items.length){const empty=doc.createElement('p');empty.className='vc183-empty';empty.textContent='No hay referencias temporales para este filtro. Selecciona un partido y sincroniza el vídeo.';list.append(empty);return}
-    const max=Math.max(1,items[items.length-1].time);let lastPos=-100;
-    for(const item of items.slice(0,250)){
-     const pos=Math.max(0,Math.min(100,item.time/max*100));
-     if(pos-lastPos<1.2)continue;lastPos=pos;
-     const button=doc.createElement('button');button.type='button';button.className='vc183-rail-marker';button.dataset.vc183Key=item.key;button.dataset.type=item.type;button.style.left=pos+'%';button.title=`${item.label} · ${clipTime(item.time)}`;button.setAttribute('aria-label',button.title);rail.append(button);
-    }
-    for(const item of items.slice(-30).reverse()){
-     const button=doc.createElement('button');button.type='button';button.className='vc183-marker-row';button.dataset.vc183Key=item.key;
-     const type=doc.createElement('span');type.className='vc183-marker-tag';type.dataset.type=item.type;type.textContent=item.type;
-     const title=doc.createElement('strong');title.textContent=item.label;
-     const time=doc.createElement('time');time.textContent=clipTime(item.time);
-     button.append(type,title,time);list.append(button);
-    }
+    renderTimelineIfChanged(rail,list,filter,items,()=>{
+     rail.replaceChildren();list.replaceChildren();
+     if(!items.length){const empty=doc.createElement('p');empty.className='vc183-empty';empty.textContent='No hay referencias temporales para este filtro. Selecciona un partido y sincroniza el vídeo.';list.append(empty);return}
+     const max=Math.max(1,items[items.length-1].time);let lastPos=-100;
+     for(const item of items.slice(0,250)){
+      const pos=Math.max(0,Math.min(100,item.time/max*100));
+      if(pos-lastPos<1.2)continue;lastPos=pos;
+      const button=doc.createElement('button');button.type='button';button.className='vc183-rail-marker';button.dataset.vc183Key=item.key;button.dataset.type=item.type;button.style.left=pos+'%';button.title=`${item.label} · ${clipTime(item.time)}`;button.setAttribute('aria-label',button.title);rail.append(button);
+     }
+     for(const item of items.slice(-30).reverse()){
+      const button=doc.createElement('button');button.type='button';button.className='vc183-marker-row';button.dataset.vc183Key=item.key;
+      const type=doc.createElement('span');type.className='vc183-marker-tag';type.dataset.type=item.type;type.textContent=item.type;
+      const title=doc.createElement('strong');title.textContent=item.label;
+      const time=doc.createElement('time');time.textContent=clipTime(item.time);
+      button.append(type,title,time);list.append(button);
+     }
+    });
    }
    function openMarker(key){
     const item=state.markers.find(x=>x.key===String(key));if(!item)return false;
@@ -308,7 +297,7 @@
    }).observe(studio,{attributes:true,attributeFilter:['data-vc181-context']});
    $('v780-match')?.addEventListener('change',()=>{if(state.screen!=='camara')drawTimeline()});
    const player=$('v780-player-video');if(player){for(const e of ['loadedmetadata','durationchange'])player.addEventListener(e,()=>{if(state.screen!=='camara')drawTimeline()})}
-   root.setInterval?.(()=>{if(!doc.hidden&&studio.classList.contains('active'))update()},2500);
+   registerVideoRefresh(root,studio,update,2500);
    studio.classList.add('vc183-ready');studio.dataset.vc183View=currentSource()==='delay'?'delay':'live';
    const loaded=!!root.v780Diagnostics?.().videoLoaded;state.screen=(loaded&&['local','youtube'].includes(currentSource()))?'revision':'camara';
    setScreen(state.screen);

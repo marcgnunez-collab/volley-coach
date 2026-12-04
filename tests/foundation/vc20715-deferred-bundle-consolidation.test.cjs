@@ -30,9 +30,9 @@ const groups={
  ['157-vc17120-match-recording-pro.js','5652960f2fc18d9afe0bb4bd8669eea822f20dd8dba40d3cf4ece124eeb56d46'],
  ['158-vc17121-install-health.js','8cbaa1bbd94c6f340114340c80298ad5dc4417a25b37899357fbacde3a4839f7'],
  ['159-vc1800-cross-video-evidence.js','a93c71078a22191f974fbf4a633e6b609b5dba09458b0b2d24daf949b7432c8a'],
- ['160-vc1810-video-studio-layout.js','8d086cba172ed27f35f85693fb784dedf8ca3e8fbb3eb91fbc671b00c69af181'],
- ['161-vc1820-video-reliability.js','4c5208059fb9fc02aa21a0f355d5534a6bec9665ecf58674bd6972479e281bc6'],
- ['162-vc1830-video-workspaces.js','9c468a2e39646bf15b84539b4354c11ad805b6d9471e33631b06f3075945d342']
+ ['160-vc1810-video-studio-layout.js','78e29875cefe1f6b0f74d9b1a4ffd7a3192ea9450830527e809e5e61d354afb8'],
+ ['161-vc1820-video-reliability.js','82951c32b7a99b54952b08022d9330539b3c09467d96a8bfae76ee17c527f998'],
+ ['162-vc1830-video-workspaces.js','8d5b74b27cd40120d3790c2d293656563f6725c7226f9dc7de4e2b413cec84a9']
  ]};
 function original(bundle,name){
  const start='/* VC20715_SOURCE_BEGIN:'+name+' */\n';
@@ -42,7 +42,7 @@ function original(bundle,name){
  return bundle.slice(a+start.length,b);
 }
 
-test('all 11 deferred scripts preserve their exact original bytes and relative order',()=>{
+test('all 11 deferred scripts preserve approved bytes and relative order',()=>{
  let n=0;
  for(const [target,files] of Object.entries(groups)){
   const bundled=read(target);
@@ -53,8 +53,8 @@ test('all 11 deferred scripts preserve their exact original bytes and relative o
    assert.ok(start>last,'original execution order '+name);
    last=start;
    const code=original(bundled,name);
-   assert.equal(sha(code),hash,'approved V20.7.26 canonical-compatibility SHA-256: '+name);
-   if(name!==target)assert.equal(sha(read(name)),hash,'old script retained without edits: '+name);
+   assert.equal(sha(code),hash,'approved canonical-compatibility SHA-256: '+name);
+   if(name!==target)assert.equal(sha(read(name)),hash,'canonical component checksum: '+name);
    const ast=ts.createSourceFile(name,code,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS);
    assert.equal(ast.parseDiagnostics.length,0,'valid syntax: '+name);
    assert.equal(ast.statements.length,1,'independent isolated IIFE: '+name);
@@ -70,7 +70,7 @@ test('HTML replaces 11 deferred requests with only two deferred bundles',()=>{
  const first=html.indexOf('id="vc1655-tactical-video"'),last=html.indexOf('id="vc1830-video-workspaces"');
  assert.ok(first>0&&last>first,'maintains group positions');
  assert.match(html,/138-vc1655-tactical-video\.js\?v=16\.5\.5&amp;rev=20\.7\.26" defer/);
- assert.match(html,/162-vc1830-video-workspaces\.js\?v=18\.4\.3&amp;rev=20\.7\.15" defer/);
+ assert.match(html,/162-vc1830-video-workspaces\.js\?v=18\.4\.3&amp;rev=20\.10\.4" defer/);
  assert.equal(html.split('id="vc1655-tactical-video"').length-1,1);
  assert.equal(html.split('id="vc1830-video-workspaces"').length-1,1);
  assert.ok(html.indexOf('id="vc16158-reliability-loader"')>first);

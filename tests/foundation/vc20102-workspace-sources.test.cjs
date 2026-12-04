@@ -10,6 +10,7 @@ test('106 feature-owned sources rebuild 23 legacy assets; reject unregistered fi
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'vc20102-'));
  try{
   fs.mkdirSync(path.join(dir,'legacy-src'));fs.cpSync(path.join(root,'legacy-src/workspaces'),path.join(dir,'legacy-src/workspaces'),{recursive:true});
+  fs.mkdirSync(path.join(dir,'src/features/video'),{recursive:true});fs.cpSync(path.join(root,'src/features/video/runtime'),path.join(dir,'src/features/video/runtime'),{recursive:true});
   for(const b of m.bundles)fs.copyFileSync(path.join(root,b.output),path.join(dir,b.output));
   const target=path.join(dir,m.bundles[0].output);fs.appendFileSync(target,'\n');assert.throws(()=>assembleWorkspaces(dir),/Generated workspace differs/);
   assembleWorkspaces(dir,true);assert.equal(fs.readFileSync(target,'utf8'),read(m.bundles[0].output));

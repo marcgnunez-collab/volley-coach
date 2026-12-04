@@ -5,6 +5,11 @@ import {fileURLToPath} from 'node:url';
 import vm from 'node:vm';
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
 const DIR='legacy-src/workspaces';
+const VIDEO_HELPERS=[
+ {marker:'VC_VIDEO_VISIBLE_REFRESH',source:'visible-refresh.mjs',parts:new Set(['160-vc1810-video-studio-layout.js','161-vc1820-video-reliability.js','162-vc1830-video-workspaces.js'])},
+ {marker:'VC_VIDEO_TIMELINE_MARKERS',source:'timeline-markers.mjs',parts:new Set(['162-vc1830-video-workspaces.js'])},
+ {marker:'VC_VIDEO_STORAGE_ESTIMATE',source:'storage-estimate.mjs',parts:new Set(['161-vc1820-video-reliability.js'])}
+];
 const owners=new Set(['analytics','app','club','dashboard','diagnostics','match','players','reports','scouting','sync','tactical','training','video']);
 const walk=dir=>readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(dir,e.name)):[path.join(dir,e.name)]);
 export function assembleWorkspaces(root=ROOT,write=false){
@@ -17,7 +22,16 @@ export function assembleWorkspaces(root=ROOT,write=false){
   for(const p of b.parts){
    if(!/^(?:\d{3}-[a-z0-9-]+\.js|v[0-9]+-[a-z0-9-]+)$/.test(p.name)||names.has(p.name)||typeof p.file!=='string'||!owners.has(p.file.split('/')[0])||p.file!==p.file.split('/')[0]+'/'+p.name+'.part'||expected.has(p.file)||typeof p.after!=='string')throw Error('Invalid workspace part');
    names.add(p.name);expected.add(p.file);
-   const body=readFileSync(path.join(dir,p.file),'utf8');new vm.Script(body,{filename:p.file});
+   let body=readFileSync(path.join(dir,p.file),'utf8');
+   for(const helper of VIDEO_HELPERS){
+    const marker=` /* ${helper.marker} */\n`;
+    if(helper.parts.has(p.name)){
+     if(body.split(marker).length!==2)throw Error('Missing or duplicated video helper marker: '+p.name+' '+helper.marker);
+     const code=readFileSync(path.join(root,'src/features/video/runtime',helper.source),'utf8').replace(/^export function /gm,'function ');
+     body=body.replace(marker,()=>code);
+    }else if(body.includes(marker))throw Error('Unexpected video helper marker: '+p.name+' '+helper.marker);
+   }
+   new vm.Script(body,{filename:p.file});
    new vm.Script(p.after,{filename:b.output+':compatibility-adapter'});
    if(body.includes(`${b.marker}_SOURCE_BEGIN:`)||body.includes(`${b.marker}_SOURCE_END:`))throw Error('Nested workspace source marker');
    source+=`/* ${b.marker}_SOURCE_BEGIN:${p.name} */\n${body}\n/* ${b.marker}_SOURCE_END:${p.name} */${p.after}`;

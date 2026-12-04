@@ -737,6 +737,55 @@ return{version:VERSION,recClass,zone,getEvidence,selectedVideoRows,mount};
  if(root&&root.document)api.mount(root);
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
  'use strict';
+/* One visibility-aware clock per Video Studio DOM node. Only presentation jobs
+ * may register here; capture, recorder, WebRTC and storage writers never do. */
+function registerVideoRefresh(root,studio,task,period){
+ const key=Symbol.for('volley-coach.video-ui-clock.v1');
+ const doc=root.document;
+ if(!root.MutationObserver||!doc?.addEventListener||!root.setTimeout||!root.clearTimeout){
+  const timer=root.setInterval?.(()=>{if(!doc?.hidden&&studio.classList.contains('active'))task();},period);
+  return ()=>{if(timer!=null)root.clearInterval?.(timer);};
+ }
+ let clock=studio[key];
+ if(!clock){
+  const jobs=new Set();let timer=null,active=false,closed=false;
+  const now=()=>root.Date?.now?.()??Date.now();
+  const visible=()=>!doc.hidden&&studio.classList.contains('active');
+  const cancel=()=>{if(timer!==null){root.clearTimeout(timer);timer=null;}};
+  function arm(){
+   cancel();if(closed||!active)return;
+   let due=Infinity;for(const job of jobs)if(!job.running)due=Math.min(due,job.due);
+   if(Number.isFinite(due))timer=root.setTimeout(tick,Math.max(0,due-now()));
+  }
+  function tick(){
+   timer=null;if(closed)return;if(!visible()){sync();return;}
+   const time=now();
+   for(const job of [...jobs]){
+    if(!jobs.has(job)||job.running||job.due>time||!visible())continue;
+    job.due=time+job.period;job.running=true;
+    const finish=()=>{job.running=false;arm();};
+    const fail=()=>{root.console?.warn?.('Video Studio UI refresh failed');finish();};
+    try{const result=job.task();if(result&&typeof result.then==='function')Promise.resolve(result).then(finish,fail);else job.running=false;}
+    catch(_){fail();}
+   }
+   arm();
+  }
+  function sync(){
+   const next=visible();if(next===active||closed)return;active=next;
+   if(next){const time=now();for(const job of jobs)job.due=time;}
+   arm();
+  }
+  const observer=new root.MutationObserver(sync);observer.observe(studio,{attributes:true,attributeFilter:['class']});
+  doc.addEventListener('visibilitychange',sync);active=visible();
+  clock={add(task,period){
+   const job={task,period,due:now()+period,running:false};jobs.add(job);arm();
+   return ()=>{if(!jobs.delete(job))return;if(jobs.size){arm();return;}
+    closed=true;cancel();observer.disconnect();doc.removeEventListener('visibilitychange',sync);delete studio[key];};
+  }};
+  Object.defineProperty(studio,key,{value:clock,configurable:true});
+ }
+ return clock.add(task,period);
+}
  const VERSION='18.4.3';
  const CONTEXTS=['partido','entrenamiento','analisis'];
  const TABS=['directo','delay','revision','clips'];
@@ -920,7 +969,8 @@ return{version:VERSION,recClass,zone,getEvidence,selectedVideoRows,mount};
     const train=root.VC17_VIDEO_CONTEXT?.kind==='training'?(root.VC17_VIDEO_UNIFIED?.recordContext?.().training||{}):{};
     $('vc181-training-label').textContent=train.objective||clean($('sesion-objetivo')?.value)||'Sesión de entrenamiento';
     $('vc181-training-date').textContent=train.date||clean($('sesion-fecha')?.value)||'Fecha pendiente';
-    for(const btn of side.querySelectorAll('[data-vc181-delay]')){const v=Number(root.liveDelayDiagnostics?.()?.delaySeconds);btn.setAttribute('aria-pressed',String(v===Number(btn.dataset.vc181Delay)))}
+    const delay=Number(root.liveDelayDiagnostics?.()?.delaySeconds);
+    for(const btn of side.querySelectorAll('[data-vc181-delay]')){const pressed=String(delay===Number(btn.dataset.vc181Delay));if(btn.getAttribute('aria-pressed')!==pressed)btn.setAttribute('aria-pressed',pressed)}
    }
    function refresh(){
     state.updates++;showPanel();
@@ -951,12 +1001,12 @@ return{version:VERSION,recClass,zone,getEvidence,selectedVideoRows,mount};
    });
    const slider=$('vc181-seek');slider?.addEventListener('input',()=>{slider.dataset.dragging='1';const d=root.v780Diagnostics?.()||{};$('vc181-clock').textContent=formatSeconds(Number(d.duration)*Number(slider.value)/1000)});
    slider?.addEventListener('change',()=>{slider.dataset.dragging='0';const d=root.v780Diagnostics?.()||{};if(d.videoLoaded&&Number(d.duration)>0){const target=Number(d.duration)*Number(slider.value)/1000;if(typeof root.vcReviewProSeek==='function')invoke('vcReviewProSeek',Number(slider.value));else if($('v780-player-video'))$('v780-player-video').currentTime=target;}refresh()});
-   $('v780-player-video')?.addEventListener('timeupdate',refresh);
    $('v780-match')?.addEventListener('change',refresh);
    const recorder=$('vc-rec34-strip');if(recorder&&root.MutationObserver)new root.MutationObserver(()=>{if(doc.querySelector('#scout-video-hub.view.active'))refresh()}).observe(recorder,{attributes:true,attributeFilter:['data-active']});
-   let pending=false;function schedule(){if(pending)return;pending=true;(root.requestAnimationFrame||((f)=>f()))(()=>{pending=false;if(studio.classList.contains('active'))refresh();})}
+   let pending=false;function schedule(){if(pending||doc.hidden||!studio.classList.contains('active'))return;pending=true;const run=()=>{pending=false;if(!doc.hidden&&studio.classList.contains('active'))refresh();};if(root.requestAnimationFrame)root.requestAnimationFrame(run);else run();}
+   $('v780-player-video')?.addEventListener('timeupdate',schedule);
    if(root.MutationObserver){const obs=new root.MutationObserver(schedule);for(const id of ['v117-review-source-label','v780-video-state','vc-rec34-strip-status']){const el=$(id);if(el)obs.observe(el,{childList:true,subtree:true,characterData:true})}}
-   root.setInterval?.(()=>{if(!doc.hidden&&studio.classList.contains('active'))refresh()},2000);
+   registerVideoRefresh(root,studio,refresh,2000);
    // Preserve the selected source on mount; selecting Directo must be an explicit action.
    state.tab=activeSource()==='delay'?'delay':activeSource()==='live'?'directo':'revision';
    studio.dataset.vc181Tab=state.tab;mode(state.tab==='revision'?'review':'capture');refresh();
@@ -984,6 +1034,66 @@ return{version:VERSION,recClass,zone,getEvidence,selectedVideoRows,mount};
  if(root&&root.document)api.mount(root);
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
  'use strict';
+/* One visibility-aware clock per Video Studio DOM node. Only presentation jobs
+ * may register here; capture, recorder, WebRTC and storage writers never do. */
+function registerVideoRefresh(root,studio,task,period){
+ const key=Symbol.for('volley-coach.video-ui-clock.v1');
+ const doc=root.document;
+ if(!root.MutationObserver||!doc?.addEventListener||!root.setTimeout||!root.clearTimeout){
+  const timer=root.setInterval?.(()=>{if(!doc?.hidden&&studio.classList.contains('active'))task();},period);
+  return ()=>{if(timer!=null)root.clearInterval?.(timer);};
+ }
+ let clock=studio[key];
+ if(!clock){
+  const jobs=new Set();let timer=null,active=false,closed=false;
+  const now=()=>root.Date?.now?.()??Date.now();
+  const visible=()=>!doc.hidden&&studio.classList.contains('active');
+  const cancel=()=>{if(timer!==null){root.clearTimeout(timer);timer=null;}};
+  function arm(){
+   cancel();if(closed||!active)return;
+   let due=Infinity;for(const job of jobs)if(!job.running)due=Math.min(due,job.due);
+   if(Number.isFinite(due))timer=root.setTimeout(tick,Math.max(0,due-now()));
+  }
+  function tick(){
+   timer=null;if(closed)return;if(!visible()){sync();return;}
+   const time=now();
+   for(const job of [...jobs]){
+    if(!jobs.has(job)||job.running||job.due>time||!visible())continue;
+    job.due=time+job.period;job.running=true;
+    const finish=()=>{job.running=false;arm();};
+    const fail=()=>{root.console?.warn?.('Video Studio UI refresh failed');finish();};
+    try{const result=job.task();if(result&&typeof result.then==='function')Promise.resolve(result).then(finish,fail);else job.running=false;}
+    catch(_){fail();}
+   }
+   arm();
+  }
+  function sync(){
+   const next=visible();if(next===active||closed)return;active=next;
+   if(next){const time=now();for(const job of jobs)job.due=time;}
+   arm();
+  }
+  const observer=new root.MutationObserver(sync);observer.observe(studio,{attributes:true,attributeFilter:['class']});
+  doc.addEventListener('visibilitychange',sync);active=visible();
+  clock={add(task,period){
+   const job={task,period,due:now()+period,running:false};jobs.add(job);arm();
+   return ()=>{if(!jobs.delete(job))return;if(jobs.size){arm();return;}
+    closed=true;cancel();observer.disconnect();doc.removeEventListener('visibilitychange',sync);delete studio[key];};
+  }};
+  Object.defineProperty(studio,key,{value:clock,configurable:true});
+ }
+ return clock.add(task,period);
+}
+/* Cache only the browser's read-only quota estimate. No IDB or data writes. */
+function createVideoStorageEstimate(read,{ttl=45000,now=Date.now,onError=()=>{}}={}){
+ let pending=null,last=null,checkedAt=null;
+ return function estimate(force=false){
+  if(pending)return pending;
+  if(!force&&checkedAt!==null&&now()-checkedAt<ttl)return Promise.resolve(last);
+  pending=Promise.resolve().then(read).then(value=>{last=value??null;},error=>{last=null;onError(error);})
+   .then(()=>{checkedAt=now();return last;}).finally(()=>{pending=null;});
+  return pending;
+ };
+}
  const VERSION='18.2.0';
  const MB=1024*1024;
  const safeNum=v=>v===null||v===undefined||v===''||typeof v==='boolean'?null:(Number.isFinite(Number(v))&&Number(v)>=0?Number(v):null);
@@ -1042,19 +1152,16 @@ return{version:VERSION,recClass,zone,getEvidence,selectedVideoRows,mount};
    const videoPanel=studio.querySelector('.v780-video-panel');
    // Inside the original video column, below the existing transport (never reparent the player).
    const transport=$('vc181-transport');transport.insertAdjacentElement('afterend',panel);
-   const state={storage:null,storageAt:0,refreshes:0,lastError:'',lastNotice:'',mountedAt:Date.now()};
+   const state={storage:null,refreshes:0,lastError:'',lastNotice:'',mountedAt:Date.now()};
    const put=(id,text)=>{const el=$(id);if(el&&el.textContent!==String(text))el.textContent=String(text)};
    const feedback=(text,level='info')=>{state.lastNotice=text;put('vc182-alert',text);$('vc182-alert').dataset.level=level};
    const getRec=()=>{try{return root.vcRecordingDiagnostics?.()||{}}catch(err){state.lastError=String(err);return {recorderError:state.lastError}}};
    const getDelay=()=>{try{return root.liveDelayDiagnostics?.()||{}}catch(err){state.lastError=String(err);return {error:state.lastError}}};
-   async function checkStorage(force=false){
-    if(!force&&Date.now()-state.storageAt<45000)return state.storage;
-    state.storageAt=Date.now();
-    try{state.storage=typeof root.navigator?.storage?.estimate==='function'?await root.navigator.storage.estimate():null}
-    catch(err){state.storage=null;state.lastError=String(err)}
-    return state.storage;
-   }
+   let disposed=false;
+   const readEstimate=createVideoStorageEstimate(()=>root.navigator?.storage?.estimate?.()??null,{onError:err=>{state.lastError=String(err);}});
+   function checkStorage(force=false){return readEstimate(force).then(value=>{state.storage=value;return value;});}
    function refresh(){
+    if(disposed)return;
     const rec=getRec(),del=getDelay(),r=recorderState(rec),d=delayState(del);
     const rate=Number(rec.active?rec.recordingBitrate:($('vc-rec34-bitrate')?.value||rec.recordingBitrate||3500000));
     const storage=storageState(state.storage,rate);
@@ -1110,9 +1217,9 @@ return{version:VERSION,recClass,zone,getEvidence,selectedVideoRows,mount};
     }
    }
    panel.addEventListener('click',event=>{const b=event.target.closest?.('[data-vc182-action]');if(!b||b.disabled)return;Promise.resolve(action(b.dataset.vc182Action)).catch(err=>{state.lastError=String(err);feedback('Error: '+String(err?.message||err),'error')})});
-   const timer=root.setInterval?.(()=>{if(doc.hidden||!studio.classList.contains('active'))return;void checkStorage().then(refresh)},4000);
+   const unsubscribe=registerVideoRefresh(root,studio,()=>checkStorage().then(()=>{if(!doc.hidden&&studio.classList.contains('active'))refresh();}),4000);
    void checkStorage(true).then(refresh);
-   root.VC_VIDEO_RELIABILITY_1820={version:VERSION,refresh:()=>checkStorage(true).then(refresh),diagnostics:()=>({version:VERSION,refreshes:state.refreshes,recording:getRec(),delay:getDelay(),storage:storageState(state.storage,Number(getRec().recordingBitrate)||3500000),uiOnly:true,modifiesSync:false,modifiesRecordingEngine:false}),destroy:()=>{if(timer)root.clearInterval(timer);panel.remove()}};
+   root.VC_VIDEO_RELIABILITY_1820={version:VERSION,refresh:()=>checkStorage(true).then(refresh),diagnostics:()=>({version:VERSION,refreshes:state.refreshes,recording:getRec(),delay:getDelay(),storage:storageState(state.storage,Number(getRec().recordingBitrate)||3500000),uiOnly:true,modifiesSync:false,modifiesRecordingEngine:false}),destroy:()=>{if(disposed)return;disposed=true;unsubscribe();panel.remove()}};
    return true;
   }
   if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',start,{once:true});else start();return true;
@@ -1135,25 +1242,86 @@ return{version:VERSION,recClass,zone,getEvidence,selectedVideoRows,mount};
  if(root&&root.document)api.mount(root);
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
  'use strict';
+/* One visibility-aware clock per Video Studio DOM node. Only presentation jobs
+ * may register here; capture, recorder, WebRTC and storage writers never do. */
+function registerVideoRefresh(root,studio,task,period){
+ const key=Symbol.for('volley-coach.video-ui-clock.v1');
+ const doc=root.document;
+ if(!root.MutationObserver||!doc?.addEventListener||!root.setTimeout||!root.clearTimeout){
+  const timer=root.setInterval?.(()=>{if(!doc?.hidden&&studio.classList.contains('active'))task();},period);
+  return ()=>{if(timer!=null)root.clearInterval?.(timer);};
+ }
+ let clock=studio[key];
+ if(!clock){
+  const jobs=new Set();let timer=null,active=false,closed=false;
+  const now=()=>root.Date?.now?.()??Date.now();
+  const visible=()=>!doc.hidden&&studio.classList.contains('active');
+  const cancel=()=>{if(timer!==null){root.clearTimeout(timer);timer=null;}};
+  function arm(){
+   cancel();if(closed||!active)return;
+   let due=Infinity;for(const job of jobs)if(!job.running)due=Math.min(due,job.due);
+   if(Number.isFinite(due))timer=root.setTimeout(tick,Math.max(0,due-now()));
+  }
+  function tick(){
+   timer=null;if(closed)return;if(!visible()){sync();return;}
+   const time=now();
+   for(const job of [...jobs]){
+    if(!jobs.has(job)||job.running||job.due>time||!visible())continue;
+    job.due=time+job.period;job.running=true;
+    const finish=()=>{job.running=false;arm();};
+    const fail=()=>{root.console?.warn?.('Video Studio UI refresh failed');finish();};
+    try{const result=job.task();if(result&&typeof result.then==='function')Promise.resolve(result).then(finish,fail);else job.running=false;}
+    catch(_){fail();}
+   }
+   arm();
+  }
+  function sync(){
+   const next=visible();if(next===active||closed)return;active=next;
+   if(next){const time=now();for(const job of jobs)job.due=time;}
+   arm();
+  }
+  const observer=new root.MutationObserver(sync);observer.observe(studio,{attributes:true,attributeFilter:['class']});
+  doc.addEventListener('visibilitychange',sync);active=visible();
+  clock={add(task,period){
+   const job={task,period,due:now()+period,running:false};jobs.add(job);arm();
+   return ()=>{if(!jobs.delete(job))return;if(jobs.size){arm();return;}
+    closed=true;cancel();observer.disconnect();doc.removeEventListener('visibilitychange',sync);delete studio[key];};
+  }};
+  Object.defineProperty(studio,key,{value:clock,configurable:true});
+ }
+ return clock.add(task,period);
+}
  const VERSION='18.4.3',SCREENS=['camara','revision','clips','biblioteca'];
  const clean=x=>String(x??'').replace(/\s+/g,' ').trim();
  function validScreen(x){return SCREENS.includes(x)}
- function clipTime(x){const n=Number(x);if(!Number.isFinite(n)||n<0)return '--:--';const s=Math.floor(n);return (Math.floor(s/3600)?String(Math.floor(s/3600)).padStart(2,'0')+':':'')+String(Math.floor(s%3600/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
- function normalizeMarkers(rows,rangeForRow){
+/* Pure timeline projection; source timestamps are never invented. */
+function clipTime(x){const n=Number(x);if(!Number.isFinite(n)||n<0)return '--:--';const s=Math.floor(n);return (Math.floor(s/3600)?String(Math.floor(s/3600)).padStart(2,'0')+':':'')+String(Math.floor(s%3600/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function normalizeMarkers(rows,rangeForRow){
   if(!Array.isArray(rows))return [];
   const result=[],seen=new Set();
   for(const row of rows){
    if(!row||row.key==null||seen.has(String(row.key)))continue;
    let range;try{range=rangeForRow(row)}catch(_){continue}
    if(!range)continue;
-   const sec=Number(row.type==='rally'?range.start:(range.center??range.start));
+   const raw=row.type==='rally'?range.start:(range.center??range.start);
+   if(typeof raw!=='number'&&(typeof raw!=='string'||!raw.trim()))continue;
+   const sec=Number(raw);
    if(!Number.isFinite(sec)||sec<0)continue;
    const type=row.type==='rally'?'rally':row.skill==='S'?'saque':row.skill==='R'?'recepcion':row.skill==='A'?'ataque':'accion';
    seen.add(String(row.key));
-   result.push({key:String(row.key),time:sec,type,label:clean(row.label)||'Jugada'});
+   result.push({key:String(row.key),time:sec,type,label:String(row.label??'').replace(/\s+/g,' ').trim()||'Jugada'});
   }
   return result.sort((a,b)=>a.time-b.time).slice(0,500);
  }
+/* Preserve buttons and keyboard focus when an unchanged projection arrives. */
+function createVideoTimelineRevision(){
+ let previous=null;
+ return function renderIfChanged(rail,list,filter,items,render){
+  const signature=JSON.stringify([filter,items]);
+  if(previous?.signature===signature&&previous.rail===rail&&previous.list===list)return false;
+  render();previous={rail,list,signature};return true;
+ };
+}
  function mount(root){
   const doc=root.document;if(!doc)return false;
   function start(){
@@ -1161,7 +1329,8 @@ return{version:VERSION,recClass,zone,getEvidence,selectedVideoRows,mount};
    const $=id=>doc.getElementById(id),studio=$('scout-video-hub'),hub=studio?.querySelector('.v780-hub'),main=hub?.querySelector('.v780-main');
    if(!studio||!hub||!main||!$('v780-video-frame')||!root.VC_VIDEO_STUDIO_1810)return false;
    const chrome=$('vc181-chrome');if(!chrome)return false;
-   const state={screen:'camara',changing:false,updates:0,markers:[],markerSig:'',lastError:'',busy:false};
+   const state={screen:'camara',changing:false,updates:0,markers:[],lastError:'',busy:false};
+   const renderTimelineIfChanged=createVideoTimelineRevision();
    // A new navigation level: Clips is a full workspace, not a panel under Live/Delay.
    const menu=doc.createElement('div');menu.id='vc183-navigation';menu.className='vc183-navigation';
    menu.innerHTML=`<div class="vc183-nav-caption">VIDEO STUDIO PRO · V18.4.3 · 4 ESPACIOS</div><nav aria-label="Áreas de Video Studio Pro">
@@ -1330,23 +1499,25 @@ return{version:VERSION,recClass,zone,getEvidence,selectedVideoRows,mount};
     const filter=$('vc183-mark-filter')?.value||'all';
     const items=getMarkers().filter(x=>filter==='all'||x.type===filter);
     state.markers=items;
-    const count=$('vc183-mark-count');if(count)count.textContent=`${items.length} referencias con tiempo`;
+    const count=$('vc183-mark-count'),label=`${items.length} referencias con tiempo`;if(count&&count.textContent!==label)count.textContent=label;
     const rail=$('vc183-marker-rail'),list=$('vc183-marker-list');if(!rail||!list)return;
-    rail.replaceChildren();list.replaceChildren();
-    if(!items.length){const empty=doc.createElement('p');empty.className='vc183-empty';empty.textContent='No hay referencias temporales para este filtro. Selecciona un partido y sincroniza el vídeo.';list.append(empty);return}
-    const max=Math.max(1,items[items.length-1].time);let lastPos=-100;
-    for(const item of items.slice(0,250)){
-     const pos=Math.max(0,Math.min(100,item.time/max*100));
-     if(pos-lastPos<1.2)continue;lastPos=pos;
-     const button=doc.createElement('button');button.type='button';button.className='vc183-rail-marker';button.dataset.vc183Key=item.key;button.dataset.type=item.type;button.style.left=pos+'%';button.title=`${item.label} · ${clipTime(item.time)}`;button.setAttribute('aria-label',button.title);rail.append(button);
-    }
-    for(const item of items.slice(-30).reverse()){
-     const button=doc.createElement('button');button.type='button';button.className='vc183-marker-row';button.dataset.vc183Key=item.key;
-     const type=doc.createElement('span');type.className='vc183-marker-tag';type.dataset.type=item.type;type.textContent=item.type;
-     const title=doc.createElement('strong');title.textContent=item.label;
-     const time=doc.createElement('time');time.textContent=clipTime(item.time);
-     button.append(type,title,time);list.append(button);
-    }
+    renderTimelineIfChanged(rail,list,filter,items,()=>{
+     rail.replaceChildren();list.replaceChildren();
+     if(!items.length){const empty=doc.createElement('p');empty.className='vc183-empty';empty.textContent='No hay referencias temporales para este filtro. Selecciona un partido y sincroniza el vídeo.';list.append(empty);return}
+     const max=Math.max(1,items[items.length-1].time);let lastPos=-100;
+     for(const item of items.slice(0,250)){
+      const pos=Math.max(0,Math.min(100,item.time/max*100));
+      if(pos-lastPos<1.2)continue;lastPos=pos;
+      const button=doc.createElement('button');button.type='button';button.className='vc183-rail-marker';button.dataset.vc183Key=item.key;button.dataset.type=item.type;button.style.left=pos+'%';button.title=`${item.label} · ${clipTime(item.time)}`;button.setAttribute('aria-label',button.title);rail.append(button);
+     }
+     for(const item of items.slice(-30).reverse()){
+      const button=doc.createElement('button');button.type='button';button.className='vc183-marker-row';button.dataset.vc183Key=item.key;
+      const type=doc.createElement('span');type.className='vc183-marker-tag';type.dataset.type=item.type;type.textContent=item.type;
+      const title=doc.createElement('strong');title.textContent=item.label;
+      const time=doc.createElement('time');time.textContent=clipTime(item.time);
+      button.append(type,title,time);list.append(button);
+     }
+    });
    }
    function openMarker(key){
     const item=state.markers.find(x=>x.key===String(key));if(!item)return false;
@@ -1434,7 +1605,7 @@ return{version:VERSION,recClass,zone,getEvidence,selectedVideoRows,mount};
    }).observe(studio,{attributes:true,attributeFilter:['data-vc181-context']});
    $('v780-match')?.addEventListener('change',()=>{if(state.screen!=='camara')drawTimeline()});
    const player=$('v780-player-video');if(player){for(const e of ['loadedmetadata','durationchange'])player.addEventListener(e,()=>{if(state.screen!=='camara')drawTimeline()})}
-   root.setInterval?.(()=>{if(!doc.hidden&&studio.classList.contains('active'))update()},2500);
+   registerVideoRefresh(root,studio,update,2500);
    studio.classList.add('vc183-ready');studio.dataset.vc183View=currentSource()==='delay'?'delay':'live';
    const loaded=!!root.v780Diagnostics?.().videoLoaded;state.screen=(loaded&&['local','youtube'].includes(currentSource()))?'revision':'camara';
    setScreen(state.screen);

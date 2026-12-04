@@ -9,6 +9,7 @@
  if(root&&root.document)api.mount(root);
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
  'use strict';
+ /* VC_VIDEO_VISIBLE_REFRESH */
  const VERSION='18.4.3';
  const CONTEXTS=['partido','entrenamiento','analisis'];
  const TABS=['directo','delay','revision','clips'];
@@ -192,7 +193,8 @@
     const train=root.VC17_VIDEO_CONTEXT?.kind==='training'?(root.VC17_VIDEO_UNIFIED?.recordContext?.().training||{}):{};
     $('vc181-training-label').textContent=train.objective||clean($('sesion-objetivo')?.value)||'Sesión de entrenamiento';
     $('vc181-training-date').textContent=train.date||clean($('sesion-fecha')?.value)||'Fecha pendiente';
-    for(const btn of side.querySelectorAll('[data-vc181-delay]')){const v=Number(root.liveDelayDiagnostics?.()?.delaySeconds);btn.setAttribute('aria-pressed',String(v===Number(btn.dataset.vc181Delay)))}
+    const delay=Number(root.liveDelayDiagnostics?.()?.delaySeconds);
+    for(const btn of side.querySelectorAll('[data-vc181-delay]')){const pressed=String(delay===Number(btn.dataset.vc181Delay));if(btn.getAttribute('aria-pressed')!==pressed)btn.setAttribute('aria-pressed',pressed)}
    }
    function refresh(){
     state.updates++;showPanel();
@@ -223,12 +225,12 @@
    });
    const slider=$('vc181-seek');slider?.addEventListener('input',()=>{slider.dataset.dragging='1';const d=root.v780Diagnostics?.()||{};$('vc181-clock').textContent=formatSeconds(Number(d.duration)*Number(slider.value)/1000)});
    slider?.addEventListener('change',()=>{slider.dataset.dragging='0';const d=root.v780Diagnostics?.()||{};if(d.videoLoaded&&Number(d.duration)>0){const target=Number(d.duration)*Number(slider.value)/1000;if(typeof root.vcReviewProSeek==='function')invoke('vcReviewProSeek',Number(slider.value));else if($('v780-player-video'))$('v780-player-video').currentTime=target;}refresh()});
-   $('v780-player-video')?.addEventListener('timeupdate',refresh);
    $('v780-match')?.addEventListener('change',refresh);
    const recorder=$('vc-rec34-strip');if(recorder&&root.MutationObserver)new root.MutationObserver(()=>{if(doc.querySelector('#scout-video-hub.view.active'))refresh()}).observe(recorder,{attributes:true,attributeFilter:['data-active']});
-   let pending=false;function schedule(){if(pending)return;pending=true;(root.requestAnimationFrame||((f)=>f()))(()=>{pending=false;if(studio.classList.contains('active'))refresh();})}
+   let pending=false;function schedule(){if(pending||doc.hidden||!studio.classList.contains('active'))return;pending=true;const run=()=>{pending=false;if(!doc.hidden&&studio.classList.contains('active'))refresh();};if(root.requestAnimationFrame)root.requestAnimationFrame(run);else run();}
+   $('v780-player-video')?.addEventListener('timeupdate',schedule);
    if(root.MutationObserver){const obs=new root.MutationObserver(schedule);for(const id of ['v117-review-source-label','v780-video-state','vc-rec34-strip-status']){const el=$(id);if(el)obs.observe(el,{childList:true,subtree:true,characterData:true})}}
-   root.setInterval?.(()=>{if(!doc.hidden&&studio.classList.contains('active'))refresh()},2000);
+   registerVideoRefresh(root,studio,refresh,2000);
    // Preserve the selected source on mount; selecting Directo must be an explicit action.
    state.tab=activeSource()==='delay'?'delay':activeSource()==='live'?'directo':'revision';
    studio.dataset.vc181Tab=state.tab;mode(state.tab==='revision'?'review':'capture');refresh();

@@ -8,6 +8,8 @@
  if(root&&root.document)api.mount(root);
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
  'use strict';
+ /* VC_VIDEO_VISIBLE_REFRESH */
+ /* VC_VIDEO_STORAGE_ESTIMATE */
  const VERSION='18.2.0';
  const MB=1024*1024;
  const safeNum=v=>v===null||v===undefined||v===''||typeof v==='boolean'?null:(Number.isFinite(Number(v))&&Number(v)>=0?Number(v):null);
@@ -66,19 +68,16 @@
    const videoPanel=studio.querySelector('.v780-video-panel');
    // Inside the original video column, below the existing transport (never reparent the player).
    const transport=$('vc181-transport');transport.insertAdjacentElement('afterend',panel);
-   const state={storage:null,storageAt:0,refreshes:0,lastError:'',lastNotice:'',mountedAt:Date.now()};
+   const state={storage:null,refreshes:0,lastError:'',lastNotice:'',mountedAt:Date.now()};
    const put=(id,text)=>{const el=$(id);if(el&&el.textContent!==String(text))el.textContent=String(text)};
    const feedback=(text,level='info')=>{state.lastNotice=text;put('vc182-alert',text);$('vc182-alert').dataset.level=level};
    const getRec=()=>{try{return root.vcRecordingDiagnostics?.()||{}}catch(err){state.lastError=String(err);return {recorderError:state.lastError}}};
    const getDelay=()=>{try{return root.liveDelayDiagnostics?.()||{}}catch(err){state.lastError=String(err);return {error:state.lastError}}};
-   async function checkStorage(force=false){
-    if(!force&&Date.now()-state.storageAt<45000)return state.storage;
-    state.storageAt=Date.now();
-    try{state.storage=typeof root.navigator?.storage?.estimate==='function'?await root.navigator.storage.estimate():null}
-    catch(err){state.storage=null;state.lastError=String(err)}
-    return state.storage;
-   }
+   let disposed=false;
+   const readEstimate=createVideoStorageEstimate(()=>root.navigator?.storage?.estimate?.()??null,{onError:err=>{state.lastError=String(err);}});
+   function checkStorage(force=false){return readEstimate(force).then(value=>{state.storage=value;return value;});}
    function refresh(){
+    if(disposed)return;
     const rec=getRec(),del=getDelay(),r=recorderState(rec),d=delayState(del);
     const rate=Number(rec.active?rec.recordingBitrate:($('vc-rec34-bitrate')?.value||rec.recordingBitrate||3500000));
     const storage=storageState(state.storage,rate);
@@ -134,9 +133,9 @@
     }
    }
    panel.addEventListener('click',event=>{const b=event.target.closest?.('[data-vc182-action]');if(!b||b.disabled)return;Promise.resolve(action(b.dataset.vc182Action)).catch(err=>{state.lastError=String(err);feedback('Error: '+String(err?.message||err),'error')})});
-   const timer=root.setInterval?.(()=>{if(doc.hidden||!studio.classList.contains('active'))return;void checkStorage().then(refresh)},4000);
+   const unsubscribe=registerVideoRefresh(root,studio,()=>checkStorage().then(()=>{if(!doc.hidden&&studio.classList.contains('active'))refresh();}),4000);
    void checkStorage(true).then(refresh);
-   root.VC_VIDEO_RELIABILITY_1820={version:VERSION,refresh:()=>checkStorage(true).then(refresh),diagnostics:()=>({version:VERSION,refreshes:state.refreshes,recording:getRec(),delay:getDelay(),storage:storageState(state.storage,Number(getRec().recordingBitrate)||3500000),uiOnly:true,modifiesSync:false,modifiesRecordingEngine:false}),destroy:()=>{if(timer)root.clearInterval(timer);panel.remove()}};
+   root.VC_VIDEO_RELIABILITY_1820={version:VERSION,refresh:()=>checkStorage(true).then(refresh),diagnostics:()=>({version:VERSION,refreshes:state.refreshes,recording:getRec(),delay:getDelay(),storage:storageState(state.storage,Number(getRec().recordingBitrate)||3500000),uiOnly:true,modifiesSync:false,modifiesRecordingEngine:false}),destroy:()=>{if(disposed)return;disposed=true;unsubscribe();panel.remove()}};
    return true;
   }
   if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',start,{once:true});else start();return true;
