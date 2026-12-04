@@ -1,0 +1,26 @@
+// Read-only gate. Prevent accidental copies or unregistered suites in the root.
+import {readdirSync,readFileSync,existsSync} from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {releaseChanges} from './release-version.mjs';
+const ROOT=fileURLToPath(new URL('../',import.meta.url));
+export function auditRepository(root=ROOT){
+ const errors=[],read=n=>JSON.parse(readFileSync(path.join(root,n),'utf8'));
+ const names=readdirSync(root,{withFileTypes:true}).filter(x=>x.isFile()).map(x=>x.name);
+ const entries=read('scripts/legacy-root-inventory.json');
+ const suites=read('scripts/foundation-suites.json');
+ const inventory=new Set(entries.files);
+ if(entries.schema!=='vc-legacy-root/1'||inventory.size!==entries.files.length||entries.files.some(n=>typeof n!=='string'||path.basename(n)!==n))errors.push('Invalid root runtime inventory');
+ const config=new Set(['.gitignore','.gitattributes','README.md','package.json','package-lock.json','tsconfig.json','vite.config.mjs','vite.domain.config.mjs','vc20742-training-catalog.json']);
+ for(const name of names)if(!inventory.has(name)&&!config.has(name))errors.push('Unclassified root file: '+name);
+ for(const name of inventory)if(!existsSync(path.join(root,name)))errors.push('Missing inventoried runtime file: '+name);
+ const discovered=readdirSync(path.join(root,'tests/foundation'),{withFileTypes:true}).filter(x=>x.isFile()).map(x=>x.name);
+ if(!Array.isArray(suites)||new Set(suites).size!==suites.length||suites.some(n=>typeof n!=='string'||!/^vc[\w.-]+\.test\.cjs$/.test(n)))errors.push('Invalid foundation suite manifest');
+ for(const n of suites)if(!discovered.includes(n))errors.push('Missing foundation suite: '+n);
+ for(const n of discovered)if(!suites.includes(n))errors.push('Unregistered foundation file: '+n);
+ try{for(const c of releaseChanges(root).changes)errors.push('Release identifier mismatch: '+c.name);}catch(e){errors.push(e.message);}
+ return {errors,rootFiles:names.length,legacyRuntime:inventory.size,foundationSuites:suites.length};
+}
+if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+ const report=auditRepository();console.log(JSON.stringify(report,null,2));if(report.errors.length)process.exitCode=1;
+}

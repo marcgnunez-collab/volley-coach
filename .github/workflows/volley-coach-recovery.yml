@@ -7,7 +7,7 @@ on:
       - "src/**"
       - "scripts/**"
       - "test-audit/**"
-      - "vc*.test.cjs"
+      - "tests/**"
       - "*.js"
       - "*.css"
       - "*.png"
