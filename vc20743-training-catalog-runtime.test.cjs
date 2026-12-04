@@ -12,7 +12,7 @@ test('The new typed catalog stays read-only and the old training startup remains
  const loader=read('src/training/catalog-loader.ts');
  assert.ok(runtime.includes('readOnly:true'));
  assert.ok(runtime.includes('win.document.addEventListener(\'click\''));
- assert.ok(runtime.includes('loadCatalog().catch('));
+ assert.ok(runtime.includes('warmTrainingCatalog().then('));
  assert.ok(entry.includes("from './training/catalog-runtime'"));
  assert.ok(entry.includes(' installTrainingCatalogBridge(window);'));
  assert.ok(loader.includes('fetch(new URL(CATALOG_FILE, base))'));

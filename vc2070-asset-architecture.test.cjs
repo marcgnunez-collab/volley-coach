@@ -125,7 +125,7 @@ test('offline Vite worker resolves its unique fingerprinted entry without cloud 
  const assets=fs.readdirSync(path.join(dist,'assets'));
  assert.equal(assets.length,1);
  assert.match(assets[0],/^index-[\w-]+\.js$/);
- const compiled={kind:'vite-js'},home={kind:'vite-index'};
+ const compiled={kind:'vite-js',ok:true,type:'basic'},home={kind:'vite-index'};
  const app=workerHarness(async()=>{throw Error('offline')},{
   ['/volley/assets/'+assets[0]]:compiled,
   '/volley/index.html':home

@@ -2,6 +2,8 @@
 import {existsSync,readFileSync,readdirSync,statSync} from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import {createRequire} from 'node:module';
+const ts=createRequire(import.meta.url)('typescript');
 import {fileURLToPath} from 'node:url';
 import {STATIC_EXT,excludedFromPublication,LAZY_ASSETS} from './publication-policy.mjs';
 import {REPORT_FILE,stripReportLayout} from './generate-report-video-adapters.mjs';
@@ -35,6 +37,24 @@ export function auditPublishedAssets(root=ROOT,dist=path.join(root,'dist')){
   const target=path.resolve(dist,relative);
   if(!relative||!target.startsWith(dist+path.sep)||!existsSync(target)||!statSync(target).isFile())errors.push(owner+': unresolved local asset '+url);
  };
+ // Inspect the emitted JS itself, not just HTML and the shell. A missing
+ // relative chunk must fail publication even when its importing entry exists.
+ for(const name of generated.filter(n=>n.endsWith('.js'))){
+  const ast=ts.createSourceFile(name,built(name).toString('utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.JS);
+  for(const diagnostic of ast.parseDiagnostics)errors.push(name+': invalid generated JavaScript: '+ts.flattenDiagnosticMessageText(diagnostic.messageText,' '));
+  function visit(node){
+   let spec;
+   if((ts.isImportDeclaration(node)||ts.isExportDeclaration(node))&&node.moduleSpecifier&&ts.isStringLiteralLike(node.moduleSpecifier))spec=node.moduleSpecifier.text;
+   if(ts.isCallExpression(node)&&node.expression.kind===ts.SyntaxKind.ImportKeyword&&node.arguments[0]&&ts.isStringLiteralLike(node.arguments[0]))spec=node.arguments[0].text;
+   if(spec?.startsWith('.')){
+    const resolved=path.posix.normalize(path.posix.join(path.posix.dirname(name),spec.split(/[?#]/,1)[0]));
+    if(resolved.startsWith('../')||resolved==='..')errors.push(name+': generated dependency escapes publication '+spec);
+    else local('./'+resolved,name);
+   }
+   ts.forEachChild(node,visit);
+  }
+  visit(ast);
+ }
  for(const name of ['index.html','recuperacion.html'])if(actual.has(name)){
   const html=built(name).toString('utf8');
   for(const m of html.matchAll(/\b(?:src|href|poster)\s*=\s*["'](\.\/[^"']+)["']/gi))local(m[1],name);

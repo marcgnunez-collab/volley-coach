@@ -53,6 +53,9 @@ test('publication contract checks all root bytes, references, cache and rejects 
  const {auditPublishedAssets}=await import('./scripts/audit-publication.mjs');const dir=await fixture();
  try{
   const good=auditPublishedAssets(root,dir);assert.deepEqual(good.errors,[]);assert.ok(good.rootFiles>190);assert.equal(good.generatedFiles,1);
+  const entry=path.join(dir,'assets/index-fixture.js');fs.writeFileSync(entry,'import "./missing-chunk.js";');
+  assert.ok(auditPublishedAssets(root,dir).errors.includes('assets/index-fixture.js: unresolved local asset ./assets/missing-chunk.js'));
+  fs.writeFileSync(entry,'export {};');
   const clip='026-v720-clip-studio-module.js';fs.unlinkSync(path.join(dir,clip));assert.ok(auditPublishedAssets(root,dir).errors.some(e=>e==='Missing published asset: '+clip));
   fs.writeFileSync(path.join(dir,clip),'damaged');assert.ok(auditPublishedAssets(root,dir).errors.includes('Published bytes differ: '+clip));
   fs.copyFileSync(path.join(root,clip),path.join(dir,clip));fs.writeFileSync(path.join(dir,'vite.config.mjs'),'leak');assert.ok(auditPublishedAssets(root,dir).errors.includes('Unexpected published asset: vite.config.mjs'));

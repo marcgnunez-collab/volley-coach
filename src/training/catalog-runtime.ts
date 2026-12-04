@@ -4,7 +4,7 @@
  * when a typed consumer explicitly invokes loadCatalog()/loadGroup().
  * The loader reuses the already-loaded native catalog when available.
  */
-import {loadTrainingCatalog,loadTrainingGroup,TRAINING_GROUP_COUNTS,
+import {loadTrainingCatalog,loadTrainingGroup,warmTrainingCatalog,TRAINING_GROUP_COUNTS,
  type TrainingCatalog,type TrainingGroup} from './catalog-loader';
 
 export type TrainingCatalogBridge={
@@ -37,7 +37,7 @@ export function installTrainingCatalogBridge(win:TrainingCatalogWindow):Readonly
  win.document.addEventListener('click',event=>{
   const target=event.target as (Element|null);
   if(!target||typeof target.closest!=='function'||!target.closest(TRAINING_ENTRIES))return;
-  void loadCatalog().catch(()=>{ /* The synchronous fallback remains authoritative. */ });
+  void warmTrainingCatalog().then(()=>{ready=true;}).catch(()=>{ /* The synchronous fallback remains authoritative. */ });
  },{capture:true});
  return bridge;
 }

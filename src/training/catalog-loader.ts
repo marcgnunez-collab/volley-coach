@@ -69,14 +69,21 @@ async function readCatalog(): Promise<TrainingCatalog> {
 /** Retrasa la petición hasta el primer uso. Los errores permiten reintentar.
  * Devuelve una copia independiente para impedir que el llamador mutile la caché.
  */
-export async function loadTrainingCatalog(): Promise<TrainingCatalog> {
+function catalogSnapshot(): Promise<TrainingCatalog> {
  if (!pending) pending = readCatalog().catch(error => { pending = undefined; throw error; });
- return structuredClone(await pending);
+ return pending;
+}
+/** Warm the validated internal snapshot without copying all 846 records. */
+export async function warmTrainingCatalog(): Promise<void> {
+ await catalogSnapshot();
+}
+export async function loadTrainingCatalog(): Promise<TrainingCatalog> {
+ return structuredClone(await catalogSnapshot());
 }
 /** Abre un solo conjunto sin exponer el objeto almacenado en caché. */
 export async function loadTrainingGroup(name: TrainingGroup): Promise<CatalogRecord[]> {
  if (!Object.prototype.hasOwnProperty.call(TRAINING_GROUP_COUNTS, name))
   throw new Error(`Catálogo de entrenamientos: nombre inválido (${String(name)})`);
- const groups = await loadTrainingCatalog();
- return groups[name];
+ const groups = await catalogSnapshot();
+ return structuredClone(groups[name]);
 }
