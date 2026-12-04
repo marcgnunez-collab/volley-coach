@@ -1,10 +1,11 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),ts=require('typescript');
 const cache=new Map();function loadTS(name){const file=path.resolve(require('node:path').resolve(__dirname,'../..'),name);if(cache.has(file))return cache.get(file).exports;const mod={exports:{}};cache.set(file,mod);const js=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;new Function('module','exports','require',js)(mod,mod.exports,dep=>{assert.ok(dep.startsWith('.'));return loadTS(path.resolve(path.dirname(file),dep+'.ts'));});return mod.exports;}
-const {installScoutTacticalQueries}=loadTS('src/domain/scout-tactical-query-runtime.ts');
 const typed=loadTS('src/domain/scout-tactical-query.ts');
-function registry(){const text=fs.readFileSync(require('node:path').resolve(__dirname,'../..')+'/011-v5115-pdf-rosters-script.js','utf8'),begin=text.indexOf('/* VC20713_ANALYSIS_QUERY_BEGIN'),end=text.indexOf('/* VC20713_ANALYSIS_QUERY_END */',begin);assert.ok(begin>=0&&end>begin);const window={};vm.runInNewContext(text.slice(begin,end),{window});return window;}
-const base=registry(),active=registry();assert.equal(installScoutTacticalQueries(active),true);
+const {historicalTacticalProjection,reference}=require('../../test-audit/fixtures/tactical-historical-projection.cjs');
+const source=fs.readFileSync(path.resolve(__dirname,'../../011-v5115-pdf-rosters-script.js'),'utf8');
+function registry(text=source){const begin=text.indexOf('/* VC20713_ANALYSIS_QUERY_BEGIN'),end=text.indexOf('/* VC20713_ANALYSIS_QUERY_END */',begin);assert.ok(begin>=0&&end>begin);const window={};vm.runInNewContext(text.slice(begin,end),{window});return window;}
+const base=registry(reference),active=registry();
 const old=base.VC_SCOUT_ANALYSIS_QUERY_20713.functions,modern=active.VC_SCOUT_ANALYSIS_QUERY_20713.functions;
 const arr=v=>Array.isArray(v)?v:[],label=a=>String(a.playerLabel||a.playerId||'Rival'),key=a=>a?String(a.playerId||a.playerLabel||''):'';
 const deps={scoutArr:arr,scoutActionPlayerLabel:label,scoutV640Key:key};
@@ -25,13 +26,14 @@ test('seven tactical queries preserve results, row order and source identity acr
   for(const name of ['scoutV650Attacks','scoutV650FilterSetter','scoutV650FilterAttacker'])equal(modern[name](ms,b),old[name](ms,a));
  }
 });
-test('registry replaces exactly seven functions, stays frozen and preserves the 21 others and version',()=>{
- const window=registry(),before=window.VC_SCOUT_ANALYSIS_QUERY_20713;assert.equal(installScoutTacticalQueries(window),true);const after=window.VC_SCOUT_ANALYSIS_QUERY_20713;
+test('canonical registry is ready synchronously, stays frozen and preserves the 28-function API',async()=>{
+ const before=base.VC_SCOUT_ANALYSIS_QUERY_20713,after=active.VC_SCOUT_ANALYSIS_QUERY_20713;
  assert.equal(after.VERSION,before.VERSION);assert.equal(after.readOnly,true);assert.ok(Object.isFrozen(after)&&Object.isFrozen(after.functions));assert.deepEqual(Object.keys(after.functions),Object.keys(before.functions));
- assert.equal(Object.keys(typed).length,7);for(const k of Object.keys(after.functions))assert.equal(after.functions[k],typed[k]||before.functions[k],k);
- assert.equal(installScoutTacticalQueries(window),true);assert.equal(window.VC_SCOUT_ANALYSIS_QUERY_20713,after);assert.equal(installScoutTacticalQueries({}),false);
- const wrong={...before,VERSION:'wrong'},host={VC_SCOUT_ANALYSIS_QUERY_20713:wrong};assert.equal(installScoutTacticalQueries(host),false);assert.equal(host.VC_SCOUT_ANALYSIS_QUERY_20713,wrong);
- assert.equal(installScoutTacticalQueries(Object.freeze({VC_SCOUT_ANALYSIS_QUERY_20713:before})),false);
+ assert.equal(Object.keys(typed).length,7);
+ const {generate,rewrite,NAMES}=await import('../../scripts/generate-tactical-query-core.mjs');const root=path.resolve(__dirname,'../..');assert.equal(generate(root).routes,7);assert.equal(rewrite(root,source),source);
+ assert.deepEqual([...NAMES].sort(),Object.keys(typed).sort());
+ assert.throws(()=>rewrite(root,source.replace('/* VC209_TACTICAL_CORE_BEGIN */','/* damaged */')),/boundary/);
+ assert.throws(()=>rewrite(root,source.replace('const scoutV650Attacks=vc209TacticalCore.scoutV650Attacks;','const scoutV650Attacks=null;')),/alias differs/);
 });
 test('repeated setters, filtered attacks, interleaved opponents, and edited rallies retain legacy boundaries',()=>{
  const a=(skill,id,team='ours',evaluation='#')=>({skill,playerId:id,team,evaluation});
@@ -42,8 +44,8 @@ test('repeated setters, filtered attacks, interleaved opponents, and edited rall
  const result=modern.scoutV640FilterAttacks(m,f,bCtx);equal(result,old.scoutV640FilterAttacks(m,f,aCtx));assert.equal(result.length,2);assert.equal(result[1].setter,null);
  rally.actions.splice(4,1);equal(modern.scoutV640DistributionEvents(m,'ours',bCtx),old.scoutV640DistributionEvents(m,'ours',aCtx));assert.equal(modern.scoutV640FilterAttacks(m,f,bCtx).length,1);
 });
-test('entry installs queries before mounting and the native classic query and scorer remain unchanged',()=>{
- const entry=fs.readFileSync(require('node:path').resolve(__dirname,'../..')+'/src/vc2055-entry.ts','utf8');assert.ok(entry.indexOf('installScoutTacticalQueries(window)')>entry.indexOf('installBridges:'));assert.ok(entry.indexOf('installScoutTacticalQueries(window)')<entry.indexOf('mountUi:'));
- const hash=(name)=>require('node:crypto').createHash('sha256').update(fs.readFileSync(require('node:path').resolve(__dirname,'../..')+'/'+name)).digest('hex');
- assert.equal(require('node:crypto').createHash('sha256').update(require('../../test-audit/fixtures/scouting-core-before-lazy-reports.cjs').stripMatchStateAdapters(fs.readFileSync(require('node:path').resolve(__dirname,'../..')+'/021-core-scouting-v150-monolithic.js','utf8'))).digest('hex'),'59cae5bf128952c82cbf753b33662b3db839ba3c7b0c11b644eacf24d76b1330');assert.equal(hash('011-v5115-pdf-rosters-script.js'),'3014617701ec2e1b03c987939cbda6f273b0e8d9b858ecfd38cd4f2ec74789d8');
+test('no late tactical installer remains; the original scorer and untouched report code are protected',()=>{
+ const root=path.resolve(__dirname,'../..');const entry=fs.readFileSync(path.join(root,'src/vc2055-entry.ts'),'utf8');assert.doesNotMatch(entry,/installScoutTacticalQueries|scout-tactical-query-runtime/);assert.ok(!fs.existsSync(path.join(root,'src/domain/scout-tactical-query-runtime.ts')));
+ const sha=s=>require('node:crypto').createHash('sha256').update(s).digest('hex');
+ assert.equal(sha(require('../../test-audit/fixtures/scouting-core-before-lazy-reports.cjs').stripMatchStateAdapters(fs.readFileSync(path.join(root,'021-core-scouting-v150-monolithic.js'),'utf8'))),'59cae5bf128952c82cbf753b33662b3db839ba3c7b0c11b644eacf24d76b1330');assert.equal(sha(historicalTacticalProjection(source)),'3014617701ec2e1b03c987939cbda6f273b0e8d9b858ecfd38cd4f2ec74789d8');
 });

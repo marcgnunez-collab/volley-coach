@@ -22,13 +22,13 @@ test('coordinator runs all original operations in ten contiguous groups without 
  const entry=read('src/vc2055-entry.ts'),tail=entry.slice(entry.indexOf("if(typeof window!=='undefined'&&window.document){"));
  const steps=[...tail.matchAll(/\['(\w+)',\(\)=>\{ return (\w+)\(window\);\}\]/g)].map(m=>{assert.equal(m[1],m[2]);return m[1]});
  const groups=[...tail.matchAll(/runStartupGroup\(window,'([^']+)'/g)].map(m=>m[1]);
- assert.equal(steps.length,74);assert.equal(new Set(steps).size,74);assert.ok(!steps.includes('installScoutMatchState')&&!steps.includes('installScoutRecordNormalization')&&!steps.includes('installScoutMatchSummary')&&!steps.includes('installScoutAnalytics')&&!steps.includes('installTrainingSessionBridge')&&!steps.includes('installClipReadBridge'));assert.equal(groups.length,10);assert.equal(new Set(groups).size,10);
- assert.equal(steps[0],'installStabilityDiagnostics');assert.equal(steps[1],'installMatchReportLoader');assert.equal(steps[54],'mountVideoLibraryHealth');assert.equal(steps[55],'mountObservablePanel');assert.equal(steps.at(-1),'mountRuntimeHealthPanel');
+ assert.equal(steps.length,73);assert.equal(new Set(steps).size,73);assert.ok(!steps.includes('installScoutMatchState')&&!steps.includes('installScoutRecordNormalization')&&!steps.includes('installScoutMatchSummary')&&!steps.includes('installScoutAnalytics')&&!steps.includes('installTrainingSessionBridge')&&!steps.includes('installClipReadBridge'));assert.equal(groups.length,10);assert.equal(new Set(groups).size,10);
+ assert.equal(steps[0],'installStabilityDiagnostics');assert.equal(steps[1],'installMatchReportLoader');assert.equal(steps[53],'mountVideoLibraryHealth');assert.equal(steps[54],'mountObservablePanel');assert.equal(steps.at(-1),'mountRuntimeHealthPanel');
  assert.equal((tail.match(/bootstrap\.start\(\)/g)||[]).length,1);
 });
 test('source graph resolves every local dependency; missing files are reported at the exact importer',async()=>{
  const {auditArchitecture}=await import('../../scripts/audit-architecture.mjs'),r=auditArchitecture(root);
- assert.deepEqual(r.errors,[]);assert.ok(r.modules>=174);assert.ok(r.edges>=410);assert.deepEqual(r.cycles,[]);assert.deepEqual(r.external,[]);
+ assert.deepEqual(r.errors,[]);assert.ok(r.modules>=173);assert.ok(r.edges>=410);assert.deepEqual(r.cycles,[]);assert.deepEqual(r.external,[]);
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'vc-graph-'));
  try{fs.mkdirSync(path.join(dir,'src'));fs.copyFileSync(path.join(root,'tsconfig.json'),path.join(dir,'tsconfig.json'));fs.writeFileSync(path.join(dir,'src/vc2055-entry.ts'),"import './missing-runtime';\n");const bad=auditArchitecture(dir);assert.deepEqual(bad.errors,['src/vc2055-entry.ts: unresolved ./missing-runtime']);}finally{fs.rmSync(dir,{recursive:true,force:true});}
 });

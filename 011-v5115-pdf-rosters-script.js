@@ -390,14 +390,111 @@ window.VC_SCOUT_ANALYSIS_VIEWS_20712=Object.freeze({VERSION:"20.7.12",presentati
 /* VC20713_ANALYSIS_QUERY_BEGIN: original V6.4–V6.7 read-only calculations */
 ;(()=>{
 "use strict";
+/* VC209_TACTICAL_CORE_BEGIN */
+const vc209TacticalCore=(()=>{
+const arr = (v) => Array.isArray(v) ? v : [];
+function* closedRallies(m, team) {
+    for (const set of arr(m?.sets)) {
+        const rallies = arr(set.rallies);
+        for (let i = 0; i < rallies.length; i++) {
+            const r = rallies[i], acts = arr(r.actions).filter(a => a.team === team);
+            const row = { set: Number(set.number) || 1, rally: i + 1, phase: r.servingBefore === team ? 'K2' : 'K1', rotation: team === 'ours' ? Number(r.rotationBefore) || 1 : Number(r.opponentRotationBefore) || 1, rallyData: r };
+            yield { r, acts, row, firstReception: acts.find(a => a.skill === 'R') || null };
+        }
+    }
+}
+function contextMatches(x, f, includeSet = true) {
+    return (!includeSet || !f.set || x.set === f.set) && (!f.rotation || x.rotation === f.rotation) && (!f.phase || x.phase === f.phase) && (!f.reception || x.receptionEval === f.reception);
+}
+function scoutV640ActionRowsByRally(m, team, _ctx) {
+    const out = [];
+    for (const { acts, row, firstReception } of closedRallies(m, team)) {
+        acts.forEach((action, actionIndex) => out.push({ action, set: row.set, rally: row.rally, phase: row.phase, rotation: row.rotation, receptionEval: firstReception?.evaluation || '', rallyData: row.rallyData, actionIndex }));
+    }
+    return out;
+}
+function scoutV640DistributionEvents(m, team, ctx) {
+    const out = [];
+    for (const { r, acts, row, firstReception } of closedRallies(m, team)) {
+        const nextAttack = new Map();
+        let attack = null;
+        for (let i = acts.length - 1; i >= 0; i--) {
+            const a = acts[i];
+            if (a.skill === 'A')
+                attack = a;
+            else if (a.skill === 'E') {
+                nextAttack.set(i, attack);
+                attack = null;
+            }
+        }
+        let reception = null;
+        for (let i = 0; i < acts.length; i++) {
+            const setter = acts[i];
+            if (setter.skill === 'R') {
+                reception = setter;
+                continue;
+            }
+            if (setter.skill === 'A') {
+                reception = null;
+                continue;
+            }
+            if (setter.skill !== 'E')
+                continue;
+            const a = nextAttack.get(i) ?? null, rec = reception || firstReception;
+            reception = null;
+            const target = setter.setTarget || a?.attackCombo || '', recipientKey = ctx.scoutV640Key(a), recipientLabel = a ? ctx.scoutActionPlayerLabel(a) : 'Sin ataque asociado';
+            out.push({ set: row.set, rally: row.rally, phase: row.phase, rotation: row.rotation, receptionEval: rec?.evaluation || '', setter, setterKey: ctx.scoutV640Key(setter), setterLabel: ctx.scoutActionPlayerLabel(setter), attack: a, recipientKey, recipientLabel, target, win: r.winner === team, rallyData: r });
+        }
+    }
+    return out;
+}
+function* attacks(m, team, label, accept) {
+    for (const { r, acts, row, firstReception } of closedRallies(m, team)) {
+        let setter = null;
+        for (const a of acts) {
+            if (a.skill === 'E') {
+                setter = a;
+                continue;
+            }
+            if (a.skill !== 'A')
+                continue;
+            const previous = setter;
+            setter = null;
+            if (!accept(a))
+                continue;
+            const result = { action: a, set: row.set, rally: row.rally, phase: row.phase, rotation: row.rotation, receptionEval: firstReception?.evaluation || '', setter: previous, setterLabel: previous ? label(previous) : '', target: previous?.setTarget || a.attackCombo || '', win: r.winner === team, rallyData: r };
+            yield result;
+        }
+    }
+}
+function scoutV640FilterAttacks(m, f, ctx) {
+    const key = ctx.scoutV640DecodedPlayer();
+    return [...attacks(m, f.team, ctx.scoutActionPlayerLabel, a => !key || ctx.scoutV640Key(a) === key)].filter(x => contextMatches(x, f));
+}
+function scoutV650Attacks(matches, ctx) {
+    return matches.flatMap(m => [...attacks(m, 'opponent', ctx.scoutActionPlayerLabel, () => true)].map(row => ({ match: m, ...row })));
+}
+function scoutV640FilterDistribution(m, f, ctx) {
+    const key = ctx.scoutV640DecodedPlayer();
+    return ctx.scoutV640DistributionEvents(m, f.team).filter(x => (!key || x.setterKey === key) && contextMatches(x, f));
+}
+function scoutV650FilterSetter(matches, ctx) {
+    const f = ctx.scoutV650Filters();
+    return ctx.scoutV650Distribution(matches).filter(x => (!f.player || x.setterKey === f.player) && contextMatches(x, f, false));
+}
+function scoutV650FilterAttacker(matches, ctx) {
+    const f = ctx.scoutV650Filters();
+    return ctx.scoutV650Attacks(matches).filter(x => (!f.player || ctx.scoutV640Key(x.action) === f.player) && contextMatches(x, f, false));
+}
+return Object.freeze({scoutV640ActionRowsByRally,scoutV640DistributionEvents,scoutV640FilterAttacks,scoutV650Attacks,scoutV640FilterDistribution,scoutV650FilterSetter,scoutV650FilterAttacker});
+})();
+/* VC209_TACTICAL_CORE_END */
 /* VC20713_FN_BEGIN:scoutV640ActionRowsByRally */
-function scoutV640ActionRowsByRally(m,team,ctx){const {scoutArr}=ctx;
-const rows=[];scoutArr(m?.sets).forEach(set=>scoutArr(set.rallies).forEach((r,ri)=>{const acts=scoutArr(r.actions).filter(a=>a.team===team);const phase=r.servingBefore===team?'K2':'K1',rotation=team==='ours'?Number(r.rotationBefore)||1:Number(r.opponentRotationBefore)||1,rec=acts.find(a=>a.skill==='R');acts.forEach((a,ai)=>rows.push({action:a,set:Number(set.number)||1,rally:ri+1,phase,rotation,receptionEval:rec?.evaluation||'',rallyData:r,actionIndex:ai}))}));return rows}
+const scoutV640ActionRowsByRally=vc209TacticalCore.scoutV640ActionRowsByRally;
 /* VC20713_FN_END:scoutV640ActionRowsByRally */
 
 /* VC20713_FN_BEGIN:scoutV640DistributionEvents */
-function scoutV640DistributionEvents(m,team,ctx){const {scoutActionPlayerLabel,scoutArr,scoutV640Key}=ctx;
-const out=[];scoutArr(m?.sets).forEach(set=>scoutArr(set.rallies).forEach((r,ri)=>{const acts=scoutArr(r.actions).filter(a=>a.team===team),phase=r.servingBefore===team?'K2':'K1',rotation=team==='ours'?Number(r.rotationBefore)||1:Number(r.opponentRotationBefore)||1;for(let i=0;i<acts.length;i++){const setter=acts[i];if(setter.skill!=='E')continue;let attack=null;for(let j=i+1;j<acts.length;j++){if(acts[j].skill==='E')break;if(acts[j].skill==='A'){attack=acts[j];break}}let reception=null;for(let j=i-1;j>=0;j--){if(acts[j].skill==='E'||acts[j].skill==='A')break;if(acts[j].skill==='R'){reception=acts[j];break}}if(!reception)reception=acts.find(a=>a.skill==='R')||null;const target=setter.setTarget||attack?.attackCombo||'',recipientKey=scoutV640Key(attack),recipientLabel=attack?scoutActionPlayerLabel(attack):'Sin ataque asociado';out.push({set:Number(set.number)||1,rally:ri+1,phase,rotation,receptionEval:reception?.evaluation||'',setter,setterKey:scoutV640Key(setter),setterLabel:scoutActionPlayerLabel(setter),attack,recipientKey,recipientLabel,target,win:r.winner===team,rallyData:r})}}));return out}
+const scoutV640DistributionEvents=vc209TacticalCore.scoutV640DistributionEvents;
 /* VC20713_FN_END:scoutV640DistributionEvents */
 
 /* VC20713_FN_BEGIN:scoutV640Candidates */
@@ -406,13 +503,11 @@ if(!m)return[];const map=new Map;if(mode==='setter'){scoutV640DistributionEvents
 /* VC20713_FN_END:scoutV640Candidates */
 
 /* VC20713_FN_BEGIN:scoutV640FilterDistribution */
-function scoutV640FilterDistribution(m,f,ctx){const {scoutV640DecodedPlayer,scoutV640DistributionEvents}=ctx;
-const key=scoutV640DecodedPlayer();return scoutV640DistributionEvents(m,f.team).filter(x=>(!key||x.setterKey===key)&&(!f.set||x.set===f.set)&&(!f.rotation||x.rotation===f.rotation)&&(!f.phase||x.phase===f.phase)&&(!f.reception||x.receptionEval===f.reception))}
+const scoutV640FilterDistribution=vc209TacticalCore.scoutV640FilterDistribution;
 /* VC20713_FN_END:scoutV640FilterDistribution */
 
 /* VC20713_FN_BEGIN:scoutV640FilterAttacks */
-function scoutV640FilterAttacks(m,f,ctx){const {scoutActionPlayerLabel,scoutArr,scoutV640DecodedPlayer,scoutV640Key}=ctx;
-const key=scoutV640DecodedPlayer(),events=[];scoutArr(m?.sets).forEach(set=>scoutArr(set.rallies).forEach((r,ri)=>{const acts=scoutArr(r.actions).filter(a=>a.team===f.team),phase=r.servingBefore===f.team?'K2':'K1',rotation=f.team==='ours'?Number(r.rotationBefore)||1:Number(r.opponentRotationBefore)||1,rec=acts.find(a=>a.skill==='R')||null;acts.forEach((a,i)=>{if(a.skill!=='A'|| (key&&scoutV640Key(a)!==key))return;let setter=null;for(let j=i-1;j>=0;j--){if(acts[j].skill==='A')break;if(acts[j].skill==='E'){setter=acts[j];break}}events.push({action:a,set:Number(set.number)||1,rally:ri+1,phase,rotation,receptionEval:rec?.evaluation||'',setter,setterLabel:setter?scoutActionPlayerLabel(setter):'',target:setter?.setTarget||a.attackCombo||'',win:r.winner===f.team,rallyData:r})})}));return events.filter(x=>(!f.set||x.set===f.set)&&(!f.rotation||x.rotation===f.rotation)&&(!f.phase||x.phase===f.phase)&&(!f.reception||x.receptionEval===f.reception))}
+const scoutV640FilterAttacks=vc209TacticalCore.scoutV640FilterAttacks;
 /* VC20713_FN_END:scoutV640FilterAttacks */
 
 /* VC20713_FN_BEGIN:scoutV640Group */
@@ -436,8 +531,7 @@ const map=new Map();scoutingMatches.forEach(m=>{if(!m)return;const key=scoutV650
 /* VC20713_FN_END:scoutV650Groups */
 
 /* VC20713_FN_BEGIN:scoutV650Attacks */
-function scoutV650Attacks(matches,ctx){const {scoutActionPlayerLabel,scoutArr}=ctx;
-const out=[];matches.forEach(m=>scoutArr(m?.sets).forEach(set=>scoutArr(set.rallies).forEach((r,ri)=>{const acts=scoutArr(r.actions).filter(a=>a.team==='opponent'),phase=r.servingBefore==='opponent'?'K2':'K1',rotation=Number(r.opponentRotationBefore)||1,rec=acts.find(a=>a.skill==='R')||null;acts.forEach((a,i)=>{if(a.skill!=='A')return;let setter=null;for(let j=i-1;j>=0;j--){if(acts[j].skill==='A')break;if(acts[j].skill==='E'){setter=acts[j];break}}out.push({match:m,action:a,set:Number(set.number)||1,rally:ri+1,phase,rotation,receptionEval:rec?.evaluation||'',setter,setterLabel:setter?scoutActionPlayerLabel(setter):'',target:setter?.setTarget||a.attackCombo||'',win:r.winner==='opponent',rallyData:r})})})));return out}
+const scoutV650Attacks=vc209TacticalCore.scoutV650Attacks;
 /* VC20713_FN_END:scoutV650Attacks */
 
 /* VC20713_FN_BEGIN:scoutV650CandidateMap */
@@ -446,13 +540,11 @@ const map=new Map;if(mode==='setter')scoutV650Distribution(matches).forEach(x=>{
 /* VC20713_FN_END:scoutV650CandidateMap */
 
 /* VC20713_FN_BEGIN:scoutV650FilterSetter */
-function scoutV650FilterSetter(matches,ctx){const {scoutV650Distribution,scoutV650Filters}=ctx;
-const f=scoutV650Filters();return scoutV650Distribution(matches).filter(x=>(!f.player||x.setterKey===f.player)&&(!f.reception||x.receptionEval===f.reception)&&(!f.rotation||x.rotation===f.rotation)&&(!f.phase||x.phase===f.phase))}
+const scoutV650FilterSetter=vc209TacticalCore.scoutV650FilterSetter;
 /* VC20713_FN_END:scoutV650FilterSetter */
 
 /* VC20713_FN_BEGIN:scoutV650FilterAttacker */
-function scoutV650FilterAttacker(matches,ctx){const {scoutV640Key,scoutV650Attacks,scoutV650Filters}=ctx;
-const f=scoutV650Filters();return scoutV650Attacks(matches).filter(x=>(!f.player||scoutV640Key(x.action)===f.player)&&(!f.reception||x.receptionEval===f.reception)&&(!f.rotation||x.rotation===f.rotation)&&(!f.phase||x.phase===f.phase))}
+const scoutV650FilterAttacker=vc209TacticalCore.scoutV650FilterAttacker;
 /* VC20713_FN_END:scoutV650FilterAttacker */
 
 /* VC20713_FN_BEGIN:scoutV650Group */

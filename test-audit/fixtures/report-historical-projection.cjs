@@ -3,6 +3,7 @@ const path=require('node:path');
 const assert=require('node:assert/strict');
 const original=fs.readFileSync(path.join(__dirname,'v20751-report-layout-reference.mjs'),'utf8');
 function historicalReportProjection(pdf){
+ pdf=require('./tactical-historical-projection.cjs').historicalTacticalProjection(pdf);
  const start='/* VC2078_SCOUT_REPORT_LAYOUT_BEGIN: exact V7.5.7 HTML bodies, read-only. */';
  const end='/* VC2078_SCOUT_REPORT_LAYOUT_END */';
  const tail='export const reportLayout=Object.freeze({VERSION:"20.7.8",pureOnly:true,officialHTML:v757OfficialHTML,proPages:v757ProPages});\nexport {v2079CreateReportHelpers as createReportHelpers};\n';

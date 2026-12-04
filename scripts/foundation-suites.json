@@ -149,5 +149,6 @@
   "vc20763-runtime-performance.test.cjs",
   "vc2080-repository-layout.test.cjs",
   "vc2081-canonical-scout-core.test.cjs",
-  "vc2083-source-assembly.test.cjs"
+  "vc2083-source-assembly.test.cjs",
+  "vc2090-scouting-boundaries.test.cjs"
 ]

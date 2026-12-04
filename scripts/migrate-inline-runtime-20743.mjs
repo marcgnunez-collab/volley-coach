@@ -66,9 +66,12 @@ export function verifyInlineRuntime(){
   ['<option value="fluid">Fluido · 540p / 24 FPS</option>','<option value="fluid">Fluido · 360p / 24 FPS</option>'],
   ['<option value="balanced" selected>Equilibrado · 720p / 25 FPS</option>','<option value="balanced" selected>Equilibrado · 540p / 25 FPS</option>']
  ];
- let restored=reconstructed.replaceAll(revised,historical);
+ const tacticalRevised=`./011-v5115-pdf-rosters-script.js?v=16.0.2.1&amp;rev=${version}`;
+ const tacticalHistorical='./011-v5115-pdf-rosters-script.js?v=16.0.2.1&amp;rev=20.7.18';
+ assert.equal(reconstructed.split(tacticalRevised).length,2,'the tactical registry URL must use the current release');
+ let restored=reconstructed.replaceAll(revised,historical).replace(tacticalRevised,tacticalHistorical);
  for(const [active,original] of videoHotfixes)restored=restored.replaceAll(active,original);
- assert.equal(digest(restored),manifest.sourceIndexSha256,'Reinserting the scripts and restoring only the approved core revision and video hotfix edits must recover pre-migration index.html');
+ assert.equal(digest(restored),manifest.sourceIndexSha256,'Reinserting the scripts and restoring only the approved core and tactical revisions and video hotfix edits must recover pre-migration index.html');
  const sw=readFileSync(join(root,'service-worker.js'),'utf8');
  const cachePaths=Array.from(sw.matchAll(/'\.\/(inline-v2074[3456]-[^']+\.js)'/g),m=>m[1]);
  assert.deepEqual(cachePaths,manifest.scripts.filter(r=>r.status==='extracted').map(r=>r.path),'PWA must precache all extracted scripts in order');

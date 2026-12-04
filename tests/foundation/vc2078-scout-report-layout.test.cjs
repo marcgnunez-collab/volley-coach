@@ -82,7 +82,7 @@ test('report HTML matches the original generator on a minimal no-rallies fixture
 test('existing synchronous PDF script initializes before Scouting, with both assets refreshed',async()=>{
  const oldIndex=html.indexOf('<script id="v5115-pdf-rosters-script"'),scoutIndex=html.indexOf('<script id="core-scouting-v150-monolithic"');
  assert.ok(oldIndex>0&&scoutIndex>oldIndex);
- assert.match(html,/011-v5115-pdf-rosters-script\.js\?v=16\.0\.2\.1&amp;rev=20\.7\.\d+/);
+ assert.ok(html.includes('011-v5115-pdf-rosters-script.js?v=16.0.2.1&amp;rev='+require('../../package.json').version));
  assert.match(html,/021-core-scouting-v150-monolithic\.js\?v=20\.7\.0&amp;rev=20\.\d+\.\d+/);
  assert.match(sw,/report-layout-20\.7\.8/);
  const {auditRuntimeAssets}=await import('../../scripts/audit-runtime-assets.mjs');

@@ -1,13 +1,13 @@
 {
   "name": "volley-coach",
-  "version": "20.8.3",
+  "version": "20.9.0",
   "private": true,
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "audit:assets": "node scripts/audit-runtime-assets.mjs",
     "audit:retirement": "node scripts/preview-retired-cleanup.mjs",
     "audit:retirement:simulate": "node scripts/retirement-rehearsal.mjs",
-    "prebuild": "npm run audit:repository && npm run audit:architecture && npm run audit:assets && node scripts/generate-training-catalog.mjs --check && node scripts/generate-report-video-adapters.mjs --check && node scripts/generate-scout-fallbacks.mjs --check && node scripts/assemble-legacy-scouting.mjs --check && node scripts/generate-training-video-core.mjs --check",
+    "prebuild": "npm run audit:repository && npm run audit:architecture && npm run audit:assets && node scripts/generate-training-catalog.mjs --check && node scripts/generate-report-video-adapters.mjs --check && node scripts/generate-scout-fallbacks.mjs --check && node scripts/assemble-legacy-scouting.mjs --check && node scripts/generate-training-video-core.mjs --check && node scripts/generate-tactical-query-core.mjs --check",
     "build": "npm run build:domain && vite build",
     "build:domain": "vite build --config vite.domain.config.mjs --logLevel error && node scripts/publish-domain.mjs",
     "preview": "vite preview --host 127.0.0.1",
@@ -22,7 +22,9 @@
     "version:sync": "node scripts/release-version.mjs --write",
     "generate:scout-fallbacks": "node scripts/generate-scout-fallbacks.mjs --write",
     "generate:training-video": "node scripts/generate-training-video-core.mjs --write",
-    "generate:scouting-source": "node scripts/assemble-legacy-scouting.mjs --write"
+    "generate:scouting-source": "node scripts/assemble-legacy-scouting.mjs --write",
+    "generate:tactical-core": "node scripts/generate-tactical-query-core.mjs --write",
+    "audit:scouting-boundaries": "node scripts/audit-scouting-boundaries.mjs"
   },
   "devDependencies": {
     "typescript": "5.9.3",

@@ -103,7 +103,7 @@ test('representative stat formulas return exactly the same values as the old cod
  }
 });
 test('PDF and Scouting load refreshed before the original state writers without another request',()=>{
- assert.match(html,/011-v5115-pdf-rosters-script\.js\?v=[^"]+&amp;rev=20\.7\.18/);
+ assert.ok(html.includes('011-v5115-pdf-rosters-script.js?v=16.0.2.1&amp;rev='+require('../../package.json').version));
  assert.ok(html.includes('021-core-scouting-v150-monolithic.js?v=20.7.0&amp;rev='+require('../../package.json').version));
  assert.ok(html.indexOf('id="v5115-pdf-rosters-script"')<html.indexOf('id="core-scouting-v150-monolithic"'));
  assert.match(sw,/scout-presentation-core-20\.7\.18/);

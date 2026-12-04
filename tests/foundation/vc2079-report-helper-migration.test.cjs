@@ -90,7 +90,7 @@ test('real report helper calculations and final HTML equal original with and wit
 });
 
 test('V20.7.9 refreshes both cached scripts without adding a network request',async()=>{
- assert.match(html,/011-v5115-pdf-rosters-script\.js\?v=16\.0\.2\.1&amp;rev=20\.7\.\d+/);
+ assert.ok(html.includes('011-v5115-pdf-rosters-script.js?v=16.0.2.1&amp;rev='+require('../../package.json').version));
  assert.match(html,/021-core-scouting-v150-monolithic\.js\?v=20\.7\.0&amp;rev=20\.\d+\.\d+/);
  assert.ok(html.indexOf('id="v5115-pdf-rosters-script"')<html.indexOf('id="core-scouting-v150-monolithic"'));
  assert.match(sw,/report-helpers-20\.7\.9/);

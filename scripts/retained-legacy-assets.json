@@ -1,7 +1,7 @@
 {
   "schema": "vc-pending-retirement/1",
   "policy": "KEEP_UNTIL_MIGRATION_FINISHED",
-  "updatedIn": "20.8.3",
+  "updatedIn": "20.9.0",
   "retirementPhase": "STAGED_CLEAN_SOURCE",
   "rollbackSourceVersion": "20.7.34",
   "rollbackSha256": {

@@ -1,4 +1,4 @@
-// The package version is authoritative. Generate only the four release identifiers;
+// The package version is authoritative. Generate only the designated release identifiers;
 // do not rewrite historic module/API versions or touch club data.
 import {readFileSync,writeFileSync} from 'node:fs';
 import path from 'node:path';
@@ -10,10 +10,11 @@ export function releaseChanges(root=ROOT){
  if(!/^\d+\.\d+\.\d+$/.test(version))throw Error('Invalid release version');
  const changes=[];
  const update=(name,pattern,replacement,count)=>{
-  const before=read(name);const hits=[...before.matchAll(pattern)];
+  const existing=changes.find(c=>c.name===name);
+  const before=existing?.after??read(name);const hits=[...before.matchAll(pattern)];
   if(hits.length!==count)throw Error(`${name}: expected ${count} release markers, found ${hits.length}`);
   const after=before.replace(pattern,replacement);
-  if(before!==after)changes.push({name,after});
+  if(before!==after){if(existing)existing.after=after;else changes.push({name,after});}
  };
  // Do not change any dependency's own version in the lockfile.
  const lock=JSON.parse(read('package-lock.json'));
@@ -21,6 +22,7 @@ export function releaseChanges(root=ROOT){
  if(lock.version!==version||lock.packages[''].version!==version){lock.version=version;lock.packages[''].version=version;changes.push({name:'package-lock.json',after:JSON.stringify(lock,null,2)+'\n'});}
  update('service-worker.js',/const CACHE_NAME='volley-coach-v\d+\.\d+\.\d+';/g,`const CACHE_NAME='volley-coach-v${version}';`,1);
  update('index.html',/(021-core-scouting-v150-monolithic\.js\?v=20\.7\.0&amp;rev=)\d+\.\d+\.\d+/g,(_,p)=>p+version,2);
+ update('index.html',/(011-v5115-pdf-rosters-script\.js\?v=16\.0\.2\.1&amp;rev=)\d+\.\d+\.\d+/g,(_,p)=>p+version,1);
  update('scripts/retained-legacy-assets.json',/("updatedIn"\s*:\s*")\d+\.\d+\.\d+(\")/g,(_,a,b)=>a+version+b,1);
  return {version,changes};
 }

@@ -13,9 +13,10 @@ const names='scoutV640ActionRowsByRally scoutV640DistributionEvents scoutV640Can
 
 function migrated(name){
  const begin='/* VC20713_FN_BEGIN:'+name+' */\n',end='\n/* VC20713_FN_END:'+name+' */';
- const from=layout.indexOf(begin),to=layout.indexOf(end,from+begin.length);
+ const historical=require('../../test-audit/fixtures/tactical-historical-projection.cjs').historicalTacticalProjection(layout);
+ const from=historical.indexOf(begin),to=historical.indexOf(end,from+begin.length);
  assert.ok(from>=0&&to>from,'original analysis formula is present: '+name);
- return layout.slice(from+begin.length,to);
+ return historical.slice(from+begin.length,to);
 }
 function restored(name){
  const source=migrated(name);
@@ -126,7 +127,7 @@ test('analytics module loads before scouting without adding any request',()=>{
  const first=html.indexOf('id="v5115-pdf-rosters-script"'),second=html.indexOf('id="core-scouting-v150-monolithic"');
  assert.ok(first>0&&second>first);
  for(const name of ['011-v5115-pdf-rosters-script','021-core-scouting-v150-monolithic']){
-  const revision=name.startsWith('021-')?require('../../package.json').version.replaceAll('.','\\.'):'20\\.7\\.(?:13|18)';
+  const revision=require('../../package.json').version.replaceAll('.','\\.');
   assert.match(html,new RegExp(name+'\\.js\\?v=[^"]+&amp;rev='+revision));
  }
  assert.ok(Buffer.byteLength(core)<669627-6000,'core shrinks at least 6KB');
