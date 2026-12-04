@@ -62,6 +62,10 @@ test('publication contract checks all root bytes, references, cache and rejects 
   fs.unlinkSync(classicFile);assert.ok(auditPublishedAssets(root,dir).errors.includes('Missing published asset: '+classic));
   fs.writeFileSync(classicFile,'damaged');assert.ok(auditPublishedAssets(root,dir).errors.includes('Published bytes differ: '+classic));
   fs.writeFileSync(classicFile,classicBytes);assert.deepEqual(auditPublishedAssets(root,dir).errors,[]);
+  const workspace='166-vc1860-training-planner.js',workspaceFile=path.join(dir,workspace),workspaceBytes=fs.readFileSync(workspaceFile);
+  fs.unlinkSync(workspaceFile);assert.ok(auditPublishedAssets(root,dir).errors.includes('Missing published asset: '+workspace));
+  fs.writeFileSync(workspaceFile,'damaged');assert.ok(auditPublishedAssets(root,dir).errors.includes('Published bytes differ: '+workspace));
+  fs.writeFileSync(workspaceFile,workspaceBytes);assert.deepEqual(auditPublishedAssets(root,dir).errors,[]);
   const clip='026-v720-clip-studio-module.js';fs.unlinkSync(path.join(dir,clip));assert.ok(auditPublishedAssets(root,dir).errors.some(e=>e==='Missing published asset: '+clip));
   fs.writeFileSync(path.join(dir,clip),'damaged');assert.ok(auditPublishedAssets(root,dir).errors.includes('Published bytes differ: '+clip));
   fs.copyFileSync(path.join(root,clip),path.join(dir,clip));fs.writeFileSync(path.join(dir,'vite.config.mjs'),'leak');assert.ok(auditPublishedAssets(root,dir).errors.includes('Unexpected published asset: vite.config.mjs'));

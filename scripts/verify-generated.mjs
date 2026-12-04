@@ -15,7 +15,7 @@ import {generateSession} from './generate-scout-session.mjs';
 import {generateWorkspace} from './generate-scout-workspace.mjs';
 import {generateTrainingMenu} from './generate-training-menu.mjs';
 import {assembleTraining} from './assemble-legacy-training.mjs';
-import {assembleWorkspaces} from './assemble-workspace-sources.mjs';
+import {assembleWorkspaces,BUILD_ONLY_WORKSPACES} from './assemble-workspace-sources.mjs';
 import {generateTrainingWorkflow} from './generate-training-workflow.mjs';
 function checkFallbacks(root){
  const source=readScoutingParts(root),{output,changes}=rewriteFallbacks(root,source);
@@ -42,7 +42,7 @@ export const checks=Object.freeze(stages.map(([name])=>name));
 export function verifyGeneratedAttributes(root){
  const read=name=>readFileSync(path.join(root,name),'utf8');
  const bundles=JSON.parse(read('legacy-src/workspaces/manifest.json')).bundles.map(b=>b.output);
- const expected=new Set([...bundles,'002-core-training-v150-monolithic.js','021-core-scouting-v150-monolithic.js','vc2095-scout-workspace.js','vc20101-training-menu.js','226-vc2040-training-pro-workflow.js','179-vc1923-video-timeline-model.js','vc2055-domain-core.mjs']);
+ const expected=new Set([...bundles.filter(name=>!BUILD_ONLY_WORKSPACES.includes(name)),'002-core-training-v150-monolithic.js','021-core-scouting-v150-monolithic.js','vc2095-scout-workspace.js','vc20101-training-menu.js','226-vc2040-training-pro-workflow.js','179-vc1923-video-timeline-model.js','vc2055-domain-core.mjs']);
  const actual=new Set([...read('.gitattributes').matchAll(/^\/([^\s]+) linguist-generated=true$/gm)].map(m=>m[1]));
  if(actual.size!==expected.size||[...expected].some(n=>!actual.has(n)))throw Error('Generated file attributes must match the canonical outputs');
  return expected.size;

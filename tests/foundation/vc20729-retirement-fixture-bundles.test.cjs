@@ -27,7 +27,7 @@ test('V20.7.29 eleven historical modules are byte-identical to the three current
  try{
   for(const bundle of Object.keys(bundled)){
    const destination=path.join(tmp,bundle);
-   fs.copyFileSync(path.join(require('node:path').resolve(__dirname,'../..'),bundle),destination);
+   fs.writeFileSync(destination,readSource(require('node:path').resolve(__dirname,'../..'),bundle));
    copied.push(destination);
   }
   for(const [bundle,files] of Object.entries(bundled)){

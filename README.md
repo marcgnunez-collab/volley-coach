@@ -45,3 +45,7 @@ Los archivos totalmente generados están identificados en `.gitattributes`; las 
 ## Recursos canónicos (V20.13.1)
 
 El catálogo JSON `src/features/training/data/training-catalog.json` es la única fuente editable de los 846 ejercicios. Vite emite `vc2076-training-catalog-data.js` en `dist/` y lo sirve en desarrollo mediante el registro `scripts/build-classic-assets.mjs`. No se guarda una segunda copia en Git. Las URLs, la secuencia de arranque y la precarga offline permanecen intactas. [Migración y validación](docs/migracion/V20.13.1_BUILD_ONLY_CLASSIC_CATALOG.md).
+
+## Paquetes clásicos solo durante la compilación (V20.13.2)
+
+14 paquetes de `legacy-src/workspaces/` se generan en memoria para Vite (dev/build) mediante el registro compartido; no existen como archivos duplicados en la raíz. Editar las partes y su manifiesto, nunca `dist/`. `npm run generate:workspace-sources` únicamente escribe las nueve salidas aún versionadas; la auditoría rechaza cualquier duplicado de los 14 paquetes migrados. Las URLs clásicas y el orden de arranque no cambian. Véase [retirada de salidas duplicadas](docs/migracion/V20.13.2_BUILD_ONLY_WORKSPACES.md).

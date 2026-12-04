@@ -1,10 +1,28 @@
 /* Canonical feature-owned legacy bundles, assembled in unchanged browser order. */
-import {readFileSync,writeFileSync,readdirSync} from 'node:fs';
+import {readFileSync,writeFileSync,readdirSync,existsSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import vm from 'node:vm';
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
 const DIR='legacy-src/workspaces';
+export const WORKSPACE_MANIFEST=DIR+'/manifest.json';
+export const BUILD_ONLY_WORKSPACES=Object.freeze([
+ "153-vc1780-cross-analysis.js",
+ "166-vc1860-training-planner.js",
+ "134-vc1644-training-planning.js",
+ "181-vc1924-clip-studio-workbench.js",
+ "030-v752-native-pdf-fix.js",
+ "102-vc1601-analysis-performance.js",
+ "147-vc1730-analysis-workspace.js",
+ "099-vc158-bench-runtime.js",
+ "168-vc1881-setter-pro.js",
+ "132-vc1642-video-studio-pro.js",
+ "vc2074-club-workspace-unified.js",
+ "vc2075-analysis-ui-unified.js",
+ "vc2072-tactical-intelligence-unified.js",
+ "198-vc193161-distribution-intelligence.js"
+]);
+const buildOnly=new Set(BUILD_ONLY_WORKSPACES);
 const VIDEO_HELPERS=[
  {marker:'VC_VIDEO_VISIBLE_REFRESH',source:'visible-refresh.mjs',parts:new Set(['160-vc1810-video-studio-layout.js','161-vc1820-video-reliability.js','162-vc1830-video-workspaces.js'])},
  {marker:'VC_VIDEO_TIMELINE_MARKERS',source:'timeline-markers.mjs',parts:new Set(['162-vc1830-video-workspaces.js'])},
@@ -12,7 +30,7 @@ const VIDEO_HELPERS=[
 ];
 const owners=new Set(['analytics','app','club','dashboard','diagnostics','match','players','reports','scouting','sync','tactical','training','video']);
 const walk=dir=>readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(dir,e.name)):[path.join(dir,e.name)]);
-export function assembleWorkspaces(root=ROOT,write=false){
+export function collectWorkspaceAssets(root=ROOT,selected=null){
  const dir=path.join(root,DIR),m=JSON.parse(readFileSync(path.join(dir,'manifest.json'),'utf8'));
  if(m.schema!=='vc-workspace-sources/1'||!Array.isArray(m.bundles)||!m.bundles.length)throw Error('Invalid workspace source manifest');
  const expected=new Set(['manifest.json']),outputs=new Set(),names=new Set(),generated=[];
@@ -22,6 +40,7 @@ export function assembleWorkspaces(root=ROOT,write=false){
   for(const p of b.parts){
    if(!/^(?:\d{3}-[a-z0-9-]+\.js|v[0-9]+-[a-z0-9-]+)$/.test(p.name)||names.has(p.name)||typeof p.file!=='string'||!owners.has(p.file.split('/')[0])||p.file!==p.file.split('/')[0]+'/'+p.name+'.part'||expected.has(p.file)||typeof p.after!=='string')throw Error('Invalid workspace part');
    names.add(p.name);expected.add(p.file);
+   if(selected!==null&&b.output!==selected)continue;
    let body=readFileSync(path.join(dir,p.file),'utf8');
    for(const helper of VIDEO_HELPERS){
     const marker=` /* ${helper.marker} */\n`;
@@ -36,7 +55,7 @@ export function assembleWorkspaces(root=ROOT,write=false){
    if(body.includes(`${b.marker}_SOURCE_BEGIN:`)||body.includes(`${b.marker}_SOURCE_END:`))throw Error('Nested workspace source marker');
    source+=`/* ${b.marker}_SOURCE_BEGIN:${p.name} */\n${body}\n/* ${b.marker}_SOURCE_END:${p.name} */${p.after}`;
   }
-  new vm.Script(source,{filename:b.output});generated.push({name:b.output,source});
+  if(selected===null||b.output===selected){new vm.Script(source,{filename:b.output});generated.push({name:b.output,source});}
  }
  // Every marked classic root bundle must have a canonical owner. This also
  // catches a new concatenated asset that bypasses the source-generation gate.
@@ -46,8 +65,25 @@ export function assembleWorkspaces(root=ROOT,write=false){
  }
  const found=walk(dir).map(p=>path.relative(dir,p).split(path.sep).join('/'));
  if(found.length!==expected.size||found.some(p=>!expected.has(p)))throw Error('Unregistered or missing workspace source');
- for(const g of generated){const file=path.join(root,g.name);if(write)writeFileSync(file,g.source);else if(readFileSync(file,'utf8')!==g.source)throw Error('Generated workspace differs: '+g.name);}
- return {bundles:outputs.size,parts:names.size,bytes:generated.reduce((n,g)=>n+Buffer.byteLength(g.source),0)};
+ for(const name of buildOnly)if(!outputs.has(name))throw Error('Missing build-only workspace in manifest: '+name);
+ return {generated,bundles:outputs.size,parts:names.size};
+}
+export function renderWorkspaceAsset(root,name){
+ if(!buildOnly.has(name))throw Error('Unregistered build-only workspace: '+name);
+ const {generated}=collectWorkspaceAssets(root,name);
+ if(generated.length!==1)throw Error('Missing workspace output: '+name);
+ return generated[0].source;
+}
+export function assembleWorkspaces(root=ROOT,write=false){
+ const {generated,bundles,parts}=collectWorkspaceAssets(root);
+ for(const g of generated){
+  const file=path.join(root,g.name);
+  if(buildOnly.has(g.name)){
+   if(existsSync(file))throw Error('Duplicate build-only workspace: '+g.name);
+  }else if(write)writeFileSync(file,g.source);
+  else if(readFileSync(file,'utf8')!==g.source)throw Error('Generated workspace differs: '+g.name);
+ }
+ return {bundles,parts,bytes:generated.reduce((n,g)=>n+Buffer.byteLength(g.source),0)};
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const arg=process.argv[2];if(!['--check','--write'].includes(arg))throw Error('Use --check or --write');console.log(JSON.stringify(assembleWorkspaces(ROOT,arg==='--write')));

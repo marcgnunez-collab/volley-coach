@@ -74,11 +74,14 @@ test('invalid complete native catalog cannot bypass schema checks; offline failu
 `));
 
 test('Vite HTML preservation keeps exact synchronous script position and attributes',async()=>{
- const {preserveBuildOnlyScripts,restoreBuildOnlyScripts}=await import('../../scripts/build-classic-assets.mjs');
+ const {preserveBuildOnlyScripts,restoreBuildOnlyScripts,CLASSIC_BUILD_SOURCES}=await import('../../scripts/build-classic-assets.mjs');
  const html=read('index.html'),tag=html.match(/<script id="vc2076-training-catalog-data"[^>]*><\/script>/)[0];
  const protectedHtml=preserveBuildOnlyScripts(html);
  assert.notEqual(protectedHtml,html);assert.ok(!protectedHtml.includes(tag));
- assert.equal(protectedHtml.match(/<!--vc2131-build-classic:/g).length,1);
+ const originals=[...html.matchAll(/<script\b[^>]*\bsrc="\.\/([^"?]+)(?:\?[^"]*)?"[^>]*>\s*<\/script>/gi)].filter(m=>Object.hasOwn(CLASSIC_BUILD_SOURCES,m[1])).map(m=>m[0]);
+ const preserved=[...protectedHtml.matchAll(/<!--vc2131-build-classic:([A-Za-z0-9+/=]+)-->/g)].map(m=>Buffer.from(m[1],'base64').toString('utf8'));
+ assert.deepEqual(preserved,originals);
+ assert.equal(preserved.length,Object.keys(CLASSIC_BUILD_SOURCES).length);
  assert.equal(restoreBuildOnlyScripts(protectedHtml),html);
- assert.equal(protectedHtml.replace(/<!--vc2131-build-classic:[A-Za-z0-9+/=]+-->/,tag),html);
+ assert.ok(preserved.includes(tag));
 });

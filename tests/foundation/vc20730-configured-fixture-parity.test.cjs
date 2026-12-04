@@ -16,7 +16,7 @@ test('V20.7.30 independently configured source fixtures keep the original PDF re
  const temp=fs.mkdtempSync(path.join(os.tmpdir(),'volley-v30-parity-'));
  const bundled=path.join(temp,target);
  try{
-  fs.copyFileSync(path.join(require('node:path').resolve(__dirname,'../..'),target),bundled);
+  fs.writeFileSync(bundled,readSource(require('node:path').resolve(__dirname,'../..'),target));
   assert.equal(fs.existsSync(path.join(temp,file)),false);
   const original=readSource(require('node:path').resolve(__dirname,'../..'),file,frozen);
   assert.equal(createHash('sha256').update(original).digest('hex'),digest);

@@ -5,7 +5,7 @@ import {existsSync,readFileSync,readdirSync,statSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import vm from 'node:vm';
-import {CLASSIC_BUILD_SOURCES} from './build-classic-assets.mjs';
+import {CLASSIC_BUILD_SOURCES,renderClassicAsset} from './build-classic-assets.mjs';
 import {LAZY_SOURCES} from './publication-policy.mjs';
 
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
@@ -105,6 +105,10 @@ export function auditRuntimeAssets(root=ROOT){
   .map(name=>path.join(root,name));
  sourceFiles.push(...walk(path.join(root,'src')).filter(name=>DEPENDENCY_SOURCE.test(name)));
  const sources=sourceFiles.map(file=>[path.relative(root,file),readFileSync(file,'utf8')]);
+ for(const [name,source] of Object.entries(CLASSIC_BUILD_SOURCES)){
+  if(!client.has(name)&&!precached.has('./'+name)&&!existsSync(path.join(root,source)))continue;
+  try{sources.push([name,renderClassicAsset(root,name).toString('utf8')]);}catch(error){errors.push('Invalid build-only classic asset '+name+': '+error.message);}
+ }
  const unreferenced=[];
  for(const name of top){
   if(BUILD_CONFIGS.has(name)||required.includes(name)||client.has(name)||precached.has('./'+name)||retained.has(name))continue;

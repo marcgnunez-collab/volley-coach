@@ -16,7 +16,7 @@ const read=name=>{
 };
 const sha=data=>crypto.createHash('sha256').update(data).digest('hex');
 const html=read('index.html'),sw=read('service-worker.js');
-const bundle=read('030-v752-native-pdf-fix.js');
+const bundle=readSource(path.resolve(__dirname,'../..'),'030-v752-native-pdf-fix.js');
 const sources=[
  ['029-v750-professional-reports-module.js','a50a6dbabdb4d81490ef2f08095aca2b9f8e8998f236131ab0c0f4857aefb63e'],
  ['030-v752-native-pdf-fix.js','ada85499365837d916fafc9188cc65b549e96c0be83c63d81413491b4c1f8722'],

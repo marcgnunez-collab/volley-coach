@@ -6,7 +6,7 @@ const path=require('node:path');
 const {readSource,requireFrozenSource}=require('../../test-audit/canonical-analysis-fixture.cjs');
 
 const root=require('node:path').resolve(__dirname,'../..');
-const read=name=>fs.readFileSync(path.join(root,name),'utf8');
+const read=name=>readSource(root,name);
 
 test('V20.7.26 comparison API is available from the canonical bundled script in Node',()=>{
  const old=requireFrozenSource(root,'139-vc1656-comparisons.js');

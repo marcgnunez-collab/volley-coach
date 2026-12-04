@@ -3,6 +3,7 @@
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import assert from 'node:assert/strict';
+import {BUILD_ONLY_WORKSPACES,WORKSPACE_MANIFEST,renderWorkspaceAsset} from './assemble-workspace-sources.mjs';
 export const GROUP_COUNTS=Object.freeze({
  defaults:379,EJERCICIOS_PROPIOS_183:158,EJERCICIOS_PROPIOS_287_NUEVOS:215,
  LIMPIEZA_RECEPCION_V1:44,LIMPIEZA_COLOCACION_V1:22,
@@ -19,14 +20,15 @@ export function renderClassicTrainingCatalog(value){
  }).join('');
 }
 export const CLASSIC_BUILD_SOURCES=Object.freeze({
- 'vc2076-training-catalog-data.js':'src/features/training/data/training-catalog.json'
+ 'vc2076-training-catalog-data.js':'src/features/training/data/training-catalog.json',
+ ...Object.fromEntries(BUILD_ONLY_WORKSPACES.map(name=>[name,WORKSPACE_MANIFEST]))
 });
 export function readClassicTrainingCatalog(root){
  return renderClassicTrainingCatalog(JSON.parse(readFileSync(join(root,CLASSIC_BUILD_SOURCES['vc2076-training-catalog-data.js']),'utf8')));
 }
 export function renderClassicAsset(root,name){
  if(!Object.hasOwn(CLASSIC_BUILD_SOURCES,name))throw Error('Unknown build-only classic asset: '+name);
- return Buffer.from(readClassicTrainingCatalog(root),'utf8');
+ return Buffer.from(BUILD_ONLY_WORKSPACES.includes(name)?renderWorkspaceAsset(root,name):readClassicTrainingCatalog(root),'utf8');
 }
 
 // Vite must not resolve the classic aliases as source files. Keep exact HTML

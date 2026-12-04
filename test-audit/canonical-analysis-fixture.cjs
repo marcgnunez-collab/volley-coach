@@ -54,9 +54,18 @@ const SOURCES=Object.freeze({
 /* Additional test suites may pass their own frozen bundle metadata. This keeps
  * every historical SHA beside its original parity test instead of copying
  * entire source files or repeating a mutable hash in multiple registries. */
+function readRuntimeSource(root,name){
+ const file=path.resolve(root,name);
+ if(fs.existsSync(file))return fs.readFileSync(file,'utf8');
+ const {CLASSIC_BUILD_SOURCES,renderClassicAsset}=require('../scripts/build-classic-assets.mjs');
+ if(path.dirname(file)===path.resolve(root)&&Object.hasOwn(CLASSIC_BUILD_SOURCES,name)&&fs.existsSync(path.join(root,CLASSIC_BUILD_SOURCES[name])))return renderClassicAsset(root,name).toString('utf8');
+ return fs.readFileSync(file,'utf8');
+}
 function readSource(root,name,additionalSource){
  const file=path.resolve(root,name);
  if(fs.existsSync(file))return fs.readFileSync(file,'utf8');
+ const {CLASSIC_BUILD_SOURCES}=require('../scripts/build-classic-assets.mjs');
+ if(Object.hasOwn(CLASSIC_BUILD_SOURCES,name)&&fs.existsSync(path.join(root,CLASSIC_BUILD_SOURCES[name])))return readRuntimeSource(root,name);
  // Every non-retired name must still fail normally on absence.
  const source=SOURCES[name]||additionalSource;
  const expected=Object.hasOwn(DIGESTS,name)?DIGESTS[name]:source?.digest;
@@ -66,7 +75,7 @@ function readSource(root,name,additionalSource){
   !/^VC[0-9]+$/.test(source.prefix||'')||
   !/^[a-f0-9]{64}$/.test(expected||''))
   return fs.readFileSync(file,'utf8');
- const contents=fs.readFileSync(path.join(root,source.bundle),'utf8');
+ const contents=readRuntimeSource(root,source.bundle);
  const begin='/* '+source.prefix+'_SOURCE_BEGIN:'+name+' */\n';
  const end='\n/* '+source.prefix+'_SOURCE_END:'+name+' */';
  const first=contents.indexOf(begin),last=contents.indexOf(end,first+begin.length);
@@ -91,4 +100,4 @@ function requireFrozenSource(root,name){
  original._compile(source,filename);
  return original.exports;
 }
-module.exports={readSource,requireFrozenSource,DIGESTS};
+module.exports={readRuntimeSource,readSource,requireFrozenSource,DIGESTS};

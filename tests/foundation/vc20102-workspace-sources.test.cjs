@@ -1,9 +1,9 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
-const root=path.resolve(__dirname,'../..'),read=name=>fs.readFileSync(path.join(root,name),'utf8');
+const root=path.resolve(__dirname,'../..'),read=name=>require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,name);
 test('106 feature-owned sources rebuild 23 legacy assets; reject unregistered files and drift',async()=>{
- const {assembleWorkspaces}=await import('../../scripts/assemble-workspace-sources.mjs');
+ const {assembleWorkspaces,BUILD_ONLY_WORKSPACES}=await import('../../scripts/assemble-workspace-sources.mjs');
  const m=JSON.parse(read('legacy-src/workspaces/manifest.json'));
  assert.deepEqual(assembleWorkspaces(root),{bundles:23,parts:106,bytes:m.bundles.reduce((n,b)=>n+Buffer.byteLength(read(b.output)),0)});
  assert.equal(new Set(m.bundles.flatMap(b=>b.parts.map(p=>p.file.split('/')[0]))).size,13);
@@ -11,9 +11,11 @@ test('106 feature-owned sources rebuild 23 legacy assets; reject unregistered fi
  try{
   fs.mkdirSync(path.join(dir,'legacy-src'));fs.cpSync(path.join(root,'legacy-src/workspaces'),path.join(dir,'legacy-src/workspaces'),{recursive:true});
   fs.mkdirSync(path.join(dir,'src/features/video'),{recursive:true});fs.cpSync(path.join(root,'src/features/video/runtime'),path.join(dir,'src/features/video/runtime'),{recursive:true});
-  for(const b of m.bundles)fs.copyFileSync(path.join(root,b.output),path.join(dir,b.output));
-  const target=path.join(dir,m.bundles[0].output);fs.appendFileSync(target,'\n');assert.throws(()=>assembleWorkspaces(dir),/Generated workspace differs/);
-  assembleWorkspaces(dir,true);assert.equal(fs.readFileSync(target,'utf8'),read(m.bundles[0].output));
+  for(const b of m.bundles)if(!BUILD_ONLY_WORKSPACES.includes(b.output))fs.copyFileSync(path.join(root,b.output),path.join(dir,b.output));
+  const duplicate=path.join(dir,BUILD_ONLY_WORKSPACES[0]);fs.writeFileSync(duplicate,read(BUILD_ONLY_WORKSPACES[0]));assert.throws(()=>assembleWorkspaces(dir),/Duplicate build-only workspace/);fs.unlinkSync(duplicate);
+  const retained=m.bundles.find(b=>!BUILD_ONLY_WORKSPACES.includes(b.output)).output;
+  const target=path.join(dir,retained);fs.appendFileSync(target,'\n');assert.throws(()=>assembleWorkspaces(dir),/Generated workspace differs/);
+  assembleWorkspaces(dir,true);assert.equal(fs.readFileSync(target,'utf8'),read(retained));
   const extra=path.join(dir,'legacy-src/workspaces/extra.js.part');fs.writeFileSync(extra,'');assert.throws(()=>assembleWorkspaces(dir),/Unregistered or missing/);fs.unlinkSync(extra);
   const orphan=path.join(dir,'999-orphan.js');fs.writeFileSync(orphan,'/* VC20711_SOURCE_BEGIN:v999-example */\n');assert.throws(()=>assembleWorkspaces(dir),/Unregistered marked bundle/);fs.unlinkSync(orphan);
   const body=path.join(dir,'legacy-src/workspaces',m.bundles[0].parts[0].file);fs.unlinkSync(body);assert.throws(()=>assembleWorkspaces(dir));
@@ -49,4 +51,39 @@ test('workflow generator is wired into prebuild, cache revision and scoped inval
  assert.match(ui,/if\(data\.team!==lastTeam\).*currentMarkup\.reset/);assert.match(ui,/if\(data\.meta!==currentMeta\).*currentMarkup\.reset/);
  assert.match(ui,/if\(record!==lastHistoryRecord\).*historyMarkup\.reset/);assert.match(ui,/currentMarkup\.reset\(\);renderCurrent\(\)/);assert.match(ui,/historyMarkup\.reset\(\);renderHistory\(\)/);
  for(const file of ['index.html','service-worker.js'])assert.doesNotMatch(read(file),/legacy-src\/workspaces/);
+});
+
+// Frozen migration baseline from the V20.13.1 tracked outputs. Update a hash
+// only after an intentional change to the corresponding canonical source.
+test('V20.13.2 emits 14 byte-exact workspace assets without tracked duplicates',async()=>{
+ const {BUILD_ONLY_WORKSPACES}=await import('../../scripts/assemble-workspace-sources.mjs');
+ const {CLASSIC_BUILD_SOURCES,renderClassicAsset}=await import('../../scripts/build-classic-assets.mjs');
+ const {createHash}=require('node:crypto');
+ const expected={
+  "153-vc1780-cross-analysis.js": "8e9a44eb686ec5541b60a69ec6033c7d938ad6f1acb56e0dd6aff3e7434ff350",
+  "166-vc1860-training-planner.js": "1149c231e8e434c5bb6bfefcf81735cc9e4c977edd286b7436a0afb9a1871d1a",
+  "134-vc1644-training-planning.js": "6ddcaa9015d7d91a730d8355160a30c992748ad604a97b2f7fbed9d16d893263",
+  "181-vc1924-clip-studio-workbench.js": "c66df676f1c5cc0c1ab7c572af2df9ec49ae874badfd14834dcc449363d140ac",
+  "030-v752-native-pdf-fix.js": "3a802ef03bc812aeef71d60f7ebe86a70661d5d1be75ab92b3b1cbd1d25a5bc4",
+  "102-vc1601-analysis-performance.js": "af707d006e235695b43df36ed769112df1d4d6fa08321d1f60f3a9bbaf272c12",
+  "147-vc1730-analysis-workspace.js": "816b62e1daab53766bf04a357b1c6d04241b9479e5737c221eb4817756e85a56",
+  "099-vc158-bench-runtime.js": "e474289763862de16a80c7791f89b9c428164fa3b856fdc233cc07c5c8bbf19e",
+  "168-vc1881-setter-pro.js": "8b6b16a011641fbc4f118d99779f5c32478af0d2ef408ac16df112abe25c3b43",
+  "132-vc1642-video-studio-pro.js": "d9fd7803eb4b151a614b177973888e7112ed5531a9a90d6d9db3a4dd7b2a05e0",
+  "vc2074-club-workspace-unified.js": "0131606ede36cdc11ca1e6d3ab499ca00ee056c80a72ff923a08496dc581cf8d",
+  "vc2075-analysis-ui-unified.js": "e1c8aefdb8a1bd6d5d79213350f87c2dc171ff2887018a722a556ff81d151be6",
+  "vc2072-tactical-intelligence-unified.js": "b35457ba6349d0d9385dd7d0d081a7fc3c469fcd976486361df92ea4a6eb3ad1",
+  "198-vc193161-distribution-intelligence.js": "3257da231c1b35c7d76b7fd59fcce6ba3901d2d96c8d70165cc30039e4dd85e0"
+};
+ assert.deepEqual([...BUILD_ONLY_WORKSPACES].sort(),Object.keys(expected).sort());
+ const html=read('index.html'),sw=read('service-worker.js');
+ for(const name of BUILD_ONLY_WORKSPACES){
+  assert.ok(Object.hasOwn(CLASSIC_BUILD_SOURCES,name));
+  assert.ok(!fs.existsSync(path.join(root,name)),name+' must not be stored in Git');
+  const bytes=renderClassicAsset(root,name);
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),expected[name],name+' migration parity');
+  assert.equal([...html.matchAll(/<script\b[^>]*\bsrc="\.\/([^"?]+)(?:\?[^"]*)?"[^>]*><\/script>/gi)].filter(m=>m[1]===name).length,1,name+' loaded once');
+  assert.ok(sw.includes("'./"+name+"'"),name+' remains precached');
+ }
+ assert.throws(()=>renderClassicAsset(root,'../unknown.js'),/Unknown build-only classic asset/);
 });

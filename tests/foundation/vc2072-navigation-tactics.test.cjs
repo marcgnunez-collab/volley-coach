@@ -7,7 +7,7 @@ const vm=require('node:vm');
 const crypto=require('node:crypto');
 const zlib=require('node:zlib');
 const root=require('node:path').resolve(__dirname,'../..');
-const read=file=>fs.readFileSync(path.join(root,file),'utf8');
+const read=file=>require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,file);
 const originals=[
  ['227-vc2041-statistical-integrity.js','6b38f0ad57bc3216628c0042a90ffa34dd0145c614bd47374be16f8c4351ff77'],
  ['228-vc2042-rival-intelligence.js','af4a404dc7a3f6fac5fc78e199b5d5e706a9311d60a7309dcb8eaa76c5e5c60f'],
