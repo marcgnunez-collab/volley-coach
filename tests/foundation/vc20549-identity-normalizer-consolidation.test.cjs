@@ -152,7 +152,7 @@ test('one early wrapper keeps both normalization boundaries and leaves writers u
  assert.ok(!source.includes('const v6100NormMatchBase=scoutNormalizeMatch'));
  assert.ok(source.includes('const v6100PushBase=scoutPushAction'));
  assert.ok(source.includes('const v6108NormalizeActionBase=scoutNormalizeAction'));
- assert.ok(source.includes('const pushed=scoutPushAction(parsed.action)'));
+ assert.ok(source.includes('push:action=>scoutPushAction(action)'));
  assert.ok(read('src/vc2055-entry.ts').includes('installScoutIdentityFieldsBridge(window)'));
  assert.ok(read('213-vc2021-scouting-speed-pro.js').includes('vc20549Identity'));
  const pure=read('src/domain/scout-action-identity-fields.ts'),

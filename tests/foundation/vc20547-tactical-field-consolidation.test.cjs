@@ -130,7 +130,7 @@ test('V20.5.47 only removes V8.3/V8.4 field wrappers and leaves original writers
  assert.ok(!source.includes('const v840NormBase=scoutNormalizeAction'));
  assert.ok(source.includes('function v830InferReceptionMeta('));
  assert.ok(source.includes('function v840InferBlockTarget('));
- assert.ok(source.includes('const pushed=scoutPushAction(parsed.action)'));
+ assert.ok(source.includes('push:action=>scoutPushAction(action)'));
  assert.ok(read('src/vc2055-entry.ts').includes('installScoutTacticalFieldsBridge(window)'));
  const speed=read('213-vc2021-scouting-speed-pro.js');
  assert.ok(speed.includes('vc20547Tactical'));

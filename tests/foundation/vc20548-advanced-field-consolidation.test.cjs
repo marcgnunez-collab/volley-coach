@@ -153,7 +153,7 @@ test('advanced normalizer is published once without replacing the scorer, video 
  assert.ok(!source.includes('const v870NormalizeBase=scoutNormalizeAction'));
  assert.ok(!source.includes('const v880NormalizeBase=scoutNormalizeAction'));
  assert.ok(source.includes('const v880PushBase=scoutPushAction'));
- assert.ok(source.includes('const pushed=scoutPushAction(parsed.action)'));
+ assert.ok(source.includes('push:action=>scoutPushAction(action)'));
  assert.ok(read('src/vc2055-entry.ts').includes('installScoutAdvancedFieldsBridge(window)'));
  assert.ok(read('213-vc2021-scouting-speed-pro.js').includes('vc20548Advanced'));
  const pure=read('src/domain/scout-action-advanced-fields.ts'),runtime=read('src/domain/scout-action-advanced-fields-runtime.ts');

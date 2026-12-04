@@ -143,7 +143,7 @@ test('V20.5.46 publishes the canonical state reader and removes only the duplica
  assert.ok(source.includes('const v20546NativeNormalizeAction=scoutNormalizeAction'));
  assert.ok(!source.includes('const v700NormActionBase=scoutNormalizeAction'));
  assert.ok(source.includes('const v690NormActionBase=scoutNormalizeAction'));
- assert.ok(source.includes('const pushed=scoutPushAction(parsed.action)'));
+ assert.ok(source.includes('push:action=>scoutPushAction(action)'));
  assert.ok(read('src/vc2055-entry.ts').includes('installScoutActionNormalizerBridge(window)'));
  assert.ok(read('src/state/match-state-contract.ts').includes('export function readCanonicalLiveActions('));
  const pure=read('src/domain/scout-action-normalizer.ts'),

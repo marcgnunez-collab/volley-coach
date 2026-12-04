@@ -22,8 +22,8 @@ test('coordinator runs all original operations in ten contiguous groups without 
  const entry=read('src/vc2055-entry.ts'),tail=entry.slice(entry.indexOf("if(typeof window!=='undefined'&&window.document){"));
  const steps=[...tail.matchAll(/\['(\w+)',\(\)=>\{ return (\w+)\(window\);\}\]/g)].map(m=>{assert.equal(m[1],m[2]);return m[1]});
  const groups=[...tail.matchAll(/runStartupGroup\(window,'([^']+)'/g)].map(m=>m[1]);
- assert.equal(steps.length,73);assert.equal(new Set(steps).size,73);assert.ok(!steps.includes('installScoutMatchState')&&!steps.includes('installScoutRecordNormalization')&&!steps.includes('installScoutMatchSummary')&&!steps.includes('installScoutAnalytics')&&!steps.includes('installTrainingSessionBridge')&&!steps.includes('installClipReadBridge'));assert.equal(groups.length,10);assert.equal(new Set(groups).size,10);
- assert.equal(steps[0],'installStabilityDiagnostics');assert.equal(steps[1],'installMatchReportLoader');assert.equal(steps[53],'mountVideoLibraryHealth');assert.equal(steps[54],'mountObservablePanel');assert.equal(steps.at(-1),'mountRuntimeHealthPanel');
+ assert.equal(steps.length,71);assert.equal(new Set(steps).size,71);assert.ok(!steps.includes('installScoutMatchState')&&!steps.includes('installScoutRecordNormalization')&&!steps.includes('installScoutMatchSummary')&&!steps.includes('installScoutAnalytics')&&!steps.includes('installTrainingSessionBridge')&&!steps.includes('installClipReadBridge'));assert.ok(!steps.includes('installScoutRegistrationLane')&&!steps.includes('installScoutDirectActionLane'));assert.equal(groups.length,10);assert.equal(new Set(groups).size,10);
+ assert.equal(steps[0],'installStabilityDiagnostics');assert.equal(steps[1],'installMatchReportLoader');assert.equal(steps[51],'mountVideoLibraryHealth');assert.equal(steps[52],'mountObservablePanel');assert.equal(steps.at(-1),'mountRuntimeHealthPanel');
  assert.equal((tail.match(/bootstrap\.start\(\)/g)||[]).length,1);
 });
 test('source graph resolves every local dependency; missing files are reported at the exact importer',async()=>{

@@ -151,5 +151,6 @@
   "vc2081-canonical-scout-core.test.cjs",
   "vc2083-source-assembly.test.cjs",
   "vc2090-scouting-boundaries.test.cjs",
-  "vc2091-scout-team-context.test.cjs"
+  "vc2091-scout-team-context.test.cjs",
+  "vc2092-scout-command-core.test.cjs"
 ]

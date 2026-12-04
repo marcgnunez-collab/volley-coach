@@ -5213,12 +5213,24 @@ function v20576CommitDirectAction(action,m=scoutActive(),s=scoutSet(m)){
       if(pushed)throw error; // Never retry after dispatch, even on a late throw.
     }
   }
-  if(!current()){
-    v20576DirectStats.rejected++;
-    alert('El partido o set ha cambiado. Vuelve a registrar la acción.');return false;
-  }
-  v20576DirectStats.native++;v20576DirectStats.nativePushes++;
-  return scoutPushAction(action);
+/* VC2092_COMMAND_DIRECT_BEGIN */
+function dispatchNativeDirectAction(input) {
+    const { action, expectedMatch, expectedSet, port } = input;
+    const current = port.current();
+    if (!current.open || !expectedMatch || !expectedSet ||
+        current.match !== expectedMatch || current.set !== expectedSet)
+        return false;
+    return port.push(action);
+}
+  return dispatchNativeDirectAction({action,expectedMatch:m,expectedSet:s,port:{
+    current:()=>{
+      const open=current();
+      if(!open){v20576DirectStats.rejected++;alert('El partido o set ha cambiado. Vuelve a registrar la acción.');}
+      return {match:m,set:s,open};
+    },
+    push(candidate){v20576DirectStats.native++;v20576DirectStats.nativePushes++;return scoutPushAction(candidate);}
+  }});
+/* VC2092_COMMAND_DIRECT_END */
 }
 function v857RegisterRaw(raw,m=scoutActive()){
   raw=v857Preprocess(raw);
@@ -5272,23 +5284,28 @@ function v857RegisterRaw(raw,m=scoutActive()){
     }
   }
   v20575RegistrationStats.native++;
-  const parsed=v857PrepareNativeOnce(raw,m);
-  if(parsed?.error||!parsed?.action){
-    return {ok:false,error:parsed?.error||'Código no reconocido.',before,after:before};
-  }
-  if(!stillCurrent())return {ok:false,
-    error:'El partido o set ha cambiado. Vuelve a registrar la acción.',before,after:before};
-
-  const pushed=scoutPushAction(parsed.action);
-  const after=v857LiveCount(m);
-  if(pushed===false||after!==before+1){
-    return {ok:false,error:'La acción no se ha añadido al rally.',before,after};
-  }
-  return {
-    ok:true,before,after,match:m,
-    action:scoutArr(m.liveRally?.actions).slice(-1)[0],
-    raw:String(raw).toUpperCase().replace(/\s+/g,'')
-  };
+/* VC2092_COMMAND_REGISTER_BEGIN */
+function registerNativeScoutingAction(input) {
+    const { raw, match, before, port } = input;
+    const parsed = port.parse();
+    if (parsed?.error || !parsed?.action)
+        return { ok: false, error: parsed?.error || 'Código no reconocido.', before, after: before };
+    if (port.isCurrent && !port.isCurrent())
+        return { ok: false, error: 'El partido o set ha cambiado. Vuelve a registrar la acción.',
+            before, after: before };
+    const pushed = port.push(parsed.action);
+    const after = port.countAfter();
+    if (pushed === false || after !== before + 1)
+        return { ok: false, error: 'La acción no se ha añadido al rally.', before, after };
+    return { ok: true, before, after, match, action: port.lastAction(),
+        raw: String(raw).toUpperCase().replace(/\s+/g, '') };
+}
+  return registerNativeScoutingAction({raw,match:m,before,port:{
+    parse:()=>v857PrepareNativeOnce(raw,m),isCurrent:stillCurrent,
+    push:action=>scoutPushAction(action),countAfter:()=>v857LiveCount(m),
+    lastAction:()=>scoutArr(m.liveRally?.actions).slice(-1)[0]
+  }});
+/* VC2092_COMMAND_REGISTER_END */
 }
 
 function v857StampVideo(action){

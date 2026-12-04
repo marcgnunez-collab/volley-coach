@@ -168,9 +168,10 @@ test('V20.5.75 retains one native writer, original rally/undo path, Vite and PWA
  assert.ok(html.includes('021-core-scouting-v150-monolithic.js?v=20.7.0'));
  assert.ok(html.includes('vc2055-domain-core.mjs?v=20.7.0'));
  assert.ok(read('service-worker.js').includes('scout-registration-lane-20.5.75'));
- assert.ok(entry.includes('installScoutRegistrationLane(window)'));
+ assert.ok(!entry.includes('installScoutRegistrationLane(window)'));
+ assert.ok(entry.includes('export {installScoutRegistrationLane}'));
  assert.equal((source.match(/scoutPushAction=function\(action\)/g)||[]).length,3);
- assert.ok(source.includes('const pushed=scoutPushAction(parsed.action)'),
+ assert.ok(source.includes('push:action=>scoutPushAction(action)'),
   'classic fallback retained for early page load');
  assert.ok(source.includes('return scoutPushAction(action);'),
   'typed adapter reaches the one native dispatch');

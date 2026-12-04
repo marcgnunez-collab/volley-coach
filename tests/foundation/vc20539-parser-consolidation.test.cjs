@@ -120,7 +120,7 @@ test('V20.5.39 removes two active wrapper layers without modifying protected wri
  for(const old of ['v860ParseBase','v870ParseBase','v880ParseBase'])
   assert.equal(source.includes(old),false,old);
  assert.ok(source.includes('const v20539ParserBase=scoutV6108ParseRaw'));
- assert.ok(source.includes('const pushed=scoutPushAction(parsed.action)'));
+ assert.ok(source.includes('push:action=>scoutPushAction(action)'));
  assert.ok(source.includes('a=scoutNormalizeAction({...a,...v880DataVolleyFields(a,m)})'));
  const hash=file=>crypto.createHash('sha256').update(read(file).trimEnd()).digest('hex');
  assert.equal(hash('233-vc20512-match-state-core.js'),'a718483a44036e299869bfc46b4bddd02719b40d981245056768c1153bb46afe');

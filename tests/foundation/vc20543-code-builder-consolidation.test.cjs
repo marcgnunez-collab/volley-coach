@@ -144,7 +144,7 @@ test('V20.5.43 publishes one final wrapper, no replacement of action writes or m
  assert.ok(!source.includes('const v880BuildBase='));
  // Original V6, effective V8.3 and one final V20.5.43 wrapper.
  assert.equal((source.match(/scoutBuildCode=function\(a\)/g)||[]).length,3);
- assert.ok(source.includes('const pushed=scoutPushAction(parsed.action)'));
+ assert.ok(source.includes('push:action=>scoutPushAction(action)'));
  assert.ok(read('src/vc2055-entry.ts').includes('installScoutCodeBuilderBridge(window)'));
  const pure=read('src/domain/scout-code-builder.ts'),
   runtime=read('src/domain/scout-code-builder-runtime.ts');

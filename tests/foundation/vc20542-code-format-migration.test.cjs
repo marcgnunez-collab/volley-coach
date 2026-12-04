@@ -161,7 +161,7 @@ test('V20.5.42 loads typed effective code formatter without a second writer',()=
  const source=read('021-core-scouting-v150-monolithic.js');
  assert.ok(source.includes('v6108SelectFormat(\'contact\''));
  assert.ok(source.includes('v6108SelectFormat(\'code\''));
- assert.ok(source.includes('const pushed=scoutPushAction(parsed.action)'));
+ assert.ok(source.includes('push:action=>scoutPushAction(action)'));
  assert.ok(read('src/vc2055-entry.ts').includes('installScoutCodeFormatBridge(window)'));
  const pure=read('src/domain/scout-code-format.ts'),
   runtime=read('src/domain/scout-code-format-runtime.ts');

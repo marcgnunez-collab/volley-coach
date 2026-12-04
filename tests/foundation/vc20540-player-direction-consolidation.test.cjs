@@ -101,7 +101,7 @@ test('V20.5.40 ships one directional/block wrapper, new player bridge and protec
   assert.equal(source.includes(old),false,old);
  assert.ok(source.includes('const v20540ParserBase=scoutV6108ParseRaw'));
  assert.ok(source.includes('const p=v6108ChooseOwnPlayer(num,oldAction)'));
- assert.ok(source.includes('const pushed=scoutPushAction(parsed.action)'));
+ assert.ok(source.includes('push:action=>scoutPushAction(action)'));
  assert.ok(read('src/vc2055-entry.ts').includes('installScoutPlayerResolverBridge(window)'));
  const pure=read('src/domain/scout-player-resolution.ts'),
   runtime=read('src/domain/scout-player-resolution-runtime.ts');

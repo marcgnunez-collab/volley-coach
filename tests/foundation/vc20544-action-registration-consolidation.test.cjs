@@ -152,7 +152,7 @@ test('V20.5.44 replaces three scouting preparation wrappers with one, leaving wr
  assert.ok(!source.includes('const v840PushBase='));
  assert.ok(source.includes('const v20544PushBase=scoutPushAction'));
  assert.equal((source.match(/scoutPushAction=function\(action\)/g)||[]).length,3);
- assert.ok(source.includes('const pushed=scoutPushAction(parsed.action)'));
+ assert.ok(source.includes('push:action=>scoutPushAction(action)'));
  assert.ok(read('src/vc2055-entry.ts').includes('installScoutRegistrationBridge(window)'));
  const pure=read('src/domain/scout-action-registration.ts'),
   runtime=read('src/domain/scout-action-registration-runtime.ts');

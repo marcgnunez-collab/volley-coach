@@ -157,7 +157,7 @@ test('V20.5.50 removes only the duplicate match wrapper and preserves score/vide
  assert.ok(!source.includes('const v861NormBase=scoutNormalizeMatch'));
  assert.ok(source.includes('v20552ManualResultReady=true'));
  assert.ok(source.includes('const v6100PushBase=scoutPushAction'));
- assert.ok(source.includes('const pushed=scoutPushAction(parsed.action)'));
+ assert.ok(source.includes('push:action=>scoutPushAction(action)'));
  assert.ok(read('src/vc2055-entry.ts').includes('installScoutMatchVideoContainerBridge(window)'));
  assert.ok(read('213-vc2021-scouting-speed-pro.js').includes('vc20550MatchVideo'));
  const pure=read('src/domain/scout-match-video-container.ts'),

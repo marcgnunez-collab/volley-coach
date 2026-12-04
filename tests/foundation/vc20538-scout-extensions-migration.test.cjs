@@ -139,7 +139,7 @@ test('V20.5.38 source integration keeps action writer, video and sync boundaries
  assert.ok(native.includes("v20538CheckedExtension('subzone'"));
  assert.ok(native.includes("v20538CheckedExtension('advanced'"));
  assert.ok(native.includes("v20538CheckedExtension('cone'"));
- assert.ok(native.includes('const pushed=scoutPushAction(parsed.action)'));
+ assert.ok(native.includes('push:action=>scoutPushAction(action)'));
  const hash=file=>crypto.createHash('sha256').update(read(file).trimEnd()).digest('hex');
  assert.equal(hash('233-vc20512-match-state-core.js'),'a718483a44036e299869bfc46b4bddd02719b40d981245056768c1153bb46afe');
  assert.equal(hash('234-vc20512-match-state-adapters.js'),'683e6387048a402526a4ceabe27f75c09599744e42bd37ccbfee11ace231a4a8');

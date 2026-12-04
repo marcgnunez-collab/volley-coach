@@ -177,7 +177,7 @@ test('V20.5.45 keeps native video, score, source identification and journal writ
   '077-v132-scouting-pro-workspace.js','vc2055-domain-core.mjs'])
   assert.ok(html.includes(name+'?v=20.7.0'));
  assert.ok(sw.includes('action-video-metadata-20.5.45'));
- assert.ok(code.includes('const pushed=scoutPushAction(parsed.action)'));
+ assert.ok(code.includes('push:action=>scoutPushAction(action)'));
  assert.ok(code.includes('const v880PushBase=scoutPushAction'));
  assert.ok(workspace.includes('window.scoutPushAction=function(action)'));
  assert.ok(read('src/vc2055-entry.ts').includes('installScoutActionMetadataBridge(window)'));

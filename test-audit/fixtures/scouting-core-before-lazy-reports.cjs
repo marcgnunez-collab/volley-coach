@@ -30,8 +30,21 @@ function restoreTeamContext(core){
  assert.doesNotMatch(core,/scoutContext(?:Matches|ActiveId|Find|Set|OpenId)\(/);
  return core;
 }
+function restoreCommandLanes(core){
+ const old=require('./scout-command-lanes-v2091.json');
+ for(const id of ['DIRECT','REGISTER']){
+  const begin=`/* VC2092_COMMAND_${id}_BEGIN */`,end=`/* VC2092_COMMAND_${id}_END */`;
+  const a=core.indexOf(begin),b=core.indexOf(end,a);
+  if(a<0){assert.ok(!core.includes(end),'unpaired command boundary');continue;}
+  assert.ok(b>a&&core.indexOf(begin,a+1)<0&&core.indexOf(end,b+1)<0,'exact command boundary: '+id);
+  const prefix=id==='REGISTER'?'  v20575RegistrationStats.native++;\n':'';
+  assert.equal(core.slice(a-prefix.length,a),prefix,'exact command prefix');
+  core=core.slice(0,a-prefix.length)+old[id]+core.slice(b+end.length);
+ }
+ assert.ok(!core.includes('/* VC2092_COMMAND_'),'unknown command boundary');return core;
+}
 function restoreHistoricFallbacks(core){
- core=restoreTeamContext(core);
+ core=restoreTeamContext(restoreCommandLanes(core));
  for(const [name,old] of Object.entries(oldFallbacks)){
   const begin=`/* VC2081_GENERATED_${name}_BEGIN */`,end=`/* VC2081_GENERATED_${name}_END */`;
   const a=core.indexOf(begin),b=core.indexOf(end,a);

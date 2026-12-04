@@ -30,8 +30,6 @@ import {installScoutActionBuilderBridge} from './domain/scout-action-builder-run
 import {installScoutCodeFormatBridge} from './domain/scout-code-format-runtime';
 import {installScoutCodeBuilderBridge} from './domain/scout-code-builder-runtime';
 import {installScoutRegistrationBridge} from './domain/scout-action-registration-runtime';
-import {installScoutRegistrationLane} from './domain/scout-registration-lane-runtime';
-import {installScoutDirectActionLane} from './domain/scout-direct-action-runtime';
 import {installRallyEditorLane} from './domain/rally-editor-lane-runtime';
 import {installHistoricalRestoreLane} from './domain/scout-historical-restore-runtime';
 import {installRallyCommandLane} from './domain/scout-rally-command-runtime';
@@ -289,8 +287,6 @@ if(typeof window!=='undefined'&&window.document){
   ['installScoutCodeFormatBridge',()=>{ return installScoutCodeFormatBridge(window);}],
   ['installScoutCodeBuilderBridge',()=>{ return installScoutCodeBuilderBridge(window);}],
   ['installScoutRegistrationBridge',()=>{ return installScoutRegistrationBridge(window);}],
-  ['installScoutRegistrationLane',()=>{ return installScoutRegistrationLane(window);}],
-  ['installScoutDirectActionLane',()=>{ return installScoutDirectActionLane(window);}],
   ['installRallyEditorLane',()=>{ return installRallyEditorLane(window);}],
   ['installHistoricalRestoreLane',()=>{ return installHistoricalRestoreLane(window);}],
   ['installRallyCommandLane',()=>{ return installRallyCommandLane(window);}],
