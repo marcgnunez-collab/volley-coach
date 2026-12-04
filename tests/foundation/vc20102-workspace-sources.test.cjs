@@ -2,11 +2,11 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const root=path.resolve(__dirname,'../..'),read=name=>fs.readFileSync(path.join(root,name),'utf8');
-test('23 feature-owned sources rebuild five unchanged legacy assets; reject unregistered files and drift',async()=>{
+test('106 feature-owned sources rebuild 23 legacy assets; reject unregistered files and drift',async()=>{
  const {assembleWorkspaces}=await import('../../scripts/assemble-workspace-sources.mjs');
  const m=JSON.parse(read('legacy-src/workspaces/manifest.json'));
- assert.deepEqual(assembleWorkspaces(root),{bundles:5,parts:23,bytes:m.bundles.reduce((n,b)=>n+Buffer.byteLength(read(b.output)),0)});
- assert.equal(new Set(m.bundles.flatMap(b=>b.parts.map(p=>p.file.split('/')[0]))).size,7);
+ assert.deepEqual(assembleWorkspaces(root),{bundles:23,parts:106,bytes:m.bundles.reduce((n,b)=>n+Buffer.byteLength(read(b.output)),0)});
+ assert.equal(new Set(m.bundles.flatMap(b=>b.parts.map(p=>p.file.split('/')[0]))).size,13);
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'vc20102-'));
  try{
   fs.mkdirSync(path.join(dir,'legacy-src'));fs.cpSync(path.join(root,'legacy-src/workspaces'),path.join(dir,'legacy-src/workspaces'),{recursive:true});
@@ -14,6 +14,7 @@ test('23 feature-owned sources rebuild five unchanged legacy assets; reject unre
   const target=path.join(dir,m.bundles[0].output);fs.appendFileSync(target,'\n');assert.throws(()=>assembleWorkspaces(dir),/Generated workspace differs/);
   assembleWorkspaces(dir,true);assert.equal(fs.readFileSync(target,'utf8'),read(m.bundles[0].output));
   const extra=path.join(dir,'legacy-src/workspaces/extra.js.part');fs.writeFileSync(extra,'');assert.throws(()=>assembleWorkspaces(dir),/Unregistered or missing/);fs.unlinkSync(extra);
+  const orphan=path.join(dir,'999-orphan.js');fs.writeFileSync(orphan,'/* VC20711_SOURCE_BEGIN:v999-example */\n');assert.throws(()=>assembleWorkspaces(dir),/Unregistered marked bundle/);fs.unlinkSync(orphan);
   const body=path.join(dir,'legacy-src/workspaces',m.bundles[0].parts[0].file);fs.unlinkSync(body);assert.throws(()=>assembleWorkspaces(dir));
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });

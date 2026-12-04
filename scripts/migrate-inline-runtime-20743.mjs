@@ -76,7 +76,7 @@ export function verifyInlineRuntime(){
  const workspaceTag='<script id="vc2095-scout-workspace" src="./vc2095-scout-workspace.js?v=20.9.5" data-vc-module="true"></script>\n';
  assert.equal(restored.split(workspaceTag).length,2,"one independent workspace loader");
  restored=restored.replace(workspaceTag,'');
- const trainingMenuTag='<script id="vc20101-training-menu" src="./vc20101-training-menu.js?v=20.10.1" data-vc-module="true"></script>\n';
+ const trainingMenuTag='<script id="vc20101-training-menu" src="./vc20101-training-menu.js?v=20.10.3" data-vc-module="true"></script>\n';
  assert.equal(restored.split(trainingMenuTag).length,2,'one independent training menu loader');
  const trainingCoreTag='<script id="core-training-v150-monolithic"';
  assert.ok(restored.includes(trainingMenuTag+trainingCoreTag),'training menu must load immediately before the native training core');

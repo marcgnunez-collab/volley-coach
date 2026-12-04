@@ -4,7 +4,7 @@ export function installExerciseMenu(host){
   if(installations.has(host))return installations.get(host);
   const doc=host.document;
   const openMenus=()=>doc.querySelectorAll('.exercise-menu[open]');
-  let pending=false;
+  let pending=false,hasOpenMenu=openMenus().length>0;
   function position(details){
     if(!details || !details.open)return;
     const boton=details.querySelector(':scope > summary');
@@ -27,10 +27,12 @@ export function installExerciseMenu(host){
     menu.style.top=Math.round(top)+'px';
     menu.style.visibility='visible';
   }
-  function reposition(){openMenus().forEach(position);}
+  function reposition(){
+    const menus=openMenus();hasOpenMenu=menus.length>0;menus.forEach(position);
+  }
   // Coalesce resize, scroll and toggle bursts into at most one frame.
   function schedule(){
-    if(pending)return;
+    if(pending||!hasOpenMenu)return;
     pending=true;
     host.requestAnimationFrame(()=>{pending=false;reposition();});
   }
@@ -39,13 +41,15 @@ export function installExerciseMenu(host){
     if(!(details instanceof host.HTMLDetailsElement)||!details.classList.contains('exercise-menu'))return;
     if(details.open){
       openMenus().forEach(other=>{if(other!==details)other.removeAttribute('open');});
-      schedule();
-    }
+      hasOpenMenu=true;schedule();
+    }else hasOpenMenu=openMenus().length>0;
   },true);
   host.addEventListener('resize',schedule);
   host.addEventListener('scroll',schedule,true);
   doc.addEventListener('pointerdown',event=>{
-    openMenus().forEach(details=>{if(!details.contains(event.target))details.removeAttribute('open');});
+    const menus=openMenus();
+    menus.forEach(details=>{if(!details.contains(event.target))details.removeAttribute('open');});
+    hasOpenMenu=Array.from(menus).some(details=>details.open);
   },true);
   const api=Object.freeze({position,reposition});
   installations.set(host,api);

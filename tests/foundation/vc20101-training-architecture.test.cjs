@@ -37,7 +37,8 @@ test('one frame per burst, idempotent install, closes other menus and outside cl
  for(let i=0;i<100;i++){f.listeners.get('scroll').cb();f.listeners.get('resize').cb();}assert.equal(f.frames.length,1);f.flush();assert.equal(b.menu.style.visibility,'visible');assert.equal(b.menu.style.left,'120px');
  f.docListeners.get('pointerdown').cb({target:b.button});assert.equal(b.open,true);f.docListeners.get('pointerdown').cb({target:{}});assert.equal(b.open,false);
  assert.equal(f.listeners.get('scroll').capture,true);assert.equal(f.docListeners.get('toggle').capture,true);assert.equal(f.docListeners.get('pointerdown').capture,true);
- f.listeners.get('resize').cb();assert.equal(f.frames.length,1);f.flush();assert.equal(f.frames.length,0);
+ for(let i=0;i<100;i++){f.listeners.get('resize').cb();f.listeners.get('scroll').cb();}assert.equal(f.frames.length,0);
+ b.open=true;f.docListeners.get('toggle').cb({target:b});assert.equal(f.frames.length,1);f.flush();b.open=false;f.docListeners.get('toggle').cb({target:b});f.listeners.get('scroll').cb();assert.equal(f.frames.length,0);
 });
 test('11 canonical training fragments are byte-exact and reject drift, unknown sources and missing anchors',async()=>{
  const {assembleTraining,readTrainingParts,CORE}=await import('../../scripts/assemble-legacy-training.mjs');

@@ -150,6 +150,547 @@
           "after": "\n"
         }
       ]
+    },
+    {
+      "output": "030-v752-native-pdf-fix.js",
+      "marker": "VC20711",
+      "header": "/* VC20711_REPORTS_BUNDLE: original classic scripts and inline report fixes, same order */\n",
+      "parts": [
+        {
+          "file": "reports/029-v750-professional-reports-module.js.part",
+          "name": "029-v750-professional-reports-module.js",
+          "after": "\n;\n\n"
+        },
+        {
+          "file": "reports/030-v752-native-pdf-fix.js.part",
+          "name": "030-v752-native-pdf-fix.js",
+          "after": "\n;\n\n"
+        },
+        {
+          "file": "reports/v753-pdf-delivery-fix.part",
+          "name": "v753-pdf-delivery-fix",
+          "after": "\n;\n\n"
+        },
+        {
+          "file": "reports/v754-report-bridge-fix.part",
+          "name": "v754-report-bridge-fix",
+          "after": "\n;\n\n"
+        },
+        {
+          "file": "reports/v755-match-selection-fix.part",
+          "name": "v755-match-selection-fix",
+          "after": "\n;\n\n"
+        },
+        {
+          "file": "reports/v756-direct-pdf-route.part",
+          "name": "v756-direct-pdf-route",
+          "after": "\n;\n\n"
+        },
+        {
+          "file": "reports/v757-final-pdf-router.part",
+          "name": "v757-final-pdf-router",
+          "after": "\n;\n"
+        }
+      ]
+    },
+    {
+      "output": "inline-v5117-v51113-postmatch-stats.js",
+      "marker": "VC20741",
+      "header": "",
+      "parts": [
+        {
+          "file": "analytics/v5117-postmatch-script.part",
+          "name": "v5117-postmatch-script",
+          "after": ";\n"
+        },
+        {
+          "file": "players/v5118-player-number-order.part",
+          "name": "v5118-player-number-order",
+          "after": ";\n"
+        },
+        {
+          "file": "match/v5119-match-position-script.part",
+          "name": "v5119-match-position-script",
+          "after": ";\n"
+        },
+        {
+          "file": "reports/v51110-full-match-pdf.part",
+          "name": "v51110-full-match-pdf",
+          "after": ";\n"
+        },
+        {
+          "file": "match/v51111-match-extra-data.part",
+          "name": "v51111-match-extra-data",
+          "after": ";\n"
+        },
+        {
+          "file": "training/v51112-training-stats-script.part",
+          "name": "v51112-training-stats-script",
+          "after": ";\n"
+        },
+        {
+          "file": "training/v51113-exercise-based-stats.part",
+          "name": "v51113-exercise-based-stats",
+          "after": "\n"
+        }
+      ]
+    },
+    {
+      "output": "102-vc1601-analysis-performance.js",
+      "marker": "VC20716",
+      "header": "/* VC20716_BUNDLE: preserved original scripts in HTML execution order. */\n",
+      "parts": [
+        {
+          "file": "analytics/100-vc159-stats-video-runtime.js.part",
+          "name": "100-vc159-stats-video-runtime.js",
+          "after": "\n\n;\n"
+        },
+        {
+          "file": "video/101-vc160-video-health-module.js.part",
+          "name": "101-vc160-video-health-module.js",
+          "after": "\n\n;\n"
+        },
+        {
+          "file": "analytics/102-vc1601-analysis-performance.js.part",
+          "name": "102-vc1601-analysis-performance.js",
+          "after": "\n"
+        }
+      ]
+    },
+    {
+      "output": "147-vc1730-analysis-workspace.js",
+      "marker": "VC20716",
+      "header": "/* VC20716_BUNDLE: preserved original scripts in HTML execution order. */\n",
+      "parts": [
+        {
+          "file": "app/148-vc1750-ui-scheduler.js.part",
+          "name": "148-vc1750-ui-scheduler.js",
+          "after": "\n\n;\n"
+        },
+        {
+          "file": "app/170-vc1900-unified-workflow.js.part",
+          "name": "170-vc1900-unified-workflow.js",
+          "after": "\n\n;\n"
+        },
+        {
+          "file": "app/143-vc1700-professional-workspace.js.part",
+          "name": "143-vc1700-professional-workspace.js",
+          "after": "\n\n;\n"
+        },
+        {
+          "file": "diagnostics/144-vc1703-functional-audit.js.part",
+          "name": "144-vc1703-functional-audit.js",
+          "after": "\n\n;\n"
+        },
+        {
+          "file": "training/145-vc1710-training-workspace.js.part",
+          "name": "145-vc1710-training-workspace.js",
+          "after": "\n\n;\n"
+        },
+        {
+          "file": "match/146-vc1720-match-workspace.js.part",
+          "name": "146-vc1720-match-workspace.js",
+          "after": "\n\n;\n"
+        },
+        {
+          "file": "analytics/147-vc1730-analysis-workspace.js.part",
+          "name": "147-vc1730-analysis-workspace.js",
+          "after": "\n"
+        }
+      ]
+    },
+    {
+      "output": "099-vc158-bench-runtime.js",
+      "marker": "VC20718",
+      "header": "/* V20.7.18 \u00b7 Historical, bench and opponent UI in original synchronous execution order. */\n",
+      "parts": [
+        {
+          "file": "match/096-vc155-bench-runtime.js.part",
+          "name": "096-vc155-bench-runtime.js",
+          "after": "\n\n"
+        },
+        {
+          "file": "analytics/097-vc156-historical-pro-runtime.js.part",
+          "name": "097-vc156-historical-pro-runtime.js",
+          "after": "\n\n"
+        },
+        {
+          "file": "tactical/098-vc157-opponent-intelligence-module.js.part",
+          "name": "098-vc157-opponent-intelligence-module.js",
+          "after": "\n\n"
+        },
+        {
+          "file": "match/099-vc158-bench-runtime.js.part",
+          "name": "099-vc158-bench-runtime.js",
+          "after": "\n"
+        }
+      ]
+    },
+    {
+      "output": "138-vc1655-tactical-video.js",
+      "marker": "VC20715",
+      "header": "/* VC20715_BUNDLE: preserved original deferred scripts; keep execution order. */\n",
+      "parts": [
+        {
+          "file": "reports/140-vc1657-professional-reports.js.part",
+          "name": "140-vc1657-professional-reports.js",
+          "after": "\n\n;\n"
+        },
+        {
+          "file": "analytics/139-vc1656-comparisons.js.part",
+          "name": "139-vc1656-comparisons.js",
+          "after": "\n\n;\n"
+        },
+        {
+          "file": "video/138-vc1655-tactical-video.js.part",
+          "name": "138-vc1655-tactical-video.js",
+          "after": "\n"
+        }
+      ]
+    },
+    {
+      "output": "168-vc1881-setter-pro.js",
+      "marker": "VC20714",
+      "header": "/* VC20714_BUNDLE: original source files in runtime execution order; do not reorder. */\n",
+      "parts": [
+        {
+          "file": "reports/135-vc1650-custom-worksheets.js.part",
+          "name": "135-vc1650-custom-worksheets.js",
+          "after": "\n\n;\n"
+        },
+        {
+          "file": "tactical/136-vc1651-tactical-laboratory.js.part",
+          "name": "136-vc1651-tactical-laboratory.js",
+          "after": "\n\n;\n"
+        },
+        {
+          "file": "analytics/167-vc1880-analysis-pro.js.part",
+          "name": "167-vc1880-analysis-pro.js",
+          "after": "\n\n;\n"
+        },
+        {
+          "file": "tactical/168-vc1881-setter-pro.js.part",
+          "name": "168-vc1881-setter-pro.js",
+          "after": "\n"
+        }
+      ]
+    },
+    {
+      "output": "026-v720-clip-studio-module.js",
+      "marker": "VC20710",
+      "header": "/* VC20710_BUNDLE: exact legacy modules, executed in original order; v20.7.10 */\n",
+      "parts": [
+        {
+          "file": "video/024-v702-video-persistence-hotfix.js.part",
+          "name": "024-v702-video-persistence-hotfix.js",
+          "after": "\n;\n\n"
+        },
+        {
+          "file": "video/025-v710-video-analysis-module.js.part",
+          "name": "025-v710-video-analysis-module.js",
+          "after": "\n;\n\n"
+        },
+        {
+          "file": "video/026-v720-clip-studio-module.js.part",
+          "name": "026-v720-clip-studio-module.js",
+          "after": "\n;\n"
+        }
+      ]
+    },
+    {
+      "output": "028-v740-live-scout-video-module.js",
+      "marker": "VC20710",
+      "header": "/* VC20710_BUNDLE: exact legacy modules, executed in original order; v20.7.10 */\n",
+      "parts": [
+        {
+          "file": "video/027-v730-live-delay-module.js.part",
+          "name": "027-v730-live-delay-module.js",
+          "after": "\n;\n\n"
+        },
+        {
+          "file": "video/028-v740-live-scout-video-module.js.part",
+          "name": "028-v740-live-scout-video-module.js",
+          "after": "\n;\n"
+        }
+      ]
+    },
+    {
+      "output": "132-vc1642-video-studio-pro.js",
+      "marker": "VC20714",
+      "header": "/* VC20714_BUNDLE: original source files in runtime execution order; do not reorder. */\n",
+      "parts": [
+        {
+          "file": "video/118-vc1611-video-sync-assistant.js.part",
+          "name": "118-vc1611-video-sync-assistant.js",
+          "after": "\n\n;\n"
+        },
+        {
+          "file": "video/119-vc1612-video-analytics.js.part",
+          "name": "119-vc1612-video-analytics.js",
+          "after": "\n\n;\n"
+        },
+        {
+          "file": "tactical/120-vc1613-zone-board.js.part",
+          "name": "120-vc1613-zone-board.js",
+          "after": "\n\n;\n"
+        },
+        {
+          "file": "scouting/130-vc1640-scouting-pro-cockpit.js.part",
+          "name": "130-vc1640-scouting-pro-cockpit.js",
+          "after": "\n\n;\n"
+        },
+        {
+          "file": "scouting/131-vc1641-code-assistant.js.part",
+          "name": "131-vc1641-code-assistant.js",
+          "after": "\n\n;\n"
+        },
+        {
+          "file": "video/121-vc16131-clip-studio-pro.js.part",
+          "name": "121-vc16131-clip-studio-pro.js",
+          "after": "\n\n;\n"
+        },
+        {
+          "file": "video/132-vc1642-video-studio-pro.js.part",
+          "name": "132-vc1642-video-studio-pro.js",
+          "after": "\n"
+        }
+      ]
+    },
+    {
+      "output": "162-vc1830-video-workspaces.js",
+      "marker": "VC20715",
+      "header": "/* VC20715_BUNDLE: preserved original deferred scripts; keep execution order. */\n",
+      "parts": [
+        {
+          "file": "video/155-vc17100-unified-video.js.part",
+          "name": "155-vc17100-unified-video.js",
+          "after": "\n\n;\n"
+        },
+        {
+          "file": "training/156-vc17110-training-video-pro.js.part",
+          "name": "156-vc17110-training-video-pro.js",
+          "after": "\n\n;\n"
+        },
+        {
+          "file": "video/157-vc17120-match-recording-pro.js.part",
+          "name": "157-vc17120-match-recording-pro.js",
+          "after": "\n\n;\n"
+        },
+        {
+          "file": "diagnostics/158-vc17121-install-health.js.part",
+          "name": "158-vc17121-install-health.js",
+          "after": "\n\n;\n"
+        },
+        {
+          "file": "video/159-vc1800-cross-video-evidence.js.part",
+          "name": "159-vc1800-cross-video-evidence.js",
+          "after": "\n\n;\n"
+        },
+        {
+          "file": "video/160-vc1810-video-studio-layout.js.part",
+          "name": "160-vc1810-video-studio-layout.js",
+          "after": "\n\n;\n"
+        },
+        {
+          "file": "video/161-vc1820-video-reliability.js.part",
+          "name": "161-vc1820-video-reliability.js",
+          "after": "\n\n;\n"
+        },
+        {
+          "file": "video/162-vc1830-video-workspaces.js.part",
+          "name": "162-vc1830-video-workspaces.js",
+          "after": "\n"
+        }
+      ]
+    },
+    {
+      "output": "vc2075-review-tools-unified.js",
+      "marker": "VC2075",
+      "header": "/* Volley Coach V20.7.5 \u00b7 Video montage, reports and bench UI, original deferred order preserved. */\n",
+      "parts": [
+        {
+          "file": "video/199-vc19317-video-montage-pro.js.part",
+          "name": "199-vc19317-video-montage-pro.js",
+          "after": "\n;\n"
+        },
+        {
+          "file": "reports/200-vc19318-worksheets-reports-pro.js.part",
+          "name": "200-vc19318-worksheets-reports-pro.js",
+          "after": "\n;\n"
+        },
+        {
+          "file": "match/201-vc19319-bench-client-pro.js.part",
+          "name": "201-vc19319-bench-client-pro.js",
+          "after": "\n;\n"
+        }
+      ]
+    },
+    {
+      "output": "vc2074-club-workspace-unified.js",
+      "marker": "VC2074",
+      "header": "/* Volley Coach V20.7.4 \u00b7 Club and workspace read-only UI, original deferred-script order preserved. */\n",
+      "parts": [
+        {
+          "file": "club/202-vc193191-data-contract.js.part",
+          "name": "202-vc193191-data-contract.js",
+          "after": "\n;\n"
+        },
+        {
+          "file": "club/203-vc193191-unified-workspace.js.part",
+          "name": "203-vc193191-unified-workspace.js",
+          "after": "\n;\n"
+        },
+        {
+          "file": "club/204-vc193192-domain-adapters.js.part",
+          "name": "204-vc193192-domain-adapters.js",
+          "after": "\n;\n"
+        },
+        {
+          "file": "club/205-vc193192-club-desk.js.part",
+          "name": "205-vc193192-club-desk.js",
+          "after": "\n;\n"
+        }
+      ]
+    },
+    {
+      "output": "vc2075-analysis-ui-unified.js",
+      "marker": "VC2075",
+      "header": "/* Volley Coach V20.7.5 \u00b7 Analysis UI modules, original deferred execution order preserved. */\n",
+      "parts": [
+        {
+          "file": "tactical/206-vc193195-professional-tactical-tables.js.part",
+          "name": "206-vc193195-professional-tactical-tables.js",
+          "after": "\n;\n"
+        },
+        {
+          "file": "analytics/191-vc19310-professional-analysis-architecture.js.part",
+          "name": "191-vc19310-professional-analysis-architecture.js",
+          "after": "\n;\n"
+        }
+      ]
+    },
+    {
+      "output": "vc2072-tactical-intelligence-unified.js",
+      "marker": "VC2072",
+      "header": "/* Volley Coach V20.7.2 \u00b7 Three independent read-only tactical modules in their original order. */\n",
+      "parts": [
+        {
+          "file": "analytics/227-vc2041-statistical-integrity.js.part",
+          "name": "227-vc2041-statistical-integrity.js",
+          "after": "\n;\n"
+        },
+        {
+          "file": "tactical/228-vc2042-rival-intelligence.js.part",
+          "name": "228-vc2042-rival-intelligence.js",
+          "after": "\n;\n"
+        },
+        {
+          "file": "tactical/229-vc2043-live-tactical-assistant.js.part",
+          "name": "229-vc2043-live-tactical-assistant.js",
+          "after": "\n;\n"
+        }
+      ]
+    },
+    {
+      "output": "vc2073-diagnostics-unified.js",
+      "marker": "VC2073",
+      "header": "/* Volley Coach V20.7.3 \u00b7 Three consecutive diagnostics/preflight UI modules, original source order. */\n",
+      "parts": [
+        {
+          "file": "diagnostics/230-vc2050-release-health.js.part",
+          "name": "230-vc2050-release-health.js",
+          "after": "\n// Node-only compatibility: expose the already bundled read-only diagnostics API.\nif(typeof module==='object'&&module.exports)module.__vc20728ReleaseHealth=module.exports;\n;\n"
+        },
+        {
+          "file": "diagnostics/231-vc2051-scouting-expert.js.part",
+          "name": "231-vc2051-scouting-expert.js",
+          "after": "\nif(typeof module==='object'&&module.exports)module.__vc20728ScoutingExpert=module.exports;\n;\n"
+        },
+        {
+          "file": "diagnostics/232-vc2052-architecture-foundation.js.part",
+          "name": "232-vc2052-architecture-foundation.js",
+          "after": "\nif(typeof module==='object'&&module.exports){\n if(module.__vc20728ReleaseHealth)Object.defineProperty(module.exports,'VC_RELEASE_HEALTH_2050',{\n  value:module.__vc20728ReleaseHealth,enumerable:false\n });\n if(module.__vc20728ScoutingExpert)Object.defineProperty(module.exports,'VC_SCOUT_EXPERT_2051',{\n  value:module.__vc20728ScoutingExpert,enumerable:false\n });\n}\n;\n"
+        }
+      ]
+    },
+    {
+      "output": "vc20722-sync-bridge-unified.js",
+      "marker": "VC20722",
+      "header": "/* V20.7.22 \u00b7 Eight identical, ordered classic sync/read-only scripts.\n * Original sources remain on disk for rollback; native CAS remains unchanged. */\n",
+      "parts": [
+        {
+          "file": "sync/218-vc2030-confirmed-realtime.js.part",
+          "name": "218-vc2030-confirmed-realtime.js",
+          "after": "\n"
+        },
+        {
+          "file": "sync/083-v138-realtime-mobile-runtime.js.part",
+          "name": "083-v138-realtime-mobile-runtime.js",
+          "after": "\n"
+        },
+        {
+          "file": "sync/219-vc2030-sync-status.js.part",
+          "name": "219-vc2030-sync-status.js",
+          "after": "\n"
+        },
+        {
+          "file": "sync/220-vc2031-entity-commands.js.part",
+          "name": "220-vc2031-entity-commands.js",
+          "after": "\n"
+        },
+        {
+          "file": "sync/221-vc2031-operation-pilot.js.part",
+          "name": "221-vc2031-operation-pilot.js",
+          "after": "\n"
+        },
+        {
+          "file": "sync/222-vc2032-migration-planner.js.part",
+          "name": "222-vc2032-migration-planner.js",
+          "after": "\n"
+        },
+        {
+          "file": "sync/223-vc2032-controlled-migration.js.part",
+          "name": "223-vc2032-controlled-migration.js",
+          "after": "\n"
+        },
+        {
+          "file": "sync/224-vc20321-competition-sync-diagnostics.js.part",
+          "name": "224-vc20321-competition-sync-diagnostics.js",
+          "after": "\n"
+        }
+      ]
+    },
+    {
+      "output": "198-vc193161-distribution-intelligence.js",
+      "marker": "VC20718",
+      "header": "/* V20.7.18 \u00b7 Preserved professional-view sources, independent deferred IIFEs. */\n",
+      "parts": [
+        {
+          "file": "video/194-vc193131-scout-video-score-model.js.part",
+          "name": "194-vc193131-scout-video-score-model.js",
+          "after": "\n\n"
+        },
+        {
+          "file": "video/195-vc19314-integrated-video-workspace.js.part",
+          "name": "195-vc19314-integrated-video-workspace.js",
+          "after": "\n\n"
+        },
+        {
+          "file": "scouting/196-vc19315-scouting-editor-pro.js.part",
+          "name": "196-vc19315-scouting-editor-pro.js",
+          "after": "\n\n"
+        },
+        {
+          "file": "scouting/197-vc19316-smart-scouting.js.part",
+          "name": "197-vc19316-smart-scouting.js",
+          "after": "\n\n"
+        },
+        {
+          "file": "tactical/198-vc193161-distribution-intelligence.js.part",
+          "name": "198-vc193161-distribution-intelligence.js",
+          "after": "\n"
+        }
+      ]
     }
   ]
 }

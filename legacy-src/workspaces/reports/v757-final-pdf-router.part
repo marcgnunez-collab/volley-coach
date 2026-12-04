@@ -1,0 +1,54 @@
+
+(()=>{
+'use strict';
+const official=window.scoutV757ExportOfficialPDF;
+const analysis=window.scoutV757ExportAnalysisPDF;
+
+if(typeof official==='function'){
+  window.scoutExportPDF=official;
+  window.scoutV752ExportOfficialPDF=official;
+  window.scoutV753ExportOfficialPDF=official;
+  window.scoutV754ExportOfficialPDF=official;
+  window.scoutV755ExportOfficialPDF=official;
+  window.scoutV756ExportOfficialPDF=official;
+}
+if(typeof analysis==='function'){
+  window.scoutExportAnalysisPDF=analysis;
+  window.scoutV752ExportAnalysisPDF=analysis;
+  window.scoutV753ExportAnalysisPDF=analysis;
+  window.scoutV754ExportAnalysisPDF=analysis;
+  window.scoutV755ExportAnalysisPDF=analysis;
+  window.scoutV756ExportAnalysisPDF=analysis;
+}
+
+function rewire(root=document){
+  (root.matches?.('button')?[root,...root.querySelectorAll('button')]:root.querySelectorAll?.('button')||[]).forEach(btn=>{
+    const txt=String(btn.textContent||'').trim().toLowerCase(),oc=String(btn.getAttribute('onclick')||'');
+    if(txt.includes('pdf análisis pro')||txt.includes('descargar análisis pro')){
+      btn.setAttribute('onclick','return scoutV757ExportAnalysisPDF()');
+    }else if(txt.includes('pdf hoja')||txt==='pdf'){
+      const id=(oc.match(/\((\d+)\)/)||[])[1];
+      btn.setAttribute('onclick',id?`return scoutV757ExportOfficialPDF(${id})`:'return scoutV757ExportOfficialPDF()');
+    }
+  });
+}
+rewire();
+new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1&&(n.matches?.('button')||n.querySelector?.('button')))rewire(n)}))).observe(document.body,{childList:true,subtree:true});
+
+const badge=document.getElementById('scout-v756-pdf-ready')||document.getElementById('scout-v755-pdf-ready')||document.getElementById('scout-v754-pdf-ready')||document.getElementById('scout-v753-pdf-ready');
+if(badge){
+  badge.id='scout-v757-pdf-ready';
+  badge.textContent='PDF 7.5.7 DIRECT ✓';
+  badge.title='Exportadores PDF ejecutados dentro del motor de scouting';
+}
+window.scoutV757FinalDiagnostics=function(){
+  return {
+    version:'7.5.7',
+    directOfficial:typeof window.scoutV757ExportOfficialPDF,
+    directAnalysis:typeof window.scoutV757ExportAnalysisPDF,
+    finalScoutExportPDF:window.scoutExportPDF===window.scoutV757ExportOfficialPDF,
+    finalAnalysisPDF:window.scoutExportAnalysisPDF===window.scoutV757ExportAnalysisPDF,
+    directDiagnostics:window.scoutV757PDFDirectDiagnostics?.()||null
+  };
+};
+})();

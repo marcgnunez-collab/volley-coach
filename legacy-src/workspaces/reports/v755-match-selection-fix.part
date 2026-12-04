@@ -1,0 +1,123 @@
+
+(()=>{
+'use strict';
+
+const VERSION='7.5.5';
+
+function allMatches(){
+  const lists=[];
+  try{
+    const x=window.VC_SCOUT_REPORT_BRIDGE?.getMatches?.();
+    if(Array.isArray(x))lists.push(...x);
+  }catch(_){}
+  try{
+    const x=window.VC_SCOUT_VIDEO_BRIDGE?.getMatches?.();
+    if(Array.isArray(x))lists.push(...x);
+  }catch(_){}
+  const map=new Map();
+  lists.forEach(m=>{
+    const id=Number(m?.id);
+    if(id&&!map.has(id))map.set(id,m);
+  });
+  return [...map.values()];
+}
+function selectedId(explicitId){
+  let id=Number(explicitId)||0;
+  if(!id){
+    try{id=Number(document.getElementById('scout-analysis-match')?.value)||0}catch(_){}
+  }
+  if(!id){
+    try{id=Number(window.VC_SCOUT_REPORT_BRIDGE?.getActiveId?.())||0}catch(_){}
+  }
+  if(!id){
+    try{id=Number(window.VC_SCOUT_VIDEO_BRIDGE?.getActiveId?.())||0}catch(_){}
+  }
+  return id;
+}
+function findSelectedMatch(explicitId){
+  const list=allMatches();
+  const id=selectedId(explicitId);
+  if(id){
+    const hit=list.find(m=>Number(m?.id)===id);
+    if(hit)return hit;
+  }
+  if(list.length){
+    return list.slice().sort((a,b)=>
+      String(b?.updatedAt||b?.date||'').localeCompare(String(a?.updatedAt||a?.date||''))
+      || Number(b?.id||0)-Number(a?.id||0)
+    )[0];
+  }
+  return null;
+}
+function errorNoMatch(explicitId){
+  const list=allMatches(),id=selectedId(explicitId);
+  const select=document.getElementById('scout-analysis-match');
+  const optionCount=select?.options?.length||0;
+  const msg=`No se ha podido localizar el partido para exportar.
+ID seleccionado: ${id||'ninguno'}
+Scoutings visibles para el módulo PDF: ${list.length}
+Opciones del selector de Análisis: ${optionCount}
+
+Vuelve a Scouting > Análisis y selecciona el partido.`;
+  window.scoutV753ShowPDFError?.('No se ha podido crear el PDF',new Error(msg));
+}
+function installReportSelector(){
+  if(!window.VC_V750_REPORTS)return;
+  window.VC_V750_REPORTS.selectedMatch=findSelectedMatch;
+}
+installReportSelector();
+
+const nativeOfficial=window.scoutV752ExportOfficialPDF;
+const nativeAnalysis=window.scoutV752ExportAnalysisPDF;
+
+window.scoutV755ExportOfficialPDF=function(id){
+  installReportSelector();
+  const m=findSelectedMatch(id);
+  if(!m){errorNoMatch(id);return false}
+  if(typeof nativeOfficial!=='function'){
+    window.scoutV753ShowPDFError?.('No se ha podido crear el PDF',new Error('El generador de hoja oficial no está cargado.'));
+    return false;
+  }
+  return nativeOfficial(Number(m.id));
+};
+
+window.scoutV755ExportAnalysisPDF=function(id){
+  installReportSelector();
+  const m=findSelectedMatch(id);
+  if(!m){errorNoMatch(id);return false}
+  if(typeof nativeAnalysis!=='function'){
+    window.scoutV753ShowPDFError?.('No se ha podido crear el PDF',new Error('El generador de análisis Pro no está cargado.'));
+    return false;
+  }
+  return nativeAnalysis(Number(m.id));
+};
+
+window.scoutV752ExportOfficialPDF=window.scoutV755ExportOfficialPDF;
+window.scoutV752ExportAnalysisPDF=window.scoutV755ExportAnalysisPDF;
+window.scoutV754ExportOfficialPDF=window.scoutV755ExportOfficialPDF;
+window.scoutV754ExportAnalysisPDF=window.scoutV755ExportAnalysisPDF;
+window.scoutExportPDF=window.scoutV755ExportOfficialPDF;
+window.scoutExportAnalysisPDF=window.scoutV755ExportAnalysisPDF;
+
+const oldBadge=document.getElementById('scout-v754-pdf-ready')||document.getElementById('scout-v753-pdf-ready');
+if(oldBadge){
+  oldBadge.id='scout-v755-pdf-ready';
+  oldBadge.textContent='PDF 7.5.7 ✓';
+  oldBadge.title='PDF V7.5.6: selección directa desde la lista de scoutings';
+}
+
+window.scoutV755PDFDiagnostics=function(){
+  const list=allMatches(),id=selectedId(),m=findSelectedMatch();
+  return {
+    version:VERSION,
+    selectedId:id||null,
+    matches:list.map(x=>({id:x.id,date:x.date,opponent:x.opponent})),
+    resolvedMatch:m?{id:m.id,date:m.date,opponent:m.opponent}:null,
+    selectorValue:document.getElementById('scout-analysis-match')?.value||null,
+    selectorOptions:document.getElementById('scout-analysis-match')?.options?.length||0,
+    reportBridge:!!window.VC_SCOUT_REPORT_BRIDGE,
+    videoBridge:!!window.VC_SCOUT_VIDEO_BRIDGE,
+    reports:!!window.VC_V750_REPORTS
+  };
+};
+})();
