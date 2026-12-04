@@ -377,8 +377,8 @@ window.scoutV891RecoverLostScoutings=async function(manual=false){
 
     if(result.rescued||result.replaced){
       /* Rebind active-team globals after rescuing. */
-      scoutingMatches=scoutContextMatches(equiposData?.[equipoActivo]?.scoutingMatches,scoutNormalizeMatch);
-      scoutingActiveId=scoutContextActiveId(equiposData?.[equipoActivo]?.scoutingActiveId);
+      scoutSession.scoutingMatches=scoutContextMatches(equiposData?.[equipoActivo]?.scoutingMatches,scoutNormalizeMatch);
+      scoutSession.scoutingActiveId=scoutContextActiveId(equiposData?.[equipoActivo]?.scoutingActiveId);
       guardarEstadoLocalSinCloud();
       try{scoutRender()}catch(_){}
       try{scoutRenderHome()}catch(_){}
@@ -403,7 +403,7 @@ window.scoutV891RecoverLostScoutings=async function(manual=false){
 /* Safer delete: create a checkpoint before deleting a scouting. */
 const v891DeleteBase=window.scoutDeleteSaved;
 window.scoutDeleteSaved=async function(id){
-  const m=scoutingMatches.find(x=>Number(x.id)===Number(id));
+  const m=scoutSession.scoutingMatches.find(x=>Number(x.id)===Number(id));
   if(m){
     try{
       const snap={type:'volley-coach-scout-recovery',version:V891_VERSION,teamId:equipoActivo,teamName:EQUIPOS?.[equipoActivo]?.nombre||equipoActivo,

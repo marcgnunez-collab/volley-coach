@@ -48,7 +48,7 @@ window.scoutV640CloseDrill=function(){$('scout-v640-drill-modal')?.classList.rem
 /* ===== V6.6.0 · PLAN DE PARTIDO ===== */
 let scoutV650Mode='setter';
 function scoutV650OpponentKey(name){return String(name||'Rival').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()||'rival'}
-function scoutV650Groups(){return window.VC_SCOUT_ANALYSIS_QUERY_20713.functions.scoutV650Groups({scoutActionCount,scoutArr,scoutV650OpponentKey,scoutingMatches})}
+function scoutV650Groups(){return window.VC_SCOUT_ANALYSIS_QUERY_20713.functions.scoutV650Groups({scoutActionCount,scoutArr,scoutV650OpponentKey,scoutingMatches:scoutSession.scoutingMatches})}
 function scoutV650SelectedGroup(){const key=$('scout-v650-rival')?.value||'',groups=scoutV650Groups();return groups.find(g=>g.key===key)||groups[0]||null}
 function scoutV650Matches(){const g=scoutV650SelectedGroup();if(!g)return[];const n=$('scout-v650-period')?.value||'all';return n==='all'?g.matches:g.matches.slice(0,Math.max(1,Number(n)||3))}
 function scoutV650PopulateRivals(force=false){const sel=$('scout-v650-rival');if(!sel)return;const groups=scoutV650Groups(),prev=force?'':sel.value;sel.innerHTML=groups.length?groups.map(g=>`<option value="${esc(g.key)}">${esc(g.name)} · ${g.matches.length} partido${g.matches.length===1?'':'s'}</option>`).join(''):'<option value="">Sin rivales con datos</option>';if(prev&&groups.some(g=>g.key===prev))sel.value=prev}

@@ -149,14 +149,14 @@ scoutNormalizeMatch=function(m){
 };
 window.VC_SCOUT_MATCH_VIDEO_DIAGNOSTICS_20550=()=>Object.freeze({...v20550MatchVideoStats,
   videoEnabled:v20550MatchVideoReady});
-scoutingMatches=scoutingMatches.map(scoutNormalizeMatch);
+scoutSession.scoutingMatches=scoutSession.scoutingMatches.map(scoutNormalizeMatch);
 
 const v690EmptyBase=estadoEquipoVacio;estadoEquipoVacio=function(id){const s=v690EmptyBase(id);if(!Array.isArray(s.scoutLineupTemplatesV690))s.scoutLineupTemplatesV690=[];return s};
 const v690CleanBase=limpiarEquipo;limpiarEquipo=function(raw,id){const s=v690CleanBase(raw,id);s.scoutLineupTemplatesV690=scoutArr(raw?.scoutLineupTemplatesV690).map(t=>({id:Number(t?.id)||Date.now(),name:String(t?.name||'Alineación'),baseLineup:scoutNormalizeLineup(t?.baseLineup),lineupRoles:scoutNormalizeRoles(t?.lineupRoles),libero:scoutNormalizeLibero(t?.libero),rotationNo:Math.min(6,Math.max(1,Number(t?.rotationNo)||1)),createdAt:String(t?.createdAt||scoutNow())}));return s};
 const v690MemBase=guardarEquipoEnMemoria;guardarEquipoEnMemoria=function(){const keep=scoutClone(equiposData?.[equipoActivo]?.scoutLineupTemplatesV690||[]);v690MemBase();if(equiposData?.[equipoActivo])equiposData[equipoActivo].scoutLineupTemplatesV690=keep};
 function scoutV690EnsureTeam(){if(!equiposData[equipoActivo])equiposData[equipoActivo]=estadoEquipoVacio(equipoActivo);if(!Array.isArray(equiposData[equipoActivo].scoutLineupTemplatesV690))equiposData[equipoActivo].scoutLineupTemplatesV690=[];return equiposData[equipoActivo]}
 function scoutV690EnsureMatch(m=scoutActive()){if(m&&!m.workflow)m.workflow=v690NormalizeWorkflow({});return m}
-scoutingMatches.forEach(scoutV690EnsureMatch);
+scoutSession.scoutingMatches.forEach(scoutV690EnsureMatch);
 
 function scoutV690Settings(){const defaults={keyOurs:'ALT_UP',keyRival:'ALT_DOWN',keyUndo:'ALT_Z',keyCode:'ALT_C',autoFocus:true,compactDefault:false,skillAliases:'',comboAliases:''};try{return {...defaults,...JSON.parse(localStorage.getItem(V690_SETTINGS_KEY)||'{}')}}catch(_){return defaults}}
 function scoutV690SetSettings(s){localStorage.setItem(V690_SETTINGS_KEY,JSON.stringify(s))}
@@ -207,7 +207,7 @@ function scoutV690RenderWorkflow(){const m=scoutV690EnsureMatch();scoutV690Rende
 const v690NextSetBase=window.scoutNextSet;window.scoutNextSet=function(serving){const out=v690NextSetBase(serving);const m=scoutV690EnsureMatch();scoutV690RenderWorkflow();return out};
 const v690CreateBase=window.scoutCreateMatch;window.scoutCreateMatch=function(){const out=v690CreateBase();const m=scoutV690EnsureMatch();if(m)scoutSave(false);scoutV690RenderWorkflow();return out};
 const v690FinishBase=window.scoutFinishMatch;window.scoutFinishMatch=function(){const m=scoutActive();if(m){const q=scoutV690Quality(m);if(q.n&&q.score<80){if(!confirm(`La calidad del scout es ${q.score}% y hay ${q.issues.length} incidencias. ¿Finalizar igualmente?`)){scoutV690OpenReview();return}}}return v690FinishBase()};
-const v690TeamBase=window.cambiarEquipo;window.cambiarEquipo=function(id){const out=v690TeamBase(id);scoutV690EnsureTeam();scoutingMatches=scoutingMatches.map(scoutNormalizeMatch);scoutV690RenderWorkflow();return out};
+const v690TeamBase=window.cambiarEquipo;window.cambiarEquipo=function(id){const out=v690TeamBase(id);scoutV690EnsureTeam();scoutSession.scoutingMatches=scoutSession.scoutingMatches.map(scoutNormalizeMatch);scoutV690RenderWorkflow();return out};
 
 function scoutV690KeyId(e){if(e.altKey&&e.key==='ArrowUp')return'ALT_UP';if(e.altKey&&e.key==='ArrowDown')return'ALT_DOWN';if(e.ctrlKey&&e.key==='ArrowUp')return'CTRL_UP';if(e.ctrlKey&&e.key==='ArrowDown')return'CTRL_DOWN';if(e.altKey&&String(e.key).toLowerCase()==='z')return'ALT_Z';if(e.ctrlKey&&e.shiftKey&&String(e.key).toLowerCase()==='z')return'CTRL_SHIFT_Z';if(e.altKey&&String(e.key).toLowerCase()==='c')return'ALT_C';if(e.ctrlKey&&String(e.key).toLowerCase()==='k')return'CTRL_K';return''}
 /* V12.5 removed unreachable function: scoutV690AppendEval */
@@ -238,7 +238,7 @@ const v6100MemBase=guardarEquipoEnMemoria;guardarEquipoEnMemoria=function(){cons
 v20549OpponentIdentityReady=true;
 // V20.5.50 · Same V6.10.0 initialization moment, without a second match wrapper.
 v20550MatchVideoReady=true;
-scoutingMatches=scoutingMatches.map(scoutNormalizeMatch);
+scoutSession.scoutingMatches=scoutSession.scoutingMatches.map(scoutNormalizeMatch);
 
 function scoutV6100ResolveOpponent(action,m=scoutActive()){if(action?.team!=='opponent')return action;const prof=scoutV6100Profile(m?.opponent),label=String(action.playerLabel||action.playerNameSnapshot||'').trim();if(!prof||!label)return action;const num=(label.match(/#?\s*(\d+)/)||[])[1]||'',name=label.replace(/#?\s*\d+\s*[·\-]?\s*/,'').trim().toLowerCase();let p=prof.players.find(x=>num&&String(x.number)===String(num));if(!p&&name)p=prof.players.find(x=>String(x.name||'').toLowerCase()===name);if(p){action.opponentPlayerUid=p.uid;action.playerNameSnapshot=action.playerNameSnapshot||p.name;action.playerNumberSnapshot=action.playerNumberSnapshot||p.number}return action}
 const v6100PushBase=scoutPushAction;scoutPushAction=function(action){scoutV6100ResolveOpponent(action);const out=v6100PushBase(action);if($('scouting')?.classList.contains('active'))setTimeout(()=>{scoutV6100RenderLiveWarning();scoutV6100RenderTimeline()},0);return out};

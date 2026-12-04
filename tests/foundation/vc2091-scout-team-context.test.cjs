@@ -9,7 +9,8 @@ const old={matches:(raw,normalize)=>(Array.isArray(raw)?raw:[]).map(normalize),a
 test('canonical source generates the exact synchronous runtime, with every migrated callsite accounted for',async()=>{
  const {generateTeamContext,rewriteTeamContext,names}=await import('../../scripts/generate-scout-team-context.mjs');
  assert.equal(generateTeamContext(root),5);assert.equal(names.length,5);
- for(const {after,count} of changes)assert.equal(source.split(after).length-1,count);
+ const beforeSession=require('../../test-audit/fixtures/scouting-core-before-lazy-reports.cjs').restoreSessionBindings(source);
+ for(const {after,count} of changes)assert.equal(beforeSession.split(after).length-1,count);
  assert.equal(changes.reduce((n,r)=>n+r.count,0),21);
  assert.throws(()=>rewriteTeamContext(root,source.replace('/* VC2091_TEAM_CONTEXT_BEGIN */','/* broken */')),/boundary/);
  assert.match(JSON.parse(read('package.json')).scripts.prebuild,/generate-scout-team-context\.mjs --check/);

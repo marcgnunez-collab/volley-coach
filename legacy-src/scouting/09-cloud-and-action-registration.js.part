@@ -10,16 +10,16 @@ if(typeof v6106ApplyCloudBase==='function')window.aplicarEstadoCloud=function(st
   const out=v6106ApplyCloudBase(state);
   const v1526LocalDirty=(()=>{try{return window.VC_V962_CLOUD_EFFICIENT?.diagnostics?.().dirty===true||localStorage.getItem('v1523_cloud_dirty')==='1'}catch(_){return localStorage.getItem('v1523_cloud_dirty')==='1'}})();
   if(snapshot&&activeId&&!v6106SuppressActiveRecovery&&v1526LocalDirty){
-    const idx=scoutingMatches.findIndex(x=>Number(x.id)===Number(activeId));
+    const idx=scoutSession.scoutingMatches.findIndex(x=>Number(x.id)===Number(activeId));
     if(idx>=0){
-      const remote=scoutingMatches[idx];
+      const remote=scoutSession.scoutingMatches[idx];
       const localTs=Date.parse(snapshot.updatedAt||snapshot.createdAt||0)||0;
       const remoteTs=Date.parse(remote?.updatedAt||remote?.createdAt||0)||0;
-      if(localTs>=remoteTs)scoutingMatches[idx]=snapshot;
-    }else scoutingMatches.push(snapshot);
-    scoutingActiveId=activeId;
+      if(localTs>=remoteTs)scoutSession.scoutingMatches[idx]=snapshot;
+    }else scoutSession.scoutingMatches.push(snapshot);
+    scoutSession.scoutingActiveId=activeId;
     if(!equiposData[equipoActivo])equiposData[equipoActivo]=estadoEquipoVacio(equipoActivo);
-    equiposData[equipoActivo].scoutingMatches=scoutClone(scoutingMatches);
+    equiposData[equipoActivo].scoutingMatches=scoutClone(scoutSession.scoutingMatches);
     equiposData[equipoActivo].scoutingActiveId=activeId;
     scoutV6106Pin(activeId);
     guardarEquipoEnMemoria();
@@ -38,7 +38,7 @@ if(typeof v6106ApplyCloudBase==='function')window.aplicarEstadoCloud=function(st
 window.scoutSaveLineup=function(){
   const m=scoutV6106ResolveLineupMatch();
   if(!m){alert('No se ha podido recuperar la sesión de scouting activa. Vuelve a abrir el partido desde Partidos guardados.');return false}
-  scoutingActiveId=m.id;scoutV6106Pin(m.id);
+  scoutSession.scoutingActiveId=m.id;scoutV6106Pin(m.id);
   if(m.status==='finished'){alert('Este scouting está finalizado y no se puede modificar.');return false}
   vcEnsureProMatch(m);
 
@@ -332,10 +332,10 @@ function scoutV6107RepairRotationHistory(m){
 }
 
 // Al cargar partidos antiguos, recuperar la alineación rival y reparar las etiquetas R1–R6.
-scoutingMatches.forEach(m=>{try{scoutV6107SyncOpponentLineup(m,true);scoutV6107RepairRotationHistory(m);m.dataVersion=V6107_VERSION}catch(_){}});
+scoutSession.scoutingMatches.forEach(m=>{try{scoutV6107SyncOpponentLineup(m,true);scoutV6107RepairRotationHistory(m);m.dataVersion=V6107_VERSION}catch(_){}});
 if(scoutActive()){scoutV6107SyncOpponentLineup(scoutActive(),true);scoutV6107RepairRotationHistory(scoutActive())}
 // Persistir la migración sin forzar un cambio de pantalla.
-try{if(scoutingMatches.length)scoutSave(false)}catch(_){}
+try{if(scoutSession.scoutingMatches.length)scoutSave(false)}catch(_){}
 
 
 /* ===== V6.10.8 · CONTACT ZONES =====

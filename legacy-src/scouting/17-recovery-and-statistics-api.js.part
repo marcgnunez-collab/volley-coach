@@ -44,7 +44,7 @@ window.scoutV892RestoreCandidate=async function(key){
   if(!confirm(`Restaurar ${c.teamName} vs ${c.match.opponent||'Rival'}?\n\n${c.counts.rallies} rallies · ${c.counts.actions} acciones\nFuente: ${c.source}`))return false;
   v892ProtectBeforeRestore();const team=c.teamId,restored=scoutNormalizeMatch(c.match);if(!equiposData[team])equiposData[team]=estadoEquipoVacio(team);
   const list=scoutArr(equiposData[team].scoutingMatches).map(scoutNormalizeMatch),idx=list.findIndex(m=>Number(m.id)===Number(restored.id));if(idx>=0)list[idx]=restored;else list.push(restored);equiposData[team].scoutingMatches=scoutClone(list);
-  if(team===equipoActivo){scoutingMatches=scoutClone(list).map(scoutNormalizeMatch);if(restored.status!=='finished')scoutingActiveId=Number(restored.id)||scoutingActiveId;equiposData[team].scoutingActiveId=scoutingActiveId||null;guardarEquipoEnMemoria()}
+  if(team===equipoActivo){scoutSession.scoutingMatches=scoutClone(list).map(scoutNormalizeMatch);if(restored.status!=='finished')scoutSession.scoutingActiveId=Number(restored.id)||scoutSession.scoutingActiveId;equiposData[team].scoutingActiveId=scoutSession.scoutingActiveId||null;guardarEquipoEnMemoria()}
   guardarEstadoLocalSinCloud();await v892WriteV702(team,list,equiposData[team].scoutingActiveId||null);try{scoutRenderHome();scoutRenderAnalysis();scoutRender()}catch(_){}
   await window.scoutV892ScanRecovery();alert('Scouting restaurado y protegido de nuevo en la copia independiente.');return true;
 };
@@ -53,7 +53,7 @@ window.scoutV892RestoreAll=async function(){
   if(!confirm(`Restaurar ${rows.length} copias recuperables?`))return;v892ProtectBeforeRestore();const byTeam=new Map();
   for(const c of rows){const team=c.teamId,restored=scoutNormalizeMatch(c.match);if(!equiposData[team])equiposData[team]=estadoEquipoVacio(team);const list=byTeam.get(team)||scoutArr(equiposData[team].scoutingMatches).map(scoutNormalizeMatch);const idx=list.findIndex(m=>Number(m.id)===Number(restored.id));if(idx>=0)list[idx]=restored;else list.push(restored);byTeam.set(team,list)}
   for(const [team,list] of byTeam){equiposData[team].scoutingMatches=scoutClone(list);await v892WriteV702(team,list,equiposData[team].scoutingActiveId||null)}
-  scoutingMatches=scoutContextMatches(equiposData?.[equipoActivo]?.scoutingMatches,scoutNormalizeMatch);scoutingActiveId=scoutContextActiveId(equiposData?.[equipoActivo]?.scoutingActiveId);guardarEquipoEnMemoria();guardarEstadoLocalSinCloud();try{scoutRenderHome();scoutRenderAnalysis();scoutRender()}catch(_){}
+  scoutSession.scoutingMatches=scoutContextMatches(equiposData?.[equipoActivo]?.scoutingMatches,scoutNormalizeMatch);scoutSession.scoutingActiveId=scoutContextActiveId(equiposData?.[equipoActivo]?.scoutingActiveId);guardarEquipoEnMemoria();guardarEstadoLocalSinCloud();try{scoutRenderHome();scoutRenderAnalysis();scoutRender()}catch(_){}
   await window.scoutV892ScanRecovery();alert('Recuperación múltiple completada.');
 };
 function v892Download(obj,name){const blob=new Blob([JSON.stringify(obj,null,2)],{type:'application/json;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1200)}
@@ -124,7 +124,7 @@ async function v893RestoreMatch(teamId,raw,source='vault'){
   const restored=scoutNormalizeMatch(raw);if(!restored?.id)return false;
   const current=v893CurrentState(teamId,restored.id);if(current)await v893CheckpointMatch(current,'before-restore',true,teamId,'local');
   if(!equiposData[teamId])equiposData[teamId]=estadoEquipoVacio(teamId);const list=scoutArr(equiposData[teamId].scoutingMatches).map(scoutNormalizeMatch),idx=list.findIndex(m=>Number(m.id)===Number(restored.id));if(idx>=0)list[idx]=restored;else list.push(restored);equiposData[teamId].scoutingMatches=scoutClone(list);
-  if(teamId===equipoActivo){scoutingMatches=scoutClone(list).map(scoutNormalizeMatch);if(restored.status!=='finished')scoutingActiveId=Number(restored.id)||scoutingActiveId;equiposData[teamId].scoutingActiveId=scoutingActiveId||null;guardarEquipoEnMemoria()}
+  if(teamId===equipoActivo){scoutSession.scoutingMatches=scoutClone(list).map(scoutNormalizeMatch);if(restored.status!=='finished')scoutSession.scoutingActiveId=Number(restored.id)||scoutSession.scoutingActiveId;equiposData[teamId].scoutingActiveId=scoutSession.scoutingActiveId||null;guardarEquipoEnMemoria()}
   guardarEstadoLocalSinCloud();try{await v892WriteV702(teamId,list,equiposData[teamId].scoutingActiveId||null)}catch(_){}
   await v893CheckpointMatch(restored,'restore',true,teamId,'local');try{scoutRenderHome();scoutRenderAnalysis();scoutRender()}catch(_){}return true;
 }

@@ -80,8 +80,8 @@ function historicalHarness(bridge){
  const pendingDb=[];
  let reader=null,confirmMutate=()=>{},fileTarget=null;
  const ctx={window:{VC_HISTORICAL_RESTORE_LANE_20578:bridge},
-  equipoActivo:'club-a',scoutingActiveId:1,scoutingMatches:matches,
-  scoutActive:()=>ctx.scoutingMatches.find(m=>Number(m.id)===Number(ctx.scoutingActiveId))||null,
+  equipoActivo:'club-a',scoutSession:{scoutingActiveId:1,scoutingMatches:matches},
+  scoutActive:()=>ctx.scoutSession.scoutingMatches.find(m=>Number(m.id)===Number(ctx.scoutSession.scoutingActiveId))||null,
   v680Key:which=>which,
   v680DBGet:()=>{calls.read++;return new Promise(resolve=>{pendingDb.push(resolve)})},
   v680When:iso=>iso,
@@ -99,18 +99,18 @@ function historicalHarness(bridge){
   resolveDb:backup=>{assert.ok(pendingDb.length>0);pendingDb.shift()(backup)},
   setConfirmMutation:fn=>confirmMutate=fn,
   switchTeam:()=>{ctx.equipoActivo='club-b'},
-  switchMatch:()=>{ctx.scoutingActiveId=2},
+  switchMatch:()=>{ctx.scoutSession.scoutingActiveId=2},
   startLive:()=>{current.status='live'},
   modifyHistory:()=>{current.opponent='Cambiado'},
-  replaceList:()=>{ctx.scoutingMatches=ctx.scoutingMatches.slice()},
-  replaceMatch:()=>{ctx.scoutingMatches[0]={...current}},
+  replaceList:()=>{ctx.scoutSession.scoutingMatches=ctx.scoutSession.scoutingMatches.slice()},
+  replaceMatch:()=>{ctx.scoutSession.scoutingMatches[0]={...current}},
   importFile:()=>{
    fileTarget={files:[{name:'backup.json'}],value:'backup.json'};
    return ctx.window.scoutV680ImportBackup({target:fileTarget});
   },
   finishRead:data=>{assert.ok(reader,'reader started');reader.result=data;reader.onload()},
   importedFileValue:()=>fileTarget?.value,
-  saved:()=>ctx.scoutingMatches.find(m=>m.id===1),
+  saved:()=>ctx.scoutSession.scoutingMatches.find(m=>m.id===1),
   stats:()=>ctx.window.VC_HISTORICAL_RESTORE_DIAGNOSTICS_20578()};
 }
 

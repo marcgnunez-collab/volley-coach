@@ -10,7 +10,7 @@ function scoutV6108MigrateAction(a){
   return changed;
 }
 let v6108Migrated=false;
-scoutingMatches.forEach(m=>{
+scoutSession.scoutingMatches.forEach(m=>{
   let changed=false;
   scoutArr(m.sets).forEach(s=>scoutArr(s.rallies).forEach(r=>scoutArr(r.actions).forEach(a=>{if(scoutV6108MigrateAction(a))changed=true})));
   scoutArr(m.liveRally?.actions).forEach(a=>{if(scoutV6108MigrateAction(a))changed=true});
@@ -100,9 +100,9 @@ window.scoutRenderPerformanceAnalytics=function(){
   if(tacBox){const profiles=scoutTacticalRotationProfiles(m,team);tacBox.innerHTML=`<div class="scout-tactical-grid">${profiles.map(r=>{const k1L=r.k1Total-r.k1Won,k2L=r.k2Total-r.k2Won;return `<div class="scout-tactical-card"><div class="scout-tactical-head"><b>R${r.no}</b><span>${esc(r.setterLine)}</span></div><div class="scout-tactical-body"><p><span>Colocador</span><b>${r.setterPos?r.setterPos.toUpperCase():'—'}</b></p><p><span>Atacantes delanteros</span><b>${r.frontAttackers||'—'}</b></p><p><span>Destino más usado</span><b>${r.topTarget?esc(V620_COMBO_LABELS[r.topTarget]||r.topTarget):'—'}</b></p><p><span>K1 G-P</span><b>${r.k1Total?scoutV6109GpText(r.k1Won-k1L,r.k1Won,k1L):'—'}</b></p><p><span>K2 G-P</span><b>${r.k2Total?scoutV6109GpText(r.k2Won-k2L,r.k2Won,k2L):'—'}</b></p></div></div>`}).join('')}</div>`}
 };
 const scoutV6109HomeBase=window.scoutRenderHome;
-window.scoutRenderHome=function(){scoutV6109HomeBase();const m=scoutActive()||scoutingMatches.slice().sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)))[0]||null;if(!m)return;const a=scoutAnalysis(m),sideLost=a.sideTotal-a.sideWon,breakLost=a.breakTotal-a.breakWon;if($('scout-home-sideout'))$('scout-home-sideout').textContent=a.sideTotal?scoutV6109GpText(a.sideWon-sideLost,a.sideWon,sideLost):'—';if($('scout-home-break'))$('scout-home-break').textContent=a.breakTotal?scoutV6109GpText(a.breakWon-breakLost,a.breakWon,breakLost):'—'};
+window.scoutRenderHome=function(){scoutV6109HomeBase();const m=scoutActive()||scoutSession.scoutingMatches.slice().sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)))[0]||null;if(!m)return;const a=scoutAnalysis(m),sideLost=a.sideTotal-a.sideWon,breakLost=a.breakTotal-a.breakWon;if($('scout-home-sideout'))$('scout-home-sideout').textContent=a.sideTotal?scoutV6109GpText(a.sideWon-sideLost,a.sideWon,sideLost):'—';if($('scout-home-break'))$('scout-home-break').textContent=a.breakTotal?scoutV6109GpText(a.breakWon-breakLost,a.breakWon,breakLost):'—'};
 
-scoutingMatches.forEach(m=>{m.dataVersion=V6109_VERSION});const v6109Active=scoutActive();if(v6109Active)v6109Active.dataVersion=V6109_VERSION;
+scoutSession.scoutingMatches.forEach(m=>{m.dataVersion=V6109_VERSION});const v6109Active=scoutActive();if(v6109Active)v6109Active.dataVersion=V6109_VERSION;
 
 
 /* ===== V7.0.1 · VIDEO SCOUTING / DATA VOLLEY STYLE =====
@@ -254,4 +254,4 @@ window.scoutV6100OpenPostMatch=function(m=scoutActive()){
 };
 
 // Keep saved matches tagged with the new statistics schema.
-scoutingMatches.forEach(m=>{m.dataVersion='7.0.1'});
+scoutSession.scoutingMatches.forEach(m=>{m.dataVersion='7.0.1'});

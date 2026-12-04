@@ -959,7 +959,7 @@ window.scoutV861SaveFinalResult=async function(finalize=false){
 
   if(finalize){
     try{if(typeof window.scoutV680Backup==='function')await window.scoutV680Backup('manual-final-result',true)}catch(_){}
-    scoutingActiveId=null;
+    scoutSession.scoutingActiveId=null;
     scoutSave(false);
     try{scoutV6102ExitToArchive()}catch(_){showView('scout-dashboard',botonVista('scout-dashboard'))}
   }else{

@@ -17,6 +17,21 @@ const recordAdapters={
 // Restoring them before the previous exact adapter checks preserves every frozen
 // historical digest, including all untouched native mutation/writer bytes.
 const oldFallbacks=require('./scout-fallbacks-v2080.json');
+// Reverse only the explicitly migrated session binding references for historical
+// byte-level regression checks. Behavior tests run the real new source.
+function restoreSessionBindings(core){
+ const begin='/* VC2094_SESSION_BEGIN */',end='/* VC2094_SESSION_END */';
+ const a=core.indexOf(begin),b=core.indexOf(end,a);
+ if(a<0){assert.ok(!core.includes(end));return core;}
+ assert.ok(b>a&&core.indexOf(begin,a+1)<0&&core.indexOf(end,b+1)<0);
+ const init='const scoutSession=createScoutSession(scoutContextMatches(equiposData?.[equipoActivo]?.scoutingMatches,scoutNormalizeMatch),scoutContextActiveId(equiposData?.[equipoActivo]?.scoutingActiveId));';
+ assert.equal(core.slice(b+end.length+1,b+end.length+1+init.length),init);
+ const before='let scoutingMatches=scoutContextMatches(equiposData?.[equipoActivo]?.scoutingMatches,scoutNormalizeMatch);\nlet scoutingActiveId=scoutContextActiveId(equiposData?.[equipoActivo]?.scoutingActiveId);';
+ core=core.slice(0,a)+before+core.slice(b+end.length+1+init.length);
+ assert.equal((core.match(/scoutSession\.scouting(?:Matches|ActiveId)\b/g)||[]).length,134,'exact session reference migration');
+ assert.equal(core.split('scoutingMatches:scoutSession.scoutingMatches}').length,2,'exact shorthand migration');
+ return core.replace('scoutingMatches:scoutSession.scoutingMatches}','scoutingMatches}').replaceAll('scoutSession.scoutingMatches','scoutingMatches').replaceAll('scoutSession.scoutingActiveId','scoutingActiveId');
+}
 function restoreTeamContext(core){
  const begin='/* VC2091_TEAM_CONTEXT_BEGIN */',end='/* VC2091_TEAM_CONTEXT_END */\n';
  const a=core.indexOf(begin),b=core.indexOf(end,a);
@@ -65,7 +80,7 @@ function restoreRallyCore(core){
  assert.ok(!core.includes('/* VC2093_'),'unknown rally core boundary');return core;
 }
 function restoreHistoricFallbacks(core){
- core=restoreTeamContext(restoreCommandLanes(restoreRallyCore(core)));
+ core=restoreTeamContext(restoreCommandLanes(restoreRallyCore(restoreSessionBindings(core))));
  for(const [name,old] of Object.entries(oldFallbacks)){
   const begin=`/* VC2081_GENERATED_${name}_BEGIN */`,end=`/* VC2081_GENERATED_${name}_END */`;
   const a=core.indexOf(begin),b=core.indexOf(end,a);
@@ -149,3 +164,5 @@ module.exports.stripRecordAdapters=stripRecordAdapters;
 module.exports.restoreHistoricFallbacks=restoreHistoricFallbacks;
 
 module.exports.restoreRallyCore=restoreRallyCore;
+
+module.exports.restoreSessionBindings=restoreSessionBindings;

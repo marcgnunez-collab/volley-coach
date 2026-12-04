@@ -15,7 +15,7 @@ function part(text,start,end){
  assert.ok(a>=0&&b>a,'extract '+start);
  return text.slice(a,b);
 }
-const modern=part(source,'/* V20.5.50 · V6.9 workflow','scoutingMatches=scoutingMatches.map(scoutNormalizeMatch);');
+const modern=part(source,'/* V20.5.50 · V6.9 workflow','scoutSession.scoutingMatches=scoutSession.scoutingMatches.map(scoutNormalizeMatch);');
 const oldFirst=part(old,'const v690NormMatchBase=scoutNormalizeMatch;',
  '/* V6.10.0 · Historical video/rally');
 const oldSecond=old.slice(old.indexOf('const v6100NormMatchBase=scoutNormalizeMatch;'));

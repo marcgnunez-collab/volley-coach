@@ -135,7 +135,7 @@ test('V20.5.53 removes only the V7.0 rally wrapper, not video mapping or scoring
  assert.ok(!source.includes('const v700NormRallyBase=scoutNormalizeRally'));
  assert.ok(source.includes('v20553RallyVideoReady=true'));
  assert.ok(require('../../test-audit/fixtures/scouting-core-before-lazy-reports.cjs').stripRecordAdapters(source).includes('function scoutNormalizeRally(r){const x='));
- assert.ok(source.includes('scoutingMatches=scoutingMatches.map(scoutNormalizeMatch);scoutingMatches.forEach(m=>{if(m.video?.syncOffset!=null)v700ApplyMapping(m)});'));
+ assert.ok(source.includes('scoutSession.scoutingMatches=scoutSession.scoutingMatches.map(scoutNormalizeMatch);scoutSession.scoutingMatches.forEach(m=>{if(m.video?.syncOffset!=null)v700ApplyMapping(m)});'));
  assert.ok(source.includes('const v700SaveBase=scoutSave'));
  assert.ok(source.includes('const v861SetsScoreBase=scoutSetsScore'));
  assert.ok(source.includes('v20552ManualResultReady=true'));

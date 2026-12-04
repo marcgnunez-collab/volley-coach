@@ -100,7 +100,7 @@ const analysisSource=read('021-core-scouting-v150-monolithic.js').split('\n')
  .find(line=>line.startsWith('function scoutMatchForAnalysis()'));
 function analysisHarness({matches,selected,activeId,active,bridge}){
  const window={VC_MATCH_CONTEXT_2061:bridge},context=vm.createContext({window,
-  scoutingMatches:matches,scoutingActiveId:activeId,$:()=>selected===null?null:{value:selected},
+  scoutSession:{scoutingMatches:matches,scoutingActiveId:activeId},$:()=>selected===null?null:{value:selected},
   scoutActive:()=>active});
  vm.runInContext(analysisSource,context,{timeout:1000});
  return vm.runInContext('scoutMatchForAnalysis()',context,{timeout:1000});
