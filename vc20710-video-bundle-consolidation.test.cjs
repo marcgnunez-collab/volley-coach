@@ -19,7 +19,7 @@ const oldHashes={
  '024-v702-video-persistence-hotfix.js':'7db51e0814df8f869b55cf2755cb4e97d16552500f7a590f182cfdfe105e1ea6',
  '025-v710-video-analysis-module.js':'514b3311e32b28e6b23dd7c92177eec165b000c719ace32814273b6aadda1ce8',
  '026-v720-clip-studio-module.js':'e3bcdb5da6fc5bdbf21326eef9d650587f0f305d3e9aa780a7cd24e678385a8a',
- '027-v730-live-delay-module.js':'3612d6994d90c875f13a1864e0cf18c1f6322d8d74ff7fa49b77130686df8e05',
+ '027-v730-live-delay-module.js':'2a9b71051e36250987423e5ef7ca807ae56d1a07b081c1997a945dfb11f8c9c5',
  '028-v740-live-scout-video-module.js':'f09cf649e4a2c0d57da0140666d7f8e3625b007be611255c564a7d2c5844133e'
 };
 const groups={
@@ -33,7 +33,7 @@ function extract(bundle,name){
  return bundle.slice(a+start.length,b);
 }
 
-test('five unchanged original video module bodies execute in the same order from only two bundles',()=>{
+test('four unchanged video module bodies and the V20.7.58 Delay revision execute in order from two bundles',()=>{
  for(const [target,names] of Object.entries(groups)){
   const bundle=read(target);
   new vm.Script(bundle,{filename:target});
@@ -42,8 +42,8 @@ test('five unchanged original video module bodies execute in the same order from
    const marker=`/* VC20710_SOURCE_BEGIN:${name} */`,at=bundle.indexOf(marker);
    assert.ok(at>pos,'video module order maintained: '+name);
    pos=at;
-   assert.equal(sha(extract(bundle,name)),oldHashes[name],'original module content is byte-for-byte identical');
-   if(name!==target)assert.equal(sha(read(name)),oldHashes[name],'retired source remains unchanged until final cleanup');
+   assert.equal(sha(extract(bundle,name)),oldHashes[name],'module matches its pinned revision');
+   if(name!==target)assert.equal(sha(read(name)),oldHashes[name],'retired source fixture matches the pinned revision');
   }
  }
 });

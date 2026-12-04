@@ -57,12 +57,16 @@ export function verifyInlineRuntime(){
  const historical='./021-core-scouting-v150-monolithic.js?v=20.7.0&amp;rev=20.7.18';
  assert.equal(reconstructed.split(revised).length,3,'the two native core URLs must use the current scouting core revision');
  const videoHotfixes=[
+  ['\n          <option value="fullhd">Full HD · hasta 1080p / 30 FPS</option>',''],
   ['./026-v720-clip-studio-module.js?v=16.0.2.1&amp;rev=20.7.10&amp;hotfix=20.7.56','./026-v720-clip-studio-module.js?v=16.0.2.1&amp;rev=20.7.10'],
-  ['./036-v760-remote-camera-module.js?v=19.2.1&amp;hotfix=20.7.56','./036-v760-remote-camera-module.js?v=19.2.1']
+  ['./036-v760-remote-camera-module.js?v=19.2.1&amp;hotfix=20.7.58','./036-v760-remote-camera-module.js?v=19.2.1'],
+  ['./028-v740-live-scout-video-module.js?v=20.7.0&amp;rev=20.7.10&amp;hotfix=20.7.58','./028-v740-live-scout-video-module.js?v=20.7.0&amp;rev=20.7.10'],
+  ['<option value="fluid">Fluido · 540p / 24 FPS</option>','<option value="fluid">Fluido · 360p / 24 FPS</option>'],
+  ['<option value="balanced" selected>Equilibrado · 720p / 25 FPS</option>','<option value="balanced" selected>Equilibrado · 540p / 25 FPS</option>']
  ];
  let restored=reconstructed.replaceAll(revised,historical);
  for(const [active,original] of videoHotfixes)restored=restored.replaceAll(active,original);
- assert.equal(digest(restored),manifest.sourceIndexSha256,'Reinserting the scripts and restoring only the approved core revision must recover pre-migration index.html');
+ assert.equal(digest(restored),manifest.sourceIndexSha256,'Reinserting the scripts and restoring only the approved core revision and video hotfix edits must recover pre-migration index.html');
  const sw=readFileSync(join(root,'service-worker.js'),'utf8');
  const cachePaths=Array.from(sw.matchAll(/'\.\/(inline-v2074[3456]-[^']+\.js)'/g),m=>m[1]);
  assert.deepEqual(cachePaths,manifest.scripts.filter(r=>r.status==='extracted').map(r=>r.path),'PWA must precache all extracted scripts in order');

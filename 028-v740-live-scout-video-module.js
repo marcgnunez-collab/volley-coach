@@ -73,6 +73,7 @@ const state={
   totalFrames:0,
   health:'ESPERANDO',
   proTickCount:0,
+  rateControl:null,
   qualityProfile:'balanced',
   autoRecovery:true,
   captureRestarts:0,
@@ -89,9 +90,10 @@ const state={
   userScrubbing:false
 };
 const QUALITY_PROFILES=Object.freeze({
-  fluid:Object.freeze({label:'Fluido · 360p / 24 FPS',width:640,height:360,fps:24,bitrate:850000}),
-  balanced:Object.freeze({label:'Equilibrado · 540p / 25 FPS',width:960,height:540,fps:25,bitrate:1500000}),
-  high:Object.freeze({label:'Alta calidad · 720p / 30 FPS',width:1280,height:720,fps:30,bitrate:2500000})
+  fluid:Object.freeze({label:'Fluido · 540p / 24 FPS',width:960,height:540,fps:24,bitrate:2400000}),
+  balanced:Object.freeze({label:'Equilibrado · 720p / 25 FPS',width:1280,height:720,fps:25,bitrate:4000000}),
+  high:Object.freeze({label:'Alta calidad · 720p / 30 FPS',width:1280,height:720,fps:30,bitrate:5500000}),
+  fullhd:Object.freeze({label:'Full HD · hasta 1080p / 30 FPS',width:1920,height:1080,fps:30,bitrate:8000000})
 });
 function quality(){return QUALITY_PROFILES[state.qualityProfile]||QUALITY_PROFILES.balanced}
 
@@ -161,7 +163,7 @@ function updateUi(){
   if($('live-delay-auto-recovery'))$('live-delay-auto-recovery').checked=state.autoRecovery;
   if($('live-delay-quality-note')){
     $('live-delay-quality-note').textContent=state.sourceMode==='remote'
-      ?'En móvil WebRTC ajusta el codificador del delay, no la cámara remota.'
+      ?`${quality().width}×${quality().height} máx. · ${quality().fps} FPS · ${Math.round(quality().bitrate/1000)} kbps · solo Delay (no modifica LIVE).`
       :`${quality().width}×${quality().height} · ${quality().fps} FPS · ${Math.round(quality().bitrate/1000)} kbps`;
   }
   if($('live-delay-engine')){
@@ -210,7 +212,7 @@ function resetProTelemetry(){
   state.recoveryAttempts=0;state.maxAbsDrift=0;state.sumAbsDrift=0;state.driftSamples=0;
   state.chunkIntervals=[];state.chunkMaxInterval=0;state.lastChunkTimestamp=0;
   state.droppedBase=0;state.totalFramesBase=0;state.droppedFrames=0;state.totalFrames=0;
-  state.health='ESPERANDO';state.proTickCount=0;
+  state.health='ESPERANDO';state.proTickCount=0;state.rateControl=null;
 }
 function recordChunkArrival(){
   const now=Date.now();
@@ -286,7 +288,7 @@ function destroyMse(){
   const v=delayed();
   try{if(state.sourceBuffer&&state.mediaSource?.readyState==='open')state.mediaSource.endOfStream()}catch(_){}
   state.sourceBuffer=null;state.mediaSource=null;state.appendQueue=[];state.queueBytes=0;state.appendBusy=false;state.prunePending=false;
-  state.playbackStarted=false;state.lastSeekAt=0;state.lastPlayAttemptAt=0;state.waitingAt=0;
+  state.playbackStarted=false;state.lastSeekAt=0;state.lastPlayAttemptAt=0;state.waitingAt=0;state.rateControl=null;
   if(v){try{v.pause()}catch(_){};v.removeAttribute('src');try{v.load()}catch(_){}}
   if(state.mediaUrl){try{URL.revokeObjectURL(state.mediaUrl)}catch(_){}state.mediaUrl=null}
 }
@@ -458,6 +460,16 @@ function maintainDelayLegacy(force=false){
 // Pro controller: choose one stable target; gently correct drift. A seek is
 // reserved for initial acquisition, a true out-of-range position, or a long
 // verified stall. No second pipeline is created and REC is never touched.
+function vcDelayRateControl(previous,diff,now){
+  if(!Number.isFinite(diff))return {at:now,filtered:0,rate:1};
+  if(previous&&now>=previous.at&&now-previous.at<750)return previous;
+  const fresh=!previous||now<previous.at||now-previous.at>3000;
+  const filtered=fresh?diff:previous.filtered*.6+diff*.4;
+  // Ignore normal sub-second edge oscillation from recorder chunk arrivals.
+  const deadband=(previous?.rate===1||fresh)?0.55:0.25;
+  const rate=Math.abs(filtered)<deadband?1:Math.max(.95,Math.min(1.05,1+filtered*.025));
+  return {at:now,filtered,rate};
+}
 function maintainDelayPro(force=false){
   if(!state.running||state.mode!=='delay')return;
   const v=delayed(),r=bufferedRange();
@@ -496,6 +508,7 @@ function maintainDelayPro(force=false){
       state.lastSeekAt=now;
       state.lastProgressAt=now;
       state.lastProgressPosition=seekTarget;
+      state.rateControl=null;
       state.seekCorrections++;
       if(!initial&&(bufferedStall||noProgress)){
         state.playbackRecoveries++;state.recoveryAttempts++;state.engineRecoveryAt=now;
@@ -503,7 +516,8 @@ function maintainDelayPro(force=false){
       if(state.waitingAt){state.playbackStallMs+=now-state.waitingAt;state.waitingAt=0;}
     }catch(err){console.warn('Video Engine Pro seek',err)}
   }else if(state.playbackStarted&&!v.seeking){
-    const wanted=delayPolicy?.playbackRate(diff)??Math.max(.95,Math.min(1.05,1+diff*.025));
+    state.rateControl=vcDelayRateControl(state.rateControl,diff,now);
+    const wanted=state.rateControl.rate;
     if(Math.abs((Number(v.playbackRate)||1)-wanted)>.009)v.playbackRate=wanted;
   }
   if(v.paused&&!v.seeking&&!state.autoplayBlocked&&now-state.lastPlayAttemptAt>=1200){
@@ -688,7 +702,8 @@ async function startRecorder(){
   }
 
   // Encoding a normalized mobile camera and decoding the delayed stream are
-  // simultaneous; use a moderate bitrate to protect CPU and append latency.
+  // simultaneous. The Delay profile budgets more bits for fast ball/player motion;
+  // it does not change the incoming WebRTC publisher or the independent REC.
   const bitrate=quality().bitrate;
   const options=state.mime?{mimeType:state.mime,videoBitsPerSecond:bitrate}:{videoBitsPerSecond:bitrate};
   let rec;
@@ -1022,6 +1037,10 @@ window.liveDelayDiagnostics=function(){
     requestedLocalHeight:quality().height,
     requestedLocalFps:quality().fps,
     requestedEncoderBitrate:quality().bitrate,
+    actualEncoderBitrate:state.recorder?.videoBitsPerSecond||null,
+    actualDelayEncoderSettings:(()=>{const settings=(state.recorderStream||state.stream)?.getVideoTracks?.()[0]?.getSettings?.()||{};return {width:settings.width||null,height:settings.height||null,frameRate:settings.frameRate||null}})(),
+    actualDelayPlaybackSize:{width:v?.videoWidth||null,height:v?.videoHeight||null},
+    filteredDriftSeconds:state.rateControl?.filtered??null,
     sourceMode:state.sourceMode,
     actualCameraSettings:(()=>{const settings=state.stream?.getVideoTracks?.()[0]?.getSettings?.()||{};return {width:settings.width||null,height:settings.height||null,frameRate:settings.frameRate||null}})(),
     autoRecovery:state.autoRecovery,

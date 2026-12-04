@@ -41,6 +41,9 @@ const state={
   delayFrameMode:'',
   delayFrameLastDrawAt:0,
   delayFrameFps:30,
+  delayManualTrack:null,
+  delayLastMediaTime:null,
+  delayDuplicateFrames:0,
   delayFrameGeneration:0,
   delayDrawnFrames:0,
   delaySkippedFrames:0,
@@ -482,7 +485,7 @@ function vcWaitForVideoDimensions(video,timeout=2500){
     tick();
   });
 }
-function vcDelayCanvasSpec(video){
+function vcDelayCanvasSpec(video,profile){
   const mode=state.viewOrientation||'auto';
   const d=vcVideoIntrinsic(video);
   const rotation=vcDesiredRotation(video,mode);
@@ -494,11 +497,13 @@ function vcDelayCanvasSpec(video){
     const rh=Math.abs(rotation)%180===90?d.w:d.h;
     landscape=rw>=rh;
   }
-  return {
-    mode,rotation,
-    width:landscape?1280:720,
-    height:landscape?720:1280
-  };
+  // Fix the encoder geometry at startup. Never enlarge a known source just
+  // to meet the selected maximum; a higher source resolution requires restarting Delay.
+  const quarter=Math.abs(rotation)%180===90;
+  const rw=quarter?d.h:d.w,rh=quarter?d.w:d.h;
+  const long=Math.max(2,Math.max(rw,rh)||Number(profile?.width)||1280);
+  const short=Math.max(2,Math.min(rw,rh)||Number(profile?.height)||720);
+  return {mode,rotation,width:landscape?long:short,height:landscape?short:long};
 }
 function vcNextDelayFrame(timestamp,deadline,interval){
   if(!deadline||timestamp>deadline+interval*2)return timestamp+interval;
@@ -510,17 +515,21 @@ function vcScheduleDelayFrame(video){
   if(typeof video?.requestVideoFrameCallback==='function'){
     state.delayFrameMode='rvfc';
     const token=state.delayFrameGeneration;
-    state.delayFrameHandle=video.requestVideoFrameCallback(ts=>{if(token===state.delayFrameGeneration)vcDrawDelayNormalizedFrame(ts,video)});
+    state.delayFrameHandle=video.requestVideoFrameCallback((ts,metadata)=>{if(token===state.delayFrameGeneration)vcDrawDelayNormalizedFrame(ts,video,metadata)});
   }else{
     state.delayFrameMode='raf';
     const token=state.delayFrameGeneration;
     state.delayFrameHandle=requestAnimationFrame(ts=>{if(token===state.delayFrameGeneration)vcDrawDelayNormalizedFrame(ts,video)});
   }
 }
-function vcDrawDelayNormalizedFrame(timestamp,expectedVideo){
+function vcDrawDelayNormalizedFrame(timestamp,expectedVideo,metadata){
   const canvas=state.delayCanvas,ctx=state.delayCtx,video=state.delaySourceVideo;
   // An old callback may run after a camera reconnect; it must not start a second loop.
   if(!canvas||!ctx||!video||(expectedVideo&&expectedVideo!==video))return;
+  const mediaTime=metadata?.mediaTime;
+  if(Number.isFinite(mediaTime)&&mediaTime===state.delayLastMediaTime){
+    state.delayDuplicateFrames++;vcScheduleDelayFrame(video);return;
+  }
   // Pace both RVFC and RAF against the encoder profile, using a moving
   // deadline rather than a strict last-frame gap (which can halve 30fps).
   if(Number.isFinite(timestamp)){
@@ -547,9 +556,12 @@ function vcDrawDelayNormalizedFrame(timestamp,expectedVideo){
         ctx.rotate(spec.rotation*Math.PI/180);
         ctx.drawImage(video,-sw*scale/2,-sh*scale/2,sw*scale,sh*scale);
         state.delayDrawnFrames++;
+        if(Number.isFinite(mediaTime))state.delayLastMediaTime=mediaTime;
       }finally{
         try{ctx.restore()}catch(_){}
       }
+      // Publish a completed frame, not an intermediate canvas paint.
+      if(state.delayManualTrack)state.delayManualTrack.requestFrame();
     }
   }catch(err){
     console.warn('V9.5.9 delay frame transient error',err);
@@ -579,6 +591,7 @@ window.vcStopDelayNormalizer=function(){
     }
   }catch(_){}
   state.delayFrameGeneration++;state.delayFrameHandle=null;state.delayFrameMode='';state.delayFrameLastDrawAt=0;
+  state.delayManualTrack=null;state.delayLastMediaTime=null;
   try{state.delayStream?.getTracks?.().forEach(t=>t.stop())}catch(_){}
   try{state.delaySourceStream?.getTracks?.().forEach(t=>t.stop())}catch(_){}
   try{if(state.delaySourceOwned&&video){video.pause();video.srcObject=null;video.remove()}}catch(_){}
@@ -605,21 +618,47 @@ async function vcCreateDelayNormalizedStream(source,profile={}){
   }
 
   await vcWaitForVideoDimensions(video,3000);
-  const spec=vcDelayCanvasSpec(video);
+  const spec=vcDelayCanvasSpec(video,profile);
   // V19.2.1: honor the Delay encoder quality profile. Previously the remote
   // normalizer always rendered 1280×720 @30 even when 'Fluido' was selected;
   // decoding WebRTC + rendering + encoding + MSE decoding overloaded laptops.
+  const portrait=spec.height>spec.width;
+  const maxLong=Math.min(1920,Math.max(160,Number(profile.width)||1280));
+  const maxShort=Math.min(1080,Math.max(90,Number(profile.height)||720));
+  const ratio=Math.min(1,(portrait?maxShort:maxLong)/spec.width,(portrait?maxLong:maxShort)/spec.height);
+  const even=n=>Math.max(2,Math.round(n*ratio/2)*2);
   const chosen=window.VC_VIDEO_DELAY_POLICY_1921?.canvasSize?.(spec.width,spec.height,profile)||{
-    width:spec.width,height:spec.height,fps:30
+    width:even(spec.width),height:even(spec.height),fps:Math.max(12,Math.min(30,Number(profile.fps)||30))
   };
   const canvas=document.createElement('canvas');
   canvas.width=chosen.width;canvas.height=chosen.height;
-  const ctx=canvas.getContext('2d',{alpha:false,desynchronized:true});
+  // Delay is recorded from complete canvas frames. Prefer synchronized drawing
+  // to the low-latency canvas mode, which can introduce tearing on some GPUs.
+  const ctx=canvas.getContext('2d',{alpha:false,desynchronized:false});
   if(!ctx)throw new Error('No se pudo crear el canvas de orientación.');
+  ctx.imageSmoothingEnabled=true;
+  ctx.imageSmoothingQuality='high';
   state.delayFrameFps=Number(chosen.fps)>0?Number(chosen.fps):30;
   state.delayCanvas=canvas;state.delayCtx=ctx;state.delaySourceVideo=video;
+  let stream=null;
+  // Manual canvas capture is optional. Probe it before the recorder starts,
+  // and stop only the owned probe tracks if the browser lacks support.
+  let probe=null;
+  try{
+    probe=canvas.captureStream(0);
+    const track=probe.getVideoTracks()[0];
+    if(typeof track?.requestFrame==='function'){
+      track.requestFrame();state.delayManualTrack=track;stream=probe;
+    }
+  }catch(_){state.delayManualTrack=null;}
+  if(!stream){
+    try{probe?.getTracks?.().forEach(t=>t.stop())}catch(_){}
+    state.delayManualTrack=null;stream=canvas.captureStream(chosen.fps);
+  }
+  state.delayDrawnFrames=0;state.delaySkippedFrames=0;state.delayDuplicateFrames=0;
   vcDrawDelayNormalizedFrame();
-  const stream=canvas.captureStream(chosen.fps);
+  // Hint only on the owned canvas track, never on the incoming LIVE track.
+  try{const track=stream.getVideoTracks()[0];if(track&&'contentHint' in track)track.contentHint='motion'}catch(_){}
   state.delayStream=stream;
   return stream;
 }
@@ -1158,6 +1197,9 @@ window.vcRemoteCameraDiagnostics=function(){
     delayOrientationFix:state.delayOrientationFix,
     delayNormalizerActive:!!state.delayStream,
     delayFrameDrawn:state.delayDrawnFrames,
+    delayCaptureMode:state.delayManualTrack?'manual-frame':'automatic',
+    delayDuplicateFrames:state.delayDuplicateFrames,
+    delayCanvasSize:state.delayCanvas?{width:state.delayCanvas.width,height:state.delayCanvas.height}:null,
     delayFallbackFramesSkipped:state.delaySkippedFrames,
     recordingFallbackFramesSkipped:state.recordingSkippedFrames,
     remoteConnected:state.connected,
