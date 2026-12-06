@@ -8,6 +8,7 @@ import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {REPORT_FILE,stripReportLayout} from './scripts/generate-report-video-adapters.mjs';
 import {STATIC_EXT,COMPILED_ESM,excludedFromPublication,CANONICAL_ASSET_SOURCES} from './scripts/publication-policy.mjs';
+import {readPublishedCanonicalAsset} from './scripts/compact-stylesheet.mjs';
 import {auditPublishedAssets} from './scripts/audit-publication.mjs';
 import {CLASSIC_BUILD_SOURCES,renderClassicAsset,preserveBuildOnlyScripts,restoreBuildOnlyScripts} from './scripts/build-classic-assets.mjs';
 import {useCanonicalDomainEntry} from './scripts/canonical-domain-entry.mjs';
@@ -65,8 +66,8 @@ function preserveLegacyRuntime(){
     this.emitFile({type:'asset',fileName:entry.name,source});
    }
    // Canonical static assets retain their public URLs, including stylesheet cascade order.
-   for(const [fileName,sourcePath] of Object.entries(CANONICAL_ASSET_SOURCES))
-    this.emitFile({type:'asset',fileName,source:await readFile(path.join(ROOT,sourcePath))});
+   for(const fileName of Object.keys(CANONICAL_ASSET_SOURCES))
+    this.emitFile({type:'asset',fileName,source:readPublishedCanonicalAsset(ROOT,fileName)});
    for(const fileName of Object.keys(CLASSIC_BUILD_SOURCES))
     this.emitFile({type:'asset',fileName,source:renderClassicAsset(ROOT,fileName)});
    // A fresh offline installation must have the fingerprinted Vite bundles,

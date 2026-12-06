@@ -6,6 +6,7 @@ import {createRequire} from 'node:module';
 const ts=createRequire(import.meta.url)('typescript');
 import {fileURLToPath} from 'node:url';
 import {STATIC_EXT,excludedFromPublication,CANONICAL_ASSET_SOURCES} from './publication-policy.mjs';
+import {readPublishedCanonicalAsset} from './compact-stylesheet.mjs';
 import {CLASSIC_BUILD_SOURCES,renderClassicAsset} from './build-classic-assets.mjs';
 import {REPORT_FILE,stripReportLayout} from './generate-report-video-adapters.mjs';
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
@@ -24,7 +25,7 @@ export function auditPublishedAssets(root=ROOT,dist=path.join(root,'dist')){
  for(const name of expected){
   if(!actual.has(name)||['index.html','service-worker.js'].includes(name))continue;
   try{
-   const source=name===REPORT_FILE?Buffer.from(stripReportLayout(read(name).toString('utf8'),read('src/features/reports/match-report-layout.mjs').toString('utf8'))):Object.hasOwn(CLASSIC_BUILD_SOURCES,name)?renderClassicAsset(root,name):read(CANONICAL_ASSET_SOURCES[name]??name);
+   const source=name===REPORT_FILE?Buffer.from(stripReportLayout(read(name).toString('utf8'),read('src/features/reports/match-report-layout.mjs').toString('utf8'))):Object.hasOwn(CLASSIC_BUILD_SOURCES,name)?renderClassicAsset(root,name):Object.hasOwn(CANONICAL_ASSET_SOURCES,name)?readPublishedCanonicalAsset(root,name):read(name);
    if(!source.equals(built(name)))errors.push('Published bytes differ: '+name);
   }catch(error){errors.push(name+': '+error.message);}
  }

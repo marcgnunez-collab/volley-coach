@@ -38,7 +38,7 @@ const baseline={
  "vc2053-modular-core.css": "89c2520ae27b40c6b22481cc7bb351a04bedb781896365dab3b54b19f9202dc8",
  "vc2055-domain.css": "2f804965d4bcf02f45c4cf77e41bd0722d86a7f3d1e8381a32435ca5aad8a085"
 };
-test('all 35 canonical stylesheets retain their byte-exact cascade and stable public URLs',()=>{
+test('all 35 canonical stylesheets retain their historical cascade and stable public URLs',()=>{
  const html=read('index.html').toString(),sandbox={self:{addEventListener(){}},URL};
  vm.runInNewContext(read('service-worker.js').toString()+'\nglobalThis.shell=SHELL;',sandbox);
  const links=[...html.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*href="\.\/([^"?]+)\?[^"]*"/g)].map(m=>m[1]);
@@ -47,7 +47,18 @@ test('all 35 canonical stylesheets retain their byte-exact cascade and stable pu
  assert.deepEqual(links,["inline-styles-01.css", "vc2011-durable-sync-journal.css", "inline-styles-02.css", "vc17-workspace.css", "inline-styles-03.css", "vc2075-video-styles-extracted.css", "inline-styles-04.css", "vc19311-professional-screens.css", "inline-styles-05.css", "vc19312-video-scoreboard.css", "vc193131-scout-scoreboard-pro.css", "vc2071-video-editor-unified.css", "vc19316-smart-scouting.css", "inline-styles-06.css", "vc193161-distribution-intelligence.css", "vc19317-video-montage-pro.css", "vc19318-worksheets-reports-pro.css", "vc19319-bench-client-pro.css", "vc2074-club-workspace-unified.css", "vc2071-professional-workspaces-unified.css", "vc2071-global-reliability-unified.css", "vc2001-sync-reliability.css", "vc2071-device-match-unified.css", "vc2021-scouting-speed-pro.css", "vc2022-match-intelligence.css", "vc2023-professional-scouting-workspace.css", "vc20241-data-volley-layout-refinement.css", "vc2025-rally-review-pro.css", "vc2040-training-pro-workflow.css", "vc2041-2043-tactical-intelligence.css", "vc2050-release-health.css", "vc2051-scouting-expert.css", "vc2052-architecture-foundation.css", "vc2053-modular-core.css", "vc2055-domain.css"],'original stylesheet cascade order');
  for(const [name,source] of Object.entries(STYLE_SOURCES)){
   assert.equal(fs.existsSync(path.join(root,name)),false,name);
-  assert.equal(crypto.createHash('sha256').update(read(source)).digest('hex'),baseline[name],name);
+  let original=read(source);
+  if(name==='vc20241-data-volley-layout-refinement.css'){
+   // V20.16.1 adds eight match-scoped design tokens. Their literal fallbacks
+   // are the previous values; undo only this explicit migration for parity.
+   const tokens={'gap':'5px','radius':'3px','surface':'#eaf0f7','border':'#cad8e7','video-bg':'#101e2a','control-bg':'#fff','control-text':'#22517d','control-border':'#b6cee4'};
+   const block=Object.entries(tokens).map(([k,v])=>'--vc-match-'+k+':'+v+';').join('');
+   const css=original.toString('utf8');assert.ok(css.includes('#scout-match-mode{'+block));
+   let restored=css.replace(block,'');let uses=0;
+   restored=restored.replace(/var\(--vc-match-([a-z-]+),([^()]+)\)/g,(_,key,fallback)=>{assert.equal(fallback,tokens[key]);uses++;return fallback;});
+   assert.equal(uses,12);original=Buffer.from(restored);
+  }
+  assert.equal(crypto.createHash('sha256').update(original).digest('hex'),baseline[name],name);
   assert.equal(sandbox.shell.filter(n=>n==='./'+name).length,1,name);
  }
 });
@@ -55,5 +66,5 @@ test('root cleanup does not hide stylesheet bytes or omit initial assets',async(
  const {measure}=await import('../../scripts/architecture-budget.mjs'),metrics=measure(root);
  assert.equal(metrics.rootCssBytes,0);
  assert.equal(metrics.totalStylesheetBytes,Object.values(STYLE_SOURCES).reduce((n,f)=>n+read(f).length,0));
- assert.equal(metrics.totalStylesheetBytes,1334553);
+ assert.equal(metrics.totalStylesheetBytes,1335059);
 });

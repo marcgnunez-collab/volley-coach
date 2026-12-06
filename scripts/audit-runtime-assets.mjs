@@ -6,7 +6,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import vm from 'node:vm';
 import {CLASSIC_BUILD_SOURCES,renderClassicAsset} from './build-classic-assets.mjs';
-import {CANONICAL_ASSET_SOURCES} from './publication-policy.mjs';
+import {canonicalSourcePath} from './publication-policy.mjs';
 
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
 const ASSET=/\.(?:js|mjs|css|webmanifest|html|png|svg|ico|webp|jpe?g|gif|woff2?)$/i;
@@ -74,7 +74,7 @@ export function auditRuntimeAssets(root=ROOT){
   const target=canonicalLocal(root,value);
   if(!target){errors.push(`${origin}: unsafe local reference ${value}`);return;}
   const name=path.relative(root,target).replaceAll(path.sep,'/');
-  const physical=path.join(root,CLASSIC_BUILD_SOURCES[name]??CANONICAL_ASSET_SOURCES[name]??name);
+  const physical=path.join(root,canonicalSourcePath(name,CLASSIC_BUILD_SOURCES));
   if(!existsSync(physical)||!statSync(physical).isFile())errors.push(`${origin}: missing file ${name}`);
   owner.add(name);
  };

@@ -41,7 +41,8 @@ async function fixture(){
   if(e.name===REPORT_FILE)write(e.name,stripReportLayout(read(e.name),read('src/features/reports/match-report-layout.mjs')));
   else fs.copyFileSync(path.join(root,e.name),path.join(dir,e.name));
  }
- for(const [name,source] of Object.entries(CANONICAL_ASSET_SOURCES))fs.copyFileSync(path.join(root,source),path.join(dir,name));
+ const {readPublishedCanonicalAsset}=await import('../../scripts/compact-stylesheet.mjs');
+ for(const name of Object.keys(CANONICAL_ASSET_SOURCES))write(name,readPublishedCanonicalAsset(root,name));
  const {CLASSIC_BUILD_SOURCES,renderClassicAsset}=await import('../../scripts/build-classic-assets.mjs');
  for(const name of Object.keys(CLASSIC_BUILD_SOURCES))write(name,renderClassicAsset(root,name));
  fs.mkdirSync(path.join(dir,'assets'));write('assets/index-fixture.js','export {};');
@@ -60,8 +61,11 @@ test('publication contract checks all root bytes, references, cache and rejects 
   fs.writeFileSync(entry,'export {};');
   const classic='vc2076-training-catalog-data.js',classicFile=path.join(dir,classic),classicBytes=fs.readFileSync(classicFile);
   fs.unlinkSync(classicFile);assert.ok(auditPublishedAssets(root,dir).errors.includes('Missing published asset: '+classic));
-  fs.writeFileSync(classicFile,'damaged');assert.ok(auditPublishedAssets(root,dir).errors.includes('Published bytes differ: '+classic));
-  fs.writeFileSync(classicFile,classicBytes);assert.deepEqual(auditPublishedAssets(root,dir).errors,[]);
+  const css='vc20241-data-volley-layout-refinement.css',cssFile=path.join(dir,css),cssBytes=fs.readFileSync(cssFile);
+  fs.writeFileSync(classicFile,'damaged');fs.appendFileSync(cssFile,'\nbody{color:red}');
+  const corrupted=auditPublishedAssets(root,dir).errors;
+  assert.ok(corrupted.includes('Published bytes differ: '+classic));assert.ok(corrupted.includes('Published bytes differ: '+css));
+  fs.writeFileSync(cssFile,cssBytes);fs.writeFileSync(classicFile,classicBytes);assert.deepEqual(auditPublishedAssets(root,dir).errors,[]);
   const workspace='166-vc1860-training-planner.js',workspaceFile=path.join(dir,workspace),workspaceBytes=fs.readFileSync(workspaceFile);
   fs.unlinkSync(workspaceFile);assert.ok(auditPublishedAssets(root,dir).errors.includes('Missing published asset: '+workspace));
   fs.writeFileSync(workspaceFile,'damaged');assert.ok(auditPublishedAssets(root,dir).errors.includes('Published bytes differ: '+workspace));

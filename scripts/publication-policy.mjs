@@ -49,3 +49,8 @@ export const STYLE_SOURCES=Object.freeze({
 });
 export const CANONICAL_ASSET_SOURCES=Object.freeze({...LAZY_SOURCES,...STYLE_SOURCES});
 export function excludedFromPublication(name,retired){return retired.has(name)||COMPILED_ESM.has(name)||VITE_REPLACED_CLASSIC.has(name)||SOURCE_ONLY.has(name);}
+
+// Resolve a stable browser URL to its single source, including generated classic assets.
+export function canonicalSourcePath(name,classicSources={}){
+ return Object.hasOwn(classicSources,name)?classicSources[name]:Object.hasOwn(CANONICAL_ASSET_SOURCES,name)?CANONICAL_ASSET_SOURCES[name]:name;
+}

@@ -1,6 +1,6 @@
 {
   "name": "volley-coach",
-  "version": "20.16.0",
+  "version": "20.16.1",
   "private": true,
   "scripts": {
     "dev": "vite --host 127.0.0.1",
@@ -41,6 +41,7 @@
     "audit:training-menu": "node scripts/generate-training-menu.mjs --check"
   },
   "devDependencies": {
+    "postcss": "8.5.33",
     "typescript": "5.9.3",
     "vite": "8.3.8"
   },

@@ -10,7 +10,8 @@ const api=require('../../test-audit/canonical-analysis-fixture.cjs').requireRunt
 const {readSource}=require('../../test-audit/canonical-analysis-fixture.cjs');
 const references=[...html.matchAll(/(?:src|href)=["']\.\/([^"'?#]+)(?:\?[^"']*)?["']/g)].map(x=>x[1]);
 const {CLASSIC_BUILD_SOURCES}=require('../../scripts/build-classic-assets.mjs');
-const absent=[...new Set(references)].filter(f=>!fs.existsSync(path.join(root,CLASSIC_BUILD_SOURCES[f]??f)));
+const {canonicalSourcePath}=require('../../scripts/publication-policy.mjs');
+const absent=[...new Set(references)].filter(f=>!fs.existsSync(path.join(root,canonicalSourcePath(f,CLASSIC_BUILD_SOURCES))));
 
 test('all referenced JavaScript modules exist',()=>{
  assert.deepEqual(absent.filter(f=>f.endsWith('.js')),[]);
