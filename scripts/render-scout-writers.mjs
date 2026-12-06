@@ -6,8 +6,8 @@ import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
 const ROUTES='scripts/scout-writer-routes.json';
-const IDS=['action','snapshot','reset','nextSet','undo','rotateOurs','rotateOpponent','point','deleteAction','substitutionBase','substitutionPro','editRally','lineup','lineupSync','clockEnsure','clockResume','clockPause','clockElapsed','activateMatch','createProMatch','finalizePreset','saveProLineup','openSaved','deleteSaved','createMatch'];
-const DIRECT=new Set(['window','Date','Math','V6107_VERSION','SCOUT_POS','scoutSession','v680EditContext','v20577EditorStats','document','console','scoutClockRuntime']);
+const IDS=['action','snapshot','reset','nextSet','undo','rotateOurs','rotateOpponent','point','deleteAction','substitutionBase','substitutionPro','editRally','lineup','lineupSync','clockEnsure','clockResume','clockPause','clockElapsed','activateMatch','createProMatch','finalizePreset','saveProLineup','openSaved','deleteSaved','createMatch','renderCourt','renderActions','renderRallies','renderSets','renderEnded','renderSaved','detachActive','resolveLineup','exitArchive','saveExit','finalizeExit','manualAction'];
+const DIRECT=new Set(['window','Date','Math','V6107_VERSION','SCOUT_POS','scoutSession','v680EditContext','v20577EditorStats','document','console','scoutClockRuntime','EQUIPOS','equipoActivo','SCOUT_SKILLS','equiposData','V6102_VERSION','v880OriginCoord','v880DestCoord','V880_CONTACT_SKILLS']);
 const IDENT=/^[$A-Z_a-z][$\w]*$/;
 export const writerMarker=id=>`/* VC2141_WRITER:${id} */`;
 export const writerBegin=id=>`/* VC2141_WRITER_${id}_BEGIN */`;
@@ -17,7 +17,7 @@ export function readWriterRoutes(root){
  if(!Array.isArray(routes)||routes.length!==IDS.length||routes.some((r,i)=>r.id!==IDS[i]))throw Error('Invalid scout writer route inventory');
  const modules=new Map();
  return routes.map(r=>{
-  if(!/^src\/features\/scouting\/engine\/native-(action|rally|rotation|lineup|editor|clock|match)-writer\.mjs$/.test(r.source)||!IDENT.test(r.method)||r.argument&&!IDENT.test(r.argument)||!Array.isArray(r.ports)||r.ports.some(p=>!IDENT.test(p.replace(/\?$/,'')))||new Set(r.ports.map(p=>p.replace(/\?$/,''))).size!==r.ports.length||typeof r.multiline!=='boolean')throw Error('Invalid scout writer route: '+r.id);
+  if(!/^src\/features\/scouting\/engine\/native-(action|rally|rotation|lineup|editor|clock|match|view|selection|finalization)-writer\.mjs$/.test(r.source)||!IDENT.test(r.method)||r.argument&&!IDENT.test(r.argument)||!Array.isArray(r.ports)||r.ports.some(p=>!IDENT.test(p.replace(/\?$/,'')))||new Set(r.ports.map(p=>p.replace(/\?$/,''))).size!==r.ports.length||typeof r.multiline!=='boolean'||(r.async!==undefined&&r.async!==true))throw Error('Invalid scout writer route: '+r.id);
   if(!modules.has(r.source)){
    const tree=ts.createSourceFile(r.source,readFileSync(path.join(root,r.source),'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.JS);
    if(tree.parseDiagnostics.length||tree.statements.some(n=>!ts.isFunctionDeclaration(n)||!n.body||!n.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword)))throw Error('Writer source must contain only exported functions: '+r.source);
@@ -25,7 +25,7 @@ export function readWriterRoutes(root){
   }
   const tree=modules.get(r.source),matches=tree.statements.filter(n=>n.name?.text===r.method);
   if(matches.length!==1)throw Error('Missing/duplicated scout writer: '+r.method);
-  const node=matches[0],ports=r.ports.map(p=>p.replace(/\?$/,'')),signature=`export function ${r.method}(${r.argument?r.argument+',':''}{${ports.join(',')}})`;
+  const node=matches[0],ports=r.ports.map(p=>p.replace(/\?$/,'')),signature=`export ${r.async?'async ':''}function ${r.method}(${r.argument?r.argument+',':''}{${ports.join(',')}})`;
   if(!node.getText(tree).startsWith(signature+'{'))throw Error('Writer signature differs: '+r.id);
   const body=node.body.getText(tree).slice(1,-1);
   if(r.multiline!==body.includes('\n')||(r.multiline&&!/\n[ \t]*$/.test(body)))throw Error('Writer layout differs: '+r.id);

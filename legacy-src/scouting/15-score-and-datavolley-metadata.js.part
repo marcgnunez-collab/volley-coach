@@ -569,37 +569,7 @@ scoutV6108ParseRaw=function(raw,m,oldAction=null){
 };
 window.v680ParseCode=(raw,m,oldAction=null)=>scoutV6108ParseRaw(raw,m,oldAction);
 
-window.scoutAddManualAction=function(){
-  const expectedMatch=scoutActive(),expectedSet=scoutSet(expectedMatch);
-  const team=$('scout-action-team')?.value||'ours',pv=$('scout-action-player')?.value||'',skill=$('scout-action-skill')?.value||'S',
-    combo=$('scout-action-combo')?.value||'',start=v860ZoneToken($('scout-action-start')?.value||'',$('scout-action-start-sub')?.value||''),
-    end=v860ZoneToken($('scout-action-end')?.value||'',$('scout-action-end-sub')?.value||''),serve=$('scout-action-serve-type')?.value||'',
-    direction=$('scout-action-direction')?.value||'',blockers=$('scout-action-blockers')?.value??'',
-    target=String($('scout-v840-block-target')?.value||'').replace(/\D/g,'').slice(0,3),
-    dvCode=v870CleanToken(v870FieldValue('scout-action-dv-code'),6),tempo=v870FieldValue('scout-action-tempo'),
-    subtype=v870FieldValue('scout-action-subtype'),setType=v870FieldValue('scout-action-set-type'),
-    special=v870CleanToken(v870FieldValue('scout-action-special'),10),custom=v870CleanToken(v870FieldValue('scout-action-custom'),5),
-    locationMode=skill==='A'?($('scout-action-location-mode')?.value||'zones'):'zones',
-    endCone=skill==='A'&&($('scout-action-location-mode')?.value==='cones')?Number($('scout-action-end-cone')?.value)||null:null;
-
-  let zones=scoutV6108NormalizeZoneInput(skill,start,end);
-  if(skill==='B'){const z=start||end;zones={startZone:z,endZone:'',contactZone:z,sourceZone:'',zoneInferred:false}}
-  if(skill==='A'&&locationMode==='cones'){
-    zones={...zones,startZone:start,endZone:'',contactZone:'',sourceZone:'',zoneInferred:false};
-    if(!start||!endCone){alert('Para ataque por conos selecciona zona de origen y cono de destino.');return}
-  }
-
-  const action={team,playerId:team==='ours'?Number(pv)||null:null,playerLabel:team==='opponent'?pv:'',skill,
-    evaluation:$('scout-action-eval')?.value||'!',...zones,serveType:skill==='S'?serve:'',receivedServeType:skill==='R'?serve:'',
-    phase:$('scout-action-phase')?.value||'',setTarget:skill==='E'?combo:'',attackCombo:skill==='A'?combo:'',
-    attackCode:skill==='A'?dvCode:'',setterCall:skill==='E'?dvCode:'',attackTempo:skill==='A'?tempo:'',setTempo:skill==='E'?tempo:'',
-    dvSetType:(skill==='A'||skill==='E')?setType:'',skillSubtype:subtype,specialCode:special,customCode:custom,
-    attackDirection:skill==='A'?direction:'',blockers:(skill==='A'||skill==='B')?String(blockers):'',blockTargetNumber:skill==='B'?target:'',
-    locationMode,endCone,startCoordinate:v880OriginCoord,endCoordinate:locationMode==='zones'?v880DestCoord:null,
-    contactCoordinate:V880_CONTACT_SKILLS.has(skill)?(v880DestCoord||v880OriginCoord):null};
-  Object.assign(action,v880DataVolleyFields(action,expectedMatch));
-  return v20576CommitDirectAction(action,expectedMatch,expectedSet);
-};
+window.scoutAddManualAction=function(){/* VC2141_WRITER:manualAction */};
 
 const v880FieldsBase=window.scoutUpdateAdvancedFields;
 window.scoutUpdateAdvancedFields=function(){

@@ -162,5 +162,6 @@
   "vc2095-scout-workspace.test.cjs",
   "vc20101-training-architecture.test.cjs",
   "vc20142-scout-lifecycle.test.cjs",
-  "vc20141-native-scout-writers.test.cjs"
+  "vc20141-native-scout-writers.test.cjs",
+  "vc20143-scout-finalization-view.test.cjs"
 ]

@@ -50,63 +50,13 @@ setTimeout(()=>{scoutV690ApplyCompactDefault();scoutV690RenderWorkflow()},450);
 /* ===== V6.10.5 · BUTTON AUDIT FIX ===== */
 const V6102_VERSION='6.10.7';
 
-function scoutV6102ExitToArchive(){
-  document.body.classList.remove('scout-live-compact');
-  const btn=document.getElementById('scout-v690-live-btn');
-  if(btn)btn.textContent='▣ Modo Live';
-  showView('scout-dashboard',botonVista('scout-dashboard'));
-  if(typeof window.scoutRenderHome==='function')window.scoutRenderHome();
-}
+function scoutV6102ExitToArchive(){/* VC2141_WRITER:exitArchive */}
 window.scoutV6102HasActive=function(){
   const m=scoutActive();
   return !!(m&&m.status!=='finished');
 };
-window.scoutV6102SaveAndExit=async function(){
-  const m=scoutActive();
-  if(!m){alert('No hay un scouting activo para guardar.');return}
-  m.status='live';m.endedAt=null;m.manualSavedAt=scoutNow();m.dataVersion=V6102_VERSION;
-  scoutSave(false);
-  try{if(typeof window.scoutV680Backup==='function')await window.scoutV680Backup('manual-save',true)}catch(_){}
-  scoutSession.scoutingActiveId=null;
-  scoutSave(false);
-  scoutV6102ExitToArchive();
-};
-window.scoutV6102FinalizeAndExit=async function(){
-  const m=scoutActive();
-  if(!m){alert('No hay un scouting activo para finalizar.');return}
-  const pendingActions=scoutArr(m.liveRally?.actions).length;
-  if(pendingActions){
-    alert(`Hay ${pendingActions} ${pendingActions===1?'acción':'acciones'} en el rally actual sin cerrar. Marca el punto o borra esas acciones antes de finalizar para no perder la relación rally–marcador.`);
-    return;
-  }
-  if(typeof scoutV690Quality==='function'){
-    const q=scoutV690Quality(m);
-    if(q.n&&q.score<80&&!confirm(`La calidad del scout es ${q.score}% y hay ${q.issues.length} incidencias. ¿Finalizar y guardar igualmente?`)){
-      if(typeof window.scoutV690OpenReview==='function')window.scoutV690OpenReview();
-      return;
-    }
-  }
-  const set=scoutSet(m);
-  if(set&&!set.finished&&(set.scoreUs||set.scoreOpponent)){
-    if(scoutSetHasWinner(set)){
-      set.finished=true;
-      set.winner=set.scoreUs>set.scoreOpponent?'ours':'opponent';
-      set.endedAt=scoutNow();
-    }else{
-      const ok=confirm(`El set ${set.number} está ${set.scoreUs}–${set.scoreOpponent} y no está cerrado reglamentariamente. ¿Finalizar el scouting dejando este set como incompleto?`);
-      if(!ok)return;
-    }
-  }
-  if(!confirm('¿Finalizar y guardar este scouting? Después quedará cerrado en el archivo.'))return;
-  m.status='finished';m.finalizedByUser=true;m.endedAt=scoutNow();m.updatedAt=scoutNow();m.dataVersion=V6102_VERSION;
-  const sets=scoutSetsScore(m);m.resultComplete=sets.us>=3||sets.opponent>=3;if(!m.resultComplete)m.resultCompleteAt=null;
-  scoutSyncCompetition(m);
-  scoutSave(false);
-  try{if(typeof window.scoutV680Backup==='function')await window.scoutV680Backup('final-save',true)}catch(_){}
-  scoutSession.scoutingActiveId=null;
-  scoutSave(false);
-  scoutV6102ExitToArchive();
-};
+window.scoutV6102SaveAndExit=async function(){/* VC2141_WRITER:saveExit */};
+window.scoutV6102FinalizeAndExit=async function(){/* VC2141_WRITER:finalizeExit */};
 window.scoutFinishMatch=window.scoutV6102FinalizeAndExit;
 
 const v6102OpenNewBase=window.scoutOpenNewMatch;
@@ -417,13 +367,7 @@ function scoutV6106PinKey(){return V6106_PIN_PREFIX+String(equipoActivo||'equipo
 function scoutV6106PinnedId(){try{return Number(localStorage.getItem(scoutV6106PinKey()))||null}catch(_){return null}}
 function scoutV6106Pin(id){try{if(id)localStorage.setItem(scoutV6106PinKey(),String(id));else localStorage.removeItem(scoutV6106PinKey())}catch(_){}}
 function scoutV6106Unpin(){try{localStorage.removeItem(scoutV6106PinKey())}catch(_){}}
-window.scoutV6106DetachActive=function(){
-  scoutSession.scoutingActiveId=null;
-  if(!equiposData[equipoActivo])equiposData[equipoActivo]=estadoEquipoVacio(equipoActivo);
-  equiposData[equipoActivo].scoutingActiveId=null;
-  scoutV6106Unpin();
-  return true;
-};
+window.scoutV6106DetachActive=function(){/* VC2141_WRITER:detachActive */};
 
 const v6106ScoutActiveBase=scoutActive;
 scoutActive=function(){
@@ -448,22 +392,7 @@ scoutActive=function(){
   return null;
 };
 
-function scoutV6106ResolveLineupMatch(){
-  let m=scoutActive();
-  if(m)return m;
-  const modalId=Number(document.getElementById('scout-lineup-modal')?.dataset?.matchId)||null;
-  if(modalId){
-    m=scoutSession.scoutingMatches.find(x=>Number(x.id)===modalId)||null;
-    if(m&&m.status!=='finished'){
-      scoutSession.scoutingActiveId=m.id;
-      if(!equiposData[equipoActivo])equiposData[equipoActivo]=estadoEquipoVacio(equipoActivo);
-      equiposData[equipoActivo].scoutingActiveId=m.id;
-      scoutV6106Pin(m.id);
-      return m;
-    }
-  }
-  return null;
-}
+function scoutV6106ResolveLineupMatch(){/* VC2141_WRITER:resolveLineup */}
 
 const v6106OpenLineupBase=window.scoutOpenLineup;
 window.scoutOpenLineup=function(){

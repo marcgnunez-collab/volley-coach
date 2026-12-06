@@ -12,9 +12,9 @@ function execute(mode,id,host,args=[]){
  return vm.runInNewContext(`(function(${r.argument}){${mode==='published'?r.embedded:r.body}})(...__args)`,{...host,__args:args});
 }
 function equivalent(run){const expected=run('historic');for(const mode of modes.slice(1))assert.deepEqual(run(mode),expected,mode);}
-test('removing only the 11 new lifecycle adapters recovers the exact V20.14.1 compiled scout core',()=>{
+test('removing later adapters and the 11 lifecycle adapters recovers the exact V20.14.1 compiled scout core',()=>{
  let source=renderScoutingRuntime(root);const added=routes.slice(14);
- assert.equal(added.length,11);
+ assert.equal(added.length,23);
  for(const r of added){assert.equal(source.split(r.embedded).length,2);source=source.replace(r.embedded,()=>r.body);}
  assert.equal(crypto.createHash('sha256').update(source).digest('hex'),'963ba180203ae042e254497b4ffdf6b1580984799a7a015ccf8fd7ac546c8394');
 });
