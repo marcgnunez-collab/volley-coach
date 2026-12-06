@@ -69,8 +69,8 @@ test('V20.14.0 emits 23 byte-exact workspace assets without tracked duplicates',
   "099-vc158-bench-runtime.js": "e474289763862de16a80c7791f89b9c428164fa3b856fdc233cc07c5c8bbf19e",
   "168-vc1881-setter-pro.js": "8b6b16a011641fbc4f118d99779f5c32478af0d2ef408ac16df112abe25c3b43",
   // V21.2.2: native grid makes the code panel display:contents; the zone
-  // board now tests the actual input rectangle (120-vc1613-zone-board.js.part).
-  "132-vc1642-video-studio-pro.js": "29a405479822df01078a92fe08ed32ee93e4f9f626f9ef72dc5a9d31e35511e1",
+  // board now tests the actual input rectangle and V21.2.3 mounts it in the fullscreen host.
+  "132-vc1642-video-studio-pro.js": "16085c68131011ddd9c66a0567cd10878fad54024dbf18cca793373e7258685d",
   "vc2074-club-workspace-unified.js": "0131606ede36cdc11ca1e6d3ab499ca00ee056c80a72ff923a08496dc581cf8d",
   "vc2075-analysis-ui-unified.js": "e1c8aefdb8a1bd6d5d79213350f87c2dc171ff2887018a722a556ff81d151be6",
   "vc2072-tactical-intelligence-unified.js": "b35457ba6349d0d9385dd7d0d081a7fc3c469fcd976486361df92ea4a6eb3ad1",

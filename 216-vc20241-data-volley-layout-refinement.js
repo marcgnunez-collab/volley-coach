@@ -25,7 +25,7 @@
    right:safeRight(s.right),sourceOpen:typeof s.sourceOpen==='boolean'?s.sourceOpen:defaults.sourceOpen,
    elite:s.elite===true,panelWidth:safeWidth(s.panelWidth)};
  }
- let studioDrag=null, studioPosition=null, studioMinimized=false, studioHistorySignature='', settings=normalize(),booted=false,observer=null,menuObserver=null,sidebarObserver=null,timelineSignature=null;
+ let studioHistorySignature='', settings=normalize(),booted=false,observer=null,menuObserver=null,sidebarObserver=null,timelineSignature=null;
  const doc=()=>root?.document;
  const byId=id=>doc()?.getElementById(id)||null;
  const active=()=>!!byId('scout-match-mode')?.classList.contains('active');
@@ -124,22 +124,65 @@
   }
   return true;
  }
- function focusCode(){if(!active()||(!settings.elite&&!studioActive()))return false;if(settings.right==='hidden')setRight('full');const input=byId('v113-video-code');if(!input)return false;input.focus?.();return true;}
+ function focusCode(){if(!active()||(!settings.elite&&!studioActive()))return false;if(settings.right==='hidden')setRight('full');const input=byId('v113-video-code');if(!input)return false;if(byId('v112-video-drawer')?.hasAttribute('data-vc223-float'))changeFloating('code','show');input.focus?.();return true;}
  function setSourceOpen(value){settings.sourceOpen=!!value;persist();sync();return settings.sourceOpen;}
  // The studio owns layout only. Native input, court, score and media remain in place.
  function studioActive(){return active()&&byId('v800-shell')?.dataset?.vc52Mode==='video'&&!byId('v800-live')?.classList.contains('hidden');}
  function clampPanel(x,y,w,h,W,H){return {x:Math.max(0,Math.min(x,Math.max(0,W-w))),y:Math.max(0,Math.min(y,Math.max(0,H-h)))}}
- function placeStudioPanel(){const drawer=byId('v112-video-drawer'),panel=byId('v113-video-code-panel');if(!drawer?.classList.contains('vc1644-theater')||!panel||!studioPosition)return;
-  const p=clampPanel(studioPosition.x,studioPosition.y,panel.offsetWidth,panel.offsetHeight,drawer.clientWidth,drawer.clientHeight);panel.style.setProperty('--studio-x',p.x+'px');panel.style.setProperty('--studio-y',p.y+'px');}
+ // Fullscreen panels share the existing draft but have independent layout state.
+ const FLOAT_KEY='vc223.fullscreenPanels';
+ const floatNames=['code','court'];
+ const floatDefaults=()=>({code:{x:null,y:null,width:350,hidden:false,min:false},court:{x:null,y:null,width:310,hidden:false,min:false}});
+ function normalizeFloating(raw){const result=floatDefaults();for(const name of floatNames){const v=raw?.[name];if(!v)continue;const out=result[name];for(const k of ['x','y'])if(Number.isFinite(v[k]))out[k]=Math.max(0,v[k]);if(Number.isFinite(v.width))out.width=Math.max(240,Math.min(560,v.width));out.hidden=v.hidden===true;out.min=v.min===true;}return result;}
+ let floating=floatDefaults(),floatingLoaded=false,front='code',scoreAnchor=null;
+ function readFloating(){if(floatingLoaded)return;floatingLoaded=true;try{floating=normalizeFloating(JSON.parse(root.localStorage.getItem(FLOAT_KEY)||'null'));}catch(_){} }
+ function saveFloating(){try{root.localStorage.setItem(FLOAT_KEY,JSON.stringify(floating));}catch(_){} }
+ function floatPanel(name){return byId(name==='code'?'v113-video-code-panel':'vc223-court-panel');}
+ function placeStudioPanel(){const drawer=byId('v112-video-drawer');if(!drawer?.hasAttribute('data-vc223-float'))return;
+  const W=drawer.clientWidth,H=drawer.clientHeight,d=drawer.getBoundingClientRect(),frame=byId('v800-video-frame')?.getBoundingClientRect();
+  const top=Math.min(Math.max(8,(frame?.top??d.top+64)-d.top+8),Math.max(0,H-48)),bottom=Math.max(top+40,Math.min(H-8,(frame?.bottom??d.bottom)-d.top-8));
+  drawer.style.setProperty('--vc223-top',top+'px');drawer.style.setProperty('--vc223-max-height',Math.max(40,bottom-top)+'px');
+  for(const name of floatNames){const panel=floatPanel(name),v=floating[name];if(!panel)continue;panel.style.setProperty('--vc223-width',Math.min(v.width,Math.max(0,W-16))+'px');panel.toggleAttribute('data-vc223-hidden',v.hidden);panel.toggleAttribute('data-vc223-min',v.min);panel.style.setProperty('--vc223-z',front===name?'42':'41');
+   const w=panel.offsetWidth,h=panel.offsetHeight,defaultX=name==='code'?W-w-12:12,defaultY=name==='code'?bottom-h:top+72;
+   const p=clampPanel(v.x??defaultX,(v.y??defaultY)-top,w,h,W,Math.max(0,bottom-top));panel.style.setProperty('--vc223-x',p.x+'px');panel.style.setProperty('--vc223-y',p.y+top+'px');
+   const toggle=byId('vc223-toggle-'+name),min=panel.querySelector('[data-vc223-minimize]');if(toggle){const label=name==='code'?'Código':'Pista';const copy=(v.hidden?'Mostrar ':'Ocultar ')+label.toLowerCase();if(toggle.textContent!==copy)toggle.textContent=copy;toggle.setAttribute('aria-pressed',String(!v.hidden));}if(min){const copy=v.min?'＋':'−';if(min.textContent!==copy)min.textContent=copy;min.setAttribute('aria-expanded',String(!v.min));}
+  }
+ }
+ function changeFloating(name,action){if(!floatNames.includes(name))return;const v=floating[name];if(action==='toggle')v.hidden=!v.hidden;else if(action==='hide')v.hidden=true;else if(action==='show'){v.hidden=false;v.min=false;}else if(action==='min')v.min=!v.min;else if(action==='reset')floating[name]=floatDefaults()[name];else return;front=name;placeStudioPanel();saveFloating();}
+ function syncFloating(theater){const drawer=byId('v112-video-drawer'),court=byId('vc223-court-panel');if(!drawer||!court)return;
+  const changed=drawer.hasAttribute('data-vc223-float')!==theater;
+  drawer.toggleAttribute('data-vc223-float',theater);if(theater){readFloating();}
+  // The zone board owns its mount. Reuse its original node on every transition.
+  const board=byId('vc1613-board'),host=byId('vc223-court-body');
+  if(changed||(theater&&board&&board.parentElement!==host))root?.VC_1613_ZONE_BOARD?.ensureUI?.();
+  const score=drawer.querySelector('.v113-video-score'),scoreHost=byId('vc223-score-current');
+  if(theater&&score&&scoreHost&&score.parentElement!==scoreHost){scoreAnchor=doc().createComment('vc223-score-anchor');score.parentNode.insertBefore(scoreAnchor,score);scoreHost.append(score);}
+  if(!theater&&score&&scoreAnchor?.parentNode){scoreAnchor.parentNode.insertBefore(score,scoreAnchor);scoreAnchor.remove();scoreAnchor=null;}
+  if(theater)placeStudioPanel();else for(const name of floatNames){const panel=floatPanel(name);panel?.removeAttribute('data-vc223-hidden');panel?.removeAttribute('data-vc223-min');}
+ }
+ function bindFloating(name,bar){const panel=floatPanel(name),drawer=byId('v112-video-drawer');let drag=null;
+  const start=(e,resize=false)=>{if(e.button!==0||!drawer.hasAttribute('data-vc223-float')||(!resize&&e.target.closest('button')))return;const p=panel.getBoundingClientRect(),d=drawer.getBoundingClientRect();front=name;drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:p.left-d.left,top:p.top-d.top,width:p.width,resize};e.currentTarget.setPointerCapture(e.pointerId);e.preventDefault();placeStudioPanel();};
+  const move=e=>{if(drag?.id!==e.pointerId)return;const v=floating[name];if(drag.resize)v.width=Math.max(240,Math.min(560,drag.width+e.clientX-drag.x));else{v.x=drag.left+e.clientX-drag.x;v.y=drag.top+e.clientY-drag.y;}placeStudioPanel();};
+  const end=()=>{if(drag){drag=null;saveFloating();}};
+  const resize=bar.querySelector('[data-vc223-resize]');for(const el of [bar,resize]){el.addEventListener('pointermove',move);for(const ev of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(ev,end);}bar.addEventListener('pointerdown',e=>start(e));resize.addEventListener('pointerdown',e=>{e.stopPropagation();start(e,true);});resize.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();floating[name].width=Math.max(240,Math.min(560,floating[name].width+(e.key==='ArrowRight'?16:-16)));placeStudioPanel();saveFloating();});
+  bar.addEventListener('keydown',e=>{if(e.target!==bar||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();const p=panel.getBoundingClientRect(),d=drawer.getBoundingClientRect(),v=floating[name];v.x=p.left-d.left+(e.key==='ArrowRight'?16:e.key==='ArrowLeft'?-16:0);v.y=p.top-d.top+(e.key==='ArrowDown'?16:e.key==='ArrowUp'?-16:0);placeStudioPanel();saveFloating();});
+  bar.addEventListener('click',e=>{if(e.target.closest('[data-vc223-minimize]'))changeFloating(name,'min');else if(e.target.closest('[data-vc223-reset]'))changeFloating(name,'reset');else if(e.target.closest('[data-vc223-hide]')){changeFloating(name,'hide');byId('vc223-toggle-'+name)?.focus();}});
+  panel.addEventListener('pointerdown',()=>{front=name;placeStudioPanel();},{passive:true});
+ }
+ function installFloating(panel,drawer,bar){const d=doc(),makeBar=(el,title)=>{el.className='vc223-float-bar';el.tabIndex=0;el.setAttribute('aria-label',title+' · arrastra o usa flechas');el.innerHTML='<strong>'+title+'</strong><button type="button" data-vc223-minimize aria-label="Minimizar o ampliar">−</button><button type="button" data-vc223-reset aria-label="Restablecer posición">↺</button><button type="button" data-vc223-hide aria-label="Ocultar">×</button><button type="button" data-vc223-resize title="Arrastra o usa las flechas" aria-label="Cambiar anchura">↔</button>';};
+  makeBar(bar,'Código rápido');const court=d.createElement('section');court.id='vc223-court-panel';court.setAttribute('aria-label','Pista interactiva flotante');const courtBar=d.createElement('div');makeBar(courtBar,'Pista interactiva');const body=d.createElement('div');body.id='vc223-court-body';court.append(courtBar,body);drawer.append(court);
+  const tools=d.createElement('div');tools.id='vc223-float-tools';for(const name of floatNames){const b=d.createElement('button');b.type='button';b.id='vc223-toggle-'+name;b.setAttribute('aria-controls',floatPanel(name).id);b.addEventListener('click',()=>changeFloating(name,'toggle'));tools.append(b);}const head=drawer.querySelector('.v112-video-card>.v800-card-head');const scoreHost=d.createElement('div');scoreHost.id='vc223-score-current';scoreHost.innerHTML='<small>Marcador actual</small>';head?.append(scoreHost,tools);
+  bindFloating('code',bar);bindFloating('court',courtBar);root.addEventListener?.('resize',placeStudioPanel);if(root.ResizeObserver){const o=new root.ResizeObserver(placeStudioPanel);o.observe(panel);o.observe(court);const frame=byId('v800-video-frame');if(frame)o.observe(frame);}
+ }
  function syncStudio(){const drawer=byId('v112-video-drawer');if(!drawer)return;
   const on=studioActive(), theater=on&&drawer.classList.contains('vc1644-theater');
   const native=on&&!theater;drawer.toggleAttribute('data-studio-native',native);
   doc().body.classList.toggle('vc222-native',native);
   if(native){const controls=byId('vc20241-workspace-controls');if(controls)for(const id of ['vc222-more','vc222-code-tools']){const tool=byId(id);if(tool&&tool.parentElement!==controls)controls.append(tool);}
    const assistant=byId('vc2043-assistant');if(assistant&&!assistant.dataset.vc222Seen){assistant.open=false;assistant.dataset.vc222Seen='1';}renderStudioHistory(root?.VC_SCOUT_VIDEO_BRIDGE?.getActive?.()??studioMatch);}const full=byId('vc212-full');if(full){full.textContent=theater?'Salir de pantalla completa':'Pantalla completa';full.setAttribute('aria-pressed',String(theater));}
-  doc().body.classList.toggle('vc212-studio',on);if(drawer.classList.contains('vc212-minimized')!==Boolean(theater&&studioMinimized))drawer.classList.toggle('vc212-minimized',theater&&studioMinimized);
+  doc().body.classList.toggle('vc212-studio',on);syncFloating(theater);
   if(!native){doc().body.classList.remove('vc222-tools');const more=byId('vc222-more');if(more)more.setAttribute('aria-expanded','false');}
-  if(!theater){studioMinimized=false;studioDrag=null;const min=byId('vc212-drag')?.querySelector('[data-studio-min]');if(min)min.textContent='−';const panel=byId('v113-video-code-panel');if(panel&&settings.right==='hidden'&&on){panel.setAttribute('inert','');panel.setAttribute('aria-hidden','true');}}
+  if(!theater){const panel=byId('v113-video-code-panel');if(panel&&settings.right==='hidden'&&on){panel.setAttribute('inert','');panel.setAttribute('aria-hidden','true');}}
   const panel=byId('v113-video-code-panel');if(theater&&panel){panel.removeAttribute('inert');panel.removeAttribute('aria-hidden');placeStudioPanel();}
  }
  // Read-only projection of registered actions. Never infer a team, score or code.
@@ -180,7 +223,7 @@
  }
  function installStudio(){const panel=byId('v113-video-code-panel'),drawer=byId('v112-video-drawer');if(!panel||!drawer||byId('vc212-drag'))return;
   const full=doc().createElement('button');full.type='button';full.id='vc212-full';full.textContent='Pantalla completa';full.addEventListener('click',()=>root?.VC_SCOUT_VIDEO_UX_1644?.setTheater?.(!drawer.classList.contains('vc1644-theater')));drawer.querySelector('.v112-video-card .v800-card-head')?.append(full);
-  const bar=doc().createElement('div');bar.id='vc212-drag';bar.innerHTML='<strong>SCOUTING · arrastrar</strong><button type="button" data-studio-min aria-label="Minimizar código">−</button><button type="button" data-studio-reset>Restablecer</button>';
+  const bar=doc().createElement('div');bar.id='vc212-drag';
   panel.prepend(bar);
   const tabs=doc().createElement('div');tabs.id='vc212-court-tabs';tabs.innerHTML='<button type="button" data-studio-court="zones" aria-pressed="true">Zonas</button><button type="button" data-studio-court="players" aria-pressed="false">Jugadores</button><button type="button" data-studio-court="codes" aria-pressed="false">Códigos</button>';
   panel.querySelector('.v113-video-code-entry')?.after(tabs);
@@ -194,14 +237,12 @@
   more.addEventListener('click',()=>{const show=doc().body.classList.toggle('vc222-tools');more.setAttribute('aria-expanded',String(show));});
   drawer.querySelector('.v112-video-card .v800-card-head')?.append(more);
   const fast=doc().createElement('button');fast.type='button';fast.id='vc222-code-tools';fast.textContent='Atajos y registro';fast.setAttribute('aria-expanded','false');fast.addEventListener('click',()=>{const show=drawer.classList.toggle('vc222-code-tools-open');fast.setAttribute('aria-expanded',String(show));});panel.append(fast);
-  bar.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('button')||!drawer.classList.contains('vc1644-theater'))return;const p=panel.getBoundingClientRect(),d=drawer.getBoundingClientRect();studioDrag={id:e.pointerId,x:e.clientX-p.left+d.left,y:e.clientY-p.top+d.top};bar.setPointerCapture(e.pointerId);e.preventDefault();});
-  bar.addEventListener('pointermove',e=>{if(studioDrag?.id!==e.pointerId)return;studioPosition={x:e.clientX-studioDrag.x,y:e.clientY-studioDrag.y};placeStudioPanel();});
-  for(const name of ['pointerup','pointercancel','lostpointercapture'])bar.addEventListener(name,()=>{studioDrag=null;});
-  bar.addEventListener('click',e=>{if(e.target.closest('[data-studio-min]')){studioMinimized=!studioMinimized;e.target.closest('[data-studio-min]').textContent=studioMinimized?'＋':'−';syncStudio();}if(e.target.closest('[data-studio-reset]')){studioPosition=null;panel.style.removeProperty('--studio-x');panel.style.removeProperty('--studio-y');studioMinimized=false;syncStudio();}});
+  installFloating(panel,drawer,bar);
   tabs.addEventListener('click',e=>{const b=e.target.closest('[data-studio-court]');if(!b)return;drawer.dataset.studioCourt=b.dataset.studioCourt;tabs.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));if(b.dataset.studioCourt==='codes')renderStudioHistory(studioMatch);});
   if(root.MutationObserver){const o=new root.MutationObserver(syncStudio);o.observe(drawer,{attributes:true,attributeFilter:['class']});const shell=byId('v800-shell');if(shell)o.observe(shell,{attributes:true,attributeFilter:['data-vc52-mode']});const live=byId('v800-live');if(live)o.observe(live,{attributes:true,attributeFilter:['class']});}
-  root.addEventListener?.('resize',placeStudioPanel);
-  if(root.ResizeObserver)new root.ResizeObserver(placeStudioPanel).observe(panel);
+  // Restore the compact code panel before the original focus shortcuts run.
+  doc().addEventListener('click',e=>{if(drawer.hasAttribute('data-vc223-float')&&e.target.closest('#vc1644-focus-code,#vc1752-focus'))changeFloating('code','show');},true);
+  doc().addEventListener('keydown',e=>{if(drawer.hasAttribute('data-vc223-float')&&e.altKey&&!e.ctrlKey&&!e.metaKey&&e.code==='KeyK'){changeFloating('code','show');byId('v113-video-code')?.focus();}},true);
  }
  function inject(){const d=doc();if(!d)return false;
   const brand=d.querySelector('#v11-sidebar .vc17-brand')||d.querySelector('#v11-sidebar .v11-brand');
@@ -271,5 +312,5 @@
   return true;
  }
  function diagnostics(){return {version:VERSION,active:active(),desktop:desktop(),leftHidden:desktop()&&leftHidden(),settings:{...settings},mounted:!!byId('vc20241-workspace-controls'),hasVideo:!!byId('v800-video-frame'),hasCode:!!byId('v113-video-code'),hasCourt:!!byId('vc1613-board'),hasOriginalScore:!!byId('v800-score-us'),changesScouting:false,changesSync:false}}
- return {VERSION,normalize,boot,inject,sync,setLeftHidden,setRight,cycleRight,toggleMax,setSourceOpen,setElite,setPanelWidth,setPreset,projectTimeline,projectStudioCodes,renderTimeline,focusCode,clampPanel,diagnostics};
+ return {VERSION,normalize,boot,inject,sync,setLeftHidden,setRight,cycleRight,toggleMax,setSourceOpen,setElite,setPanelWidth,setPreset,projectTimeline,projectStudioCodes,renderTimeline,focusCode,clampPanel,normalizeFloating,diagnostics};
 });

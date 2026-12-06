@@ -93,3 +93,10 @@ test('Studio code list does not invent team, code, result or zone for incomplete
  const {api}=fixture();const match={currentSet:1,sets:[{number:1,rallies:[{actions:[null,{skill:'A',team:'other',number:7}]}]}]};const rows=api.projectStudioCodes(match);
  assert.equal(rows.length,1);assert.equal(rows[0].ordinal,2);assert.equal(rows[0].team,'unknown');assert.equal(rows[0].winner,'unknown');assert.equal(rows[0].code,'');assert.equal(rows[0].start,'');assert.equal(api.projectStudioCodes(null).length,0);
 });
+
+test('Fullscreen panel preferences are independent and malformed coordinates are rejected',()=>{
+ const {api}=fixture();const x=api.normalizeFloating({code:{x:120,y:-5,width:900,hidden:true,min:false},court:{x:'3',y:42,width:100,min:true}});
+ assert.equal(x.code.x,120);assert.equal(x.code.y,0);assert.equal(x.code.width,560);assert.equal(x.code.hidden,true);
+ assert.equal(x.court.x,null);assert.equal(x.court.y,42);assert.equal(x.court.width,240);assert.equal(x.court.min,true);assert.equal(x.court.hidden,false);
+ assert.equal(api.normalizeFloating(null).code.width,350);assert.equal(api.normalizeFloating(null).court.width,310);
+});

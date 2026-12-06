@@ -164,16 +164,40 @@ body.vc212-studio #scout-match-mode #v112-video-drawer[data-studio-court=codes] 
 /* Full-window mode uses the original theater lifecycle, not another player. */
 body.v11-shell.vc212-studio.vc54-match-active.vc1644-theater-lock #scout-match-mode #v800-shell.v112-video-open #v112-video-drawer.vc1644-theater{display:block!important;inset:0!important;height:100dvh!important;padding:0!important;border:0!important;border-radius:0!important}
 body.v11-shell.vc212-studio.vc54-match-active.vc1644-theater-lock #scout-match-mode #v800-shell.v112-video-open #v112-video-drawer.vc1644-theater>.v112-video-card{width:100%!important;height:100%!important;border:0!important;border-radius:0!important}
-body.v11-shell.vc212-studio.vc54-match-active.vc1644-theater-lock #scout-match-mode #v800-shell.v112-video-open #v112-video-drawer.vc1644-theater>#v113-video-code-panel{display:block!important;position:absolute!important;left:var(--studio-x,max(0px,calc(100% - 340px)))!important;top:var(--studio-y,64px)!important;right:auto!important;bottom:auto!important;width:min(330px,100%)!important;height:auto!important;max-height:min(65dvh,520px)!important;overflow:auto!important;z-index:40!important;background:#f4f8fc!important;color:#102438!important;border:1px solid #526c87!important;box-shadow:0 8px 24px #0007!important;resize:both}
-body.vc212-studio #scout-match-mode #v112-video-drawer.vc1644-theater #vc212-drag{display:flex;align-items:center;gap:6px;position:sticky;top:0;z-index:5;background:#102438;color:white;padding:6px;cursor:move;touch-action:none}
-body.vc212-studio #scout-match-mode #vc212-drag strong{flex:1;color:white;font-size:11px}
-body.vc212-studio #scout-match-mode #v112-video-drawer.vc1644-theater #v113-video-code-panel>.v113-video-code-head{display:none!important}
-body.vc212-studio #scout-match-mode #v112-video-drawer.vc1644-theater.vc212-minimized #v113-video-code-panel>:not(#vc212-drag){display:none!important}
-body.vc212-studio #scout-match-mode #v112-video-drawer.vc1644-theater:not([data-studio-court=players]) #vc54-court-slot{display:none!important}
-body.vc212-studio #scout-match-mode #v112-video-drawer.vc1644-theater #vc211-rally-timeline{display:none!important}
-
+/* Fullscreen uses two real, sibling panels, not a nested scrolling sidebar. */
+#scout-match-mode :is(#vc223-court-panel,#vc223-float-tools,#vc223-score-current){display:none}
+body.vc212-studio #scout-match-mode #v112-video-drawer[data-vc223-float] #vc223-float-tools{display:flex!important;gap:4px;flex-wrap:wrap;align-items:center}
+body.v11-shell.vc212-studio.vc54-match-active.vc1644-theater-lock #scout-match-mode #v800-shell.v112-video-open #v112-video-drawer.vc1644-theater[data-vc223-float]>:is(#v113-video-code-panel,#vc223-court-panel){display:flex!important;flex-direction:column!important;gap:5px!important;position:absolute!important;left:var(--vc223-x,8px)!important;top:var(--vc223-y,80px)!important;right:auto!important;bottom:auto!important;transform:none!important;width:var(--vc223-width,330px)!important;min-width:0!important;max-width:100%!important;height:auto!important;min-height:0!important;max-height:var(--vc223-max-height,calc(100dvh - 80px))!important;overflow:hidden!important;z-index:var(--vc223-z,41)!important;background:#102b42!important;color:#eaf3ff!important;border:1px solid #547690!important;box-shadow:0 6px 24px #0008!important;border-radius:8px!important;padding:6px!important;margin:0!important;box-sizing:border-box!important;resize:none!important}
+body.vc212-studio #scout-match-mode #v112-video-drawer[data-vc223-float] .vc223-float-bar{display:flex!important;flex:0 0 auto;align-items:center;gap:4px;background:#102438;color:#edf6ff;padding:3px;cursor:move;touch-action:none;min-width:0;position:relative!important;top:auto!important;order:-10!important}
+body.vc212-studio #scout-match-mode #v112-video-drawer[data-vc223-float] .vc223-float-bar strong{flex:1;min-width:0;color:#edf6ff!important;font-size:12px;line-height:1.15}
+body.vc212-studio #scout-match-mode #v112-video-drawer[data-vc223-float] .vc223-float-bar button{min-width:26px!important;min-height:27px!important;padding:2px 6px!important;margin:0!important;background:#234967!important;color:#fff!important;border:1px solid #57758e!important;box-shadow:none!important;border-radius:4px!important;line-height:1!important}
+body.vc212-studio #scout-match-mode #v112-video-drawer[data-vc223-float] [data-vc223-resize]{cursor:ew-resize;touch-action:none;padding:4px;color:#a8d7ff;font-size:16px}
+body.vc212-studio #scout-match-mode #v112-video-drawer[data-vc223-float] #v113-video-code-panel>:not(#vc212-drag,.v113-video-points,.v113-video-code-entry),body.vc212-studio #scout-match-mode #v112-video-drawer[data-vc223-float] .v113-video-code-entry>:not(.v113-video-code-row,.v113-video-code-label,#v113-video-code-status){display:none!important}
+body.v11-shell.vc212-studio #scout-match-mode #v800-shell #v112-video-drawer[data-vc223-float] :is(.v113-video-points,.v113-video-code-entry,.v113-video-code-row){position:relative!important;inset:auto!important;transform:none!important;min-width:0!important;max-width:100%!important;width:100%!important;margin:0!important;padding:0!important;order:0!important;background:transparent!important;box-shadow:none!important}
+body.v11-shell.vc212-studio #scout-match-mode #v800-shell #v112-video-drawer[data-vc223-float] .v113-video-points{display:grid!important;grid-template-columns:1fr auto 1fr!important;gap:4px!important}
+body.v11-shell.vc212-studio #scout-match-mode #v800-shell #v112-video-drawer[data-vc223-float] .v113-video-points button{min-width:0!important;min-height:32px!important;height:auto!important;padding:4px 5px!important;margin:0!important;border-radius:5px!important}
+body.v11-shell.vc212-studio #scout-match-mode #v800-shell #v112-video-drawer[data-vc223-float] .v113-video-points button b{font-size:15px!important}
+body.v11-shell.vc212-studio #scout-match-mode #v800-shell #v112-video-drawer[data-vc223-float] .v113-video-code-entry{display:grid!important;gap:4px!important;border:0!important}
+body.v11-shell.vc212-studio #scout-match-mode #v800-shell #v112-video-drawer[data-vc223-float] .v113-video-code-row{display:flex!important;align-items:center!important;gap:4px!important}
+body.v11-shell.vc212-studio #scout-match-mode #v800-shell #v112-video-drawer[data-vc223-float] #v113-video-code{display:block!important;flex:1 1 0!important;min-width:0!important;width:100%!important;min-height:36px!important;background:#081c30!important;color:#fff!important;border-color:#6787a4!important;padding:6px!important;font-size:14px!important}
+body.v11-shell.vc212-studio #scout-match-mode #v800-shell #v112-video-drawer[data-vc223-float] .v113-video-code-row>button{flex:none!important;min-height:36px!important;padding:5px!important;background:#0878dd!important;color:#fff!important}
+body.v11-shell.vc212-studio #scout-match-mode #v800-shell #v112-video-drawer[data-vc223-float] :is(.v113-video-code-label,.v113-video-code-label button,#v113-video-code-status){color:#eaf3ff!important;font-size:11px!important;line-height:1.3!important;background:transparent!important;margin:0!important;overflow-wrap:anywhere}
+body.vc212-studio #scout-match-mode #v112-video-drawer[data-vc223-float] #vc223-court-body{min-height:0;overflow:auto;overscroll-behavior:contain}
+body.v11-shell.vc212-studio #scout-match-mode #v800-shell #v112-video-drawer[data-vc223-float] #vc223-court-body #vc1613-board{display:block!important;position:static!important;width:100%!important;margin:0!important;padding:5px!important;background:#142f48!important;border-color:#426580!important;color:#eaf3ff!important;overflow:visible!important}
+body.v11-shell.vc212-studio #scout-match-mode #v800-shell #v112-video-drawer[data-vc223-float] #vc1613-board :is(.vc1613-header strong,.vc1613-header small,.vc1613-orientation,.vc1613-status){color:#eaf3ff!important}
+body.v11-shell.vc212-studio #scout-match-mode #v800-shell #v112-video-drawer[data-vc223-float] #vc1613-board .vc1613-cell{padding:2px!important;gap:2px!important;background:#23445f!important;border-color:#426580!important}
+body.v11-shell.vc212-studio #scout-match-mode #v800-shell #v112-video-drawer[data-vc223-float] #vc1613-board .vc1613-quads button{min-height:22px!important;height:auto!important;padding:2px!important}
+body.v11-shell.vc212-studio #scout-match-mode #v800-shell #v112-video-drawer[data-vc223-float] #vc1752-strip{padding:4px!important;margin:4px 0 0!important;gap:3px!important;background:#19364e!important;border-color:#426580!important}
+body.v11-shell.vc212-studio #scout-match-mode #v800-shell #v112-video-drawer[data-vc223-float] #vc1752-strip :is(.vc1752-heading,.vc1752-bottom,#vc1752-feedback,#vc1752-focus){display:none!important}
+body.v11-shell.vc212-studio #scout-match-mode #v800-shell #v112-video-drawer[data-vc223-float] #vc1752-strip button{min-height:24px!important;padding:3px!important;font-size:10px!important}
+/* Visibility keeps the native draft's layout box for the zone engine even when
+ * hidden/minimized; it cannot receive keyboard focus or pointer events. */
+body.vc212-studio #scout-match-mode #v112-video-drawer[data-vc223-float]>:is(#v113-video-code-panel,#vc223-court-panel)[data-vc223-hidden]{visibility:hidden!important;pointer-events:none!important}
+body.vc212-studio #scout-match-mode #v112-video-drawer[data-vc223-float]>:is(#v113-video-code-panel,#vc223-court-panel)[data-vc223-min]>:not(.vc223-float-bar){visibility:hidden!important;pointer-events:none!important;position:absolute!important;top:100%!important;left:6px!important;right:6px!important}
+body.vc212-studio #scout-match-mode #v112-video-drawer[data-vc223-float] :is(#vc54-court-slot,#vc1652-mini-court-button,#vc211-rally-timeline,#vc20241-video-tools){display:none!important}
+body.vc212-studio #scout-match-mode #v112-video-drawer[data-vc223-float] #vc223-court-body #vc1613-board{display:block!important}
+@media(max-width:680px){body.vc212-studio #scout-match-mode #v112-video-drawer[data-vc223-float] #vc223-court-body #vc1613-board .vc1613-quads button{min-height:32px!important}}
 body.vc212-studio #scout-match-mode #v112-video-drawer:not(.vc1644-theater) .v113-video-score{display:none!important}
-body.vc212-studio #scout-match-mode #v112-video-drawer.vc1644-theater #v113-video-code-panel{max-width:100%!important;min-width:0!important}
 
 
 body #scout-match-mode #vc212-full{display:none}
@@ -290,3 +314,33 @@ body.v11-shell.vc222-native.vc212-studio.vc20241-workspace #scout-match-mode #v8
 }
 body.vc222-native #scout-match-mode #v800-live>.v800-scoreboard .v800-center-score .v800-service{background:#173c5b!important;border-color:#52718d!important}
 body.vc222-native #scout-match-mode #v800-live>.v800-scoreboard #v800-service-copy{color:#eaf3ff!important}
+
+/* Native scoreboard uses a consistent surface and text contrast. */
+body.v11-shell.vc222-native.vc212-studio.vc20241-workspace #scout-match-mode #v800-shell[data-vc52-mode=video] #v800-live>.v800-scoreboard{background:#102b46!important;background-image:none!important;color:#eaf3ff!important}
+body.v11-shell.vc222-native.vc212-studio.vc20241-workspace #scout-match-mode #v800-shell[data-vc52-mode=video] #v800-live>.v800-scoreboard>.v800-team{background:transparent!important;background-image:none!important;color:#eaf3ff!important}
+body.v11-shell.vc222-native.vc212-studio.vc20241-workspace #scout-match-mode #v800-shell[data-vc52-mode=video] #v800-live>.v800-scoreboard :is(#v800-team-name,#v800-opponent,#v800-score-us,#v800-score-op,#v800-sets-us,#v800-sets-op){color:#f0f7ff!important;opacity:1!important}
+
+/* Compact fullscreen controls, with a read-only current match score kept out
+ * of the draggable panels. Historical video overlay retains its own model. */
+body.vc212-studio #scout-match-mode #v112-video-drawer[data-vc223-float] #vc223-score-current{display:flex!important;align-items:center;gap:6px;min-width:0;color:#eaf3ff}
+body.vc212-studio #scout-match-mode #v112-video-drawer[data-vc223-float] #vc223-score-current>small{font-size:10px;color:#c7daeb;white-space:nowrap}
+body.v11-shell.vc212-studio.vc54-match-active.vc1644-theater-lock #scout-match-mode #v800-shell.v112-video-open #v112-video-drawer.vc1644-theater[data-vc223-float] #vc223-score-current>.v113-video-score{display:flex!important;position:static!important;align-items:center!important;gap:6px!important;padding:3px 6px!important;margin:0!important;min-width:0!important;max-width:100%!important;border:1px solid #547690!important;background:#081c30!important;color:#fff!important;box-shadow:none!important;border-radius:4px!important}
+body.v11-shell.vc212-studio #scout-match-mode #v112-video-drawer[data-vc223-float] #vc223-score-current .v113-video-score>div{display:flex!important;align-items:center!important;gap:4px!important;min-width:0!important;padding:0!important;background:transparent!important;color:#eaf3ff!important}
+body.v11-shell.vc212-studio #scout-match-mode #v112-video-drawer[data-vc223-float] #vc223-score-current :is(span,small){color:#eaf3ff!important;font-size:10px!important;line-height:1.2!important;white-space:normal!important}
+body.v11-shell.vc212-studio #scout-match-mode #v112-video-drawer[data-vc223-float] #vc223-score-current b{color:#fff!important;font-size:18px!important;line-height:1!important}
+body.v11-shell.vc212-studio.vc54-match-active.vc1644-theater-lock #scout-match-mode #v800-shell.v112-video-open #v112-video-drawer.vc1644-theater[data-vc223-float] .v112-video-card>.v800-card-head{flex-wrap:wrap!important;gap:4px 8px!important;justify-content:flex-start!important}
+body.v11-shell.vc212-studio #scout-match-mode #v112-video-drawer[data-vc223-float] #vc223-float-tools button{min-height:30px!important;padding:4px 8px!important;margin:0!important;background:#173c5b!important;color:#eaf3ff!important;border:1px solid #52718d!important;border-radius:4px!important;font-size:11px!important}
+body.v11-shell.vc212-studio #scout-match-mode #v112-video-drawer[data-vc223-float] .v802-video-badges .v800-status{background:#173c5b!important;color:#eaf3ff!important;border:1px solid #52718d!important}
+body.v11-shell.vc212-studio #scout-match-mode #v112-video-drawer[data-vc223-float] .v113-video-code-label>*{color:#eaf3ff!important}
+body.v11-shell.vc212-studio #scout-match-mode #v112-video-drawer[data-vc223-float] .v113-video-code-label{justify-content:flex-end!important}
+body.v11-shell.vc212-studio #scout-match-mode #v112-video-drawer[data-vc223-float] .v113-video-code-label>span{display:none!important}
+body.v11-shell.vc212-studio #scout-match-mode #v800-shell #v112-video-drawer[data-vc223-float] #vc1613-board .vc1613-header{padding:3px!important;margin:0 0 4px!important;background:transparent!important;border:0!important;min-height:0!important;box-shadow:none!important;gap:4px!important}
+body.v11-shell.vc212-studio #scout-match-mode #v800-shell #v112-video-drawer[data-vc223-float] #vc1613-board .vc1613-modes{margin:0 0 4px!important}
+body.v11-shell.vc212-studio #scout-match-mode #v800-shell #v112-video-drawer[data-vc223-float] #vc1613-board .vc1613-orientation{margin:0 0 4px!important}
+body.v11-shell.vc212-studio #scout-match-mode #v800-shell #v112-video-drawer[data-vc223-float] #vc1613-board .vc1613-court-grid{gap:3px!important}
+body.v11-shell.vc212-studio #scout-match-mode #v800-shell #v112-video-drawer[data-vc223-float] #vc1613-board .vc1613-zone{min-height:17px!important;height:17px!important;margin:0!important;padding:1px!important}
+body.v11-shell.vc212-studio #scout-match-mode #v800-shell #v112-video-drawer[data-vc223-float] #vc1613-board .vc1613-quads button{min-height:20px!important;height:20px!important;margin:0!important;padding:1px!important}
+body.v11-shell.vc212-studio #scout-match-mode #v800-shell #v112-video-drawer[data-vc223-float] #vc1613-board .vc1613-status{margin:3px 0!important;min-height:0!important;line-height:1.15!important}
+body.v11-shell.vc212-studio #scout-match-mode #v800-shell #v112-video-drawer[data-vc223-float] #vc1752-strip .vc1752-actions{gap:3px!important}
+body.v11-shell.vc212-studio #scout-match-mode #v800-shell #v112-video-drawer[data-vc223-float] #vc1752-route{padding:3px!important;font-size:10px!important;line-height:1.2!important}
+@media(max-width:680px){body.v11-shell.vc212-studio #scout-match-mode #v800-shell #v112-video-drawer[data-vc223-float] #vc1613-board .vc1613-quads button{min-height:30px!important;height:30px!important}}

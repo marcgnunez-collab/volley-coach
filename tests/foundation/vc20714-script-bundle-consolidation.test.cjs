@@ -13,7 +13,7 @@ const read=name=>{
  const file=path.join(require('node:path').resolve(__dirname,'../..'),name);
  if(fs.existsSync(file))return fs.readFileSync(file,'utf8');
  const target=Object.entries(groups).find(([,items])=>items.some(([candidate])=>candidate===name))?.[0];
- const digest=name==='120-vc1613-zone-board.js'?'a69433b7c5ea6a7c9f8ee7f8c621eef38f7c2479f29481433a9f5683ae9c06bf':groups[target]?.find(([candidate])=>candidate===name)?.[1];
+ const digest=name==='120-vc1613-zone-board.js'?'1561ed60b96b1862e3bf4d5ff0f4ad42b18e3c0c425bf3a3c5737f76f76bd7dc':groups[target]?.find(([candidate])=>candidate===name)?.[1];
  return readSource(require('node:path').resolve(__dirname,'../..'),name,target?{bundle:target,prefix:'VC20714',digest}:undefined);
 };
 const sha=data=>crypto.createHash('sha256').update(data).digest('hex');
@@ -48,10 +48,12 @@ function historicalProjection(name,source){
  if(name!=='120-vc1613-zone-board.js')return source;
  const corrected=" // The native workbench flattens the panel box with display:contents. Test\n // the actual input visibility, not its ancestor's layout rectangle.\n if(input&&panel&&input.getClientRects().length)return input;";
  assert.equal(source.split(corrected).length,2,'exactly one reviewed visibility correction');
- return source.replace(corrected,' if(input&&panel&&panel.getClientRects().length)return input;');
+ const mount=" const floating=$('v112-video-drawer')?.hasAttribute('data-vc223-float')&&$('vc223-court-body');\n if(floating){\n  if(board.parentElement!==floating)floating.appendChild(board);\n }else if(entry){";
+ assert.equal(source.split(mount).length,2,'exactly one reviewed fullscreen mount');
+ return source.replace(mount,' if(entry){').replace(corrected,' if(input&&panel&&panel.getClientRects().length)return input;');
 }
 
-test('two bundles preserve historical source bytes except the reviewed input-visibility correction and retain runtime order',()=>{
+test('two bundles preserve historical source bytes except the reviewed input visibility and fullscreen mount corrections and retain runtime order',()=>{
  let total=0;
  for(const [target,names] of Object.entries(groups)){
   const bundle=read(target);new vm.Script(bundle,{filename:target});

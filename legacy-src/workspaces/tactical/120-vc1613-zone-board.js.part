@@ -147,7 +147,10 @@ function mount(){
  // Put the interactive court directly under the quick-code input/status,
  // before the Pro keyboard and recent actions. Reuse the same board node
  // so zone selection and registered listeners are preserved.
- if(entry){
+ const floating=$('v112-video-drawer')?.hasAttribute('data-vc223-float')&&$('vc223-court-body');
+ if(floating){
+  if(board.parentElement!==floating)floating.appendChild(board);
+ }else if(entry){
   const keyboard=entry.querySelector('#vc1645-video');
   const status=entry.querySelector('#v113-video-code-status');
   if(keyboard){
