@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {webcrypto}=require('node:crypto');
 const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
-const read=file=>fs.readFileSync(path.join(require('node:path').resolve(__dirname,'../..'),file),'utf8');
+const read=file=>require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(require('node:path').resolve(__dirname,'../..'),file);
 const clone=x=>JSON.parse(JSON.stringify(x));
 const club=()=>({version:5.8,equiposData:{cadete:{jugadores:[
  {id:'44',nombre:'PRIVADA'}, {id:'7',nombre:'OTRA'}]}}});

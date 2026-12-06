@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
-const read=file=>fs.readFileSync(path.join(require('node:path').resolve(__dirname,'../..'),file),'utf8');
+const read=file=>require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(require('node:path').resolve(__dirname,'../..'),file);
 const copy=x=>JSON.parse(JSON.stringify(x));
 const fixture=()=>({version:5.8,bibliotecaCompartida:[{nombre:'PRIVADA-BIBLIOTECA'}],
  equiposData:{

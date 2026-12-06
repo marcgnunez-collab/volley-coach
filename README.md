@@ -31,9 +31,9 @@ Desde V20.14.1, los 14 escritores de acciones, rallies, rotaciones, alineaciones
 
 ## Código clásico de Entrenamientos (V20.10.1)
 
-- `legacy-src/training/`: 11 fragmentos ordenados y su manifiesto. Editar aquí, no en la salida raíz `002-core-training-v150-monolithic.js`.
-- `src/features/training/ui/install-exercise-menu.mjs`: componente de menú de ejercicios, independiente de datos y sincronización. Regenerar su salida clásica con `npm run generate:training-menu`.
-- `npm run generate:training-source` recompone el archivo raíz; `npm run generate:training-video` actualiza las rutas canónicas y recompone tanto los fragmentos de entrenamiento como sus salidas compatibles. `npm run prebuild` verifica ambas salidas sin escribir.
+- `legacy-src/training/`: 11 fragmentos ordenados y su manifiesto. Editar aquí; `002-core-training-v150-monolithic.js` se emite únicamente durante el build.
+- `src/features/training/ui/install-exercise-menu.mjs`: componente de menú de ejercicios, independiente de datos y sincronización. Vite emite su salida clásica; `npm run audit:training-menu` comprueba su generación sin escribir.
+- `npm run audit:training-source` comprueba el ensamblado. `npm run generate:training-video` actualiza los fragmentos canónicos de entrenamiento y clips, no los archivos emitidos. El menú, el flujo de entrenamiento y el reloj de vídeo se emiten únicamente durante el build. `npm run prebuild` verifica las fuentes y rechaza duplicados.
 - [V20.10.1 — arquitectura de Entrenamientos](docs/migracion/V20.10.1_TRAINING_ARCHITECTURE.md).
 
 ## Compilación y pruebas (V20.11.1)

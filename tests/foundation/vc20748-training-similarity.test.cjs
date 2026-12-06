@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test');const assert=require('node:assert/strict');
 const fs=require('node:fs');const vm=require('node:vm');
-const native=fs.readFileSync(require('node:path').resolve(__dirname,'../..')+'/002-core-training-v150-monolithic.js','utf8');
+const native=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(require('node:path').resolve(__dirname,'../..'),'002-core-training-v150-monolithic.js');
 const catalog=JSON.parse(fs.readFileSync(require('node:path').resolve(__dirname,'../..')+'/src/features/training/data/training-catalog.json','utf8')).groups;
 const slice=(a,b)=>{const start=native.indexOf(a),end=native.indexOf(b,start);assert.ok(start>=0&&end>start);return native.slice(start,end);};
 const source=slice('function normalizarFundamentos(e){','function migrarFundamentos()')+slice('function normalizarTextoSimilitud(v){','function cerrarSimilares()')+slice('function calcularParesSimilaresBiblioteca(){','function revisarBibliotecaSimilares()');

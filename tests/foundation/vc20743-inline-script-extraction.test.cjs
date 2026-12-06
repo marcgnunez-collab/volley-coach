@@ -5,7 +5,7 @@ const {spawnSync}=require('node:child_process');
 const fs=require('node:fs');
 const path=require('node:path');
 const root=require('node:path').resolve(__dirname,'../..');
-const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+const read=p=>require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,p);
 const manifest=JSON.parse(read('scripts/inline-runtime-manifest-20743.json'));
 const run=()=>spawnSync(process.execPath,['scripts/migrate-inline-runtime-20743.mjs','--verify'],{cwd:root,encoding:'utf8'});
 test('64 classic inline scripts are indexed by a reproducible manifest',()=>{

@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {spawnSync}=require('node:child_process');
 const root=require('node:path').resolve(__dirname,'../..');
-const read=name=>fs.readFileSync(path.join(root,name),'utf8');
+const read=name=>require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,name);
 
 test('V20.7.42 seven canonical JSON groups preserve 846 exact legacy records',()=>{
  const result=spawnSync(process.execPath,['scripts/verify-training-catalog-json.mjs'],{cwd:root,encoding:'utf8'});

@@ -21,7 +21,7 @@ test('106 feature-owned sources rebuild 23 legacy assets; reject unregistered fi
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
 test('training model exports exactly the calculations actually used by the legacy workflow',async()=>{
- const m=await import('../../src/features/training/workflow-model.mjs'),api=require('../../226-vc2040-training-pro-workflow.js');
+ const m=await import('../../src/features/training/workflow-model.mjs'),api=require('../../test-audit/canonical-analysis-fixture.cjs').requireRuntimeSource(root,'226-vc2040-training-pro-workflow.js');
  const raw={goal:'  Recepción  ',playerGoals:{1:' Leer el saque ',bad:'ignore'},exerciseStatus:{2:{status:'Hecho',notes:' bien '},3:{status:'Parcial'}},evaluation:{result:'Sí'}};
  assert.deepEqual(m.normalizePro(raw),api.normalizePro(raw));
  assert.deepEqual(m.normalizePro(raw),{goal:'Recepción',success:'',playerGoals:{1:'Leer el saque'},exerciseStatus:{2:{status:'Hecho',notes:'bien'},3:{status:'Parcial',notes:''}},evaluation:{result:'Sí',review:'',next:''}});

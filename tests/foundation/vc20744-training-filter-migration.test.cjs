@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {spawnSync}=require('node:child_process');
 const root=require('node:path').resolve(__dirname,'../..');
-const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+const read=p=>require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,p);
 
 test('Training filters use typed primary computation with native fallback and unchanged storage',()=>{
  const entry=read('src/vc2055-entry.ts');

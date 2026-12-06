@@ -1,8 +1,4 @@
 # Fully generated compatibility files. Edit the registered source, not these outputs.
-/002-core-training-v150-monolithic.js linguist-generated=true
-/179-vc1923-video-timeline-model.js linguist-generated=true
-/226-vc2040-training-pro-workflow.js linguist-generated=true
-/vc20101-training-menu.js linguist-generated=true
 /vc2055-domain-core.mjs linguist-generated=true
 
 # Hybrid 011 PDF and 026 clips retain hand-maintained regions; do not hide their diffs.

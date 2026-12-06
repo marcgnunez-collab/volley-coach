@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),ts=require('typescript');
 const cache=new Map();function loadTS(name){const file=path.resolve(require('node:path').resolve(__dirname,'../..'),name);if(cache.has(file))return cache.get(file).exports;const mod={exports:{}};cache.set(file,mod);const js=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;new Function('module','exports','require',js)(mod,mod.exports,dep=>loadTS(path.resolve(path.dirname(file),dep+'.ts')));return mod.exports;}
-const training=fs.readFileSync(require('node:path').resolve(__dirname,'../..')+'/002-core-training-v150-monolithic.js','utf8'),video=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(require('node:path').resolve(__dirname,'../..'),'026-v720-clip-studio-module.js');
+const training=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(require('node:path').resolve(__dirname,'../..'),'002-core-training-v150-monolithic.js'),video=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(require('node:path').resolve(__dirname,'../..'),'026-v720-clip-studio-module.js');
 const {restoreHistoricTrainingVideo:strip}=require('../../test-audit/fixtures/training-video-historic.cjs');
 const trainingKeys=['normalizarFundamentos','fundamentosConMinutos','normalizarSeccionEntreno','seccionNaturalEjercicio','combinarNotasEntreno','normalizarNotasEntreno','normalizarTextoPlan','buscarPlanCompatibleSesion','fundamentosSesion'];
 const videoKeys=['fmt','rallyStartMs','rallyEndMs','mapped','normalizeRange'];

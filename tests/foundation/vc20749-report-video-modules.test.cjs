@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test');const assert=require('node:assert/strict');
 const fs=require('node:fs');const path=require('node:path');const vm=require('node:vm');
-const read=name=>fs.readFileSync(path.join(require('node:path').resolve(__dirname,'../..'),name),'utf8');
+const read=name=>require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(require('node:path').resolve(__dirname,'../..'),name);
 const plain=x=>JSON.parse(JSON.stringify(x));
 const reportName='011-v5115-pdf-rosters-script.js',timelineName='179-vc1923-video-timeline-model.js';
 const sourceReport=read(reportName),sourceTimeline=read(timelineName);

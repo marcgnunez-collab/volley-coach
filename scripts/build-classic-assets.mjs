@@ -6,6 +6,10 @@ import assert from 'node:assert/strict';
 import {BUILD_ONLY_WORKSPACES,WORKSPACE_MANIFEST,renderWorkspaceAsset} from './assemble-workspace-sources.mjs';
 import {renderScoutingRuntime,CORE as SCOUT_CORE} from './assemble-legacy-scouting.mjs';
 import {renderScoutWorkspace,SOURCE as SCOUT_WORKSPACE_SOURCE,ASSET as SCOUT_WORKSPACE} from './generate-scout-workspace.mjs';
+import {readTrainingParts,CORE as TRAINING_CORE} from './assemble-legacy-training.mjs';
+import {renderTrainingMenu,SOURCE as MENU_SOURCE,ASSET as MENU_ASSET} from './generate-training-menu.mjs';
+import {renderTrainingWorkflow,SOURCE as WORKFLOW_SOURCE,ASSET as WORKFLOW_ASSET} from './generate-training-workflow.mjs';
+import {renderClassicTimeline,TIMELINE_FILE} from './generate-report-video-adapters.mjs';
 export const GROUP_COUNTS=Object.freeze({
  defaults:379,EJERCICIOS_PROPIOS_183:158,EJERCICIOS_PROPIOS_287_NUEVOS:215,
  LIMPIEZA_RECEPCION_V1:44,LIMPIEZA_COLOCACION_V1:22,
@@ -23,6 +27,10 @@ export function renderClassicTrainingCatalog(value){
 }
 export const CLASSIC_BUILD_SOURCES=Object.freeze({
  'vc2076-training-catalog-data.js':'src/features/training/data/training-catalog.json',
+ [TRAINING_CORE]:'legacy-src/training/manifest.json',
+ [MENU_ASSET]:MENU_SOURCE,
+ [WORKFLOW_ASSET]:WORKFLOW_SOURCE,
+ [TIMELINE_FILE]:'src/features/video/timeline-core.mjs',
  [SCOUT_CORE]:'legacy-src/scouting/manifest.json',
  [SCOUT_WORKSPACE]:SCOUT_WORKSPACE_SOURCE,
  ...Object.fromEntries(BUILD_ONLY_WORKSPACES.map(name=>[name,WORKSPACE_MANIFEST]))
@@ -32,7 +40,7 @@ export function readClassicTrainingCatalog(root){
 }
 export function renderClassicAsset(root,name){
  if(!Object.hasOwn(CLASSIC_BUILD_SOURCES,name))throw Error('Unknown build-only classic asset: '+name);
- const source=name===SCOUT_CORE?renderScoutingRuntime(root):name===SCOUT_WORKSPACE?renderScoutWorkspace(root):BUILD_ONLY_WORKSPACES.includes(name)?renderWorkspaceAsset(root,name):readClassicTrainingCatalog(root);
+ const source=name===TRAINING_CORE?readTrainingParts(root):name===MENU_ASSET?renderTrainingMenu(root):name===WORKFLOW_ASSET?renderTrainingWorkflow(root):name===TIMELINE_FILE?renderClassicTimeline(readFileSync(join(root,CLASSIC_BUILD_SOURCES[name]),'utf8')):name===SCOUT_CORE?renderScoutingRuntime(root):name===SCOUT_WORKSPACE?renderScoutWorkspace(root):BUILD_ONLY_WORKSPACES.includes(name)?renderWorkspaceAsset(root,name):readClassicTrainingCatalog(root);
  return Buffer.from(source,'utf8');
 }
 

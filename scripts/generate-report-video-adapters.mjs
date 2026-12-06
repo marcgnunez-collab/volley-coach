@@ -1,7 +1,7 @@
 /* V20.7.49 — reproducible classic compatibility output from canonical ESM.
  * --check is read-only. The published Vite PDF asset omits the generated
  * report block, which is installed by the ESM domain entry instead. */
-import {readFileSync,writeFileSync} from 'node:fs';
+import {readFileSync,writeFileSync,existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import assert from 'node:assert/strict';
@@ -73,10 +73,9 @@ export function generateAdapters(root=ROOT,write=false){
  const block=renderReportBlock(canonicalReport);
  const expectedReport=report.slice(0,start)+block+report.slice(end);
  const expectedTimeline=renderClassicTimeline(read('src/features/video/timeline-core.mjs'));
- for(const [name,expected] of [[REPORT_FILE,expectedReport],[TIMELINE_FILE,expectedTimeline]]){
-  if(write)writeFileSync(path.join(root,name),expected,'utf8');
-  else assert.equal(read(name),expected,`${name} differs from its ESM source; run node scripts/generate-report-video-adapters.mjs --write`);
- }
+ if(existsSync(path.join(root,TIMELINE_FILE)))throw Error('Duplicate build-only timeline: '+TIMELINE_FILE);
+ if(write)writeFileSync(path.join(root,REPORT_FILE),expectedReport,'utf8');
+ else assert.equal(report,expectedReport,`${REPORT_FILE} differs from its ESM source`);
  return {reportBytes:Buffer.byteLength(block),timelineBytes:Buffer.byteLength(expectedTimeline)};
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){

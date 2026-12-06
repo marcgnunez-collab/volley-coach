@@ -1,6 +1,6 @@
 /* Canonical ordered classic sources. Retain the single global lexical scope,
  * hoisting, legacy override order and byte-exact browser asset. */
-import {readFileSync,writeFileSync,readdirSync} from 'node:fs';
+import {readFileSync,writeFileSync,readdirSync,existsSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
@@ -36,13 +36,13 @@ export function readTrainingParts(root=ROOT){
 export function writeTrainingParts(root,source){
  const m=manifest(root),cuts=boundaries(source,m);
  for(let i=0;i<m.parts.length;i++)writeFileSync(path.join(root,DIR,m.parts[i].file),source.slice(cuts[i],cuts[i+1]),'utf8');
- writeFileSync(path.join(root,CORE),source,'utf8');return m.parts.length;
+ return m.parts.length;
 }
 export function assembleTraining(root=ROOT,write=false){
- const source=readTrainingParts(root),file=path.join(root,CORE);
- if(write)writeFileSync(file,source,'utf8');else if(readFileSync(file,'utf8')!==source)throw Error('Generated training bundle differs: edit legacy-src/training, then npm run generate:training-source');
+ if(write||existsSync(path.join(root,CORE)))throw Error('Duplicate build-only training bundle: '+CORE);
+ const source=readTrainingParts(root);
  return {parts:manifest(root).parts.length,bytes:Buffer.byteLength(source)};
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- const arg=process.argv[2];if(!['--check','--write'].includes(arg))throw Error('Use --check or --write');console.log(JSON.stringify(assembleTraining(ROOT,arg==='--write')));
+ const arg=process.argv[2];if(arg!=='--check')throw Error('Use --check; training is emitted only by Vite');console.log(JSON.stringify(assembleTraining(ROOT)));
 }

@@ -7,7 +7,7 @@ const crypto=require('node:crypto');
 const vm=require('node:vm');
 
 const root=require('node:path').resolve(__dirname,'../..');
-const read=name=>fs.readFileSync(path.join(root,name),'utf8');
+const read=name=>require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,name);
 const sha=text=>crypto.createHash('sha256').update(text).digest('hex');
 const dataName='vc2076-training-catalog-data.js';
 const coreName='002-core-training-v150-monolithic.js';

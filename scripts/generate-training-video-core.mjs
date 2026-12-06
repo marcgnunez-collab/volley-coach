@@ -70,7 +70,7 @@ export function generateTrainingVideo(root=ROOT,write=false){
  for(const file of [training,video]){
   const source=file===training?readTrainingParts(root):renderWorkspaceAsset(root,video),{output,changes}=rewrite(root,file,source);
   if(write){if(file===training)writeTrainingParts(root,output);else writeClipParts(root,output);}
-  else if(output!==source||(file===training&&readFileSync(path.join(root,file),'utf8')!==source))throw Error('Generated training/video differs: '+file);
+  else if(output!==source)throw Error('Generated training/video differs: '+file);
   count+=changes.length;
  }
  return count;

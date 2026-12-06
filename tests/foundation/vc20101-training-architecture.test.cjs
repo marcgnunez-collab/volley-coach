@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),vm=require('node:vm');
-const root=path.resolve(__dirname,'../..'),read=n=>fs.readFileSync(path.join(root,n),'utf8');
+const root=path.resolve(__dirname,'../..'),read=n=>require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,n);
 const source='src/features/training/ui/install-exercise-menu.mjs',asset='vc20101-training-menu.js';
 function fixture(){
  const frames=[],listeners=new Map(),docListeners=new Map(),menus=[];
@@ -44,8 +44,8 @@ test('11 canonical training fragments are byte-exact and reject drift, unknown s
  const {assembleTraining,readTrainingParts,CORE}=await import('../../scripts/assemble-legacy-training.mjs');
  assert.equal(assembleTraining(root).parts,11);assert.equal(readTrainingParts(root),read(CORE));
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'vc20101-'));try{
-  fs.mkdirSync(path.join(dir,'legacy-src'));fs.cpSync(path.join(root,'legacy-src/training'),path.join(dir,'legacy-src/training'),{recursive:true});fs.copyFileSync(path.join(root,CORE),path.join(dir,CORE));
-  fs.appendFileSync(path.join(dir,CORE),'\n');assert.throws(()=>assembleTraining(dir),/bundle differs/);assembleTraining(dir,true);assert.equal(fs.readFileSync(path.join(dir,CORE),'utf8'),read(CORE));
+  fs.mkdirSync(path.join(dir,'legacy-src'));fs.cpSync(path.join(root,'legacy-src/training'),path.join(dir,'legacy-src/training'),{recursive:true});fs.writeFileSync(path.join(dir,CORE),read(CORE));
+  assert.throws(()=>assembleTraining(dir),/Duplicate build-only/);fs.unlinkSync(path.join(dir,CORE));assert.equal(readTrainingParts(dir),read(CORE));
   const m=JSON.parse(read('legacy-src/training/manifest.json')),file=path.join(dir,'legacy-src/training',m.parts[1].file);fs.writeFileSync(file+'.extra','');assert.throws(()=>assembleTraining(dir),/Unregistered or missing/);fs.unlinkSync(file+'.extra');
   const original=fs.readFileSync(file,'utf8');fs.writeFileSync(file,original.replace('VC1531_PACK_PREFIX','missingAnchor'));assert.throws(()=>assembleTraining(dir),/Missing\/duplicated training anchor/);fs.writeFileSync(file,original);fs.unlinkSync(file);assert.throws(()=>assembleTraining(dir),/Unregistered or missing/);
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
