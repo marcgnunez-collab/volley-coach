@@ -13,9 +13,9 @@ function execute(id,host,args=[],mode='published'){
  if(mode==='historic')return vm.runInNewContext(`(function(${r.argument}){${r.body}})(...__args)`,{...host,__args:args});
  return require('../../'+r.source)[r.method](...args,host);
 }
-test('all 14 writers have one canonical source and no unbound host dependency; prior native core still has its frozen hash',()=>{
+test('all 25 writers have one canonical source and no unbound host dependency; prior native core still has its frozen hash',()=>{
  const raw=readScoutingParts(root),built=renderScoutingRuntime(root),old=restoreNativeWriters(built);
- assert.equal(routes.length,14);assert.deepEqual(auditScoutWriterDependencies(root),{modules:5,routes:14});
+ assert.equal(routes.length,25);assert.deepEqual(auditScoutWriterDependencies(root),{modules:7,routes:25});
  assert.equal(crypto.createHash('sha256').update(old).digest('hex'),'f24c0c235999fdfd649af593621f3535c59202c508457d926b7045bb484c96bc');
  for(const r of routes){assert.equal(raw.split(`/* VC2141_WRITER:${r.id} */`).length,2);assert.ok(built.includes(r.embedded));}
  assert.doesNotMatch(built,/\/\* VC2141_WRITER:/);assert.doesNotThrow(()=>new vm.Script(built));

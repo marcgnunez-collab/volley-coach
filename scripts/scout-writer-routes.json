@@ -296,5 +296,198 @@
     ],
     "source": "src/features/scouting/engine/native-lineup-writer.mjs",
     "multiline": true
+  },
+  {
+    "id": "clockEnsure",
+    "part": "02-team-state-and-match.js.part",
+    "method": "ensureScoutClock",
+    "argument": "m",
+    "ports": [
+      "scoutClockRecordedMax",
+      "Math"
+    ],
+    "source": "src/features/scouting/engine/native-clock-writer.mjs",
+    "multiline": true
+  },
+  {
+    "id": "clockResume",
+    "part": "02-team-state-and-match.js.part",
+    "method": "resumeScoutClock",
+    "argument": "m",
+    "ports": [
+      "scoutClockEnsure",
+      "scoutClockRuntime",
+      "Date"
+    ],
+    "source": "src/features/scouting/engine/native-clock-writer.mjs",
+    "multiline": true
+  },
+  {
+    "id": "clockPause",
+    "part": "02-team-state-and-match.js.part",
+    "method": "pauseScoutClock",
+    "argument": "m",
+    "ports": [
+      "scoutClockRuntime",
+      "scoutClockEnsure",
+      "Math",
+      "Date",
+      "scoutNow",
+      "v902JournalWrite",
+      "v902ScheduleCommit"
+    ],
+    "source": "src/features/scouting/engine/native-clock-writer.mjs",
+    "multiline": true
+  },
+  {
+    "id": "clockElapsed",
+    "part": "02-team-state-and-match.js.part",
+    "method": "readScoutElapsed",
+    "argument": "m",
+    "ports": [
+      "scoutClockEnsure",
+      "scoutClockRuntime",
+      "Math",
+      "Date"
+    ],
+    "source": "src/features/scouting/engine/native-clock-writer.mjs",
+    "multiline": true
+  },
+  {
+    "id": "activateMatch",
+    "part": "01-model-and-recovery.js.part",
+    "method": "activateScoutMatch",
+    "argument": "id",
+    "ports": [
+      "scoutSession",
+      "scoutActive",
+      "scoutClockPause",
+      "scoutSave",
+      "scoutNow",
+      "scoutClockResume"
+    ],
+    "source": "src/features/scouting/engine/native-match-writer.mjs",
+    "multiline": true
+  },
+  {
+    "id": "createProMatch",
+    "part": "01-model-and-recovery.js.part",
+    "method": "createScoutProMatch",
+    "argument": "options",
+    "ports": [
+      "scoutNow",
+      "Date",
+      "scoutSession",
+      "Math",
+      "scoutNormalizeMatch",
+      "fechaLocalISO",
+      "scoutEmptyLineup",
+      "scoutEmptySet",
+      "scoutActive",
+      "scoutClockPause",
+      "vcEnsureProMatch",
+      "scoutClockResume",
+      "scoutSave"
+    ],
+    "source": "src/features/scouting/engine/native-match-writer.mjs",
+    "multiline": true
+  },
+  {
+    "id": "finalizePreset",
+    "part": "01-model-and-recovery.js.part",
+    "method": "finalizeScoutPreset",
+    "argument": "m",
+    "ports": [
+      "scoutActive",
+      "vcEnsureProMatch",
+      "vcApplyAutoLibero",
+      "scoutV6107SyncOpponentLineup",
+      "scoutV690EnsureMatch",
+      "scoutSave"
+    ],
+    "source": "src/features/scouting/engine/native-match-writer.mjs",
+    "multiline": true
+  },
+  {
+    "id": "saveProLineup",
+    "part": "01-model-and-recovery.js.part",
+    "method": "saveScoutProLineup",
+    "argument": "patch",
+    "ports": [
+      "scoutActive",
+      "SCOUT_POS",
+      "scoutNormalizeLineup",
+      "scoutNormalizeRoles",
+      "vcPlayerRole",
+      "Math",
+      "scoutNormalizeLibero",
+      "scoutArr",
+      "vcHasRole",
+      "scoutPlayer",
+      "scoutClone",
+      "vcApplyAutoLibero",
+      "scoutV6107SyncOpponentLineup",
+      "scoutV690EnsureMatch",
+      "scoutSet",
+      "scoutNow",
+      "scoutSave"
+    ],
+    "source": "src/features/scouting/engine/native-match-writer.mjs",
+    "multiline": true
+  },
+  {
+    "id": "openSaved",
+    "part": "02-team-state-and-match.js.part",
+    "method": "openScoutSaved",
+    "argument": "id",
+    "ports": [
+      "scoutSession",
+      "scoutActive",
+      "scoutClockPause",
+      "scoutClockResume",
+      "scoutSave",
+      "showView",
+      "botonVista"
+    ],
+    "source": "src/features/scouting/engine/native-match-writer.mjs",
+    "multiline": false
+  },
+  {
+    "id": "deleteSaved",
+    "part": "02-team-state-and-match.js.part",
+    "method": "deleteScoutSaved",
+    "argument": "id",
+    "ports": [
+      "scoutSession",
+      "confirm",
+      "scoutSave"
+    ],
+    "source": "src/features/scouting/engine/native-match-writer.mjs",
+    "multiline": false
+  },
+  {
+    "id": "createMatch",
+    "part": "02-team-state-and-match.js.part",
+    "method": "createScoutMatch",
+    "argument": "",
+    "ports": [
+      "$",
+      "alert",
+      "Date",
+      "scoutNow",
+      "scoutNormalizeMatch",
+      "fechaLocalISO",
+      "scoutEmptyLineup",
+      "scoutEmptySet",
+      "scoutSession",
+      "scoutClockResume",
+      "scoutCloseNewMatch",
+      "scoutSave",
+      "showView",
+      "botonVista",
+      "scoutOpenLineup"
+    ],
+    "source": "src/features/scouting/engine/native-match-writer.mjs",
+    "multiline": false
   }
 ]

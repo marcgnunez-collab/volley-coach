@@ -497,17 +497,7 @@ window.VC_SCOUT_VIDEO_BRIDGE={
     equiposData[equipoActivo].scoutingActiveId=scoutSession.scoutingActiveId;
     return scoutClone(scoutSession.scoutingMatches);
   },
-  activateMatch:(id)=>{
-    const m=scoutSession.scoutingMatches.find(x=>Number(x.id)===Number(id));
-    if(!m||m.status==='finished')return null;
-    const current=scoutActive();
-    if(current&&Number(current.id)!==Number(m.id)){scoutClockPause(current);scoutSave(false)}
-    scoutSession.scoutingActiveId=m.id;
-    m.status='live';m.endedAt=null;m.reopenedAt=scoutNow();m.updatedAt=scoutNow();
-    scoutClockResume(m);
-    scoutSave(false);
-    return m;
-  },
+  activateMatch:(id)=>{/* VC2141_WRITER:activateMatch */},
   // V16.0.2.4: API pública para la interfaz V11.9, que vive en otro IIFE.
   // No exportar ni reasignar las variables privadas del motor de scouting.
   getPlannedMatches:()=>scoutClone(scoutArr(equiposData?.[equipoActivo]?.partidos||partidosEquipo)),
@@ -519,100 +509,8 @@ window.VC_SCOUT_VIDEO_BRIDGE={
     scoutSave(false);
     return target;
   },
-  createProMatch:(options={})=>{
-    const opponent=String(options.opponent||'').trim();
-    if(!opponent)throw new Error('Escribe el rival.');
-    const now=scoutNow();
-    let id=Date.now();
-    while(scoutSession.scoutingMatches.some(m=>Number(m.id)===id))id++;
-    const servingTeam=options.servingTeam==='opponent'?'opponent':'ours';
-    const rotationNo=Math.min(6,Math.max(1,Number(options.rotationNo)||1));
-    const m=scoutNormalizeMatch({
-      id,linkedMatchId:Number(options.linkedMatchId)||null,
-      date:String(options.date||fechaLocalISO()),opponent,
-      competition:String(options.competition||'').trim(),
-      servingTeam,rotationNo,opponentRotationNo:1,
-      lineup:scoutEmptyLineup(),sets:[scoutEmptySet(1)],events:[],
-      currentSet:1,status:'live',clockStartedAt:now,
-      clockAccumulatedMs:0,clockMode:'active-only',createdAt:now,updatedAt:now
-    });
-    const previous=scoutActive();
-    if(previous)scoutClockPause(previous);
-    scoutSession.scoutingMatches.push(m);
-    scoutSession.scoutingActiveId=id;
-    vcEnsureProMatch(m);
-    scoutClockResume(m);
-    scoutSave(false);
-    return m;
-  },
-  finalizePreset:(m=scoutActive())=>{
-    if(!m||Number(m.id)!==Number(scoutActive()?.id))return false;
-    vcEnsureProMatch(m);
-    vcApplyAutoLibero(m,false);
-    scoutV6107SyncOpponentLineup(m);
-    scoutV690EnsureMatch(m);
-    scoutSave(false);
-    return true;
-  },
-  saveProLineup:(patch={})=>{
-    const m=scoutActive();
-    if(!m)throw new Error('No hay un scouting activo.');
-    const ids=SCOUT_POS.map(p=>Number(patch.ours?.[p])||null);
-    if(ids.filter(Boolean).length!==6||new Set(ids).size!==6){
-      throw new Error('Debes asignar seis jugadores distintos.');
-    }
-    const libId=Number(patch.liberoId)||null;
-    if(libId&&ids.includes(libId))throw new Error('El líbero no puede ocupar una posición rotacional.');
-    const mode=['central','phase'].includes(patch.liberoMode)?patch.liberoMode:'single';
-    const otherId=Number(patch.secondLiberoId)||null;
-    const centerA=Number(patch.firstCentralId)||null,centerB=Number(patch.secondCentralId)||null;
-    if(mode!=='single'&&(!libId||!otherId||libId===otherId||ids.includes(otherId))){
-      throw new Error('Elige dos líberos distintos, fuera de los seis rotacionales.');
-    }
-    if(mode==='central'&&(!centerA||!centerB||centerA===centerB||!ids.includes(centerA)||!ids.includes(centerB))){
-      throw new Error('Selecciona dos centrales distintos de la alineación.');
-    }
-    const nextBase=scoutNormalizeLineup(m.baseLineup||m.lineup);
-    const nextRoles=scoutNormalizeRoles(m.lineupRoles);
-    SCOUT_POS.forEach((pos,i)=>{
-      nextBase.ours[pos]=ids[i];
-      nextBase.opponent[pos]=String(patch.opponent?.[pos]||'').trim();
-      nextRoles.ours[pos]=vcPlayerRole(ids[i]);
-      nextRoles.opponent[pos]=String(patch.opponentRoles?.[pos]||'');
-    });
-    m.baseLineup=nextBase;
-    m.lineupRoles=nextRoles;
-    m.rotationNo=Math.min(6,Math.max(1,Number(patch.rotationNo)||1));
-    m.opponentRotationNo=Math.min(6,Math.max(1,Number(patch.opponentRotationNo)||1));
-    m.libero=scoutNormalizeLibero(m.libero);
-    m.libero.playerId=libId;
-    m.libero.secondPlayerId=mode!=='single'?otherId:null;
-    m.libero.mode=mode;
-    m.libero.centralAssignments={first:mode==='central'?centerA:null,second:mode==='central'?centerB:null};
-    m.libero.phaseAssignments={K1:mode==='phase'?libId:null,K2:mode==='phase'?otherId:null};
-    m.libero.enabled=!!libId;
-    m.libero.auto=patch.liberoAuto!==false;
-    const requestedCentrals=scoutArr(patch.centralIds).map(Number).filter(id=>ids.includes(id));
-    m.libero.centralIds=mode==='central'?[centerA,centerB]:(Array.isArray(patch.centralIds)?[...new Set(requestedCentrals)]:ids.filter(id=>vcHasRole(scoutPlayer(id),'Central')));
-    m.libero.activeForId=null;
-    m.libero.activePosition='';
-    m.libero.activePlayerId=null;
-    m.libero.pendingReason='';
-    m.libero.lastReplacementAt=-1;
-    m.lineup=scoutClone(m.baseLineup);
-    vcApplyAutoLibero(m,false);
-    scoutV6107SyncOpponentLineup(m);
-    scoutV690EnsureMatch(m);
-    const set=scoutSet(m);
-    if(set&&!scoutArr(set.rallies).length&&!m.workflow?.setLineups?.[String(m.currentSet)]){
-      m.workflow.setLineups[String(m.currentSet)]={
-        baseLineup:scoutClone(m.baseLineup),lineup:scoutClone(m.lineup),
-        lineupRoles:scoutClone(m.lineupRoles),libero:scoutClone(m.libero),
-        rotationNo:m.rotationNo,opponentRotationNo:m.opponentRotationNo,savedAt:scoutNow()
-      };
-    }
-    scoutSave(false);
-    return m;
-  },
+  createProMatch:(options={})=>{/* VC2141_WRITER:createProMatch */},
+  finalizePreset:(m=scoutActive())=>{/* VC2141_WRITER:finalizePreset */},
+  saveProLineup:(patch={})=>{/* VC2141_WRITER:saveProLineup */},
   playerLabel:(a)=>{try{return scoutActionPlayerLabel(a)}catch(_){return String(a?.playerLabel||a?.playerNameSnapshot||a?.playerNumberSnapshot||'Jugador')}}
 };
