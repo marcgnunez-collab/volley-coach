@@ -39,6 +39,16 @@ export function verifyInlineRuntime(){
    assert.ok(!/\bsrc\s*=/.test(attrs),`Pending script already external: ${row.id}`);
    body=tag.match.groups.body;
   }
+  // V21.2.5 changes only the destination of the existing player court.
+  // Check the actual active script syntax, then reverse exactly this one port
+  // for the original extraction hashes; never refresh the historical digest.
+  new Script(body,{filename:row.path});
+  if(row.id==='vc160652-theater-pro-runtime'){
+   const active="const host=$('vc223-players-body')||card;\n     if(slot.parentElement!==host){host.appendChild(slot);changes++}";
+   const original='if(slot.parentElement!==card){card.appendChild(slot);changes++}';
+   assert.equal(body.split(active).length,2,'Exactly one authorized floating player mount');
+   body=body.replace(active,original);
+  }
   assert.equal(Buffer.byteLength(body),row.bytes,`Incorrect body length ${row.id}`);
   assert.equal(digest(body),row.sha256,`Changed script contents ${row.id}`);
   new Script(body,{filename:row.path});
@@ -88,13 +98,14 @@ export function verifyInlineRuntime(){
  const workflowRevised='./226-vc2040-training-pro-workflow.js?v=20.4.0&amp;rev=20.10.2';
  assert.equal(restored.split(workflowRevised).length,2,'one revised training workflow loader');
  restored=restored.replace(workflowRevised,'./226-vc2040-training-pro-workflow.js?v=20.4.0');
- // V21.2.2–21.2.3 update three asset cache keys, without changing classic script order.
+ // V21.2.2–21.2.5 update four asset cache keys, without changing classic script order.
  // Reverse only the exact approved URL changes; all other historical markup
  // and script body hashes remain subject to the original frozen digest.
  const nativeLayoutRevisions=[
   ['./132-vc1642-video-studio-pro.js?v=18.4.5&amp;rev=20.7.14&amp;layout=21.2.3','./132-vc1642-video-studio-pro.js?v=18.4.5&amp;rev=20.7.14'],
-  ['./vc20241-data-volley-layout-refinement.css?v=20.7.2&amp;rev=21.2.3','./vc20241-data-volley-layout-refinement.css?v=20.7.2'],
-  ['./216-vc20241-data-volley-layout-refinement.js?v=20.7.2&amp;rev=21.2.3','./216-vc20241-data-volley-layout-refinement.js?v=20.7.2']
+  ['./vc20241-data-volley-layout-refinement.css?v=20.7.2&amp;rev=21.2.5','./vc20241-data-volley-layout-refinement.css?v=20.7.2'],
+  ['./216-vc20241-data-volley-layout-refinement.js?v=20.7.2&amp;rev=21.2.5','./216-vc20241-data-volley-layout-refinement.js?v=20.7.2'],
+  ['./117-vc1610-smart-video-core.js?v=16.1.0&amp;rev=21.2.5','./117-vc1610-smart-video-core.js?v=16.1.0']
  ];
  for(const [active,original] of nativeLayoutRevisions){
   assert.equal(restored.split(active).length,2,`Expected exactly one approved native layout URL: ${active}`);

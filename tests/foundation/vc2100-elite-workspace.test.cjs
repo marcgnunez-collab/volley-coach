@@ -100,3 +100,11 @@ test('Fullscreen panel preferences are independent and malformed coordinates are
  assert.equal(x.court.x,null);assert.equal(x.court.y,42);assert.equal(x.court.width,240);assert.equal(x.court.min,true);assert.equal(x.court.hidden,false);
  assert.equal(api.normalizeFloating(null).code.width,350);assert.equal(api.normalizeFloating(null).court.width,310);
 });
+
+test('V21.2.5: five independent panels retain only bounded presentation preferences',()=>{
+ const {api}=fixture();const x=api.normalizeFloating({score:{x:24,y:70,width:270,locked:true,opacity:.75},players:{x:20,y:90,width:260,opacity:9},history:{hidden:false,min:true,opacity:-3}});
+ assert.equal(x.score.x,24);assert.equal(x.score.locked,true);assert.equal(x.score.opacity,.75);
+ assert.equal(x.players.opacity,1);assert.equal(x.history.opacity,.65);assert.equal(x.history.hidden,false);assert.equal(x.history.min,true);
+ assert.equal(x.code.width,350);assert.equal(api.normalizeFloating(null).history.hidden,true);
+ assert.equal(Object.keys(x).length,5);
+});

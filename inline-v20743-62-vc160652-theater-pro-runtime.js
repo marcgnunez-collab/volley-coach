@@ -34,7 +34,8 @@
        slot.parentNode?.insertBefore(anchor,slot);
        inserted=true;
      }
-     if(slot.parentElement!==card){card.appendChild(slot);changes++}
+     const host=$('vc223-players-body')||card;
+     if(slot.parentElement!==host){host.appendChild(slot);changes++}
      if(!wasTheater){
        courtVisible=window.matchMedia?.('(min-width: 701px)').matches??true;
        drawer.classList.toggle('vc1652-court-hidden',!courtVisible);
