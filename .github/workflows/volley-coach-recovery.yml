@@ -49,12 +49,7 @@ jobs:
       - name: Exigir un build sin modificaciones de fuentes versionadas
         run: git diff --exit-code HEAD
       - name: Diario duradero, conflictos CAS y dos dispositivos simulados
-        run: >-
-          node --test
-          test-audit/v2012-multi-device-validation.test.cjs
-          test-audit/v2001-sync-engine-reliability.test.cjs
-          test-audit/v2011-durable-sync-journal.test.cjs
-          test-audit/v19320-compatibility-final-audit.test.cjs
+        run: npm run test:compatibility
       - name: Exigir navegador Chromium o Chrome instalado
         shell: bash
         run: |

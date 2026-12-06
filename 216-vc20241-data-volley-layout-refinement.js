@@ -16,12 +16,14 @@
  'use strict';
  const VERSION='20.2.4.1';
  const KEY='vc20241.suggestedWorkspace';
- const defaults=Object.freeze({leftHidden:true,globalLeftHidden:false,right:'full',sourceOpen:false});
+ const defaults=Object.freeze({leftHidden:true,globalLeftHidden:false,right:'full',sourceOpen:false,elite:false,panelWidth:380});
+ const safeWidth=x=>[320,380,460].includes(x)?x:380;
  const safeRight=x=>['full','compact','hidden'].includes(x)?x:'full';
  function normalize(settings){const s=settings&&typeof settings==='object'?settings:{};
   return {leftHidden:typeof s.leftHidden==='boolean'?s.leftHidden:defaults.leftHidden,
    globalLeftHidden:typeof s.globalLeftHidden==='boolean'?s.globalLeftHidden:defaults.globalLeftHidden,
-   right:safeRight(s.right),sourceOpen:typeof s.sourceOpen==='boolean'?s.sourceOpen:defaults.sourceOpen};
+   right:safeRight(s.right),sourceOpen:typeof s.sourceOpen==='boolean'?s.sourceOpen:defaults.sourceOpen,
+   elite:s.elite===true,panelWidth:safeWidth(s.panelWidth)};
  }
  let settings=normalize(),booted=false,observer=null,menuObserver=null,sidebarObserver=null;
  const doc=()=>root?.document;
@@ -37,6 +39,15 @@
   body.classList.toggle('vc20241-left-hidden',left);
   for(const mode of ['full','compact','hidden'])body.classList.toggle('vc20241-right-'+mode,enabled&&settings.right===mode);
   body.classList.toggle('vc20241-source-open',enabled&&settings.sourceOpen);
+  body.classList.toggle('vc210-elite',enabled&&settings.elite);
+  byId('scout-match-mode')?.style?.setProperty('--vc-elite-panel-width',settings.panelWidth+'px');
+  d.querySelectorAll('[data-vc20241-elite]').forEach(button=>{
+   button.textContent=settings.elite?'Vista clásica':'Vista Elite';
+   button.setAttribute('aria-pressed',String(settings.elite));
+  });
+  d.querySelectorAll('[data-vc20241-width]').forEach(select=>{
+   select.value=String(settings.panelWidth);select.disabled=!settings.elite||settings.right==='hidden';
+  });
   const side=byId('v11-sidebar'),overlay=byId('v11-sidebar-overlay');
   if(wide&&side?.classList.contains('open')){
    side.classList.remove('open');overlay?.classList.remove('open');
@@ -76,6 +87,8 @@
  function setRight(value){settings.right=safeRight(value);persist();sync();return settings.right;}
  function cycleRight(){return setRight({full:'compact',compact:'hidden',hidden:'full'}[settings.right]);}
  function toggleMax(){return setRight(settings.right==='hidden'?'full':'hidden');}
+ function setElite(value){settings.elite=value===true;persist();sync();return settings.elite;}
+ function setPanelWidth(value){settings.panelWidth=safeWidth(value);persist();sync();return settings.panelWidth;}
  function setSourceOpen(value){settings.sourceOpen=!!value;persist();sync();return settings.sourceOpen;}
  function inject(){const d=doc();if(!d)return false;
   const brand=d.querySelector('#v11-sidebar .vc17-brand')||d.querySelector('#v11-sidebar .v11-brand');
@@ -92,12 +105,12 @@
   const card=d.querySelector('#v112-video-drawer>.v112-video-card');
   if(card&&!byId('vc20241-video-tools')){
    const c=d.createElement('div');c.id='vc20241-video-tools';c.className='vc20241-video-tools';
-   c.innerHTML='<span>REPRODUCTOR · CÓDIGO SOBRE VÍDEO</span><div><button type="button" data-vc20241-source aria-expanded="false">Fuente / cámara</button><button type="button" data-vc20241-max>Vídeo máximo</button></div>';
+   c.innerHTML='<span>REPRODUCTOR · CÓDIGO SOBRE VÍDEO</span><div><button type="button" data-vc20241-source aria-expanded="false">Fuente / cámara</button><button type="button" data-vc20241-max>Vídeo máximo</button><button type="button" data-vc20241-elite aria-pressed="false">Vista Elite</button><label class="vc210-width-label">Panel <select data-vc20241-width aria-label="Ancho del panel de scouting"><option value="320">320 px</option><option value="380">380 px</option><option value="460">460 px</option></select></label></div>';
    card.querySelector('.v116-source-selector')?.before(c);
   }
   sync();return !!(menu&&card&&brand);
  }
- function onClick(e){const el=e.target?.closest?.('[data-vc20241-right],[data-vc20241-max],[data-vc20241-source],#vc20241-hide-nav,#v11-topbar .v11-menu-toggle');
+ function onClick(e){const el=e.target?.closest?.('[data-vc20241-right],[data-vc20241-max],[data-vc20241-source],[data-vc20241-elite],#vc20241-hide-nav,#v11-topbar .v11-menu-toggle');
   if(!el)return;
   if(el.matches('#v11-topbar .v11-menu-toggle')){
    if(!desktop())return; // Preserve native overlay navigation on phones/tablets.
@@ -105,10 +118,12 @@
   }
   if(el.id==='vc20241-hide-nav'&&desktop()){e.preventDefault();e.stopImmediatePropagation();setLeftHidden(true);dFocusMenu();return;}
   if(!active())return;
+  if(el.hasAttribute('data-vc20241-elite')){e.preventDefault();e.stopImmediatePropagation();setElite(!settings.elite);return;}
   if(el.hasAttribute('data-vc20241-right')){e.preventDefault();e.stopImmediatePropagation();cycleRight();return;}
   if(el.hasAttribute('data-vc20241-max')){e.preventDefault();e.stopImmediatePropagation();toggleMax();return;}
   if(el.hasAttribute('data-vc20241-source')){e.preventDefault();e.stopImmediatePropagation();setSourceOpen(!settings.sourceOpen);}
  }
+ function onChange(e){if(active()&&e.target?.matches?.('[data-vc20241-width]'))setPanelWidth(Number(e.target.value));}
  function dFocusMenu(){doc()?.querySelector('#v11-topbar .v11-menu-toggle')?.focus?.()}
  function onKey(e){if((!e.altKey||!e.shiftKey)||e.ctrlKey||e.metaKey)return;
   if(e.code==='KeyM'&&desktop()){e.preventDefault();setLeftHidden(!leftHidden())}
@@ -117,7 +132,7 @@
  function boot(){if(!doc())return false;settings=read();inject();
   if(!booted){booted=true;
    // Capture is needed because the original hamburger uses an inline handler.
-   doc().addEventListener('click',onClick,true);doc().addEventListener('keydown',onKey);
+   doc().addEventListener('click',onClick,true);doc().addEventListener('keydown',onKey);doc().addEventListener('change',onChange);
    const view=byId('scout-match-mode');
    if(view&&root.MutationObserver){observer=new root.MutationObserver(()=>{inject();sync()});observer.observe(view,{attributes:true,attributeFilter:['class']});}
    if(root.MutationObserver&&byId('v800-live')){
@@ -133,5 +148,5 @@
   return true;
  }
  function diagnostics(){return {version:VERSION,active:active(),desktop:desktop(),leftHidden:desktop()&&leftHidden(),settings:{...settings},mounted:!!byId('vc20241-workspace-controls'),hasVideo:!!byId('v800-video-frame'),hasCode:!!byId('v113-video-code'),hasCourt:!!byId('vc1613-board'),hasOriginalScore:!!byId('v800-score-us'),changesScouting:false,changesSync:false}}
- return {VERSION,normalize,boot,inject,sync,setLeftHidden,setRight,cycleRight,toggleMax,setSourceOpen,diagnostics};
+ return {VERSION,normalize,boot,inject,sync,setLeftHidden,setRight,cycleRight,toggleMax,setSourceOpen,setElite,setPanelWidth,diagnostics};
 });

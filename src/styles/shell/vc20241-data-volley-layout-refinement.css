@@ -76,3 +76,27 @@ body.v11-shell.vc20241-workspace.vc20241-right-hidden #scout-match-mode #v800-vi
 body.v11-shell.vc20241-workspace.vc20241-right-hidden #scout-match-mode.vc2023-ready #v800-shell[data-vc52-mode="video"].vc54-cockpit-active #v112-video-drawer:not(.vc1644-theater)>#v113-video-code-panel{display:none!important}
 body.v11-shell.vc20241-workspace.vc20241-right-hidden #scout-match-mode.vc2023-ready #v800-shell[data-vc52-mode="video"].vc54-cockpit-active #v112-video-drawer:not(.vc1644-theater){display:grid!important;grid-template-columns:minmax(0,1fr)!important}
 body.v11-shell.vc20241-workspace.vc20241-right-hidden #scout-match-mode.vc2023-ready #v800-shell[data-vc52-mode="video"].vc54-cockpit-active #v112-video-drawer:not(.vc1644-theater)>.v112-video-card{grid-column:1!important;max-width:none!important;width:100%!important}
+/* VC210_ELITE_PREVIEW_BEGIN — opt-in, scoped to native video workspace. */
+#scout-match-mode .vc210-width-label{display:none}
+body.vc210-elite #scout-match-mode .vc210-width-label{display:inline-flex;align-items:center;gap:4px;color:#d9e7f5}
+body.vc210-elite #scout-match-mode .vc210-width-label select{background:#172b40!important;color:#eaf3ff!important;border:1px solid #47627b!important;border-radius:4px;padding:4px;max-width:100%}
+body.vc210-elite #scout-match-mode .vc20241-video-tools{background:#112438;color:#e7f1fc;border-color:#344b63;flex-wrap:wrap}
+body.vc210-elite #scout-match-mode .vc20241-video-tools>div{flex-wrap:wrap}
+body.vc210-elite #scout-match-mode .vc20241-video-tools button{background:#17334e!important;color:#edf6ff!important;border-color:#4b6d8d!important}
+body.vc210-elite #scout-match-mode .vc20241-video-tools button[aria-pressed="true"]{background:#075cb9!important;color:#fff!important}
+body.vc210-elite #scout-match-mode .vc20241-video-tools :is(button,select):focus-visible{outline:2px solid #74baff!important;outline-offset:2px}
+body.v11-shell.vc210-elite.vc20241-workspace #scout-match-mode.vc2023-ready #v800-shell[data-vc52-mode="video"].vc54-cockpit-active #v112-video-drawer:not(.vc1644-theater){background:#081421!important;border-color:#30445b!important;gap:8px!important;padding:8px!important}
+body.v11-shell.vc210-elite.vc20241-workspace #scout-match-mode.vc2023-ready #v800-shell[data-vc52-mode="video"] #v112-video-drawer:not(.vc1644-theater)>.v112-video-card{background:#112438!important;border-color:#30445b!important;color:#e7f1fc!important}
+body.v11-shell.vc210-elite.vc20241-workspace #scout-match-mode.vc2023-ready #v800-shell[data-vc52-mode="video"] #v112-video-drawer:not(.vc1644-theater) #v800-video-frame{background:#081421!important;max-height:none!important;min-height:0!important;aspect-ratio:16/9!important}
+body.v11-shell.vc210-elite.vc20241-workspace #scout-match-mode #v112-video-drawer .v800-card-head{background:#112438!important;color:#e7f1fc!important}
+body.v11-shell.vc210-elite.vc20241-workspace #scout-match-mode #v112-video-drawer .v800-card-head :is(h3,.pro-kicker){color:#e7f1fc!important}
+/* Keep the original scouting panel readable; no global theme override. */
+@media(min-width:1051px){
+ body.v11-shell.vc210-elite.vc20241-workspace:not(.vc20241-right-hidden) #scout-match-mode.vc2023-ready #v800-shell[data-vc52-mode="video"].vc54-cockpit-active #v112-video-drawer:not(.vc1644-theater){grid-template-columns:minmax(0,1fr) minmax(0,min(42%,var(--vc-elite-panel-width,380px)))!important}
+}
+@media(max-width:1050px){
+ body.vc210-elite #scout-match-mode .vc210-width-label{display:none}
+ body.v11-shell.vc210-elite.vc20241-workspace #scout-match-mode.vc2023-ready #v800-shell[data-vc52-mode="video"].vc54-cockpit-active #v112-video-drawer:not(.vc1644-theater){grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto!important}
+ body.v11-shell.vc210-elite.vc20241-workspace #scout-match-mode.vc2023-ready #v800-shell[data-vc52-mode="video"] #v112-video-drawer:not(.vc1644-theater)>#v113-video-code-panel{grid-column:1!important;grid-row:2!important}
+}
+/* VC210_ELITE_PREVIEW_END */

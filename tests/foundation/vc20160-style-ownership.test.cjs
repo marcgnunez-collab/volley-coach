@@ -53,7 +53,7 @@ test('all 35 canonical stylesheets retain their historical cascade and stable pu
    // are the previous values; undo only this explicit migration for parity.
    const tokens={'gap':'5px','radius':'3px','surface':'#eaf0f7','border':'#cad8e7','video-bg':'#101e2a','control-bg':'#fff','control-text':'#22517d','control-border':'#b6cee4'};
    const block=Object.entries(tokens).map(([k,v])=>'--vc-match-'+k+':'+v+';').join('');
-   const css=original.toString('utf8');assert.ok(css.includes('#scout-match-mode{'+block));
+   const css=original.toString('utf8').split('/* VC210_ELITE_PREVIEW_BEGIN')[0];assert.ok(css.includes('#scout-match-mode{'+block));
    let restored=css.replace(block,'');let uses=0;
    restored=restored.replace(/var\(--vc-match-([a-z-]+),([^()]+)\)/g,(_,key,fallback)=>{assert.equal(fallback,tokens[key]);uses++;return fallback;});
    assert.equal(uses,12);original=Buffer.from(restored);
@@ -66,5 +66,7 @@ test('root cleanup does not hide stylesheet bytes or omit initial assets',async(
  const {measure}=await import('../../scripts/architecture-budget.mjs'),metrics=measure(root);
  assert.equal(metrics.rootCssBytes,0);
  assert.equal(metrics.totalStylesheetBytes,Object.values(STYLE_SOURCES).reduce((n,f)=>n+read(f).length,0));
- assert.equal(metrics.totalStylesheetBytes,1335059);
+ const elite=read(STYLE_SOURCES['vc20241-data-volley-layout-refinement.css']).toString('utf8');
+ const added=Buffer.byteLength(elite.slice(elite.indexOf('/* VC210_ELITE_PREVIEW_BEGIN')));
+ assert.equal(metrics.totalStylesheetBytes,1335059+added);
 });

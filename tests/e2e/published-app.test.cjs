@@ -44,6 +44,10 @@ test('published app: create match, register a real quick code, award and undo a 
   await until(`window.MatchState?.getActive?.()?.id===${id}`);
   await until(`document.getElementById('v800-code')&&document.getElementById('v857-add-code-btn')`);
   const initial=await evaluate(state);assert.deepEqual([initial.us,initial.op,initial.rallies,initial.live,initial.rotation,initial.server],[0,0,0,0,1,'opponent']);
+  // The Elite preference must be reversible without replacing video nodes or touching match state.
+  await until(`typeof window.VC_DV_LAYOUT_20241?.setElite==='function'&&!!document.querySelector('[data-vc20241-elite]')`);
+  assert.equal(await evaluate(`(()=>{const api=window.VC_DV_LAYOUT_20241,view=document.getElementById('scout-match-mode'),video=document.getElementById('v800-live-video');api.setElite(true);api.setPanelWidth(460);const ok=document.body.classList.contains('vc210-elite')&&view.style.getPropertyValue('--vc-elite-panel-width')==='460px';api.setElite(false);api.setPanelWidth(380);return ok&&!document.body.classList.contains('vc210-elite')&&video===document.getElementById('v800-live-video');})()`),true);
+  assert.deepEqual(await evaluate(state),initial,'Changing visual preference cannot change match state');
   await evaluate(`(()=>{document.getElementById('v800-code').value='R7S+';document.getElementById('v857-add-code-btn').click();return true;})()`);
   await until(`window.VC_SCOUT_VIDEO_BRIDGE.getActive().liveRally.actions.length===1`);
   const action=await evaluate(state);assert.ok(action.code,'Native parser must retain the recorded code');

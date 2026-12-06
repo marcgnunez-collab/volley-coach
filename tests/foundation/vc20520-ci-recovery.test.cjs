@@ -11,7 +11,7 @@ test('GitHub workflow independently verifies TypeScript, Vite, historical CAS an
  const workflow=read('.github/workflows/volley-coach-recovery.yml');
  for(const required of ['workflow_dispatch:', 'push:', 'permissions:', 'contents: read',
   'actions/checkout@v4','actions/setup-node@v4','npm ci','npm run test:foundation',
-  'v2012-multi-device-validation.test.cjs','v2011-durable-sync-journal.test.cjs',
+  'npm run test:compatibility',
   'VC_BROWSER_REQUIRED: "1"','npm run test:browser-recovery'])
   assert.ok(workflow.includes(required),required);
  assert.ok(workflow.includes('command -v google-chrome'));

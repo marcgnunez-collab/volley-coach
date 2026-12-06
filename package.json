@@ -1,6 +1,6 @@
 {
   "name": "volley-coach",
-  "version": "20.18.1",
+  "version": "21.0.0",
   "private": true,
   "scripts": {
     "dev": "vite --host 127.0.0.1",
@@ -13,6 +13,7 @@
     "preview": "vite preview --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "test:foundation": "npm run typecheck && npm run build:domain && npm run build && npm run test:unit",
+    "test:compatibility": "node --test test-audit/v2012-multi-device-validation.test.cjs test-audit/v2001-sync-engine-reliability.test.cjs test-audit/v2011-durable-sync-journal.test.cjs test-audit/v19320-compatibility-final-audit.test.cjs",
     "test:browser-recovery": "node --test --test-force-exit test-audit/vc20519-browser-recovery.test.cjs",
     "benchmark:analysis": "npm run build:domain && node scripts/benchmark-analysis-normalizer.mjs",
     "test:unit": "node scripts/run-foundation-tests.mjs",
