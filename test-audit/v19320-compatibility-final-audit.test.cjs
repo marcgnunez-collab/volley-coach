@@ -5,6 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const api=require('../208-vc19320-compatibility-audit.js');
+const {canonicalSourcePath}=require('../scripts/publication-policy.mjs');
 const read=name=>fs.readFileSync(path.join(root,name),'utf8');
 const sample=`[3DATAVOLLEYSCOUT]\r\nFILEFORMAT: 2.0\r\nGENERATOR-PRG: Data Volley\r\n[3MATCH]\r\n16/11/2026;;Liga;Final;;\r\n[3TEAMS]\r\n1;Equipo local;3;\r\n2;Rival;0;\r\n[3SET]\r\nTrue;;;;;\r\n[3SCOUT]\r\n*08S#~~~~;0;0\r\na11R+~~~~;0;0\r\n*09E+~~~~;0;0\r\n*07A#~~~~;0;0\r\n`;
 test('DVW 2007 structured text can be inspected without claiming an import',()=>{
@@ -75,7 +76,8 @@ test('legacy importer preserves safe import and exposes a separate DVW inspectio
 test('CSS references no longer point to never-committed historical files',()=>{
  const html=read('index.html');
  const styles=[...html.matchAll(/<link\b[^>]*\brel="stylesheet"[^>]*\bhref="\.\/([^"?]+)(?:\?[^" ]*)?"/g)].map(m=>m[1]);
- const missing=styles.filter(x=>!fs.existsSync(path.join(root,x))).sort();
- assert.equal(missing.length,0);
+ // The browser keeps stable URLs; the build publishes CSS from its canonical source.
+ const missing=styles.filter(x=>!fs.statSync(path.join(root,canonicalSourcePath(x)),{throwIfNoEntry:false})?.isFile()).sort();
+ assert.deepEqual(missing,[],'Missing canonical CSS sources');
  assert.deepEqual([...api.assetIssues].sort(),missing);
 });
