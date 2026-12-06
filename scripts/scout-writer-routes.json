@@ -1,0 +1,300 @@
+[
+  {
+    "id": "action",
+    "part": "02-team-state-and-match.js.part",
+    "method": "writeScoutAction",
+    "argument": "action",
+    "ports": [
+      "scoutActive",
+      "scoutSet",
+      "alert",
+      "scoutEnsureRallyStart",
+      "scoutDefaultPhase",
+      "window",
+      "scoutPlayer",
+      "scoutNormalizeAction",
+      "scoutBuildCode",
+      "scoutSave",
+      "Date",
+      "Math",
+      "scoutNow",
+      "scoutElapsed"
+    ],
+    "source": "src/features/scouting/engine/native-action-writer.mjs",
+    "multiline": false
+  },
+  {
+    "id": "snapshot",
+    "part": "02-team-state-and-match.js.part",
+    "method": "ensureScoutRallyStart",
+    "argument": "m",
+    "ports": [
+      "scoutCurrentRallySnapshot"
+    ],
+    "source": "src/features/scouting/engine/native-rally-writer.mjs",
+    "multiline": false
+  },
+  {
+    "id": "reset",
+    "part": "02-team-state-and-match.js.part",
+    "method": "resetScoutLiveRally",
+    "argument": "m",
+    "ports": [
+      "Date",
+      "scoutNow",
+      "scoutElapsed"
+    ],
+    "source": "src/features/scouting/engine/native-rally-writer.mjs",
+    "multiline": false
+  },
+  {
+    "id": "nextSet",
+    "part": "02-team-state-and-match.js.part",
+    "method": "startScoutNextSet",
+    "argument": "serving",
+    "ports": [
+      "scoutActive",
+      "scoutSet",
+      "scoutEmptySet",
+      "scoutResetLiveRally",
+      "scoutSave",
+      "setTimeout",
+      "scoutOpenLineup"
+    ],
+    "source": "src/features/scouting/engine/native-rally-writer.mjs",
+    "multiline": false
+  },
+  {
+    "id": "undo",
+    "part": "04-rotation-and-tactical-sequences.js.part",
+    "method": "writeScoutUndo",
+    "argument": "",
+    "ports": [
+      "scoutActive",
+      "scoutSet",
+      "window",
+      "scoutNormalizeLineup",
+      "scoutNormalizeLibero",
+      "scoutNormalizeRoles",
+      "scoutClone",
+      "scoutV20557SelectRecord?",
+      "scoutSave"
+    ],
+    "source": "src/features/scouting/engine/native-rally-writer.mjs",
+    "multiline": false
+  },
+  {
+    "id": "rotateOurs",
+    "part": "09-cloud-and-action-registration.js.part",
+    "method": "rotateScoutOurs",
+    "argument": "dir",
+    "ports": [
+      "scoutV6103WarnMidRally?",
+      "scoutActive",
+      "vcEnsureProMatch",
+      "vcRotateBase",
+      "scoutV6107NextRotation",
+      "vcApplyAutoLibero",
+      "V6107_VERSION",
+      "scoutSave"
+    ],
+    "source": "src/features/scouting/engine/native-rotation-writer.mjs",
+    "multiline": true
+  },
+  {
+    "id": "rotateOpponent",
+    "part": "09-cloud-and-action-registration.js.part",
+    "method": "rotateScoutOpponent",
+    "argument": "dir",
+    "ports": [
+      "scoutV6103WarnMidRally?",
+      "scoutActive",
+      "vcEnsureProMatch",
+      "scoutV6107SyncOpponentLineup",
+      "scoutRotateTeamLineup",
+      "scoutClone",
+      "scoutV6107NextRotation",
+      "V6107_VERSION",
+      "scoutSave"
+    ],
+    "source": "src/features/scouting/engine/native-rotation-writer.mjs",
+    "multiline": true
+  },
+  {
+    "id": "point",
+    "part": "09-cloud-and-action-registration.js.part",
+    "method": "writeScoutPoint",
+    "argument": "winner",
+    "ports": [
+      "scoutActive",
+      "scoutSet",
+      "window",
+      "vcEnsureProMatch",
+      "scoutV6107SyncOpponentLineup",
+      "vcApplyAutoLibero",
+      "scoutEnsureRallyStart",
+      "scoutCurrentRallySnapshot",
+      "scoutClone",
+      "scoutV6107NextRotation",
+      "scoutNow",
+      "scoutElapsed",
+      "scoutV20557SelectRecord?",
+      "vcRotateBase",
+      "scoutRotateTeamLineup",
+      "scoutArr",
+      "scoutResetLiveRally",
+      "scoutSetHasWinner",
+      "scoutSetsScore",
+      "V6107_VERSION",
+      "scoutSave"
+    ],
+    "source": "src/features/scouting/engine/native-rally-writer.mjs",
+    "multiline": true
+  },
+  {
+    "id": "deleteAction",
+    "part": "02-team-state-and-match.js.part",
+    "method": "deleteScoutLastAction",
+    "argument": "",
+    "ports": [
+      "scoutActive",
+      "scoutSave"
+    ],
+    "source": "src/features/scouting/engine/native-action-writer.mjs",
+    "multiline": false
+  },
+  {
+    "id": "substitutionBase",
+    "part": "02-team-state-and-match.js.part",
+    "method": "applyScoutSubstitutionBase",
+    "argument": "",
+    "ports": [
+      "scoutActive",
+      "scoutSet",
+      "$",
+      "Date",
+      "scoutNow",
+      "scoutElapsed",
+      "alert",
+      "SCOUT_POS",
+      "scoutPlayerName",
+      "scoutOpponentLabel",
+      "scoutArr",
+      "scoutCloseSubstitution",
+      "scoutRefreshActionPlayers",
+      "scoutSave"
+    ],
+    "source": "src/features/scouting/engine/native-lineup-writer.mjs",
+    "multiline": false
+  },
+  {
+    "id": "substitutionPro",
+    "part": "04-rotation-and-tactical-sequences.js.part",
+    "method": "applyScoutSubstitutionPro",
+    "argument": "",
+    "ports": [
+      "scoutActive",
+      "$",
+      "vcSubApplyBase",
+      "vcEnsureProMatch",
+      "scoutSet",
+      "alert",
+      "vcApplyAutoLibero",
+      "scoutCloseSubstitution",
+      "scoutSave",
+      "SCOUT_POS",
+      "Date",
+      "scoutPlayerName",
+      "scoutNow",
+      "scoutElapsed",
+      "vcPlayerRole",
+      "vcHasRole",
+      "scoutPlayer",
+      "scoutArr",
+      "scoutRefreshActionPlayers"
+    ],
+    "source": "src/features/scouting/engine/native-lineup-writer.mjs",
+    "multiline": false
+  },
+  {
+    "id": "editRally",
+    "part": "06-staff-planning-and-historical-editor.js.part",
+    "method": "saveScoutRallyEdit",
+    "argument": "",
+    "ports": [
+      "v680EditContext",
+      "v20577EditorGuard",
+      "document",
+      "v20577Lane",
+      "v20577CurrentRally",
+      "v680ParseCode",
+      "alert",
+      "v20577EditorStats",
+      "scoutNow",
+      "scoutSave",
+      "scoutV680Backup",
+      "scoutV680OpenSetEditor"
+    ],
+    "source": "src/features/scouting/engine/native-editor-writer.mjs",
+    "multiline": true
+  },
+  {
+    "id": "lineup",
+    "part": "09-cloud-and-action-registration.js.part",
+    "method": "saveScoutLineup",
+    "argument": "",
+    "ports": [
+      "scoutV6106ResolveLineupMatch",
+      "alert",
+      "scoutSession",
+      "scoutV6106Pin",
+      "vcEnsureProMatch",
+      "SCOUT_POS",
+      "$",
+      "scoutPlayer",
+      "vcHasRole",
+      "vcRoleForPlayer",
+      "scoutNormalizeLineup",
+      "scoutNormalizeRoles",
+      "vcPlayerRole",
+      "scoutNormalizeLibero",
+      "vcApplyAutoLibero",
+      "scoutV690EnsureMatch",
+      "scoutSet",
+      "scoutClone",
+      "scoutNow",
+      "scoutV6100Profile",
+      "console",
+      "scoutCloseLineup",
+      "scoutRefreshActionPlayers",
+      "scoutSave",
+      "scoutRender",
+      "scoutV690RenderWorkflow",
+      "scoutV690RenderTemplates",
+      "setTimeout"
+    ],
+    "source": "src/features/scouting/engine/native-lineup-writer.mjs",
+    "multiline": true
+  },
+  {
+    "id": "lineupSync",
+    "part": "09-cloud-and-action-registration.js.part",
+    "method": "syncScoutSavedLineup",
+    "argument": "",
+    "ports": [
+      "v6107SaveLineupBase",
+      "scoutActive",
+      "vcEnsureProMatch",
+      "scoutClone",
+      "SCOUT_POS",
+      "$",
+      "V6107_VERSION",
+      "scoutNow",
+      "scoutRefreshActionPlayers",
+      "scoutSave",
+      "scoutRender"
+    ],
+    "source": "src/features/scouting/engine/native-lineup-writer.mjs",
+    "multiline": true
+  }
+]

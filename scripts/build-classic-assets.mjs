@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import assert from 'node:assert/strict';
 import {BUILD_ONLY_WORKSPACES,WORKSPACE_MANIFEST,renderWorkspaceAsset} from './assemble-workspace-sources.mjs';
-import {readScoutingParts,CORE as SCOUT_CORE} from './assemble-legacy-scouting.mjs';
+import {renderScoutingRuntime,CORE as SCOUT_CORE} from './assemble-legacy-scouting.mjs';
 import {renderScoutWorkspace,SOURCE as SCOUT_WORKSPACE_SOURCE,ASSET as SCOUT_WORKSPACE} from './generate-scout-workspace.mjs';
 export const GROUP_COUNTS=Object.freeze({
  defaults:379,EJERCICIOS_PROPIOS_183:158,EJERCICIOS_PROPIOS_287_NUEVOS:215,
@@ -32,7 +32,7 @@ export function readClassicTrainingCatalog(root){
 }
 export function renderClassicAsset(root,name){
  if(!Object.hasOwn(CLASSIC_BUILD_SOURCES,name))throw Error('Unknown build-only classic asset: '+name);
- const source=name===SCOUT_CORE?readScoutingParts(root):name===SCOUT_WORKSPACE?renderScoutWorkspace(root):BUILD_ONLY_WORKSPACES.includes(name)?renderWorkspaceAsset(root,name):readClassicTrainingCatalog(root);
+ const source=name===SCOUT_CORE?renderScoutingRuntime(root):name===SCOUT_WORKSPACE?renderScoutWorkspace(root):BUILD_ONLY_WORKSPACES.includes(name)?renderWorkspaceAsset(root,name):readClassicTrainingCatalog(root);
  return Buffer.from(source,'utf8');
 }
 

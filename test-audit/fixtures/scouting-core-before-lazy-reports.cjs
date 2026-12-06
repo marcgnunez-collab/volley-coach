@@ -29,6 +29,7 @@ function restoreWorkspaceBoundary(core){
  return core.replace(stub,source.slice(header.length,-2));
 }
 function restoreSessionBindings(core){
+ core=require('./scout-writers-v2140.cjs').restoreNativeWriters(core);
  core=restoreWorkspaceBoundary(core);
  const begin='/* VC2094_SESSION_BEGIN */',end='/* VC2094_SESSION_END */';
  const a=core.indexOf(begin),b=core.indexOf(end,a);

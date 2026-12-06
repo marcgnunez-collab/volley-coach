@@ -27,6 +27,8 @@ Para modificar los cálculos canónicos de sesión de entrenamiento y clips: edi
 
 Desde V20.9.5 el espacio de alineaciones y notas de vídeo tiene su propia fuente en `src/features/scouting/workspace/install-scout-workspace.mjs`. Ejecutar `npm run audit:scout-workspace` para verificar el archivo clásico que Vite genera en memoria. La auditoría `npm run audit:features` comprueba la propiedad de los módulos trasladados y la separación de las reglas de dominio. Véase [arquitectura por funcionalidades](docs/migracion/V20.10.0_FEATURE_ARCHITECTURE.md).
 
+Desde V20.14.1, los 14 escritores de acciones, rallies, rotaciones, alineaciones, sustituciones y edición histórica tienen cinco fuentes independientes `src/features/scouting/engine/native-*-writer.mjs`. No editar las marcas `VC2141_WRITER` en los fragmentos. El build las resuelve mediante puertos explícitos y comprueba sus dependencias. Véase [migración de escritores](docs/migracion/V20.14.1_SCOUT_NATIVE_WRITERS.md).
+
 ## Código clásico de Entrenamientos (V20.10.1)
 
 - `legacy-src/training/`: 11 fragmentos ordenados y su manifiesto. Editar aquí, no en la salida raíz `002-core-training-v150-monolithic.js`.

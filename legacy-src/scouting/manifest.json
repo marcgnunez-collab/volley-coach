@@ -70,5 +70,6 @@
       "file": "17-recovery-and-statistics-api.js.part",
       "anchor": "v892OpenDB"
     }
-  ]
+  ],
+  "writerRoutes": "scripts/scout-writer-routes.json"
 }

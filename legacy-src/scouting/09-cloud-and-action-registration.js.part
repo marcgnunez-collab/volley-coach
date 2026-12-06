@@ -35,111 +35,7 @@ if(typeof v6106ApplyCloudBase==='function')window.aplicarEstadoCloud=function(st
 
 /* ===== V6.10.5 · BUTTON AUDIT FIX =====
    Guardado final unificado: evita depender de la cadena de wrappers histórica. */
-window.scoutSaveLineup=function(){
-  const m=scoutV6106ResolveLineupMatch();
-  if(!m){alert('No se ha podido recuperar la sesión de scouting activa. Vuelve a abrir el partido desde Partidos guardados.');return false}
-  scoutSession.scoutingActiveId=m.id;scoutV6106Pin(m.id);
-  if(m.status==='finished'){alert('Este scouting está finalizado y no se puede modificar.');return false}
-  vcEnsureProMatch(m);
-
-  const missing=[];
-  const ids=[];
-  SCOUT_POS.forEach(pos=>{
-    const id=Number($(`scout-own-${pos}`)?.value)||null;
-    if(!id)missing.push(pos.toUpperCase());
-    else ids.push(id);
-  });
-  if(missing.length){
-    alert(`Faltan jugadores por asignar en: ${missing.join(', ')}.\n\nDebes tener seis jugadores rotacionales antes de guardar la alineación.`);
-    return false;
-  }
-  if(new Set(ids).size!==6){
-    alert('Un mismo jugador no puede ocupar dos posiciones a la vez. Revisa P1–P6.');
-    return false;
-  }
-
-  const libId=Number($('scout-lineup-libero')?.value)||null;
-  if(libId&&ids.includes(libId)){
-    alert('El líbero no puede estar también entre los seis jugadores rotacionales.');
-    return false;
-  }
-  const badLib=ids.map(scoutPlayer).find(p=>p&&vcHasRole(p,'Líbero')&&vcRoleForPlayer(p)==='Líbero');
-  if(badLib){
-    alert(`${badLib.name||'El líbero'} está asignado como uno de los seis rotacionales. Selecciónalo únicamente en “Líbero automático”.`);
-    return false;
-  }
-
-  // Leer primero todo el formulario; solo mutamos el partido tras superar las validaciones.
-  const nextBase=scoutNormalizeLineup(m.baseLineup||m.lineup);
-  const nextRoles=scoutNormalizeRoles(m.lineupRoles);
-  SCOUT_POS.forEach(pos=>{
-    const id=Number($(`scout-own-${pos}`)?.value)||null;
-    nextBase.ours[pos]=id;
-    const rival=String($(`scout-rival-${pos}`)?.value||'').trim();
-    nextBase.opponent[pos]=rival;
-    nextRoles.ours[pos]=id?vcPlayerRole(id):'';
-    nextRoles.opponent[pos]=String($(`scout-rival-role-${pos}`)?.value||'');
-  });
-  const rotationNo=Math.min(6,Math.max(1,Number($('scout-lineup-rotation')?.value)||1));
-  const opponentRotationNo=Math.min(6,Math.max(1,Number($('scout-lineup-rival-rotation')?.value)||1));
-  const autoLib=$('scout-lineup-libero-auto')?.checked!==false;
-
-  m.baseLineup=nextBase;
-  m.lineupRoles=nextRoles;
-  m.rotationNo=rotationNo;
-  m.opponentRotationNo=opponentRotationNo;
-  m.libero=scoutNormalizeLibero(m.libero);
-  m.libero.playerId=libId;
-  m.libero.enabled=!!libId;
-  m.libero.auto=autoLib;
-  m.libero.centralIds=ids.filter(id=>vcHasRole(scoutPlayer(id),'Central'));
-  m.libero.activeForId=null;
-  m.libero.activePosition='';
-  vcApplyAutoLibero(m,false);
-
-  // Guardar fotografía inicial del set si aún no existe y todavía no se ha cerrado ningún rally.
-  scoutV690EnsureMatch(m);
-  const s=scoutSet(m);
-  if(s&&!s.rallies.length&&!m.workflow.setLineups[String(m.currentSet)]){
-    m.workflow.setLineups[String(m.currentSet)]={
-      baseLineup:scoutClone(m.baseLineup),
-      lineup:scoutClone(m.lineup),
-      lineupRoles:scoutClone(m.lineupRoles),
-      libero:scoutClone(m.libero),
-      rotationNo:m.rotationNo,
-      opponentRotationNo:m.opponentRotationNo,
-      savedAt:scoutNow()
-    };
-  }
-
-  // Mantener sincronizados los roles conocidos de la plantilla rival.
-  try{
-    const profile=scoutV6100Profile(m.opponent);
-    if(profile){
-      SCOUT_POS.forEach(pos=>{
-        const label=String(m.lineup?.opponent?.[pos]||''),role=String(m.lineupRoles?.opponent?.[pos]||'');
-        if(!label||!role)return;
-        const num=(label.match(/#?\s*(\d+)/)||[])[1]||'';
-        const name=label.replace(/#?\s*\d+\s*[·\-]?\s*/,'').trim();
-        const player=profile.players.find(v=>num&&String(v.number)===num)||profile.players.find(v=>name&&String(v.name||'').toLowerCase()===name.toLowerCase());
-        if(player&&!player.role)player.role=role;
-      });
-    }
-  }catch(err){console.warn('V6.10.7 rival lineup profile sync',err)}
-
-  m.updatedAt=scoutNow();
-  m.dataVersion='6.10.7';
-  scoutCloseLineup();
-  scoutRefreshActionPlayers();
-  scoutSave(false);
-  scoutRender();
-  scoutV690RenderWorkflow();
-  scoutV690RenderTemplates();
-  const badge=$('scout-save-badge');
-  if(badge)badge.textContent='Alineación guardada · sesión abierta';
-  setTimeout(()=>{const b=$('scout-save-badge');if(b&&b.textContent.startsWith('Alineación guardada'))b.textContent='Sesión abierta · auto-protección'},2200);
-  return true;
-};
+window.scoutSaveLineup=function(){/* VC2141_WRITER:lineup */};
 
 
 /* ===== V6.10.8 · CONTACT ZONES =====
@@ -184,23 +80,7 @@ window.scoutOpenLineup=function(){
 
 // Guardar alineación: además de la base, copiar explícitamente la rival a la pista actual.
 const v6107SaveLineupBase=window.scoutSaveLineup;
-window.scoutSaveLineup=function(){
-  const ok=v6107SaveLineupBase();
-  if(ok===false)return false;
-  const m=scoutActive();
-  if(!m)return ok;
-  vcEnsureProMatch(m);
-  // La función base V6.10.7 ya ha leído el formulario en baseLineup.opponent.
-  m.lineup.opponent=scoutClone(m.baseLineup.opponent);
-  SCOUT_POS.forEach(pos=>{
-    if(!m.lineupRoles.opponent[pos])m.lineupRoles.opponent[pos]=String($(`scout-rival-role-${pos}`)?.value||'');
-  });
-  m.dataVersion=V6107_VERSION;m.updatedAt=scoutNow();
-  scoutRefreshActionPlayers();
-  scoutSave(false);
-  scoutRender();
-  return true;
-};
+window.scoutSaveLineup=function(){/* VC2141_WRITER:lineupSync */};
 
 // Renderizado defensivo: nunca dejar la pista rival vacía si la base está guardada.
 const v6107RenderCourtBase=window.scoutRenderCourt;
@@ -215,94 +95,11 @@ window.scoutRefreshActionPlayers=function(){
 };
 
 // Rotación manual: el movimiento físico ya era correcto; corregimos la etiqueta R1–R6.
-window.scoutRotate=function(dir=1){
-  if(typeof scoutV6103WarnMidRally==='function'&&!scoutV6103WarnMidRally('Rotar nuestro equipo'))return;
-  const m=scoutActive();if(!m||m.status==='finished')return;
-  vcEnsureProMatch(m);vcRotateBase(m,dir);
-  m.rotationNo=scoutV6107NextRotation(m.rotationNo,dir);
-  vcApplyAutoLibero(m,true);m.dataVersion=V6107_VERSION;scoutSave();
-};
-window.scoutRotateOpponent=function(dir=1){
-  if(typeof scoutV6103WarnMidRally==='function'&&!scoutV6103WarnMidRally('Rotar al rival'))return;
-  const m=scoutActive();if(!m||m.status==='finished')return;
-  vcEnsureProMatch(m);scoutV6107SyncOpponentLineup(m);
-  m.lineup=scoutRotateTeamLineup(m.lineup,'opponent',dir);
-  m.baseLineup.opponent=scoutClone(m.lineup.opponent);
-  m.opponentRotationNo=scoutV6107NextRotation(m.opponentRotationNo,dir);
-  m.dataVersion=V6107_VERSION;scoutSave();
-};
+window.scoutRotate=function(dir=1){/* VC2141_WRITER:rotateOurs */};
+window.scoutRotateOpponent=function(dir=1){/* VC2141_WRITER:rotateOpponent */};
 
 // Cierre de rally: corregimos la rotación automática de ambos equipos.
-window.scoutAwardPoint=function(winner){
-  const m=scoutActive(),s=scoutSet(m);
-  if(!m||!s||m.status==='finished'||s.finished)return;
-  if(typeof window.scoutV680ValidateBeforePoint==='function'&&!window.scoutV680ValidateBeforePoint(m))return;
-  vcEnsureProMatch(m);scoutV6107SyncOpponentLineup(m);vcApplyAutoLibero(m,false);scoutEnsureRallyStart(m);
-  const before=m.liveRally.startSnapshot||scoutCurrentRallySnapshot(m),
-        baseBefore=scoutClone(m.baseLineup),liberoBefore=scoutClone(m.libero),rolesBefore=scoutClone(m.lineupRoles);
-  /* V20.6.0: live writer applies TypeScript plans only after exact parity. */
-  const nativePlan={scoreUs:winner==='ours'?Number(s.scoreUs)+1:s.scoreUs,
-    scoreOpponent:winner==='ours'?s.scoreOpponent:Number(s.scoreOpponent)+1,
-    winner:winner==='opponent'?'opponent':'ours',
-    servingTeam:winner==='ours'?'ours':'opponent',
-    rotateOurs:winner==='ours'&&before.servingBefore==='opponent',
-    rotateOpponent:winner!=='ours'&&before.servingBefore==='ours',
-    rotationNo:winner==='ours'&&before.servingBefore==='opponent'?scoutV6107NextRotation(m.rotationNo,1):m.rotationNo,
-    opponentRotationNo:winner!=='ours'&&before.servingBefore==='ours'?scoutV6107NextRotation(m.opponentRotationNo,1):m.opponentRotationNo};
-  let typedPlan=null;
-  const nativePlanBridge=window.VC_NATIVE_RALLY_PLAN_2060;
-  if(nativePlanBridge?.VERSION==='20.6.0'&&nativePlanBridge.nativeOnly===true&&
-     nativePlanBridge.singleNativeWriter===true&&typeof nativePlanBridge.point==='function'){
-    try{
-      const candidate=nativePlanBridge.point({winner,scoreUs:s.scoreUs,scoreOpponent:s.scoreOpponent,
-        servingBefore:before.servingBefore,rotationNo:m.rotationNo,opponentRotationNo:m.opponentRotationNo});
-      if(candidate&&Object.keys(nativePlan).every(key=>Object.is(candidate[key],nativePlan[key])))typedPlan=candidate;
-    }catch(_){}
-  }
-  if(typedPlan){s.scoreUs=typedPlan.scoreUs;s.scoreOpponent=typedPlan.scoreOpponent}
-  else if(winner==='ours')s.scoreUs++;else s.scoreOpponent++;
-  const lineupBefore=scoutClone(before.lineupBefore),scoreBefore=scoutClone(before.scoreBefore),
-        actions=scoutClone(m.liveRally.actions),endedAt=scoutNow(),scoutEndMs=scoutElapsed(m);
-  const closeSource={live:m.liveRally,before,setNumber:s.number,baseBefore,liberoBefore,rolesBefore,
-    lineupBefore,scoreBefore,scoreUs:s.scoreUs,scoreOpponent:s.scoreOpponent,
-    winner,actions,endedAt,scoutEndMs};
-  const nativeRally={id:m.liveRally.id,setNumber:s.number,servingBefore:before.servingBefore,
-    rotationBefore:before.rotationBefore,opponentRotationBefore:before.opponentRotationBefore,
-    lineupBefore,baseLineupBefore:baseBefore,liberoBefore,lineupRolesBefore:rolesBefore,
-    scoreBefore,scoreAfter:{us:s.scoreUs,opponent:s.scoreOpponent},
-    winner:winner==='opponent'?'opponent':'ours',actions,startedAt:m.liveRally.startedAt,
-    endedAt,scoutStartMs:Number(m.liveRally.scoutStartMs)||0,scoutEndMs};
-  const rally=typeof scoutV20557SelectRecord==='function'?
-    scoutV20557SelectRecord('close',closeSource,nativeRally):nativeRally;
-  s.rallies.push(rally);
-  if(winner==='ours'){
-    if(typedPlan?typedPlan.rotateOurs:before.servingBefore==='opponent'){
-      vcRotateBase(m,1);
-      m.rotationNo=typedPlan?typedPlan.rotationNo:scoutV6107NextRotation(m.rotationNo,1);
-    }
-    m.servingTeam=typedPlan?typedPlan.servingTeam:'ours';
-  }else{
-    if(typedPlan?typedPlan.rotateOpponent:before.servingBefore==='ours'){
-      m.lineup=scoutRotateTeamLineup(m.lineup,'opponent',1);
-      m.baseLineup.opponent=scoutClone(m.lineup.opponent);
-      m.opponentRotationNo=typedPlan?typedPlan.opponentRotationNo:scoutV6107NextRotation(m.opponentRotationNo,1);
-    }
-    m.servingTeam=typedPlan?typedPlan.servingTeam:'opponent';
-  }
-  const vcIntegrityEventsBefore=scoutArr(m.events).length;
-  vcApplyAutoLibero(m,true);
-  // Associate automatic libero transitions with this exact rally for reliable undo.
-  scoutArr(m.events).slice(vcIntegrityEventsBefore).forEach(e=>{
-    if(e?.type==='libero_auto')e.rallyId=Number(rally.id)||null;
-  });
-  scoutV6107SyncOpponentLineup(m);scoutResetLiveRally(m);
-  if(scoutSetHasWinner(s)){
-    s.finished=true;s.winner=s.scoreUs>s.scoreOpponent?'ours':'opponent';s.endedAt=scoutNow();
-    const sets=scoutSetsScore(m);m.resultComplete=sets.us>=3||sets.opponent>=3;if(m.resultComplete&&!m.resultCompleteAt)m.resultCompleteAt=scoutNow();
-  }
-  m.status='live';m.endedAt=null;m.dataVersion=V6107_VERSION;
-  scoutSave();
-};
+window.scoutAwardPoint=function(winner){/* VC2141_WRITER:point */};
 
 // Reparación única de la numeración histórica de rotaciones creada con la lógica anterior.
 function scoutV6107RepairRotationHistory(m){

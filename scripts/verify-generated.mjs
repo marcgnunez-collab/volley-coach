@@ -16,6 +16,7 @@ import {generateWorkspace} from './generate-scout-workspace.mjs';
 import {generateTrainingMenu} from './generate-training-menu.mjs';
 import {assembleTraining} from './assemble-legacy-training.mjs';
 import {assembleWorkspaces,BUILD_ONLY_WORKSPACES} from './assemble-workspace-sources.mjs';
+import {auditScoutWriterDependencies} from './render-scout-writers.mjs';
 import {generateTrainingWorkflow} from './generate-training-workflow.mjs';
 function checkFallbacks(root){
  const source=readScoutingParts(root),{output,changes}=rewriteFallbacks(root,source);
@@ -49,6 +50,7 @@ export function verifyGeneratedAttributes(root){
 }
 export function verifyGenerated(root=fileURLToPath(new URL('../',import.meta.url))){
  console.log('Protected generated files: '+verifyGeneratedAttributes(root));
+ console.log('Scout native writer ports: '+JSON.stringify(auditScoutWriterDependencies(root)));
  for(const [name,check] of stages){
   try{const result=check(root,false);console.log(name+': '+JSON.stringify(result));}
   catch(error){throw Error('Compatibility check failed: '+name,{cause:error});}

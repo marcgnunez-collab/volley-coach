@@ -1,6 +1,6 @@
 {
   "schema": "vc-architecture-budget/1",
-  "baseline": "20.10.4 source; dist caps provisional until first validated build",
+  "baseline": "20.10.4 source; dist caps provisional until first validated build; V20.14.1 temporary explicit-writer port allowance +3000 gzip bytes",
   "source": {
     "rootClassicFiles": 130,
     "rootClassicBytes": 2120081,
@@ -8,7 +8,7 @@
     "indexBytes": 381341,
     "classicGlobalNames": 981,
     "initialLocalAssetCount": 189,
-    "initialLocalGzipBytes": 2055095
+    "initialLocalGzipBytes": 2058095
   },
   "dist": {
     "rootClassicFiles": 156,

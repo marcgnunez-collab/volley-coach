@@ -4,6 +4,7 @@ import {readFileSync,writeFileSync,readdirSync,existsSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
+import {renderScoutWriterParts} from './render-scout-writers.mjs';
 const ts=createRequire(import.meta.url)('typescript');
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
 const folder='legacy-src/scouting';
@@ -38,15 +39,29 @@ export function readScoutingParts(root=ROOT){
  for(let i=0;i<parts.length;i++)if(parts[i]!==source.slice(cuts[i],cuts[i+1]))throw Error('Part boundary differs: '+m.parts[i].file);
  return source;
 }
+// The raw source is used by existing compatibility generators; only the
+// publication path resolves independent writer ports. Never write rendered
+// writers back into the legacy fragments.
+export function readScoutingRuntimeParts(root=ROOT){
+ const m=manifest(root),source=readScoutingParts(root),cuts=boundaries(source,m);
+ const parts=m.parts.map((p,i)=>({file:p.file,text:source.slice(cuts[i],cuts[i+1])}));
+ if(m.writerRoutes===undefined){if(source.includes('/* VC2141_WRITER:'))throw Error('Missing scout writer route inventory');return parts;}
+ if(m.writerRoutes!=='scripts/scout-writer-routes.json')throw Error('Invalid scout writer route path');
+ return renderScoutWriterParts(root,parts);
+}
+export function renderScoutingRuntime(root=ROOT){
+ const parts=readScoutingRuntimeParts(root),source=parts.map(p=>p.text).join('');
+ boundaries(source,manifest(root));return source;
+}
 export function writeScoutingParts(root,source){
  const m=manifest(root),cuts=boundaries(source,m);
  for(let i=0;i<m.parts.length;i++)writeFileSync(path.join(root,folder,m.parts[i].file),source.slice(cuts[i],cuts[i+1]),'utf8');
  return m.parts.length;
 }
 export function assembleScouting(root=ROOT){
- const source=readScoutingParts(root),file=path.join(root,CORE);
+ const file=path.join(root,CORE);
  if(existsSync(file))throw Error('Duplicate build-only scouting bundle: '+CORE);
- return {parts:manifest(root).parts.length,bytes:Buffer.byteLength(source)};
+ return {parts:manifest(root).parts.length,bytes:Buffer.byteLength(renderScoutingRuntime(root))};
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const arg=process.argv[2];if(arg!=='--check')throw Error('Use --check; scouting is emitted only by Vite');console.log(JSON.stringify(assembleScouting(ROOT)));

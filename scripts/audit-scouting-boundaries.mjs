@@ -5,14 +5,13 @@ import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {readScoutingParts,CORE} from './assemble-legacy-scouting.mjs';
+import {readScoutingRuntimeParts,CORE} from './assemble-legacy-scouting.mjs';
 const ts=createRequire(import.meta.url)('typescript');
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
 export function inspectBoundaries(root=ROOT){
- const source=readScoutingParts(root),dir=path.join(root,'legacy-src/scouting');
- const manifest=JSON.parse(readFileSync(path.join(dir,'manifest.json'),'utf8'));
+ const parts=readScoutingRuntimeParts(root),source=parts.map(p=>p.text).join('');
  const ranges=[];let offset=0;
- for(const part of manifest.parts){const length=readFileSync(path.join(dir,part.file),'utf8').length;ranges.push({file:part.file,start:offset,end:offset+length});offset+=length;}
+ for(const part of parts){const length=part.text.length;ranges.push({file:part.file,start:offset,end:offset+length});offset+=length;}
  const file=path.join(root,CORE),opts={allowJs:true,checkJs:false,noEmit:true,noLib:true,types:[],target:ts.ScriptTarget.ES2022};
  const host=ts.createCompilerHost(opts),get=host.getSourceFile.bind(host);
  host.getSourceFile=(name,...rest)=>name===file?ts.createSourceFile(file,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS):get(name,...rest);
