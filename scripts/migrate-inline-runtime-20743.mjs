@@ -88,7 +88,19 @@ export function verifyInlineRuntime(){
  const workflowRevised='./226-vc2040-training-pro-workflow.js?v=20.4.0&amp;rev=20.10.2';
  assert.equal(restored.split(workflowRevised).length,2,'one revised training workflow loader');
  restored=restored.replace(workflowRevised,'./226-vc2040-training-pro-workflow.js?v=20.4.0');
- assert.equal(digest(restored),manifest.sourceIndexSha256,'Reinserting the scripts and reversing only approved loader, core revision and video hotfix edits must recover pre-migration index.html');
+ // V21.2.2 updates three asset cache keys, without changing classic script order.
+ // Reverse only the exact approved URL changes; all other historical markup
+ // and script body hashes remain subject to the original frozen digest.
+ const nativeLayoutRevisions=[
+  ['./132-vc1642-video-studio-pro.js?v=18.4.5&amp;rev=20.7.14&amp;layout=21.2.2','./132-vc1642-video-studio-pro.js?v=18.4.5&amp;rev=20.7.14'],
+  ['./vc20241-data-volley-layout-refinement.css?v=20.7.2&amp;rev=21.2.2','./vc20241-data-volley-layout-refinement.css?v=20.7.2'],
+  ['./216-vc20241-data-volley-layout-refinement.js?v=20.7.2&amp;rev=21.2.2','./216-vc20241-data-volley-layout-refinement.js?v=20.7.2']
+ ];
+ for(const [active,original] of nativeLayoutRevisions){
+  assert.equal(restored.split(active).length,2,`Expected exactly one approved native layout URL: ${active}`);
+  restored=restored.replace(active,original);
+ }
+ assert.equal(digest(restored),manifest.sourceIndexSha256,'Reinserting the scripts and reversing only approved loader, core revision, video hotfix and native layout URL edits must recover pre-migration index.html');
  const sw=readFileSync(join(root,'service-worker.js'),'utf8');
  const cachePaths=Array.from(sw.matchAll(/'\.\/(inline-v2074[3456]-[^']+\.js)'/g),m=>m[1]);
  assert.deepEqual(cachePaths,manifest.scripts.filter(r=>r.status==='extracted').map(r=>r.path),'PWA must precache all extracted scripts in order');
