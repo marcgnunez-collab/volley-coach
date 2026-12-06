@@ -83,7 +83,7 @@ test('existing synchronous PDF script initializes before Scouting, with both ass
  const oldIndex=html.indexOf('<script id="v5115-pdf-rosters-script"'),scoutIndex=html.indexOf('<script id="core-scouting-v150-monolithic"');
  assert.ok(oldIndex>0&&scoutIndex>oldIndex);
  assert.ok(html.includes('011-v5115-pdf-rosters-script.js?v=16.0.2.1&amp;rev='+require('../../package.json').version));
- assert.match(html,/021-core-scouting-v150-monolithic\.js\?v=20\.7\.0&amp;rev=20\.\d+\.\d+/);
+ assert.ok(html.includes('021-core-scouting-v150-monolithic.js?v=20.7.0&amp;rev='+require('../../package.json').version+'"'),'Scouting asset uses the current release revision');
  assert.match(sw,/report-layout-20\.7\.8/);
  const {auditRuntimeAssets}=await import('../../scripts/audit-runtime-assets.mjs');
  const audit=auditRuntimeAssets(require('node:path').resolve(__dirname,'../..'));

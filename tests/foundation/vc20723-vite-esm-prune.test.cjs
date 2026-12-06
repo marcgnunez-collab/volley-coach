@@ -54,7 +54,10 @@ test('source service worker continues precaching original modules for GitHub raw
  assert.ok(source.includes("const CACHE_NAME='volley-coach-v"+require('../../package.json').version+"'"));
  for(const file of replaced)assert.ok(source.includes("'./"+file+"'"),file+' retained in original PWA');
  assert.ok(source.includes('/* VC2054_VITE_PRECACHE_INSERTION */'));
- assert.match(require('../../package.json').version,/^20\.(?:7\.(?:2[3-9]|[3-9]\d|\d{3,})|(?:[89]|\d{2,})\.\d+)$/);
+ const release=require('../../package.json').version;
+ assert.match(release,/^\d+\.\d+\.\d+$/);
+ const [major,minor,patch]=release.split('.').map(Number);
+ assert.ok(major>20||(major===20&&(minor>7||(minor===7&&patch>=23))), 'release must be at least 20.7.23');
  assert.equal(require('../../scripts/retained-legacy-assets.json').updatedIn,
   require('../../package.json').version);
 });

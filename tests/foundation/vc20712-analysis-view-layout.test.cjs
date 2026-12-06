@@ -113,7 +113,8 @@ test('the HTML loads the view module before the core and the size reduction is r
  const coreTag=html.indexOf('id="core-scouting-v150-monolithic"');
  assert.ok(pdfTag>0&&coreTag>pdfTag,'presentation functions exist before caller');
  for(const asset of ['011-v5115-pdf-rosters-script','021-core-scouting-v150-monolithic']){
-  assert.match(html,new RegExp(asset+'\\.js\\?v=[^"]+&amp;rev=20\\.\\d+\\.\\d+'));
+  const tag=asset==='011-v5115-pdf-rosters-script'?'16.0.2.1':'20.7.0';
+  assert.ok(html.includes(asset+'.js?v='+tag+'&amp;rev='+require('../../package.json').version+'"'),asset+' uses the current release revision');
  }
  assert.ok(Buffer.byteLength(core)<=669627,'later query extractions cannot expand the core');
  assert.ok(Buffer.byteLength(layout)>67000);

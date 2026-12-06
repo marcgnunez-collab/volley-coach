@@ -47,8 +47,8 @@ test('native point, undo, lineup and live-action ownership stays in Scouting',()
 });
 
 test('PWA and classic HTML reference the smaller scouting core with a new cache revision',async()=>{
- assert.match(html,/rel="preload" as="script" href="\.\/021-core-scouting-v150-monolithic\.js\?v=20\.7\.0&amp;rev=20\.\d+\.\d+"/);
- assert.match(html,/<script id="core-scouting-v150-monolithic" src="\.\/021-core-scouting-v150-monolithic\.js\?v=20\.7\.0&amp;rev=20\.\d+\.\d+"/);
+ assert.ok(html.includes('rel="preload" as="script" href="./021-core-scouting-v150-monolithic.js?v=20.7.0&amp;rev='+require('../../package.json').version+'"'),'Scouting asset uses the current release revision');
+ assert.ok(html.includes('<script id="core-scouting-v150-monolithic" src="./021-core-scouting-v150-monolithic.js?v=20.7.0&amp;rev='+require('../../package.json').version+'"'),'Scouting asset uses the current release revision');
  assert.match(sw,/scout-view-override-dedup-20\.7\.7/);
  const {auditRuntimeAssets}=await import('../../scripts/audit-runtime-assets.mjs');
  const audit=auditRuntimeAssets(require('node:path').resolve(__dirname,'../..'));
