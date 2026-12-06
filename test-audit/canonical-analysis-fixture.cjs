@@ -56,6 +56,7 @@ const SOURCES=Object.freeze({
  * every historical SHA beside its original parity test instead of copying
  * entire source files or repeating a mutable hash in multiple registries. */
 function readRuntimeSource(root,name){
+ if(name==='index.html')return require('../scripts/html-source.mjs').readIndexHtml(root);
  const file=path.resolve(root,name);
  if(fs.existsSync(file))return fs.readFileSync(file,'utf8');
  if(Object.hasOwn(STYLE_SOURCES,name))return fs.readFileSync(path.join(root,STYLE_SOURCES[name]),'utf8');
@@ -64,6 +65,7 @@ function readRuntimeSource(root,name){
  return fs.readFileSync(file,'utf8');
 }
 function readSource(root,name,additionalSource){
+ if(name==='index.html')return require('../scripts/html-source.mjs').readIndexHtml(root);
  const file=path.resolve(root,name);
  if(fs.existsSync(file))return fs.readFileSync(file,'utf8');
  if(Object.hasOwn(STYLE_SOURCES,name))return fs.readFileSync(path.join(root,STYLE_SOURCES[name]),'utf8');

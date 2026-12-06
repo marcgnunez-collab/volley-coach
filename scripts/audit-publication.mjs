@@ -59,6 +59,7 @@ export function auditPublishedAssets(root=ROOT,dist=path.join(root,'dist')){
  }
  for(const name of ['index.html','recuperacion.html'])if(actual.has(name)){
   const html=built(name).toString('utf8');
+  if(html.includes('<!--vc-html:'))errors.push(name+': unresolved HTML source slots');
   for(const m of html.matchAll(/\b(?:src|href|poster)\s*=\s*["'](\.\/[^"']+)["']/gi))local(m[1],name);
   for(const m of html.matchAll(/\burl\(\s*["']?(\.\/[^"')\s]+)["']?\s*\)/gi))local(m[1],name);
  }

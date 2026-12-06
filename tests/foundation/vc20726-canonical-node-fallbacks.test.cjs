@@ -77,7 +77,7 @@ test('retired originals are archived while no active JS uses their names outside
  assert.ok(!read('124-vc16155-analyst-studio.js').includes('Comprueba el archivo 135-vc1650-custom-worksheets.js'));
  assert.ok(!read('193-vc19312-video-scoreboard.js').includes('No se ha cargado el motor Analysis Engine Pro (184-vc1933-analysis-engine.js)'));
  assert.ok(read('138-vc1655-tactical-video.js').includes("if(typeof window==='undefined')return;"));
- const html=read('index.html'),built=read('dist/index.html');
+ const html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..')),built=read('dist/index.html');
  for(const name of ['138-vc1655-tactical-video.js','193-vc19312-video-scoreboard.js',
   'vc2075-review-tools-unified.js']){
   assert.ok(html.includes(name),name+' stays loaded from its active bundle');

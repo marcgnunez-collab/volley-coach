@@ -161,7 +161,7 @@ test('original createBrowserJournal IndexedDB path survives a simulated window r
 });
 
 test('V20.5.19 is strictly read-only and keeps the original IndexedDB/CAS files',()=>{
- const pkg=require('../../package.json'),html=read('index.html'),sw=read('service-worker.js');
+ const pkg=require('../../package.json'),html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..')),sw=read('service-worker.js');
  assert.equal(pkg.version,require('../../scripts/retained-legacy-assets.json').updatedIn);
  assert.ok(require('../../scripts/foundation-suites.json').includes('vc20519-journal-recovery.test.cjs'));
  assert.ok(pkg.scripts['test:browser-recovery']);

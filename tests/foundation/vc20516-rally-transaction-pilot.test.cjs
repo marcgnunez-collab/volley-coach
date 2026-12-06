@@ -150,7 +150,7 @@ test('pilot retains only a bounded, anonymous record of discrepancies',async()=>
 });
 
 test('source release exports the pilot but never mounts a second production writer',()=>{
- const html=read('index.html'),sw=read('service-worker.js'),pkg=require('../../package.json');
+ const html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..')),sw=read('service-worker.js'),pkg=require('../../package.json');
  assert.equal(pkg.version,require('../../scripts/retained-legacy-assets.json').updatedIn);
  assert.ok(require('../../scripts/foundation-suites.json').includes('vc20516-rally-transaction-pilot.test.cjs'));
  assert.ok(html.includes('vc2055-domain-core.mjs?v=20.7.0'));

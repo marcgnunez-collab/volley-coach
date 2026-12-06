@@ -1,0 +1,29 @@
+<div id="season-week-modal" class="pro-modal" onclick="if(event.target===this)cerrarSemanaTemporada()">
+  <div class="pro-modal-card season-week-modal-card">
+    <div class="pro-modal-head"><div><span class="pro-kicker">MICROCICLO SEMANAL</span><h2 id="season-week-title">Objetivo de semana</h2><p id="season-week-subtitle">Define prioridades y carga prevista.</p></div><button class="modal-close" onclick="cerrarSemanaTemporada()">×</button></div>
+    <input type="hidden" id="season-week-start">
+    <div class="season-week-form">
+      <label class="wide"><span>Objetivo principal</span><input id="season-week-objective" placeholder="Ej. recepción + salida de K1"></label>
+      <div class="wide season-foundation-field"><span>Fundamentos prioritarios</span><div id="season-week-foundations" class="season-foundation-checks"></div></div>
+      <label><span>Sesiones objetivo</span><input id="season-week-sessions" type="number" min="0" max="14" placeholder="Ej. 3"></label>
+      <label><span>Minutos objetivo</span><input id="season-week-minutes" type="number" min="0" step="15" placeholder="Ej. 270"></label>
+      <label><span>Intensidad objetivo</span><select id="season-week-intensity"><option>Baja</option><option selected>Media</option><option>Alta</option></select></label>
+      <label><span>Partido / competición</span><input id="season-week-match" placeholder="Opcional"></label>
+      <label class="wide"><span>Notas del microciclo</span><textarea id="season-week-notes" placeholder="Consignas, progresión, restricciones de carga..."></textarea></label>
+    </div>
+    <div class="player-form-actions"><button id="season-week-delete" class="danger" onclick="borrarSemanaTemporada()">Eliminar objetivo semanal</button><span style="flex:1"></span><button class="ghost" onclick="cerrarSemanaTemporada()">Cancelar</button><button class="primary" onclick="guardarSemanaTemporada()">Guardar semana</button></div>
+  </div>
+</div>
+
+<div id="exercise-roster-modal" class="pro-modal" onclick="if(event.target===this)cerrarRosterEjercicio()">
+  <div class="pro-modal-card exercise-roster-card">
+    <div class="pro-modal-head"><div><span class="pro-kicker">CARGA INDIVIDUAL</span><h2 id="exercise-roster-title">Jugadores del ejercicio</h2><p>Solo estos jugadores recibirán los minutos y fundamentos de este ejercicio en su ficha.</p></div><button class="modal-close" onclick="cerrarRosterEjercicio()">×</button></div>
+    <input type="hidden" id="exercise-roster-id">
+    <div class="exercise-roster-toolbar"><button class="ghost" onclick="marcarRosterEjercicio(true)">Todos</button><button class="ghost" onclick="marcarRosterEjercicio(false)">Ninguno</button><button class="ghost" onclick="heredarRosterEjercicio()">Usar plantilla completa de la sesión</button></div>
+    <div id="exercise-roster-list" class="exercise-roster-list"></div>
+    <div id="exercise-roster-info" class="exercise-roster-info"></div>
+    <div class="player-form-actions"><button class="ghost" onclick="cerrarRosterEjercicio()">Cancelar</button><button class="primary" onclick="guardarRosterEjercicio()">Guardar asignación</button></div>
+  </div>
+</div>
+
+

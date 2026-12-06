@@ -1,0 +1,67 @@
+<section id="scout-dashboard" class="view">
+  <div class="v118-scout-center">
+    <header class="v118-scout-head">
+      <div>
+        <span class="pro-kicker">SCOUTING CENTER · PROFESSIONAL WORKSPACE</span>
+        <h2>Centro de scouting</h2>
+        <p>Una única entrada para preparar, registrar, revisar y analizar el partido. La vista clásica queda fuera del flujo de trabajo.</p>
+      </div>
+      <div class="v118-scout-head-actions">
+        <button id="v118-home-save" class="ghost" onclick="v117ProSave()">Guardar todo</button>
+        <button class="primary" onclick="scoutOpenNewMatch()">＋ Nuevo scouting</button>
+      </div>
+    </header>
+
+    <nav class="v118-scout-modules" aria-label="Flujo profesional de scouting">
+
+      <button class="v118-module match" onclick="v11Navigate('bench')"><span>◎</span><div><small>BANQUILLO</small><b>Banquillo Pro</b><p>Marcador, fases de juego y alertas tácticas en directo.</p></div><strong>→</strong></button>
+      <button class="v118-module coding" onclick="v11Navigate('scouting')"><span>01</span><div><small>PARTIDO Y SCOUTING</small><b>Scouting Pro Unificado</b><p>Codificación, marcador, pista, vídeo, rallies y estadísticas en una pantalla.</p></div><strong>→</strong></button>
+      <button class="v118-module video" onclick="v11Navigate('video')"><span>03</span><div><small>VÍDEO</small><b>Video Review</b><p>Live, Delay, YouTube, archivo, clips y sincronización.</p></div><strong>→</strong></button>
+      <button class="v118-module analysis" onclick="v11Navigate('analysis')"><span>04</span><div><small>LECTURA</small><b>Análisis</b><p>G-P, K1/K2, rotaciones, jugadores y patrones tácticos.</p></div><strong>→</strong></button>
+      <button class="v118-module reports" onclick="v11Navigate('reports')"><span>05</span><div><small>SALIDA</small><b>Informes</b><p>Hoja oficial, Análisis Pro, CSV y copia JSON.</p></div><strong>→</strong></button>
+    </nav>
+
+    <section class="v118-scout-kpis">
+      <div><span>SCOUTINGS</span><b id="scout-home-total">0</b><small>guardados</small></div>
+      <div><span>ACCIONES</span><b id="scout-home-actions-count">0</b><small>codificadas</small></div>
+      <div><span>SIDE-OUT · G-P</span><b id="scout-home-sideout">—</b><small>partido seleccionado</small></div>
+      <div><span>BREAK POINT · G-P</span><b id="scout-home-break">—</b><small>partido seleccionado</small></div>
+    </section>
+
+    <div class="v118-scout-grid">
+      <section class="v118-panel v118-active-match">
+        <div class="v118-panel-head"><div><span>SCOUTING SELECCIONADO</span><h3>Continuar o revisar</h3><p>Abre el último partido o continúa el scouting que esté en curso.</p></div></div>
+        <div id="scout-home-active"></div>
+        <div id="v118-active-actions" class="v118-active-actions vc512-data-hook" hidden></div>
+      </section>
+
+      <section class="v118-panel">
+        <div class="v118-panel-head"><div><span>PREPARACIÓN</span><h3>Próximo partido</h3><p>Agenda, plan y lectura previa del rival.</p></div></div>
+        <div id="scout-home-next"></div>
+        <div class="v118-quick-grid">
+          <button onclick="showView('competicion',botonVista('competicion'))"><span>◆</span><b>Partidos</b><small>Calendario y archivo</small></button>
+          <button onclick="showView('scout-plan',botonVista('scout-plan'))"><span>◇</span><b>Plan de partido</b><small>Objetivos y estrategia</small></button>
+          <button onclick="showView('scout-matchup',botonVista('scout-matchup'))"><span>◎</span><b>Match-up</b><small>Comparativa y rival</small></button>
+        </div>
+      </section>
+
+      <section class="v118-panel wide">
+        <div class="v118-panel-head"><div><span>LECTURA RÁPIDA</span><h3>Último análisis</h3><p>Indicadores principales del partido seleccionado.</p></div></div>
+        <div id="scout-home-reading"></div>
+      </section>
+
+      <section class="v118-panel wide v118-management-strip">
+        <div class="v118-panel-head"><div><span>GESTIÓN Y SEGURIDAD</span><h3>Datos del scouting</h3><p>Sincronización, recuperación y archivo sin abandonar la interfaz profesional.</p></div></div>
+        <div class="v118-management-actions">
+          <button onclick="v957SyncScoutingsNow()"><span>↕</span><b>Sincronizar</b><small>Móvil · PC · nube</small></button>
+          <button onclick="scoutV892OpenRecoveryCenter()"><span>↶</span><b>Recuperación</b><small>Copias disponibles</small></button>
+          <button onclick="scoutV680DownloadBackup()"><span>{ }</span><b>Copia JSON</b><small>Backup del partido</small></button>
+          <button onclick="v11Navigate('management')"><span>⚙</span><b>Gestión</b><small>Equipo y temporada</small></button>
+        </div>
+      </section>
+    </div>
+    <div id="scout-v891-rescue-banner" class="scout-v891-rescue-banner hidden"></div>
+  </div>
+</section>
+
+

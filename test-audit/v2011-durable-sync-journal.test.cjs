@@ -133,7 +133,7 @@ test('a new edit while upload is in flight stays locally dirty and can be checkp
  assert.equal(env.db.remote.state.equiposData.cadete.jugadores[0].value,2);
 });
 test('HTML and service worker load journal before embedded CAS and cache updated assets',()=>{
- const html=fs.readFileSync(path.join(root,'index.html'),'utf8'),sw=fs.readFileSync(path.join(root,'service-worker.js'),'utf8');
+ const html=require('../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'..')),sw=fs.readFileSync(path.join(root,'service-worker.js'),'utf8');
  assert.ok(html.indexOf('210-vc2011-durable-sync-journal.js')<html.indexOf('id="v962-cloud-efficient-runtime"'));
  assert.ok(html.includes('src="./inline-v20746-08-vc59-pwa-update-guard.js?v=20.7.46"'));
  assert.match(fs.readFileSync(path.join(root,'inline-v20746-08-vc59-pwa-update-guard.js'),'utf8'),/service-worker\.js\?v=20\.1\.2/);assert.match(sw,/durable-journal-20\.1\.1/);

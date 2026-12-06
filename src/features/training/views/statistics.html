@@ -1,0 +1,24 @@
+<section id="estadisticas" class="view">
+<div class="stats-v2-shell">
+  <div class="stats-v2-header">
+    <div><span class="pro-kicker">ANÁLISIS DE RENDIMIENTO</span><h2>Estadísticas del equipo</h2><p id="stats-v2-range-label">Resumen del periodo seleccionado.</p></div>
+    <div class="stats-period-controls"><select id="stats-v2-period" onchange="statsV2PeriodChanged()"><option value="7">7 días</option><option value="30" selected>30 días</option><option value="90">90 días</option><option value="season">Temporada</option><option value="all">Todo</option><option value="custom">Personalizado</option></select><div id="stats-v2-custom" class="stats-custom hidden"><input id="stats-v2-start" type="date" onchange="renderStats()"><span>—</span><input id="stats-v2-end" type="date" onchange="renderStats()"></div></div>
+  </div>
+  <div class="stats-v2-kpis">
+    <div class="stats-v2-kpi"><span>Sesiones</span><b id="stats-v2-sessions">0</b><small id="stats-v2-sessions-delta">—</small></div>
+    <div class="stats-v2-kpi"><span>Minutos</span><b id="stats-v2-minutes">0</b><small id="stats-v2-minutes-delta">—</small></div>
+    <div class="stats-v2-kpi"><span>Carga</span><b id="stats-v2-load">0</b><small id="stats-v2-load-delta">unidades internas</small></div>
+    <div class="stats-v2-kpi"><span>Plan cumplido</span><b id="stats-v2-compliance">0%</b><small id="stats-v2-compliance-copy">0 de 0 sesiones</small></div>
+    <div class="stats-v2-kpi"><span>Partidos</span><b id="stats-v2-matches">0</b><small id="stats-v2-match-record">0 V · 0 D</small></div>
+  </div>
+  <div id="stats-v2-insights" class="stats-v2-insights"></div>
+  <div class="stats-v2-grid">
+    <section class="stats-v2-panel wide"><div class="stats-v2-panel-head"><div><span class="pro-kicker">TENDENCIA</span><h3>Volumen de entrenamiento</h3></div><span class="small">Minutos realizados</span></div><div id="stats-v2-trend" class="stats-trend"></div></section>
+    <section class="stats-v2-panel"><div class="stats-v2-panel-head"><div><span class="pro-kicker">CONTENIDOS</span><h3>Trabajo por fundamento</h3></div><select id="stats-foundation-scope" class="stats-inline-select" onchange="vcRenderTrainingStatsDetail()"><option value="all" selected>Histórico completo</option><option value="period">Periodo seleccionado</option></select></div><div id="stats-v2-foundations"></div></section>
+    <section class="stats-v2-panel"><div class="stats-v2-panel-head"><div><span class="pro-kicker">PLANIFICACIÓN</span><h3>Planificado vs realizado</h3></div></div><div id="stats-v2-plan"></div></section>
+    <section class="stats-v2-panel"><div class="stats-v2-panel-head"><div><span class="pro-kicker">EJERCICIOS</span><h3>Más utilizados y efectivos</h3></div></div><div id="stats-v2-top"></div></section>
+    <section class="stats-v2-panel wide"><div class="stats-v2-panel-head"><div><span class="pro-kicker">PLANTILLA</span><h3>Trabajo individual por jugador</h3></div><select id="stats-player-scope" class="stats-inline-select" onchange="vcRenderTrainingStatsDetail()"><option value="all" selected>Histórico completo</option><option value="period">Periodo seleccionado</option></select></div><div id="stats-v2-players"></div></section>
+    <section class="stats-v2-panel"><div class="stats-v2-panel-head"><div><span class="pro-kicker">COMPETICIÓN</span><h3>Balance de partidos</h3></div></div><div id="stats-v2-competition"></div></section>
+  </div>
+</div>
+<div class="panel stats-legacy-panel"><div class="stats-team-title"><h2 style="margin:0">Estadísticas del equipo</h2><span id="stat-team-name" class="stats-team-badge">Equipo</span></div><div class="summary"><div class="metric"><span class="small">Sesiones completadas</span><b id="stat-sesiones">0</b></div><div class="metric"><span class="small">Ejercicios en biblioteca compartida</span><b id="stat-ejercicios">0</b></div><div class="metric"><span class="small">Minutos históricos</span><b id="stat-minutos">0</b></div></div><h3>Trabajo por fundamento</h3><div class="small stat-share-note">Porcentaje del trabajo histórico y minutos acumulados por fundamento.</div><div id="stat-bars" class="stat-bars"></div><h3 style="margin-top:22px">Distribución de intensidad</h3><div id="stat-intensidad" class="technical-grid"></div><h3 style="margin-top:22px">Equilibrio de contenidos</h3><div id="stat-balance" class="muted-box"></div><h3 style="margin-top:22px">Ejercicios más usados</h3><div id="stat-top"></div><h3 style="margin-top:24px">Dónde se ha utilizado cada ejercicio</h3><div class="small" style="margin-bottom:10px">Solo se muestran los usos del equipo seleccionado. La biblioteca sigue siendo compartida entre Infantil y Cadete.</div><div id="stat-usage-detail"></div></div></section>

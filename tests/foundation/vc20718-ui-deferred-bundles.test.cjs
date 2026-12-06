@@ -64,7 +64,7 @@ test('nine legacy scripts preserve exact original JavaScript and isolated IIFEs'
  assert.equal(n,9);
 });
 test('HTML loads two versioned bundles with synchronous/defer timing and drops seven requests',()=>{
- const html=read('index.html');
+ const html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..'));
  const external=[...html.matchAll(/<script\b[^>]*\bsrc="\.\/([^"]+)"[^>]*><\/script>/g)];
  let prev=-1;
  for(const name of targets){

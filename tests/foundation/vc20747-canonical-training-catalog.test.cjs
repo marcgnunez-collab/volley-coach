@@ -75,7 +75,7 @@ test('invalid complete native catalog cannot bypass schema checks; offline failu
 
 test('Vite HTML preservation keeps exact synchronous script position and attributes',async()=>{
  const {preserveBuildOnlyScripts,restoreBuildOnlyScripts,CLASSIC_BUILD_SOURCES}=await import('../../scripts/build-classic-assets.mjs');
- const html=read('index.html'),tag=html.match(/<script id="vc2076-training-catalog-data"[^>]*><\/script>/)[0];
+ const html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..')),tag=html.match(/<script id="vc2076-training-catalog-data"[^>]*><\/script>/)[0];
  const protectedHtml=preserveBuildOnlyScripts(html);
  assert.notEqual(protectedHtml,html);assert.ok(!protectedHtml.includes(tag));
  const originals=[...html.matchAll(/<script\b[^>]*\bsrc="\.\/([^"?]+)(?:\?[^"]*)?"[^>]*>\s*<\/script>/gi)].filter(m=>Object.hasOwn(CLASSIC_BUILD_SOURCES,m[1])).map(m=>m[0]);

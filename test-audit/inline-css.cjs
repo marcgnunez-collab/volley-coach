@@ -7,7 +7,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const ROOT=path.resolve(__dirname,'..');
 function cascade(root=ROOT){
- const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+ const html=require('../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'..'));
  const order=[],css={};
  for(const m of html.matchAll(/<style\b([^>]*)>([\s\S]*?)<\/style>|<link\b[^>]*rel="stylesheet"[^>]*>/gi)){
   if(m[0].toLowerCase().startsWith('<style')){

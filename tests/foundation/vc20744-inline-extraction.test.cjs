@@ -16,7 +16,7 @@ test('nine classic inline scripts move out without losing a single source byte o
  const result=spawnSync(process.execPath,['scripts/migrate-inline-runtime-20743.mjs','--verify'],{cwd:root,encoding:'utf8'});
  assert.equal(result.status,0,result.stderr);
  assert.match(result.stdout,/60\/64 external scripts, 4 pending/);
- const html=read('index.html');
+ const html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..'));
  const sw=read('service-worker.js');
  assert.ok(sw.includes(`const CACHE_NAME='volley-coach-v${require('../../package.json').version}';`));
  for(const row of newRows){

@@ -15,7 +15,7 @@ test('ten approved inline scripts are now exact classic external sources in orig
  assert.equal(manifest.scripts.length,64);
  assert.equal(manifest.scripts.filter(row=>row.status==='extracted').length,60);
  assert.equal(manifest.scripts.filter(row=>row.status==='pending').length,4);
- const html=read('index.html');const sw=read('service-worker.js');
+ const html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..'));const sw=read('service-worker.js');
  for(const row of migrated){
   assert.match(row.path,/^inline-v20745-\d\d-[\w-]+\.js$/);
   assert.ok(html.includes(`<script id="${row.id}" src="./${row.path}?v=20.7.45"></script>`),row.id);

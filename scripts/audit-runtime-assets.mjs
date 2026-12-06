@@ -1,6 +1,7 @@
 /* V20.7.0 · Deterministic, read-only audit of deployable root assets.
  * Intentionally conservative: string-referenced or precached files are kept.
  * Does not access club data, browser storage, network or Supabase. */
+import {readIndexHtml} from './html-source.mjs';
 import {existsSync,readFileSync,readdirSync,statSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -80,7 +81,8 @@ export function auditRuntimeAssets(root=ROOT){
  };
  const htmls=['index.html','recuperacion.html'];
  for(const name of htmls){
-  const html=readFileSync(path.join(root,name),'utf8');
+  let html;try{html=name==='index.html'?readIndexHtml(root):readFileSync(path.join(root,name),'utf8');}
+  catch(error){errors.push(name+': '+error.message);continue;}
   for(const value of references(html,REFERENCE_ATTR))check(value,name,client);
   for(const value of references(html,CSS_URL))check(value,name,client);
   const ids=references(html,/<script\b[^>]*\bid\s*=\s*["']([^"']+)["']/gi),seen=new Set();

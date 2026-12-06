@@ -14,7 +14,7 @@ const read=name=>{
  const entry=spec?.sources.find(([candidate])=>candidate===name);
  return readSource(require('node:path').resolve(__dirname,'../..'),name,entry?{bundle:spec.bundle,prefix:'VC2075',digest:entry[1],newline:true}:undefined);
 };
-const html=read('index.html'),sw=read('service-worker.js');
+const html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..')),sw=read('service-worker.js');
 const styleFile='vc2075-video-styles-extracted.css';
 const styleSource=readSource(require('node:path').resolve(__dirname,'../..'),styleFile);
 const specs=[

@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const root=path.resolve(__dirname,'../..'),read=name=>fs.readFileSync(path.join(root,name),'utf8');
 test('Vite compiles the canonical domain source once and never refreshes the versioned fallback by default',async()=>{
  const {useCanonicalDomainEntry}=await import('../../scripts/canonical-domain-entry.mjs');
- const source=read('index.html'),built=useCanonicalDomainEntry(source);
+ const source=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..')),built=useCanonicalDomainEntry(source);
  const original=source.match(/<script id="vc2055-domain"[^>]+><\/script>/)[0];
  const replacement=built.match(/<script id="vc2055-domain"[^>]+><\/script>/)[0];
  assert.match(replacement,/src="\.\/src\/vc2055-entry\.ts"/);assert.notEqual(original,replacement);

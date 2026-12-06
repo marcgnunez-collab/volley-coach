@@ -5,13 +5,12 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {serve,launch,delay}=require('./chromium.cjs');
 const root=path.resolve(__dirname,'../..');
-const sourceOnly=process.env.VC_E2E_SOURCE==='1'&&!process.env.CI;
-const site=sourceOnly?root:path.join(root,'dist');
+const site=path.join(root,'dist');
 const ready=`document.readyState==='complete'&&typeof window.VC_SCOUT_VIDEO_BRIDGE?.createProMatch==='function'&&typeof window.v121AwardPoint==='function'&&typeof window.v121UndoRally==='function'&&typeof window.v11Navigate==='function'&&typeof window.VC_RALLY_WRITER_20555?.create==='function'`;
 const state=`(()=>{const b=window.VC_SCOUT_VIDEO_BRIDGE,m=b.getActive(),s=b.getCurrentSet(m);return {id:m.id,us:s.scoreUs,op:s.scoreOpponent,rotation:m.rotationNo,server:m.servingTeam,rallies:s.rallies.length,live:m.liveRally.actions.length,code:m.liveRally.actions[0]?.code??null,lineup:m.baseLineup.ours}})()`;
 test('published app: create match, register a real quick code, award and undo a point, persist and reopen, navigate', {timeout:180000},async()=>{
  assert.ok(fs.existsSync(path.join(site,'index.html')),'Build dist with npm run build before E2E');
- if(!sourceOnly)assert.ok(fs.existsSync(path.join(site,'assets')),'E2E must use Vite dist');
+ assert.ok(fs.existsSync(path.join(site,'assets')),'E2E must use Vite dist');
  let server,browser;
  try{
   server=await serve(site);browser=await launch();const {command,evaluate,until}=browser;

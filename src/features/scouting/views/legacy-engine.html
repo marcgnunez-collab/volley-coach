@@ -1,0 +1,124 @@
+<section id="scouting" class="view v124-legacy-engine" aria-hidden="true" inert>
+  <div id="v124-legacy-engine-stubs" hidden aria-hidden="true">
+    <!-- V12.5: minimal compatibility DOM only. Classic scouting rendering is retired. -->
+    <button id="scout-v690-live-btn" type="button"></button>
+    <button id="scout-v740-live-video-btn" type="button"></button>
+    <button id="scout-v861-finish-set-btn" type="button"></button>
+    <button id="scout-v954-new-set-btn" type="button"></button>
+    <button id="scout-v861-final-result-btn" type="button"></button>
+    <div id="scout-v680-recovery-notice" class="scout-v680-recovery-notice hidden"></div>
+    <span id="scout-v680-recovery-notice-copy"></span>
+    <div id="scout-no-match"></div>
+    <div id="scout-live" class="hidden"></div>
+    <h3 id="scout-match-title"></h3>
+    <p id="scout-match-meta"></p>
+    <span id="scout-status-badge" class="scout-status-badge live"></span>
+    <span id="scout-v740-video-badge" class="scout-save-badge scout-v740-video-badge"></span>
+    <span id="scout-save-badge" class="scout-save-badge"></span>
+    <div id="scout-v680-healthbar" class="scout-v680-healthbar"></div>
+    <span id="scout-v680-local" class="scout-v680-chip ok"></span>
+    <span id="scout-v680-network" class="scout-v680-chip"></span>
+    <span id="scout-v680-backup" class="scout-v680-chip"></span>
+    <span id="scout-v680-integrity" class="scout-v680-chip"></span>
+    <div id="scout-v680-last-warning"></div>
+    <div id="scout-v690-toolbar" class="scout-v690-toolbar"></div>
+    <span id="scout-v690-quality-chip" class="scout-v690-chip"></span>
+    <span id="scout-v690-lineup-chip" class="scout-v690-chip"></span>
+    <span id="scout-v690-events-chip" class="scout-v690-chip"></span>
+    <div id="scout-v690-event-strip" class="scout-v690-event-strip"></div>
+    <section id="scout-v740-dock" class="scout-v740-dock hidden"></section>
+    <input id="scout-v740-auto-replay" type="checkbox">
+    <select id="scout-v740-auto-return"><option value="0">Quedarse en replay</option><option selected="" value="1.2">Volver en 1,2 s</option><option value="2">Volver en 2 s</option><option value="3">Volver en 3 s</option></select>
+    <b id="scout-v740-session"></b>
+    <small id="scout-v740-session-note"></small>
+    <b id="scout-v740-linked-actions"></b>
+    <b id="scout-v740-linked-rallies"></b>
+    <b id="scout-v740-buffer"></b>
+    <strong id="scout-v740-last-title"></strong>
+    <small id="scout-v740-last-note"></small>
+    <div id="scout-v740-inline-host" class="scout-v740-inline-host"></div>
+    <span id="scout-v740-bookmark-count"></span>
+    <div id="scout-v740-bookmark-list"></div>
+    <b id="scout-kpi-set"></b>
+    <small id="scout-kpi-sets"></small>
+    <b id="scout-kpi-score"></b>
+    <small id="scout-kpi-rallies"></small>
+    <b id="scout-kpi-rotation"></b>
+    <small id="scout-kpi-serve"></small>
+    <b id="scout-kpi-actions"></b>
+    <div id="scout-set-ended" class="scout-set-ended hidden"></div>
+    <span id="scout-rival-label"></span>
+    <small id="scout-rival-rotation-label"></small>
+    <div id="scout-rival-court" class="scout-half rival-half"></div>
+    <div id="scout-own-court" class="scout-half own-half"></div>
+    <span id="scout-own-label"></span>
+    <small id="scout-own-rotation-label"></small>
+    <div id="scout-rotation-strip" class="scout-rotation-strip"></div>
+    <div id="scout-live-tactical" class="scout-live-tactical"></div>
+    <input id="scout-code-input" placeholder="Código rápido · ej. 3E+.2B&gt;4C::K1~T%2H · 12A#.4B&gt;5D::X5~T%HSP">
+    <div id="scout-v6100-favorites" class="scout-v6100-favorites"></div>
+    <div id="scout-v6100-live-warning" class="scout-v6100-live-warning"></div>
+    <select id="scout-action-team"><option value="ours">Nuestro</option><option value="opponent">Rival</option></select>
+    <select id="scout-action-player"></select>
+    <select id="scout-action-skill"><option value="S">Saque</option><option value="R">Recepción</option><option value="E">Colocación</option><option value="A">Ataque</option><option value="B">Bloqueo</option><option value="D">Defensa</option><option value="F">Freeball</option><option value="C">Cobertura</option></select>
+    <select id="scout-action-eval"><option>#</option><option>+</option><option selected="">!</option><option>-</option><option>/</option><option>=</option></select>
+    <label id="scout-action-start-wrap"></label>
+    <span id="scout-action-start-label"></span>
+    <select id="scout-action-start"><option value="">—</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option></select>
+    <label id="scout-action-start-sub-wrap"></label>
+    <span id="scout-action-start-sub-label"></span>
+    <select id="scout-action-start-sub"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+    <label id="scout-action-end-wrap"></label>
+    <span id="scout-action-end-label"></span>
+    <select id="scout-action-end"><option value="">—</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option></select>
+    <label id="scout-action-end-sub-wrap"></label>
+    <span id="scout-action-end-sub-label"></span>
+    <select id="scout-action-end-sub"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+    <div id="scout-advanced-fields" class="scout-advanced-fields"></div>
+    <strong id="scout-advanced-title"></strong>
+    <span id="scout-advanced-context" class="scout-advanced-context"></span>
+    <label id="scout-adv-serve-wrap"></label>
+    <span id="scout-action-serve-label"></span>
+    <select id="scout-action-serve-type"><option value="">— Sin especificar —</option><option value="F">Flotante</option><option value="JF">Flotante en salto</option><option value="JP">Salto potente</option><option value="U">Bajo / seguridad</option></select>
+    <label id="scout-adv-phase-wrap"></label>
+    <select id="scout-action-phase"><option value="">Auto</option><option value="K1">K1 · Side-out</option><option value="K2">K2 · Break point</option><option value="FB">Freeball</option><option value="TR">Transición</option></select>
+    <label id="scout-adv-combo-wrap"></label>
+    <select id="scout-action-combo"><option value="">— Sin especificar —</option><option value="Z4">Zona 4</option><option value="Z2">Zona 2</option><option value="Z1">Zona 1</option><option value="Z6">Zona 6</option><option value="1T">Primer tiempo</option><option value="31">31</option><option value="BACK">Primer tiempo detrás</option><option value="PIPE">Pipe</option><option value="2T">Segundo toque</option><option value="OTR">Otra</option></select>
+    <label id="scout-v870-dvcode-wrap" class="hidden"></label>
+    <span id="scout-v870-dvcode-label"></span>
+    <input id="scout-action-dv-code" placeholder="Ataque X1 / V5 / PP · Set K1 / KF">
+    <label id="scout-v870-settype-wrap" class="hidden"></label>
+    <select id="scout-action-set-type"><option value="">—</option><option value="F">F · Front</option><option value="C">C · Centre</option><option value="B">B · Back</option><option value="P">P · Pipe</option><option value="S">S · Setter dump</option></select>
+    <label id="scout-v870-subtype-wrap" class="hidden"></label>
+    <span id="scout-v870-subtype-label"></span>
+    <select id="scout-action-subtype"><option value="">— Sin especificar —</option></select>
+    <label id="scout-v870-special-wrap"></label>
+    <input id="scout-action-special" placeholder="NET / ANT / OL / BC…">
+    <label id="scout-v870-custom-wrap"></label>
+    <input id="scout-action-custom" placeholder="Máx. 5">
+    <label id="scout-adv-tempo-wrap"></label>
+    <span id="scout-action-tempo-label"></span>
+    <select id="scout-action-tempo"><option value="">— Sin especificar —</option><option value="Q">Q · Quick</option><option value="U">U · Super</option><option value="T">T · Fast</option><option value="M">M · Medium</option><option value="H">H · High</option><option value="O">O · Other</option></select>
+    <label id="scout-adv-direction-wrap"></label>
+    <select id="scout-action-direction"><option value="">— Sin especificar —</option><option value="LIN">Línea</option><option value="DC">Diagonal corta</option><option value="DL">Diagonal larga</option></select>
+    <label id="scout-v880-location-mode-wrap" class="hidden"></label>
+    <select id="scout-action-location-mode"><option value="zones">Zonas / subzonas</option><option value="cones">Conos 1–8</option></select>
+    <label id="scout-v880-cone-wrap" class="hidden"></label>
+    <select id="scout-action-end-cone"><option value="">—</option><option value="1">Cono 1</option><option value="2">Cono 2</option><option value="3">Cono 3</option><option value="4">Cono 4</option><option value="5">Cono 5</option><option value="6">Cono 6</option><option value="7">Cono 7</option><option value="8">Cono 8 · central</option></select>
+    <label id="scout-adv-block-wrap"></label>
+    <select id="scout-action-blockers"><option value="">—</option><option value="0">0 · sin bloqueo</option><option value="1">1 · individual</option><option value="2">2 · doble</option><option value="3">3 · triple</option></select>
+    <label id="scout-v840-block-target-wrap" class="hidden"></label>
+    <input id="scout-v840-block-target" placeholder="Dorsal rival · ej. 12">
+    <div id="scout-advanced-code-preview" class="scout-advanced-code-preview"></div>
+    <h4 id="scout-rally-title"></h4>
+    <div id="scout-current-actions" class="scout-action-log"></div>
+    <span id="scout-rally-count" class="small"></span>
+    <div id="scout-rally-list" class="scout-rally-list"></div>
+    <div id="scout-set-list" class="scout-set-summary"></div>
+    <select id="scout-v6100-timeline-filter"><option value="all">Todo</option><option value="rally">Rallies</option><option value="event">Eventos</option><option value="sub">Cambios / líbero</option></select>
+    <div id="scout-v6100-timeline" class="scout-v6100-timeline"></div>
+    <div id="scout-saved-list" class="scout-saved-list"></div>
+    <div class="scout-code-help"></div>
+  </div>
+</section>
+

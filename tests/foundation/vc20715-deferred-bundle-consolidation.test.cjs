@@ -17,7 +17,7 @@ const read=name=>{
  return readSource(require('node:path').resolve(__dirname,'../..'),name,target?{bundle:target,prefix:'VC20715',digest}:undefined);
 };
 const sha=data=>crypto.createHash('sha256').update(data).digest('hex');
-const html=read('index.html'),sw=read('service-worker.js');
+const html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..')),sw=read('service-worker.js');
 const groups={
  '138-vc1655-tactical-video.js':[
  ['140-vc1657-professional-reports.js','fefe1471e76cf36b8ba697b5d993594545760f715035b05829b995b0fcbea081'],

@@ -25,6 +25,7 @@ const MARK=id=>`/* ---- inline:${id} ---- */`;
 const MARK_RE=/^\/\* ---- inline:(.*?) ---- \*\/\n/gm;
 
 const html=readFileSync(path.join(ROOT,'index.html'),'utf8');
+if(html.includes('<!--vc-html:'))throw Error('Historical extraction is retired on modular HTML sources');
 if(html.includes('inline-styles-01.css'))throw Error('index.html ya fue procesado; nada que hacer.');
 
 // 1) Tokenizar en orden de documento.

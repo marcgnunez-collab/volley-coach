@@ -162,7 +162,7 @@ test('boot coordinator neither stores canonical matches nor owns media or sync w
 });
 
 test('V20.6.3 version, cache, Vite bundle and automation remain wired',()=>{
- const pkg=JSON.parse(read('package.json')),html=read('index.html');
+ const pkg=JSON.parse(read('package.json')),html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..'));
  assert.equal(pkg.version,require('../../scripts/retained-legacy-assets.json').updatedIn);
  assert.ok(require('../../scripts/foundation-suites.json').includes('vc2063-bootstrap-coordinator.test.cjs'));
  assert.ok(html.includes('V20.6.3 · ARRANQUE ÚNICO'));

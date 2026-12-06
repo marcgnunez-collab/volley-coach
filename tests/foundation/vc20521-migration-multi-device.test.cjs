@@ -123,7 +123,7 @@ test('migrated panel renders in the existing cloud modal, remains idempotent and
 });
 
 test('legacy V20.1.2 script stays for regression, but exactly one active UI is loaded from Vite',()=>{
- const html=read('index.html'),entry=read('src/vc2055-entry.ts'),sw=read('service-worker.js');
+ const html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..')),entry=read('src/vc2055-entry.ts'),sw=read('service-worker.js');
  assert.ok(!html.includes('src="./211-vc2012-multi-device-validation.js'));
  assert.ok(!html.includes('id="vc2012-multi-device-validation"'));
  assert.ok(html.includes('vc2071-device-match-unified.css?v=20.7.1'));

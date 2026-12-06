@@ -1,0 +1,46 @@
+<section id="planificacion" class="view">
+  <div class="planning-shell">
+    <div class="planning-header">
+      <div><span class="pro-kicker">PLANIFICACIÓN</span><h2>Calendario de entrenamientos</h2><p>Organiza la carga semanal y mensual del equipo sin perder el estado de cada sesión.</p></div>
+      <div class="planning-view-switch"><button id="plan-view-week" class="active" onclick="setVistaPlanificacion('semana')">Semana</button><button id="plan-view-month" onclick="setVistaPlanificacion('mes')">Mes</button><button id="plan-view-season" onclick="setVistaPlanificacion('temporada')">Temporada</button></div>
+    </div>
+    <div class="planning-toolbar">
+      <div class="planning-nav"><button class="ghost" onclick="cambiarPeriodoPlan(-1)">←</button><button class="ghost" onclick="irHoyPlanificacion()">Hoy</button><button class="ghost" onclick="cambiarPeriodoPlan(1)">→</button></div>
+      <strong id="week-label"></strong>
+      <details class="planning-quick-create"><summary>+ Programar</summary><div class="planning-quick-body">
+  <div class="planning-type-row">
+    <label class="planning-type-field"><span>Tipo</span><select id="plan-item-type" onchange="actualizarFormularioPlanificacionTipo()"><option value="training" selected>Entrenamiento</option><option value="match">Partido</option></select></label>
+    <label class="planning-type-field"><span>Fecha</span><input id="plan-fecha" type="date"></label>
+    <label class="planning-type-field"><span>Equipo</span><input id="plan-equipo" placeholder="Equipo / categoría" readonly title="Se gestiona desde el selector de equipo"></label>
+  </div>
+  <div id="plan-training-fields" class="form-grid planning-specific-fields"><input id="plan-objetivo" placeholder="Objetivo de la sesión"><input id="plan-duracion" type="number" min="0" placeholder="Duración prevista (min)"><select id="plan-intensidad"><option>Baja</option><option selected>Media</option><option>Alta</option></select></div>
+  <div id="plan-match-fields" class="form-grid planning-specific-fields hidden"><input id="plan-match-time" type="time"><input id="plan-match-opponent" placeholder="Rival"><input id="plan-match-competition" placeholder="Competición"><input id="plan-match-round" placeholder="Jornada / fase"><select id="plan-match-venue"><option value="Casa">Casa</option><option value="Fuera">Fuera</option><option value="Neutral">Neutral</option></select></div>
+  <div class="planning-create-hint" id="plan-create-hint">Crea un entrenamiento y continúa preparándolo en el workspace.</div>
+  <div class="actions"><button id="plan-create-btn" class="primary" onclick="guardarItemPlanificacion()">Crear entrenamiento</button></div>
+</div></details>
+    </div>
+    <div id="week-grid" class="planning-week"></div>
+    <div id="month-grid" class="planning-month hidden"></div>
+    <div id="season-grid" class="season-view hidden">
+      <div class="season-config-panel">
+        <div class="season-config-copy"><span class="pro-kicker">PLAN MACRO</span><h3>Planificación de temporada</h3><p>Define el rumbo de cada semana y compara automáticamente el objetivo con el trabajo realmente realizado.</p></div>
+        <div class="season-config-fields">
+          <label><span>Temporada</span><input id="season-name" placeholder="Temporada 2026/27"></label>
+          <label><span>Inicio</span><input id="season-start" type="date"></label>
+          <label><span>Final</span><input id="season-end" type="date"></label>
+          <label class="season-goal-field"><span>Objetivo global</span><input id="season-goal" placeholder="Ej. consolidar K1 y sistema bloqueo-defensa"></label>
+          <button class="primary" onclick="guardarConfigTemporada()">Guardar temporada</button>
+        </div>
+      </div>
+      <div class="season-kpis">
+        <div class="season-kpi"><span>Semanas definidas</span><b id="season-kpi-weeks">0</b><small id="season-kpi-total-weeks">de 0 semanas</small></div>
+        <div class="season-kpi"><span>Sesiones objetivo</span><b id="season-kpi-target-sessions">0</b><small id="season-kpi-real-sessions">0 realizadas</small></div>
+        <div class="season-kpi"><span>Minutos objetivo</span><b id="season-kpi-target-min">0</b><small id="season-kpi-real-min">0 realizados</small></div>
+        <div class="season-kpi"><span>Cumplimiento</span><b id="season-kpi-compliance">0%</b><small>según la carga prevista</small></div>
+      </div>
+      <div class="season-progress-card"><div class="season-progress-head"><span id="season-range-label">Temporada</span><b id="season-progress-label">0%</b></div><div class="season-progress-track"><span id="season-progress-bar"></span></div><div class="season-legend"><span><i class="planned"></i> Objetivo / plan</span><span><i class="real"></i> Realizado</span></div></div>
+      <div id="season-week-list" class="season-week-list"></div>
+    </div>
+  </div>
+</section>
+

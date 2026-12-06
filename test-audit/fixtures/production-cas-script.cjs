@@ -11,7 +11,7 @@ const FILE = 'inline-v962-cloud-efficient-runtime.js';
 const SHA256 = '0abd546c0066fd0f5c6b743e53915d6276267d71a85d156ffe6272ea9f657ccf';
 
 module.exports = function productionCasSource() {
-  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const html = require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..'));
   const tags = [...html.matchAll(/<script\b[^>]*>/g)]
     .map(match => match[0])
     .filter(tag => tag.includes('id="' + ID + '"'));

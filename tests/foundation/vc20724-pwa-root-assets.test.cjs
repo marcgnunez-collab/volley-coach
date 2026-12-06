@@ -15,7 +15,7 @@ const originals=[
 
 test('V20.7.24 preserves six canonical PWA paths without publishing hashed copies',()=>{
  const built=read('dist/index.html');
- const source=read('index.html');
+ const source=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..'));
  const plugin=read('vite.config.mjs');
  const hashed=fs.readdirSync(path.join(dist,'assets'));
  assert.equal(hashed.length,1,'only the compiled application JS belongs in Vite assets');
@@ -37,7 +37,7 @@ test('V20.7.24 preserves six canonical PWA paths without publishing hashed copie
 });
 
 test('PWA manifest paths resolve within a subfolder, including startup and icons',()=>{
- const source=read('index.html');
+ const source=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..'));
  const built=read('dist/index.html');
  const pwaTags=html=>html.match(/<link\b[^>]*rel="(?:manifest|icon|apple-touch-icon)"[^>]*>/gi)||[];
  assert.deepEqual(pwaTags(built),pwaTags(source),
@@ -132,7 +132,7 @@ test('Vite publishes exactly the active root assets, with only the documented ES
 });
 
 test('Vite preserves all classic script and CSS links in the same execution/cascade order',()=>{
- const source=read('index.html'),built=read('dist/index.html');
+ const source=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..')),built=read('dist/index.html');
  const scripts=html=>Array.from(html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>/gi),m=>m[1]);
  const styles=html=>Array.from(html.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*>/gi),
   m=>m[0].match(/href="([^"]+)"/)?.[1]);

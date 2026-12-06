@@ -1,0 +1,57 @@
+<section id="vc155-bench" class="view" aria-label="Banquillo Pro">
+  <div class="vc155-shell">
+    <header class="vc155-hero">
+      <div>
+        <span class="vc155-eyebrow">VOLLEY COACH · BANQUILLO PRO V16.6.0</span>
+        <h2>Banquillo en directo · V16.6.0</h2>
+        <p>Estadísticas calculadas con rallies cerrados del Scouting Pro. Esta pantalla no modifica partidos.</p>
+      </div>
+      <div class="vc155-head-actions">
+        <button type="button" class="vc155-outline" id="vc155-copy-link" title="Solo muestra una vista; no otorga permisos de acceso">Copiar enlace de consulta</button>
+        <button type="button" class="vc155-primary" id="vc155-to-match">Abrir Modo Partido</button>
+      </div>
+    </header>
+    <div class="vc155-toolbar">
+      <label>Partido <select id="vc155-match" aria-label="Seleccionar partido"></select></label>
+      <label>Vista <select id="vc155-role" aria-label="Perfil del banquillo"><option value="coach">Entrenador principal</option><option value="assistant">Segundo entrenador</option><option value="analyst">Analista</option></select></label>
+      <div class="vc155-live-label" id="vc155-connection" aria-live="polite">Comprobando datos…</div>
+    </div>
+    <div id="vc155-no-match" class="vc155-empty" hidden>No hay partidos disponibles. Crea un scouting y registra rallies para visualizar las estadísticas.</div>
+    <div id="vc155-main">
+      <div class="vc155-scoreboard">
+        <div class="vc155-team"><span>NUESTRO EQUIPO</span><strong id="vc155-us-name">Equipo</strong></div>
+        <div class="vc155-score"><b id="vc155-us-score">0</b><span>–</span><b id="vc155-opp-score">0</b><small id="vc155-set">SET 1</small></div>
+        <div class="vc155-team vc155-team-op"><span>RIVAL</span><strong id="vc155-op-name">Rival</strong></div>
+      </div>
+      <div class="vc155-meta"><span id="vc155-sets">Sets 0–0</span><span id="vc155-rotation">Rotación R1</span><span id="vc155-serve">Saque propio</span><span id="vc155-rallies">0 rallies cerrados</span></div>
+      <div class="vc155-kpis">
+        <article class="vc155-kpi"><span>SIDE-OUT · K1</span><strong id="vc155-so">—</strong><small id="vc155-so-sub">0/0 ganados</small></article>
+        <article class="vc155-kpi"><span>BREAK POINT · K2</span><strong id="vc155-bp">—</strong><small id="vc155-bp-sub">0/0 ganados</small></article>
+        <article class="vc155-kpi"><span>SIDE-OUT ROTACIÓN</span><strong id="vc155-rots">—</strong><small id="vc155-rots-sub">R1 · sin datos</small></article>
+        <article class="vc155-kpi"><span>ÚLTIMOS 5 RALLIES</span><strong id="vc155-recent">—</strong><small id="vc155-recent-sub">Sin muestra</small></article>
+      </div>
+      <div class="vc155-panels">
+        <section class="vc155-panel vc155-alert-panel">
+          <header><div><span>DECISIONES EN EL BANQUILLO</span><h3>Alertas tácticas</h3></div><span class="vc155-pill">Muestra mínima</span></header>
+          <div id="vc155-alerts" class="vc155-alerts" aria-live="polite"></div>
+          <small class="vc155-disclaimer">Las alertas describen tendencias registradas. No son recomendaciones automáticas de sustitución ni sustituyen el criterio del entrenador.</small>
+        </section>
+        <section class="vc155-panel vc155-rotation-panel">
+          <header><div><span>FASE K1 · POR ROTACIÓN</span><h3>Side-out R1–R6</h3></div><span class="vc155-pill">Todos los sets</span></header>
+          <div id="vc155-rotation-list" class="vc155-rotations"></div>
+          <small class="vc155-disclaimer">Porcentajes sólo para rallies cerrados en recepción. Las muestras pequeñas se marcan como preliminares.</small>
+        </section>
+        <section class="vc155-panel vc155-recent-panel">
+          <header><div><span>LECTURA INMEDIATA</span><h3>Últimos rallies del set</h3></div><button type="button" class="vc155-textlink" id="vc155-go-video">Abrir Vídeo Review</button></header>
+          <div id="vc155-recent-list" class="vc155-rallies"></div>
+        </section>
+        <section class="vc155-panel vc155-shortcuts">
+          <header><div><span>ANÁLISIS DEL EQUIPO</span><h3>Continuar trabajando</h3></div></header>
+          <div class="vc155-shortcut-buttons"><button type="button" id="vc155-go-analysis">Análisis completo</button><button type="button" id="vc155-go-season">Temporada</button><button type="button" id="vc155-go-scouter">Scouting Pro</button></div>
+          <p>Los análisis históricos y por jugador continúan en las pantallas actuales. Banquillo Pro utiliza los mismos partidos, sin crear una copia de los datos.</p>
+        </section>
+      </div>
+    </div>
+  </div>
+</section>
+

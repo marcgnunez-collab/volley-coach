@@ -10,13 +10,13 @@ const read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const CRITICAL=['vc59-startup-style','v118-first-paint-style'];
 
 test('index.html only keeps the two critical first-paint styles inline',()=>{
- const html=read('index.html');
+ const html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..'));
  const ids=[...html.matchAll(/<style\b([^>]*)>/g)].map(m=>(m[1].match(/\bid="([^"]+)"/)||[])[1]);
  assert.deepEqual(ids,CRITICAL,'No añadas CSS inline a index.html: crea o amplía una hoja .css');
 });
 
 test('every extracted stylesheet exists, is linked in order and is precached offline',()=>{
- const html=read('index.html'),sw=read('service-worker.js');
+ const html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..')),sw=read('service-worker.js');
  const files=Object.keys(require('../../scripts/publication-policy.mjs').STYLE_SOURCES).filter(f=>/^inline-styles-\d+\.css$/.test(f)).sort();
  assert.ok(files.length>=1);
  const linked=[...html.matchAll(/href="\.\/(inline-styles-\d+\.css)\?v=[\d.]+"/g)].map(m=>m[1]);
@@ -34,6 +34,6 @@ test('extracted blocks keep unique ids and a stable cascade',()=>{
 });
 
 test('no extracted stylesheet is served from a subfolder (published URLs remain stable)',()=>{
- const html=read('index.html');
+ const html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..'));
  assert.doesNotMatch(html,/href="\.\/[^"/]+\/inline-styles-/);
 });

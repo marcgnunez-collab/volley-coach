@@ -6,7 +6,7 @@ const path=require('node:path');
 const {spawnSync}=require('node:child_process');
 const read=name=>fs.readFileSync(path.join(require('node:path').resolve(__dirname,'../..'),name),'utf8');
 const manifest=JSON.parse(read('scripts/inline-runtime-manifest-20743.json'));
-const html=read('index.html');const sw=read('service-worker.js');
+const html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..'));const sw=read('service-worker.js');
 test('all 29 remaining classic body scripts were extracted with the original content and order',()=>{
  const rows=manifest.scripts.filter(r=>r.release==='20.7.46');
  assert.deepEqual(rows.map(r=>r.order),[5,6,7,8,9,11,13,15,19,22,23,24,25,28,29,30,31,32,33,34,35,36,37,38,41,42,43,50,51]);

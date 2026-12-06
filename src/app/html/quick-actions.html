@@ -1,0 +1,13 @@
+<div id="global-quick-actions" class="global-quick-actions">
+  <div id="quick-actions-menu" class="quick-actions-menu hidden">
+    <div class="quick-actions-head"><span>Acciones rápidas</span><button onclick="toggleQuickActions(false)" aria-label="Cerrar">×</button></div>
+    <button onclick="quickNuevaSesion()"><b>＋ Entrenamiento</b><small>Crear o continuar una sesión</small></button>
+    <button onclick="quickPlanificar()"><b>▣ Planificar</b><small>Programar un entrenamiento</small></button>
+    <button onclick="quickPartido()"><b>🏐 Partido</b><small>Añadir partido o competición</small></button>
+    <button onclick="quickJugador()"><b>👤 Jugador</b><small>Añadir a la plantilla</small></button>
+    <button onclick="quickEjercicio()"><b>＋ Ejercicio</b><small>Crear una ficha en biblioteca</small></button>
+    <button onclick="toggleQuickActions(false);openLiveDelay('training')"><b>⏱ Live Delay</b><small>Revisión técnica con cámara y retraso</small></button>
+  </div>
+  <button id="quick-actions-trigger" class="quick-actions-trigger" onclick="toggleQuickActions()" aria-label="Acciones rápidas">＋</button>
+</div>
+

@@ -165,7 +165,7 @@ test('existing diagnostics reuse the hub; a past correction marks the committed 
 });
 
 test('V20.5.9 is versioned, included in Vite/PWA and has no second writer',async()=>{
- const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+ const html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..'));
  const css=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,'vc2055-domain.css');
  const sw=fs.readFileSync(path.join(root,'service-worker.js'),'utf8');
  const entry=fs.readFileSync(path.join(root,'src/vc2055-entry.ts'),'utf8');

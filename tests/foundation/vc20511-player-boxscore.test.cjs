@@ -173,7 +173,7 @@ test('V20.5.11 UI uses the existing hub, changes filters and keeps previous Anal
 
 test('V20.5.11 is bundled, versioned and never writes to the legacy match or cloud',async()=>{
  const pkg=require('../../package.json');
- const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+ const html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..'));
  const css=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,'vc2055-domain.css');
  const sw=fs.readFileSync(path.join(root,'service-worker.js'),'utf8');
  const entry=fs.readFileSync(path.join(root,'src/vc2055-entry.ts'),'utf8');

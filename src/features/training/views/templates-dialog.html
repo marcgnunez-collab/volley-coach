@@ -1,0 +1,9 @@
+<div id="templates-modal" class="pro-modal" onclick="if(event.target===this)cerrarModalPlantillas()">
+  <div class="pro-modal-card templates-card">
+    <div class="pro-modal-head"><div><span class="pro-kicker">PLANTILLAS</span><h2>Sesiones reutilizables</h2><p>Guarda estructuras de entrenamiento y reutilízalas sin alterar el original.</p></div><button class="modal-close" onclick="cerrarModalPlantillas()">×</button></div>
+    <div id="template-save-area" class="template-save-area"><input id="template-name" placeholder="Nombre de la plantilla, p. ej. Recepción + K1"><button class="primary" onclick="guardarPlantillaActualDesdeModal()">Guardar sesión actual</button></div>
+    <div id="templates-list" class="templates-list"></div>
+  </div>
+</div>
+
+

@@ -275,7 +275,7 @@ test('comparison refuses to declare sync success with a dirty, blocked or unveri
 });
 
 test('V20.5.21 keeps the historical read-only module for parity, while Vite owns the UI',()=>{
- const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+ const html=require('../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'..'));
  const sw=fs.readFileSync(path.join(root,'service-worker.js'),'utf8');
  assert.doesNotMatch(html,/<script[^>]+src="\.\/211-vc2012-multi-device-validation\.js/);
  assert.match(html,/vc2055-domain-core\.mjs\?v=20\.7\.0/);

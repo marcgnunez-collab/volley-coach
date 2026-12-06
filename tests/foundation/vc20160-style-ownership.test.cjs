@@ -39,7 +39,7 @@ const baseline={
  "vc2055-domain.css": "2f804965d4bcf02f45c4cf77e41bd0722d86a7f3d1e8381a32435ca5aad8a085"
 };
 test('all 35 canonical stylesheets retain their historical cascade and stable public URLs',()=>{
- const html=read('index.html').toString(),sandbox={self:{addEventListener(){}},URL};
+ const html=Buffer.from(require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..'))).toString(),sandbox={self:{addEventListener(){}},URL};
  vm.runInNewContext(read('service-worker.js').toString()+'\nglobalThis.shell=SHELL;',sandbox);
  const links=[...html.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*href="\.\/([^"?]+)\?[^"]*"/g)].map(m=>m[1]);
  assert.equal(links.length,Object.keys(STYLE_SOURCES).length);

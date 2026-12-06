@@ -1,0 +1,41 @@
+<section id="v11-reports" class="view">
+  <div class="v11-page-head">
+    <div><span>SCOUTING / INFORMES</span><h2>Centro de informes</h2><p>Exporta los datos existentes sin cambiar cálculos ni estructura del scouting.</p></div>
+    <button class="primary" onclick="v11Navigate('analysis')">Abrir Análisis</button>
+  </div>
+
+  <div class="v11-report-grid">
+    <article class="v11-report-card featured">
+      <div class="v11-report-icon">▤</div>
+      <span>INFORME PRINCIPAL</span><h3>PDF Análisis Pro</h3>
+      <p>Resumen completo del partido con estadísticas, rotaciones, recepción, ataque, fases y mapas.</p>
+      <div class="v11-chip-row"><i>G-P</i><i>Side-out</i><i>Break</i><i>9×4</i></div>
+      <button class="primary" onclick="return scoutV752ExportAnalysisPDF()">Generar PDF Análisis Pro</button>
+    </article>
+    <article class="v11-report-card">
+      <div class="v11-report-icon">▦</div>
+      <span>DATA SHEET</span><h3>PDF hoja oficial</h3>
+      <p>Formato compacto con rendimiento individual y resumen estadístico del partido.</p>
+      <button class="ghost" onclick="return scoutV752ExportOfficialPDF()">Generar hoja oficial</button>
+    </article>
+    <article class="v11-report-card">
+      <div class="v11-report-icon">≡</div>
+      <span>DATOS</span><h3>CSV estadístico</h3>
+      <p>Estadística cerrada preparada para Excel o análisis externo.</p>
+      <button class="ghost" onclick="scoutExportStatsCSV()">Descargar CSV estadístico</button>
+    </article>
+    <article class="v11-report-card">
+      <div class="v11-report-icon">⌁</div>
+      <span>ACCIONES</span><h3>CSV acciones</h3>
+      <p>Registro completo de las acciones y campos técnicos codificados.</p>
+      <button class="ghost" onclick="scoutExportCSV()">Descargar CSV acciones</button>
+    </article>
+    <article class="v11-report-card">
+      <div class="v11-report-icon">{ }</div>
+      <span>BACKUP</span><h3>Copia JSON</h3>
+      <p>Copia estructurada completa para recuperación y archivo.</p>
+      <button class="ghost" onclick="scoutExportJSON()">Descargar JSON</button>
+    </article>
+  </div>
+</section>
+

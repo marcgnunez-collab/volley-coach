@@ -1,0 +1,119 @@
+<section id="dashboard" class="view active">
+  <div class="v11-home">
+    <div class="v11-home-hero">
+      <div class="v11-home-copy">
+        <span>VOLLEY COACH · WORKSPACE</span>
+        <h2>Hola, entrenador.</h2>
+        <p>Entrenamiento, scouting y vídeo en un único centro de trabajo. Accede a cada área sin duplicar flujos ni perder contexto.</p>
+      </div>
+      <div class="v11-home-actions">
+        <button class="primary" onclick="v11QuickScouting()">＋ Nuevo scouting</button>
+        <button class="ghost" onclick="v11QuickTraining()">＋ Entrenamiento</button>
+      </div>
+    </div>
+
+    <div class="v11-module-grid">
+      <button class="v11-module-card v11-module-training" onclick="v11Navigate('training')">
+        <span class="v11-module-icon">◇</span>
+        <div><small>ENTRENAMIENTO</small><h3>Planifica y dirige sesiones</h3><p>Sesión actual, biblioteca, planificación y desarrollo individual.</p></div>
+        <strong>→</strong>
+      </button>
+      <button class="v11-module-card v11-module-planning" onclick="v140OpenPlanning()">
+        <span class="v11-module-icon">▦</span>
+        <div><small>PLANIFICACIÓN</small><h3>Semana y temporada</h3><p>Calendario, microciclos, sesiones, partidos y planificación de temporada.</p></div>
+        <strong>→</strong>
+      </button>
+      <button class="v11-module-card v11-module-scouting" onclick="v11Navigate('scouting')">
+        <span class="v11-module-icon">⌁</span>
+        <div><small>SCOUTING</small><h3>Registra el partido</h3><p>Scouting Pro, Modo Partido, rotaciones y codificación DataVolley.</p></div>
+        <strong>→</strong>
+      </button>
+      <button class="v11-module-card v11-module-video" onclick="v11Navigate('video')">
+        <span class="v11-module-icon">▶</span>
+        <div><small>VÍDEO</small><h3>Revisa y crea clips</h3><p>Live, Delay, grabación, YouTube y análisis ligado al scouting.</p></div>
+        <strong>→</strong>
+      </button>
+      <button class="v11-module-card v11-module-analysis" onclick="v11Navigate('analysis')">
+        <span class="v11-module-icon">▥</span>
+        <div><small>ANÁLISIS</small><h3>Convierte datos en decisiones</h3><p>G-P, Side-out, Break, rotaciones, ataque, recepción y rival.</p></div>
+        <strong>→</strong>
+      </button>
+    </div>
+
+    <div class="v11-home-grid">
+      <section class="v11-home-panel v11-home-panel-wide">
+        <div class="v11-panel-head">
+          <div><span>ESTADO AHORA</span><h3>Centro de actividad</h3></div>
+          <button class="text-btn" onclick="v11RefreshHome()">Actualizar</button>
+        </div>
+        <div class="v11-status-grid">
+          <div><span>Equipo</span><b id="v11-home-team">—</b><small>equipo activo</small></div>
+<div class="vc512-data-hook" hidden><b id="v11-home-session-count">0</b><small id="v11-home-session-time">0 min preparados</small></div>
+          <div><span>Scouting</span><b id="v11-home-scout-status">Sin partido</b><small id="v11-home-scout-detail">0 scoutings</small></div>
+          <div><span>Nube</span><b id="v11-home-cloud">—</b><small>estado de sincronización</small></div>
+        </div>
+      </section>
+
+      <div class="vc512-data-hook" id="v11-home-next-training" hidden></div>
+
+      <div class="vc512-data-hook" id="v11-home-next-match" hidden></div>
+
+
+
+      <div class="vc512-data-hook" id="v11-home-last-training" hidden></div>
+    </div>
+  </div>
+
+  <div class="dashboard-hero">
+    <div>
+      <div class="dashboard-kicker">Centro de trabajo</div>
+      <h2 id="dashboard-title">Planificación del equipo</h2>
+      <p id="dashboard-subtitle">Una vista rápida de la semana, la sesión actual y el último entrenamiento.</p>
+    </div>
+    <div class="dashboard-primary-actions">
+      <button class="primary dashboard-main-btn" onclick="abrirSesionDesdeDashboard()">＋ Crear / continuar sesión</button>
+    </div>
+  </div>
+  <div class="dashboard-grid dashboard-kpis">
+    <div class="dashboard-kpi"><span>Biblioteca</span><b id="dash-library">—</b><small>ejercicios disponibles</small></div>
+    <div class="dashboard-kpi"><span>Sesión actual</span><b id="dash-current-count">0</b><small id="dash-current-time">0 min preparados</small></div>
+    <div class="dashboard-kpi"><span>Esta semana</span><b id="dash-week-count">0</b><small id="dash-week-time">0 min planificados</small></div>
+    <div class="dashboard-kpi"><span>Historial</span><b id="dash-history-count">0</b><small>entrenamientos realizados</small></div>
+  </div>
+  <div class="dashboard-main-grid">
+    <section class="dashboard-panel dashboard-next"><div class="dashboard-panel-head"><div><span class="dashboard-label">PRÓXIMO ENTRENAMIENTO</span><h3>Plan inmediato</h3></div><button class="text-btn" onclick="showView('planificacion',botonVista('planificacion'))">Abrir planificación →</button></div><div id="dash-next-plan"></div></section>
+    <section class="dashboard-panel dashboard-current"><div class="dashboard-panel-head"><div><span class="dashboard-label">SESIÓN ACTUAL</span><h3>Preparación en curso</h3></div></div><div id="dash-current-session"></div></section>
+  </div>
+  <div class="dashboard-main-grid dashboard-secondary-grid">
+    <section class="dashboard-panel"><div class="dashboard-panel-head"><div><span class="dashboard-label">ÚLTIMO ENTRENAMIENTO</span><h3>Trabajo realizado</h3></div><button class="text-btn" onclick="showView('historial',botonVista('historial'))">Ver historial →</button></div><div id="dash-last-session"></div></section>
+    <section class="dashboard-panel"><div class="dashboard-panel-head"><div><span class="dashboard-label">FOCO DE LA SEMANA</span><h3>Distribución del trabajo</h3></div></div><div id="dash-week-focus"></div></section>
+    <section class="dashboard-panel"><div class="dashboard-panel-head"><div><span class="dashboard-label">COMPETICIÓN</span><h3>Próximo partido</h3></div><button class="text-btn" onclick="showView('competicion',botonVista('competicion'))">Ver partidos →</button></div><div id="dash-next-match"></div></section>
+  </div>
+
+
+  <div class="dashboard-command-grid" id="dashboard-command-center">
+    <section class="dashboard-command-card">
+      <div class="dashboard-command-head"><div><span class="dashboard-label">CONTROL SEMANAL</span><h3>Planificado vs realizado</h3></div><span id="dash-week-status-badge" class="dashboard-command-badge">Semana actual</span></div>
+      <div class="dashboard-command-metrics">
+        <div class="dashboard-command-metric"><span>Sesiones previstas</span><b id="dash-pro-planned-sessions">0</b></div>
+        <div class="dashboard-command-metric"><span>Completadas</span><b id="dash-pro-done-sessions">0</b></div>
+        <div class="dashboard-command-metric"><span>Min planificados</span><b id="dash-pro-planned-min">0</b></div>
+        <div class="dashboard-command-metric"><span>Min realizados</span><b id="dash-pro-done-min">0</b></div>
+      </div>
+      <div id="dash-pro-compare"></div>
+      <div id="dash-pro-week-pills" class="dashboard-week-status"></div>
+    </section>
+    <section class="dashboard-command-card">
+      <div class="dashboard-command-head"><div><span class="dashboard-label">LECTURA DEL STAFF</span><h3>Alertas de planificación</h3></div></div>
+      <div id="dash-pro-alerts" class="dashboard-alert-list"></div>
+    </section>
+  </div>
+
+  <div class="dashboard-main-grid dashboard-secondary-grid" id="dashboard-player-row">
+    <section class="dashboard-panel"><div class="dashboard-panel-head"><div><span class="dashboard-label">ESTADO DEL EQUIPO</span><h3>Plantilla y disponibilidad</h3></div><button class="text-btn" onclick="showView('jugadores',botonVista('jugadores'))">Abrir jugadores →</button></div><div id="dash-player-state"></div></section>
+    <section class="dashboard-panel"><div class="dashboard-panel-head"><div><span class="dashboard-label">ATENCIÓN DEL STAFF</span><h3>Seguimientos pendientes</h3></div></div><div id="dash-player-alerts"></div></section>
+  </div>
+</section>
+
+
+

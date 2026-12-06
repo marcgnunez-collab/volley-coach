@@ -46,7 +46,7 @@ test('five original script bodies preserve immutable SHA-256 and identical IIFE 
  }
 });
 test('browser executes training and video bundles once each in preserved defer order',()=>{
- const html=read('index.html');
+ const html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..'));
  const scripts=[...html.matchAll(/<script\b[^>]*\bsrc="\.\/([^"]+)"[^>]*><\/script>/g)];
  const active=Object.keys(bundles),inactive=['133-vc1643-training-pro.js',
   '176-vc1920-video-connection-hub.js','180-vc1923-video-scout-links.js','182-vc1925-library-health.js'];

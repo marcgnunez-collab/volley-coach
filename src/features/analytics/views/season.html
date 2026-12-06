@@ -1,0 +1,89 @@
+<section id="scout-season" class="view">
+  <div class="v790-season">
+    <div class="v790-hero">
+      <div>
+        <span class="pro-kicker">V7.9 · SEASON ANALYTICS</span>
+        <h2>Temporada completa</h2>
+        <p>Rendimiento acumulado del equipo y de cada jugador a partir de todos los scoutings guardados.</p>
+      </div>
+      <div class="v790-hero-actions">
+        <button class="ghost" type="button" onclick="document.getElementById('v790-restore-file').click()">↑ Restaurar copia</button>
+        <input id="v790-restore-file" class="hidden" type="file" accept=".json,application/json" onchange="v790RestoreBackup(event)">
+      </div>
+    </div>
+
+    <section class="v790-backup-strip">
+      <div>
+        <span class="v790-backup-icon">SAFE</span>
+        <div><b>Protección de datos</b><small id="v790-backup-status">Todavía no se ha exportado una copia desde este navegador.</small></div>
+      </div>
+      <div class="v790-backup-actions">
+        <button class="primary" onclick="v790ExportBackup()">Exportar ahora</button>
+        <button class="ghost" onclick="v790InspectBackup()">Qué se guarda</button>
+      </div>
+    </section>
+
+    <div class="v790-filters">
+      <label><span>Periodo</span>
+        <select id="v790-period" onchange="v790RenderSeason()">
+          <option value="all">Toda la temporada</option>
+          <option value="30">Últimos 30 días</option>
+          <option value="90">Últimos 90 días</option>
+          <option value="year">Año actual</option>
+          <option value="custom">Personalizado</option>
+        </select>
+      </label>
+      <label class="v790-custom"><span>Desde</span><input id="v790-from" type="date" onchange="v790RenderSeason()"></label>
+      <label class="v790-custom"><span>Hasta</span><input id="v790-to" type="date" onchange="v790RenderSeason()"></label>
+      <label><span>Jugador</span><select id="v790-player" onchange="v790RenderSeason()"><option value="">Todos</option></select></label>
+      <label><span>Fundamento</span>
+        <select id="v790-skill" onchange="v790RenderSeason()">
+          <option value="">Todos</option><option value="S">Saque</option><option value="R">Recepción</option>
+          <option value="E">Colocación</option><option value="A">Ataque</option><option value="B">Bloqueo</option>
+          <option value="D">Defensa</option><option value="F">Freeball</option><option value="C">Cobertura</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="v790-kpis">
+      <div><span>Partidos</span><b id="v790-kpi-matches">0</b><small id="v790-kpi-record">0–0</small></div>
+      <div><span>Sets</span><b id="v790-kpi-sets">0</b><small id="v790-kpi-sets-record">0–0</small></div>
+      <div><span>G-P</span><b id="v790-kpi-gp">0</b><small id="v790-kpi-actions">0 acciones</small></div>
+      <div><span>Recepción +/#</span><b id="v790-kpi-rec">—</b><small id="v790-kpi-rec-exc"># —</small></div>
+      <div><span>Ataque EFF</span><b id="v790-kpi-att">—</b><small id="v790-kpi-att-points">0 puntos</small></div>
+      <div><span>Saque</span><b id="v790-kpi-serve">—</b><small id="v790-kpi-serve-copy">0 ace · 0 err</small></div>
+    </div>
+
+    <div class="v790-grid-main">
+      <section class="v790-panel">
+        <div class="v790-panel-head"><div><span class="pro-kicker">EVOLUCIÓN</span><h3>Partido a partido</h3></div><span id="v790-trend-label" class="v790-chip">G-P</span></div>
+        <div id="v790-trend" class="v790-trend"></div>
+      </section>
+      <section class="v790-panel">
+        <div class="v790-panel-head"><div><span class="pro-kicker">ROTACIONES</span><h3>R1–R6 temporada</h3></div></div>
+        <div id="v790-rotations" class="v790-rotations"></div>
+      </section>
+    </div>
+
+    <section class="v790-panel">
+      <div class="v790-panel-head">
+        <div><span class="pro-kicker">JUGADORES</span><h3>Rendimiento acumulado</h3></div>
+        <small>Haz clic en un jugador para abrir su ficha de temporada.</small>
+      </div>
+      <div id="v790-player-table" class="v790-player-table"></div>
+    </section>
+
+    <div class="v790-grid-main">
+      <section class="v790-panel">
+        <div class="v790-panel-head"><div><span class="pro-kicker">PLAYER DETAIL</span><h3 id="v790-player-title">Equipo completo</h3></div><button class="ghost" onclick="v790ClearPlayer()">Ver equipo</button></div>
+        <div id="v790-player-detail" class="v790-player-detail"></div>
+      </section>
+      <section class="v790-panel">
+        <div class="v790-panel-head"><div><span class="pro-kicker">PARTIDOS</span><h3>Historial competitivo</h3></div></div>
+        <div id="v790-match-list" class="v790-match-list"></div>
+      </section>
+    </div>
+  </div>
+</section>
+
+

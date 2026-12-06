@@ -132,7 +132,7 @@ test('LIVE and player UI read the same shared projections without an alternative
 });
 
 test('V20.5.22 release includes one Vite gateway, no second scoring writer and an updated cache',()=>{
- const entry=read('src/vc2055-entry.ts'),html=read('index.html'),sw=read('service-worker.js'),
+ const entry=read('src/vc2055-entry.ts'),html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..')),sw=read('service-worker.js'),
   pkg=JSON.parse(read('package.json'));
  assert.equal(pkg.version,require('../../scripts/retained-legacy-assets.json').updatedIn);
  assert.ok(entry.includes('mountScoutingProjectionStore(window)'));

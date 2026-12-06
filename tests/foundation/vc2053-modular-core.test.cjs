@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const root=require('node:path').resolve(__dirname,'../..');
-const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..'));
 const sw=fs.readFileSync(path.join(root,'service-worker.js'),'utf8');
 
 const fixture=()=>({id:'match-1',status:'active',sets:[{number:1,rallies:[

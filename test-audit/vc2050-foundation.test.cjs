@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 /* Run from the repository root like the other archived suites. */
 const root=path.resolve(__dirname,'..');
-const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const html=require('../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'..'));
 const sw=fs.readFileSync(path.join(root,'service-worker.js'),'utf8');
 const api=require('./canonical-analysis-fixture.cjs').requireRuntimeSource(root,'vc2073-diagnostics-unified.js').VC_RELEASE_HEALTH_2050;
 const {readSource}=require('./canonical-analysis-fixture.cjs');

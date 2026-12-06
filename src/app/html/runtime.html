@@ -1,0 +1,1295 @@
+<!-- V20.7.6 · Seven immutable exercise catalogs load in the same synchronous slot before the native core. -->
+<script id="vc2076-training-catalog-data" src="./vc2076-training-catalog-data.js?v=20.7.6" data-vc-module="true"></script>
+<script id="vc20101-training-menu" src="./vc20101-training-menu.js?v=20.10.3" data-vc-module="true"></script>
+<script id="core-training-v150-monolithic" src="./002-core-training-v150-monolithic.js?v=20.7.6&amp;rev=20.17.0" data-vc-module="true"></script>
+
+
+<script id="players-pro-v2-script" src="./003-players-pro-v2-script.js?v=16.0.2.1" data-vc-module="true"></script>
+
+
+
+<script id="dashboard-command-center-script" src="./inline-v20746-05-dashboard-command-center-script.js?v=20.7.46"></script>
+
+
+
+<script id="season-player-load-script" src="./005-season-player-load-script.js?v=16.0.2.1" data-vc-module="true"></script>
+
+
+
+<script id="v511-performance-suite-script" src="./006-v511-performance-suite-script.js?v=20.3.2.1" data-vc-module="true"></script>
+
+
+
+
+<div id="vc-plan-participants-modal" class="vc-plan-participants-modal" onclick="if(event.target===this)vcClosePlanParticipants()">
+  <div class="vc-plan-participants-card">
+    <div class="vc-plan-participants-head">
+      <div><span class="pro-kicker">PLANIFICACIÓN · PARTICIPACIÓN</span><h2 id="vc-plan-participants-title">Jugadores por ejercicio</h2><p id="vc-plan-participants-subtitle">Consulta quién está asignado a cada tarea antes o después de la sesión.</p></div>
+      <button class="modal-close" onclick="vcClosePlanParticipants()">×</button>
+    </div>
+    <div id="vc-plan-participants-content"></div>
+  </div>
+</div>
+
+<script id="v5111-participants-script" src="./inline-v20746-06-v5111-participants-script.js?v=20.7.46"></script>
+
+
+
+<script id="pdf-rosters-v5114-script" src="./inline-v20746-07-pdf-rosters-v5114-script.js?v=20.7.46"></script>
+
+<script id="vc59-pwa-update-guard" src="./inline-v20746-08-vc59-pwa-update-guard.js?v=20.7.46"></script>
+\n<script id="planning-match-v5112-script" src="./inline-v20746-09-planning-match-v5112-script.js?v=20.7.46"></script>\n
+<script id="v5115-pdf-rosters-script" src="./011-v5115-pdf-rosters-script.js?v=16.0.2.1&amp;rev=20.17.0" data-vc-module="true"></script>
+
+
+<script id="v5116-pdf-summary-patch" src="./012-v5116-pdf-summary-patch.js?v=19.1.0" data-vc-module="true"></script>
+
+
+
+<div id="postmatch-modal" class="pro-modal" onclick="if(event.target===this)cerrarResultadoPartido()">
+  <div class="pro-modal-card match-post-card">
+    <div class="pro-modal-head">
+      <div><span class="pro-kicker">POSTPARTIDO</span><h2 id="postmatch-title">Resultado y valoración</h2><p id="postmatch-subtitle">Registra el resultado y cómo ha ido el partido a nivel colectivo e individual.</p></div>
+      <button class="modal-close" onclick="cerrarResultadoPartido()">×</button>
+    </div>
+    <input id="postmatch-id" type="hidden">
+
+    <div class="postmatch-result-grid">
+      <label class="postmatch-field"><span>Sets a favor</span><input id="postmatch-sets-for" type="number" min="0" max="9"></label>
+      <label class="postmatch-field"><span>Sets en contra</span><input id="postmatch-sets-against" type="number" min="0" max="9"></label>
+      <label class="postmatch-field wide"><span>Marcadores de sets</span><input id="postmatch-set-detail" placeholder="25-20, 22-25, 25-18…"></label>
+    </div>
+
+    <section class="postmatch-section">
+      <div class="postmatch-section-head"><div><span class="pro-kicker">EQUIPO</span><h3>Valoración colectiva</h3><p>Escala interna del entrenador: 1 muy bajo · 3 correcto · 5 excelente.</p></div></div>
+      <div class="postmatch-collective">
+        <label class="postmatch-field"><span>Valoración global</span><select id="postmatch-team-overall"></select></label>
+        <label class="postmatch-field"><span>Rendimiento técnico</span><select id="postmatch-team-technique"></select></label>
+        <label class="postmatch-field"><span>Rendimiento táctico</span><select id="postmatch-team-tactics"></select></label>
+        <label class="postmatch-field"><span>Actitud competitiva</span><select id="postmatch-team-attitude"></select></label>
+      </div>
+      <label class="postmatch-field" style="margin-top:9px"><span>Lectura colectiva</span><textarea id="postmatch-team-notes" placeholder="Qué ha funcionado, qué ha costado, respuesta del equipo, aspectos a mantener o corregir…"></textarea></label>
+    </section>
+
+    <section class="postmatch-section">
+      <div class="postmatch-section-head"><div><span class="pro-kicker">JUGADORES</span><h3>Valoración individual</h3><p>Solo aparecen los jugadores convocados. Puedes indicar si finalmente no jugaron.</p></div></div>
+      <div id="postmatch-player-list" class="postmatch-player-list"></div>
+    </section>
+
+    <div class="player-form-actions" style="margin-top:16px">
+      <button class="ghost" onclick="cerrarResultadoPartido()">Cancelar</button>
+      <button class="primary" onclick="guardarResultadoPartido()">Guardar resultado y valoración</button>
+    </div>
+  </div>
+</div>
+
+<script id="v5117-v51113-postmatch-stats" src="./inline-v5117-v51113-postmatch-stats.js?v=20.7.41" data-vc-module="true"></script>
+
+
+
+
+<div id="team-goal-modal" class="pro-modal" onclick="if(event.target===this)vcCloseTeamGoal()">
+  <div class="pro-modal-card" style="width:min(720px,96vw)">
+    <div class="pro-modal-head"><div><span class="pro-kicker">OBJETIVO DE EQUIPO</span><h2 id="team-goal-modal-title">Nuevo objetivo</h2><p>El progreso se calcula con los entrenamientos guardados y puede llevarse directamente a una semana de planificación.</p></div><button class="modal-close" onclick="vcCloseTeamGoal()">×</button></div>
+    <input id="team-goal-id" type="hidden">
+    <div class="team-goal-form">
+      <label class="wide"><span>Objetivo</span><input id="team-goal-title" placeholder="Ej. Consolidar la recepción antes de diciembre"></label>
+      <label><span>Fundamento</span><select id="team-goal-foundation"></select></label>
+      <label><span>Métrica</span><select id="team-goal-metric"><option value="minutes">Minutos trabajados</option><option value="sessions">Sesiones con el contenido</option></select></label>
+      <label><span>Valor objetivo</span><input id="team-goal-target" type="number" min="1" step="1" placeholder="Ej. 600"></label>
+      <label><span>Estado</span><select id="team-goal-status"><option value="active">Activo</option><option value="done">Completado</option></select></label>
+      <label><span>Inicio</span><input id="team-goal-start" type="date"></label>
+      <label><span>Fecha límite</span><input id="team-goal-end" type="date"></label>
+      <label class="wide"><span>Notas</span><textarea id="team-goal-notes" placeholder="Criterios, contexto o recordatorios para el staff…"></textarea></label>
+    </div>
+    <div class="player-form-actions"><button id="team-goal-delete" class="danger hidden" onclick="vcDeleteTeamGoal()">Eliminar</button><span style="flex:1"></span><button class="ghost" onclick="vcCloseTeamGoal()">Cancelar</button><button class="primary" onclick="vcSaveTeamGoal()">Guardar objetivo</button></div>
+  </div>
+</div>
+
+<script id="v5120-efficiency-script" src="./020-v5120-efficiency-script.js?v=16.0.2.1" data-vc-module="true"></script>
+
+
+<div id="scout-new-modal" class="v124-legacy-modal-stub" hidden inert aria-hidden="true"><select id="scout-new-linked"><option value="">Sin vincular · crear manualmente</option></select><input id="scout-new-date" type="date"><input id="scout-new-opponent" placeholder="Nombre del rival"><input id="scout-new-competition" placeholder="Liga / torneo"><select id="scout-new-serving"><option value="ours">Nuestro equipo</option><option value="opponent">Rival</option></select><select id="scout-new-rotation"><option value="1">R1</option><option value="2">R2</option><option value="3">R3</option><option value="4">R4</option><option value="5">R5</option><option value="6">R6</option></select></div>
+
+<div id="scout-v861-finish-set-modal" class="v124-legacy-modal-stub" hidden inert aria-hidden="true"><h2 id="scout-v861-set-title"></h2><div id="scout-v861-set-warning"></div><span id="scout-v861-set-us-label"></span><input id="scout-v861-set-us" type="number" min="0" max="99"><span id="scout-v861-set-op-label"></span><input id="scout-v861-set-op" type="number" min="0" max="99"></div>
+
+<div id="scout-v954-new-set-modal" class="v124-legacy-modal-stub" hidden inert aria-hidden="true"><h2 id="scout-v954-new-set-title"></h2><div id="scout-v954-new-set-summary"></div><select id="scout-v954-serving"><option value="ours">Nuestro equipo</option><option value="opponent">Rival</option></select><select id="scout-v954-rotation"><option value="1">R1</option><option value="2">R2</option><option value="3">R3</option><option value="4">R4</option><option value="5">R5</option><option value="6">R6</option></select><select id="scout-v954-opponent-rotation"><option value="1">R1</option><option value="2">R2</option><option value="3">R3</option><option value="4">R4</option><option value="5">R5</option><option value="6">R6</option></select></div>
+
+<div id="scout-v861-final-result-modal" class="v124-legacy-modal-stub" hidden inert aria-hidden="true"><h2 id="scout-v861-result-title"></h2><div id="scout-v861-result-recorded"></div><span id="scout-v861-result-us-label"></span><input id="scout-v861-result-us" type="number" min="0" max="5"><span id="scout-v861-result-op-label"></span><input id="scout-v861-result-op" type="number" min="0" max="5"></div>
+
+<div id="scout-lineup-modal" class="v124-legacy-modal-stub" hidden inert aria-hidden="true"><div id="scout-lineup-own"></div><div id="scout-lineup-rival"></div><select id="scout-v690-template-select"><option value="">— Seleccionar plantilla —</option></select><div id="scout-v690-set-initial"></div><b id="scout-libero-state-label"></b><select id="scout-lineup-libero"></select><input id="scout-lineup-libero-auto" type="checkbox" checked><div id="scout-lineup-centrals"></div><div id="scout-lineup-preview"></div><select id="scout-lineup-rotation"><option value="1">R1</option><option value="2">R2</option><option value="3">R3</option><option value="4">R4</option><option value="5">R5</option><option value="6">R6</option></select><select id="scout-lineup-rival-rotation"><option value="1">R1</option><option value="2">R2</option><option value="3">R3</option><option value="4">R4</option><option value="5">R5</option><option value="6">R6</option></select><button id="v851-save-lineup-btn" type="button"></button></div>
+
+
+<div id="scout-sub-modal" class="v124-legacy-modal-stub" hidden inert aria-hidden="true"><select id="scout-sub-team"><option value="ours">Nuestro equipo</option><option value="opponent">Rival</option></select><select id="scout-sub-type"><option value="substitution">Sustitución reglamentaria</option></select><select id="scout-sub-position"><option value="p1">P1</option><option value="p2">P2</option><option value="p3">P3</option><option value="p4">P4</option><option value="p5">P5</option><option value="p6">P6</option></select><input id="scout-sub-out"><label id="scout-sub-own-wrap"></label><select id="scout-sub-in-player"></select><label id="scout-sub-rival-wrap" class="hidden"></label><input id="scout-sub-in-rival" placeholder="Ej. #12 López"></div>
+
+
+<div id="scout-code-reference-modal" class="pro-modal" onclick="if(event.target===this)scoutCloseCodeReference()">
+  <div class="pro-modal-card scout-reference-card">
+    <div class="pro-modal-head"><div><span class="pro-kicker">REFERENCIA DE SCOUT</span><h2>Chuleta de códigos</h2><p>Referencia rápida para codificar sin memorizar todo desde el primer día.</p></div><button class="modal-close" onclick="scoutCloseCodeReference()">×</button></div>
+    <div class="scout-reference-grid">
+      <section class="scout-reference-section"><div class="scout-reference-title">Fundamentos</div><div class="scout-reference-body"><table class="scout-reference-table"><tbody><tr><td><code>S</code></td><td>Saque</td><td><code>4S+</code></td></tr><tr><td><code>R</code></td><td>Recepción</td><td><code>7R#</code></td></tr><tr><td><code>E</code></td><td>Colocación</td><td><code>3E!</code></td></tr><tr><td><code>A</code></td><td>Ataque</td><td><code>12A#</code></td></tr><tr><td><code>B</code></td><td>Bloqueo</td><td><code>6B#</code></td></tr><tr><td><code>D</code></td><td>Defensa</td><td><code>5D+</code></td></tr><tr><td><code>F</code></td><td>Freeball</td><td><code>8F!</code></td></tr><tr><td><code>C</code></td><td>Cobertura</td><td><code>9C+</code></td></tr></tbody></table></div></section>
+      <section class="scout-reference-section"><div class="scout-reference-title">Valoraciones</div><div class="scout-reference-body"><div class="scout-eval-guide"><div><b>#</b><span>Máxima valoración / acción perfecta / punto según el fundamento.</span></div><div><b>+</b><span>Acción positiva que genera ventaja.</span></div><div><b>!</b><span>Acción neutra o continuidad.</span></div><div><b>-</b><span>Acción negativa; limita las opciones.</span></div><div><b>/</b><span>Muy negativa; gran ventaja para el rival.</span></div><div><b>=</b><span>Error directo.</span></div></div></div></section>
+      <section class="scout-reference-section"><div class="scout-reference-title">Sintaxis</div><div class="scout-reference-body"><div class="scout-example-list"><div class="scout-example"><code>4S+.1&gt;5</code>Dorsal 4 · saque positivo · origen zona 1 · destino zona 5.</div><div class="scout-example"><code>12A#</code>Dorsal 12 · ataque con valoración máxima/punto.</div><div class="scout-example"><code>7R-</code>Dorsal 7 · recepción negativa.</div><div class="scout-example"><code>R7S=</code><b>R</b> inicial = rival · dorsal 7 · error de saque.</div><div class="scout-example"><code>R11A#.4&gt;1</code>Rival #11 · ataque máximo · de zona 4 hacia zona 1.</div></div></div></section>
+      <section class="scout-reference-section"><div class="scout-reference-title">Reglas rápidas</div><div class="scout-reference-body"><table class="scout-reference-table"><tbody><tr><td><code>R</code> antes del dorsal</td><td>La acción pertenece al rival.</td></tr><tr><td><code>.1&gt;5</code></td><td>Zona de origen 1 → zona de destino 5.</td></tr><tr><td>Sin valoración</td><td>Volley Coach usa <code>!</code> por defecto.</td></tr><tr><td>Enter</td><td>Guarda el código escrito en la consola.</td></tr></tbody></table><div class="small" style="margin-top:10px">En V6.2 puedes combinar el código básico con información táctica. Los desplegables de la consola construyen esta información sin necesidad de memorizarla.</div></div></section>
+      <section class="scout-reference-section wide"><div class="scout-reference-title">Sintaxis avanzada V6.2</div><div class="scout-reference-body"><div class="scout-reference-advanced"><p>Los sufijos son opcionales y pueden combinarse. El código básico sigue funcionando exactamente igual.</p><div class="scout-advanced-syntax"><code>4S+.1&gt;5~JF</code><span>Saque positivo #4, de Z1 a Z5, flotante en salto.</span><code>12A#.4&gt;5:Z4^K1@2</code><span>Ataque punto #12 desde Z4 a Z5, combinación Z4, K1 y bloqueo doble.</span><code>3E+:PIPE^K1</code><span>Colocación positiva #3 hacia pipe dentro de K1.</span><code>12A#.4&gt;5:Z4*DL^K1@2</code><span>Ataque punto #12 desde Z4 a Z5, diagonal larga, K1 y bloqueo doble.</span><code>7R#.6~JF</code><span>Recepción perfecta #7 en Z6 ante saque flotante en salto.</span><code>R11A/:Z2*LIN^K2@3</code><span>Ataque rival #11 bloqueado, por Z2 y línea, en K2 contra triple bloqueo.</span></div><div class="scout-token-key"><span><b>~F/JF/JP</b> tipo de saque; en R = saque recibido</span><span><b>:Z4/Z2/Z1/Z6/1T/31/BACK/PIPE/2T</b> destino colocación</span><span><b>*LIN/DC/DL</b> dirección de ataque</span><span><b>^K1/K2/FB/TR</b> fase</span><span><b>@0–3</b> bloqueadores</span></div></div></div></section>
+    </div>
+  </div>
+</div>
+
+<div id="scout-player-detail-modal" class="pro-modal" onclick="if(event.target===this)scoutClosePlayerAnalysis()">
+  <div class="pro-modal-card scout-player-detail-card">
+    <div class="pro-modal-head"><div><span class="pro-kicker">PLAYER SCOUT</span><h2 id="scout-player-detail-title">Jugador</h2><p id="scout-player-detail-subtitle">Acciones y rendimiento individual</p></div><button class="modal-close" onclick="scoutClosePlayerAnalysis()">×</button></div>
+    <div id="scout-player-detail-kpis" class="scout-player-detail-top"></div>
+    <div id="scout-player-detail-skills" class="scout-player-skill-grid"></div>
+    <div class="scout-action-detail-toolbar"><select id="scout-player-detail-skill" onchange="scoutRenderPlayerDetailActions()"><option value="">Todos los fundamentos</option><option value="S">Saque</option><option value="R">Recepción</option><option value="E">Colocación</option><option value="A">Ataque</option><option value="B">Bloqueo</option><option value="D">Defensa</option><option value="F">Freeball</option><option value="C">Cobertura</option></select><select id="scout-player-detail-eval" onchange="scoutRenderPlayerDetailActions()"><option value="">Todas las valoraciones</option><option>#</option><option>+</option><option>!</option><option>-</option><option>/</option><option>=</option></select><button class="ghost" onclick="scoutExportPlayerCSV()">CSV del jugador</button></div>
+    <div id="scout-player-detail-actions" class="scout-action-detail-table-wrap"></div>
+  </div>
+</div>
+<div id="scout-v630-drill-modal" class="pro-modal" onclick="if(event.target===this)scoutV630CloseDrill()">
+  <div class="pro-modal-card scout-v630-drill-card">
+    <div class="pro-modal-head"><div><span class="pro-kicker">DATA DRILL-DOWN</span><h2 id="scout-v630-drill-title">Detalle estadístico</h2><p id="scout-v630-drill-subtitle">Acciones que forman la cifra seleccionada</p></div><button class="modal-close" onclick="scoutV630CloseDrill()">×</button></div>
+    <div id="scout-v630-drill-kpis" class="scout-v630-drill-kpis"></div>
+    <div id="scout-v630-drill-body" class="scout-action-detail-table-wrap"></div>
+  </div>
+</div>
+<div id="scout-export-status" class="scout-export-status hidden">Preparando archivo…</div>
+
+<script id="vc2095-scout-workspace" src="./vc2095-scout-workspace.js?v=20.9.5" data-vc-module="true"></script>
+<script id="core-scouting-v150-monolithic" src="./021-core-scouting-v150-monolithic.js?v=20.7.0&amp;rev=20.17.0" data-vc-module="true"></script>
+
+
+
+
+<script id="v610-workspace-script" src="./inline-v20745-10-v610-workspace-script.js?v=20.7.45"></script>\n
+\n
+<script id="v701-video-safe-module" src="./inline-v20746-11-v701-video-safe-module.js?v=20.7.46"></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script id="v720-clip-studio-module" src="./026-v720-clip-studio-module.js?v=16.0.2.1&amp;rev=20.7.10&amp;hotfix=20.7.56&amp;core=20.7.61" data-vc-module="true"></script>
+
+
+
+
+
+<script id="vc1921-delay-policy" src="./177-vc1921-delay-policy.js?v=19.2.1" data-vc-module="true"></script>
+<script id="vc1922-review-policy" src="./178-vc1922-review-policy.js?v=19.2.2" data-vc-module="true"></script>
+
+
+
+
+
+<script id="v740-live-scout-video-module" src="./028-v740-live-scout-video-module.js?v=20.7.0&amp;rev=20.7.10&amp;hotfix=20.7.58" data-vc-module="true"></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script id="v752-native-pdf-fix" src="./030-v752-native-pdf-fix.js?v=16.0.2.1&amp;rev=20.7.11" data-vc-module="true"></script>
+
+
+
+
+
+<script id="v760-remote-camera-module" src="./036-v760-remote-camera-module.js?v=19.2.1&amp;hotfix=20.7.58" data-vc-module="true"></script>
+
+
+
+
+
+<script id="v770-recording-studio-module" src="./037-v770-recording-studio-module.js?v=19.2.1" data-vc-module="true"></script>
+
+
+
+
+
+<script id="vc1923-video-timeline" src="./179-vc1923-video-timeline-model.js?v=19.2.3" data-vc-module="true"></script>
+<script id="v780-match-video-hub-module" src="./038-v780-match-video-hub-module.js?v=19.3.15" data-vc-module="true"></script>
+
+
+
+
+
+<script id="v790-season-analytics-module" src="./039-v790-season-analytics-module.js?v=20.4.1" data-vc-module="true"></script>
+
+
+
+
+
+<script id="v800-match-mode-module" src="./040-v800-match-mode-module.js?v=20.7.0" data-vc-module="true"></script>
+
+
+
+
+
+
+
+
+
+
+<div id="v841-cheat-modal" class="v841-cheat-modal hidden" role="dialog" aria-modal="true" aria-labelledby="v841-cheat-title">
+  <div class="v841-cheat-card">
+    <div class="v841-cheat-head">
+      <div>
+        <span class="pro-kicker">V8.7 · CHULETA DATAVOLLEY PRO + VOLLEY COACH</span>
+        <h2 id="v841-cheat-title">Código completo de scouting</h2>
+        <p>Busca por fundamento, símbolo o ejemplo. Puedes copiar cualquier código directamente al cuadro de Modo Partido.</p>
+      </div>
+      <button class="ghost" onclick="v841CloseCheatSheet()">Cerrar ×</button>
+    </div>
+
+    <div class="v841-cheat-search">
+      <input id="v841-cheat-search" type="search" placeholder="Buscar: recepción, diagonal, bloqueo doble, K1, JF..." oninput="v841FilterCheatSheet(this.value)">
+      <div class="v841-cheat-tabs">
+        <button class="active" data-cat="all" onclick="v841CheatTab('all',this)">Todo</button>
+        <button data-cat="base" onclick="v841CheatTab('base',this)">Base</button>
+        <button data-cat="serve" onclick="v841CheatTab('serve',this)">Saque</button>
+        <button data-cat="reception" onclick="v841CheatTab('reception',this)">Recepción</button>
+        <button data-cat="set" onclick="v841CheatTab('set',this)">Colocación</button>
+        <button data-cat="attack" onclick="v841CheatTab('attack',this)">Ataque</button>
+        <button data-cat="dv" onclick="v841CheatTab('dv',this)">DataVolley Pro</button>
+        <button data-cat="court" onclick="v841CheatTab('court',this)">Zonas DV</button>
+        <button data-cat="block" onclick="v841CheatTab('block',this)">Bloqueo</button>
+        <button data-cat="defense" onclick="v841CheatTab('defense',this)">Defensa</button>
+      </div>
+    </div>
+
+    <div id="v841-cheat-content" class="v841-cheat-content">
+
+      <section class="v841-cheat-section" data-cat="base" data-search="base estructura dorsal fundamento valoracion simbolos">
+        <h3>1. Estructura base</h3>
+        <div class="v841-rule"><code>DORSAL + FUNDAMENTO + VALORACIÓN</code><span>Ejemplo: <b>7R#</b></span></div>
+        <div class="v841-grid">
+          <article><b>Fundamentos</b><span><code>S</code> Saque · <code>R</code> Recepción · <code>E</code> Colocación · <code>A</code> Ataque · <code>B</code> Bloqueo · <code>D</code> Defensa</span></article>
+          <article><b>Valoraciones</b><span><code>#</code> máxima/punto · <code>+</code> positiva · <code>!</code> neutra · <code>-</code> negativa · <code>/</code> muy negativa/bloqueado · <code>=</code> error</span></article>
+        </div>
+        <div class="v841-order">
+          <b>Orden recomendado de sufijos</b>
+          <code>.zonas → :destino VC → ::código DV → ~tipo/tempo → %subtype → |set type → *dirección VC → ^fase VC → @bloqueadores → &objetivo VC → ?special → $custom</code>
+        </div>
+      </section>
+
+      <section class="v841-cheat-section v860-subzone-section" data-cat="base" data-search="subzonas a b c d 36 zonas precision origen destino 1a 9d">
+        <h3>Subzonas A–D · 36 ubicaciones</h3>
+        <div class="v841-rule"><code>ZONA + LETRA</code><span>La letra es opcional. <b>4B</b> es más preciso que Z4; <b>5D</b> es más preciso que Z5.</span></div>
+        <div class="v860-subzone-key">
+          <span><b>A</b> subzona A</span><span><b>B</b> subzona B</span><span><b>C</b> subzona C</span><span><b>D</b> subzona D</span>
+        </div>
+        <div class="v841-grid">
+          <article><b>Trayectoria precisa</b><span><code>.4B&gt;5D</code> = origen Z4B → destino Z5D.</span></article>
+          <article><b>Contacto único</b><span><code>.6C</code> = recepción/defensa en Z6C.</span></article>
+          <article><b>Compatibilidad</b><span><code>.4&gt;5</code> continúa siendo válido si no quieres usar subzonas.</span></article>
+        </div>
+        <div class="v841-grid">
+          <article><b>Tempo DataVolley</b><span><code>~Q</code> Quick · <code>~U</code> Super · <code>~T</code> Fast · <code>~M</code> Medium · <code>~H</code> High · <code>~O</code> Other.</span></article>
+          <article><b>Setter call DV</b><span><code>::K1</code>, <code>::KF</code>… El código es configurable en el archivo/equipo DataVolley.</span></article>
+          <article><b>Tipo de gesto</b><span><code>%1H</code> una mano · <code>%2H</code> dos manos · <code>%BUMP</code> antebrazos · <code>%UND</code> underhand · <code>%OTH</code> otro.</span></article>
+        </div>
+        <div class="v841-example" data-code="3E+.2B>4C:Z4::K1~T%2H^K1"><code>3E+.2B&gt;4C:Z4::K1~T%2H^K1</code><span>#3 coloca desde 2B hacia 4C, destino VC Z4, setter call DV K1, tempo Fast y colocación a dos manos.</span><button onclick="v841UseCode('3E+.2B>4C:Z4::K1~T%2H^K1')">Usar</button></div>
+        <div class="v841-example" data-code="3E+.2B>4C:Z4^K1"><code>3E+.2B&gt;4C:Z4^K1</code><span>#3 coloca desde Z2B hacia Z4C, opción Z4, en K1.</span><button onclick="v841UseCode('3E+.2B>4C:Z4^K1')">Usar</button></div>
+        <div class="v841-example" data-code="12A#.4B>5D:Z4*DL^K1@2"><code>12A#.4B&gt;5D:Z4*DL^K1@2</code><span>#12 ataca desde Z4B y finaliza en Z5D, diagonal larga, K1, doble bloqueo.</span><button onclick="v841UseCode('12A#.4B>5D:Z4*DL^K1@2')">Usar</button></div>
+        <div class="v841-tip"><b>Regla:</b> solo se admite <code>A</code>, <code>B</code>, <code>C</code> o <code>D</code> inmediatamente después del número de zona.</div>
+      </section>
+
+      <section class="v841-cheat-section v880-court-cheat" data-cat="court" data-search="zonas datavolley 1 2 3 4 5 6 7 8 9 subzonas a b c d coordenadas conos contacto recepcion defensa">
+        <h3>Pista DataVolley · 9 zonas</h3>
+        <div class="v841-rule"><code>4-3-2 / 7-8-9 / 5-6-1</code><span>Mirando nuestro campo desde el fondo hacia la red.</span></div>
+        <div class="v880-cheat-court" aria-label="Distribución de zonas DataVolley">
+          <b>4</b><b>3</b><b>2</b><b>7</b><b>8</b><b>9</b><b>5</b><b>6</b><b>1</b>
+        </div>
+        <div class="v841-grid">
+          <article><b>Nivel 1 · Zona</b><span><code>.4&gt;5</code>. Cada zona representa aproximadamente 3×3 m.</span></article>
+          <article><b>Nivel 2 · Subzona</b><span><code>.4B&gt;5D</code>. Cada zona se divide en cuatro subzonas de aproximadamente 1,5×1,5 m.</span></article>
+          <article><b>Nivel 3 · Coordenada</b><span>Pulsa un punto exacto. Volley Coach conserva X/Y y calcula automáticamente zona y subzona.</span></article>
+        </div>
+        <div class="v880-subzone-diagram">
+          <div><b>C</b><span>arriba<br>izquierda</span></div><div><b>B</b><span>arriba<br>derecha</span></div>
+          <div><b>D</b><span>abajo<br>izquierda</span></div><div><b>A</b><span>abajo<br>derecha</span></div>
+        </div>
+        <div class="v841-tip"><b>Muy importante:</b> en recepción y defensa, DataVolley usa normalmente la trayectoria del saque/ataque correspondiente como <code>start_zone/end_zone</code>. Volley Coach conserva además <code>contact_zone</code> para saber dónde tocó físicamente el balón la receptora o defensora.</div>
+      </section>
+
+      <section class="v841-cheat-section v880-court-cheat" data-cat="court" data-search="ataque zonas conos end cone">
+        <h3>Ataque · zonas o conos</h3>
+        <div class="v841-grid">
+          <article><b>Zonas</b><span>Registra dónde termina el balón: <code>12A#.4B&gt;5D</code>.</span></article>
+          <article><b>Conos</b><span>Registra dirección. En Volley Coach <code>&gt;C5</code> representa <i>end_cone = 5</i>.</span></article>
+          <article><b>Regla</b><span>Conviene mantener el mismo sistema de destino de ataque durante un análisis: zonas o conos.</span></article>
+        </div>
+        <div class="v880-cone-cheat"><span>C1</span><span>C2</span><span>C3</span><span>C4</span><span>C5</span><span>C6</span><span>C7</span><span>C8 · central</span></div>
+        <div class="v841-example" data-code="12A#.4B>C5::X5~T%HSP@2"><code>12A#.4B&gt;C5::X5~T%HSP@2</code><span>#12 ataca desde 4B, dirección cono 5, X5, Fast, hard spike y bloqueo doble.</span><button onclick="v841UseCode('12A#.4B>C5::X5~T%HSP@2')">Usar</button></div>
+      </section>
+
+      <section class="v841-cheat-section v880-court-cheat" data-cat="court" data-search="contact zone start zone end zone reception dig recepcion defensa">
+        <h3>Contacto físico vs trayectoria DataVolley</h3>
+        <div class="v841-grid">
+          <article><b>Recepción</b><span><code>7R#.6C~JF</code> = contacto físico en 6C. <code>dv_start_zone/dv_end_zone</code> se heredan del saque rival anterior.</span></article>
+          <article><b>Defensa</b><span><code>6D+.5A</code> = contacto físico en 5A. La trayectoria DV se hereda del ataque rival anterior.</span></article>
+          <article><b>Saque / ataque / freeball</b><span>La trayectoria marcada es también la trayectoria DV, salvo ataques por conos.</span></article>
+        </div>
+      </section>
+
+      <section class="v841-cheat-section" data-cat="serve" data-search="saque flotante salto potente seguridad origen destino zonas ace error">
+        <h3>2. Saque</h3>
+        <div class="v841-grid">
+          <article><b>Tipo</b><span><code>~F</code> flotante · <code>~JF</code> flotante en salto · <code>~JP</code> salto potente · <code>~U</code> seguridad</span></article>
+          <article><b>Zonas</b><span><code>.1&gt;5</code> = saca desde Z1 hacia Z5.</span></article>
+        </div>
+        <div class="v841-example" data-code="4S#.1>5~JF"><code>4S#.1&gt;5~JF</code><span>#4 hace ace desde Z1 a Z5 con flotante en salto.</span><button onclick="v841UseCode('4S#.1>5~JF')">Usar</button></div>
+        <div class="v841-example" data-code="4S=.1>6~JP"><code>4S=.1&gt;6~JP</code><span>#4 error de saque desde Z1 a Z6 con salto potente.</span><button onclick="v841UseCode('4S=.1>6~JP')">Usar</button></div>
+        <div class="v841-example" data-code="R8S+.1>6~F"><code>R8S+.1&gt;6~F</code><span>Rival #8 saca positivo desde Z1 a Z6 con flotante.</span><button onclick="v841UseCode('R8S+.1>6~F')">Usar</button></div>
+      </section>
+
+      <section class="v841-cheat-section" data-cat="reception" data-search="recepcion profesional tipo saque recibido jf jp flotante positiva perfecta side out zona contacto">
+        <h3>3. Recepción profesional</h3>
+        <div class="v841-rule"><code>.ZONA = zona de contacto · ~TIPO = tipo de saque recibido</code></div>
+        <div class="v841-example" data-code="7R#.6C~JF"><code>7R#.6C~JF</code><span>#7 recepción perfecta en Z6C ante flotante en salto.</span><button onclick="v841UseCode('7R#.6C~JF')">Usar</button></div>
+        <div class="v841-example" data-code="7R+.5~JP"><code>7R+.5~JP</code><span>#7 recepción positiva en Z5 ante salto potente.</span><button onclick="v841UseCode('7R+.5~JP')">Usar</button></div>
+        <div class="v841-example" data-code="7R-.1~F"><code>7R-.1~F</code><span>#7 recepción negativa en Z1 ante flotante.</span><button onclick="v841UseCode('7R-.1~F')">Usar</button></div>
+        <div class="v841-tip"><b>Automático:</b> si antes has puesto <code>R4S+.1&gt;6~JF</code> y luego escribes <code>7R#.6</code>, Volley Coach intenta inferir que el saque venía de Z1 y era JF.</div>
+      </section>
+
+      <section class="v841-cheat-section" data-cat="set" data-search="colocacion colocador distribucion z1 z2 z4 z6 pipe primer tiempo 31 back k1 k2 tempo quick super fast medium high setter call datavolley">
+        <h3>4. Colocación / distribución</h3>
+        <div class="v841-rule"><code>:DESTINO VC · ::SET CALL DV · ~TEMPO DV</code><span>Separa el destino táctico de Volley Coach del setter call y del tempo compatibles conceptualmente con DataVolley.</span></div>
+        <div class="v841-grid">
+          <article><b>Destinos</b><span><code>Z4</code> · <code>Z2</code> · <code>Z1</code> · <code>Z6</code> · <code>1T</code> · <code>31</code> · <code>BACK</code> · <code>PIPE</code> · <code>2T</code></span></article>
+          <article><b>Fase</b><span><code>^K1</code> recepción/side-out · <code>^K2</code> saque/break point</span></article>
+        </div>
+        <div class="v841-example" data-code="3E+.2B>4C:Z4^K1"><code>3E+.2B&gt;4C:Z4^K1</code><span>#3 coloca desde Z2B hacia Z4C, opción táctica Z4, en K1.</span><button onclick="v841UseCode('3E+.2B>4C:Z4^K1')">Usar</button></div>
+        <div class="v841-example" data-code="3E#:PIPE^K1"><code>3E#:PIPE^K1</code><span>#3 colocación perfecta a pipe en K1.</span><button onclick="v841UseCode('3E#:PIPE^K1')">Usar</button></div>
+        <div class="v841-example" data-code="3E+:1T^K2"><code>3E+:1T^K2</code><span>#3 coloca a primer tiempo en K2.</span><button onclick="v841UseCode('3E+:1T^K2')">Usar</button></div>
+      </section>
+
+      <section class="v841-cheat-section" data-cat="attack" data-search="ataque direccion linea diagonal corta larga zonas origen destino bloqueo kill eficiencia">
+        <h3>5. Ataque · DataVolley + dirección Volley Coach</h3>
+        <div class="v841-grid">
+          <article><b>Trayectoria</b><span><code>.4&gt;5</code> = ataque desde Z4 hacia Z5.</span></article>
+          <article><b>Dirección</b><span><code>*LIN</code> línea · <code>*DC</code> diagonal corta · <code>*DL</code> diagonal larga</span></article>
+          <article><b>Bloqueo rival</b><span><code>@0</code> sin bloqueo · <code>@1</code> individual · <code>@2</code> doble · <code>@3</code> triple; equivale al número de bloqueadores registrado.</span></article>
+          <article><b>Attack code DV</b><span><code>::X1</code>, <code>::X5</code>, <code>::V5</code>, <code>::PP</code>… Son códigos de combinación configurables en DataVolley.</span></article>
+          <article><b>Tempo DV</b><span><code>~Q</code> Quick · <code>~U</code> Super · <code>~T</code> Fast · <code>~M</code> Medium · <code>~H</code> High · <code>~O</code> Other.</span></article>
+          <article><b>Skill subtype DV</b><span><code>%HSP</code> Hard spike · <code>%SSP</code> Soft spike/topspin · <code>%TIP</code> Tip.</span></article>
+        </div>
+        <div class="v841-example" data-code="12A#.4B>5D:Z4*DL^K1@2"><code>12A#.4B&gt;5D:Z4*DL^K1@2</code><span>#12 punto desde Z4B a Z5D, diagonal larga, K1, doble bloqueo.</span><button onclick="v841UseCode('12A#.4B>5D:Z4*DL^K1@2')">Usar</button></div>
+        <div class="v841-example" data-code="12A+.4>1*LIN^K1@1"><code>12A+.4&gt;1*LIN^K1@1</code><span>#12 ataque positivo por línea en K1 contra bloqueo individual.</span><button onclick="v841UseCode('12A+.4>1*LIN^K1@1')">Usar</button></div>
+        <div class="v841-example" data-code="12A/.4>4*DC^K2@3"><code>12A/.4&gt;4*DC^K2@3</code><span>#12 ataque bloqueado, diagonal corta, K2, triple bloqueo.</span><button onclick="v841UseCode('12A/.4>4*DC^K2@3')">Usar</button></div>
+      </section>
+
+      <section class="v841-cheat-section v870-dv-section" data-cat="dv" data-search="datavolley attack code set code setter call tempo quick super fast medium high other set type front centre back pipe setter dump">
+        <h3>DataVolley Pro · attack code, setter call y tempo</h3>
+        <div class="v841-rule"><code>::CÓDIGO · ~TEMPO · |SETTYPE</code><span>Volley Coach guarda estos conceptos por separado para acercarse a DataVolley sin perder nuestra sintaxis legible.</span></div>
+        <div class="v841-grid">
+          <article><b>Attack code</b><span>En ataque: <code>::X1</code>, <code>::X5</code>, <code>::V5</code>, <code>::PP</code>… Son códigos configurables por archivo/equipo.</span></article>
+          <article><b>Setter call</b><span>En colocación: <code>::K1</code>, <code>::KF</code>… Se guarda como concepto <i>set_code</i>.</span></article>
+          <article><b>Tempo</b><span><code>Q</code> Quick · <code>U</code> Super · <code>T</code> Fast · <code>M</code> Medium · <code>H</code> High · <code>O</code> Other.</span></article>
+          <article><b>Set type</b><span><code>|F</code> Front · <code>|C</code> Centre · <code>|B</code> Back · <code>|P</code> Pipe · <code>|S</code> Setter dump.</span></article>
+        </div>
+        <div class="v841-example" data-code="12A#.4B>5D::X5~T%HSP|F*DL^K1@2"><code>12A#.4B&gt;5D::X5~T%HSP|F*DL^K1@2</code><span>Ataque #12, 4B→5D, X5, Fast, hard spike, Front, diagonal larga, K1, doble bloqueo.</span><button onclick="v841UseCode('12A#.4B>5D::X5~T%HSP|F*DL^K1@2')">Usar</button></div>
+        <div class="v841-example" data-code="3E+.2B>4C::K1~T%2H|F^K1"><code>3E+.2B&gt;4C::K1~T%2H|F^K1</code><span>Colocación #3, setter call K1, Fast, dos manos, Front, fase K1.</span><button onclick="v841UseCode('3E+.2B>4C::K1~T%2H|F^K1')">Usar</button></div>
+      </section>
+
+      <section class="v841-cheat-section v870-dv-section" data-cat="dv" data-search="skill subtype hard spike soft topspin tip reception left right low overhand middle line set one hand two hands bump underhand dig emergency cover block attempt assist">
+        <h3>DataVolley Pro · skill_subtype</h3>
+        <div class="v841-rule"><code>%SUBTYPE</code><span><code>%</code> es nuestra sintaxis; el dato representa el concepto skill_subtype de DataVolley.</span></div>
+        <div class="v841-grid">
+          <article><b>Ataque</b><span><code>%HSP</code> Hard spike · <code>%SSP</code> Soft spike/topspin · <code>%TIP</code> Tip.</span></article>
+          <article><b>Colocación</b><span><code>%1H</code> 1 hand · <code>%2H</code> 2 hands · <code>%BUMP</code> bump · <code>%UND</code> underhand · <code>%OTH</code> other.</span></article>
+          <article><b>Recepción</b><span><code>%L</code> On left · <code>%R</code> On right · <code>%LOW</code> Low · <code>%OH</code> Overhand · <code>%MID</code> Middle line.</span></article>
+          <article><b>Defensa</b><span><code>%COV</code> Spike cover · <code>%AB</code> After block · <code>%EMG</code> Emergency · <code>%TIP</code> Tip · <code>%SOFT</code> Soft spike.</span></article>
+          <article><b>Bloqueo</b><span><code>%AST</code> Block assist · <code>%ATT</code> Block attempt · <code>%SOFT</code> Block on soft spike.</span></article>
+        </div>
+      </section>
+
+      <section class="v841-cheat-section v870-dv-section" data-cat="dv" data-search="special code error net antenna out long out side referee body unplayable custom code data volley">
+        <h3>DataVolley Pro · special_code y custom_code</h3>
+        <div class="v841-rule"><code>?SPECIAL · $CUSTOM</code><span>Los mnemónicos de special son legibles de Volley Coach; custom admite hasta 5 caracteres.</span></div>
+        <div class="v841-grid">
+          <article><b>Saque</b><span><code>?OL</code> fuera largo · <code>?OLE</code> fuera izquierda · <code>?ORI</code> fuera derecha · <code>?NET</code> red · <code>?REF</code> árbitro · <code>?LET</code> let.</span></article>
+          <article><b>Ataque</b><span><code>?OS</code> fuera lateral · <code>?OL</code> fuera largo · <code>?NET</code> red · <code>?NTC</code> contacto red · <code>?ANT</code> antena · <code>?BOS</code>/<code>?BOL</code> block-out · <code>?BF</code> block al suelo · <code>?DF</code> directo al suelo · <code>?BC</code> block control.</span></article>
+          <article><b>Recepción / Freeball</b><span><code>?UNP</code> unplayable · <code>?BODY</code> body error · <code>?POS</code> position error · <code>?REF</code> referee · <code>?EFF</code> lack of effort.</span></article>
+          <article><b>Colocación</b><span><code>?NOH</code> no se puede atacar · <code>?NET</code> toque de red · <code>?REF</code> doble/decisión arbitral.</span></article>
+          <article><b>Defensa</b><span><code>?UNP</code> unplayable · <code>?FLOOR</code> al suelo · <code>?OUT</code> fuera · <code>?EFF</code> falta de esfuerzo.</span></article>
+          <article><b>Custom</b><span><code>$ABC</code>, máximo 5 caracteres. El significado lo defines tú.</span></article>
+        </div>
+      </section>
+
+      <section class="v841-cheat-section v870-dv-section" data-cat="dv" data-search="diferencias volley coach datavolley phase k1 k2 direction target block video">
+        <h3>Qué es DataVolley y qué sigue siendo Volley Coach</h3>
+        <div class="v841-grid">
+          <article><b>DataVolley-like</b><span>Fundamento, evaluación, zonas/subzonas, attack_code, set_code, tempo, set_type, skill_subtype, nº bloqueadores, special_code, custom_code y tiempo de vídeo.</span></article>
+          <article><b>Volley Coach</b><span><code>*LIN/*DC/*DL</code> dirección legible · <code>^K1/^K2/^FB/^TR</code> fase táctica · <code>&amp;12</code> atacante objetivo del bloqueo · origen→destino explícito.</span></article>
+          <article><b>DataVolley real</b><span>Puede usar coordenadas continuas y conos de ataque. Volley Coach mantiene las 36 subzonas porque son más rápidas para scouting en directo.</span></article>
+        </div>
+      </section>
+
+      <section class="v841-cheat-section" data-cat="block" data-search="bloqueo profesional individual doble triple block out objetivo atacante rival toque positivo continuidad error">
+        <h3>6. Bloqueo profesional</h3>
+        <div class="v841-rule"><code>DORSAL + B + EVAL + .ZONA + @TAMAÑO + &amp;ATACANTE</code></div>
+        <div class="v841-grid">
+          <article><b>Tamaño</b><span><code>@1</code> individual · <code>@2</code> doble · <code>@3</code> triple</span></article>
+          <article><b>Objetivo</b><span><code>&amp;12</code> = bloqueo sobre la atacante rival #12.</span></article>
+          <article><b>Resultado</b><span><code>#</code> punto · <code>+</code> toque positivo · <code>!</code> continuidad · <code>-</code> negativo · <code>/</code> block-out · <code>=</code> error</span></article>
+        </div>
+        <div class="v841-example" data-code="4B#.3C@2&12"><code>4B#.3C@2&amp;12</code><span>#4 punto de bloqueo doble en tu Z3C sobre #12.</span><button onclick="v841UseCode('4B#.3C@2&12')">Usar</button></div>
+        <div class="v841-example" data-code="4B+.3@2&12"><code>4B+.3@2&amp;12</code><span>#4 toque positivo con bloqueo doble sobre #12.</span><button onclick="v841UseCode('4B+.3@2&12')">Usar</button></div>
+        <div class="v841-example" data-code="4B/.4@1&9"><code>4B/.4@1&amp;9</code><span>#4 block-out en Z4 con bloqueo individual sobre #9.</span><button onclick="v841UseCode('4B/.4@1&9')">Usar</button></div>
+      </section>
+
+      <section class="v841-cheat-section" data-cat="defense" data-search="defensa zona positiva negativa continuidad">
+        <h3>7. Defensa</h3>
+        <div class="v841-rule"><code>.ZONA = zona donde se produce la defensa</code></div>
+        <div class="v841-example" data-code="6D+.5A"><code>6D+.5A</code><span>#6 defensa positiva en Z5A.</span><button onclick="v841UseCode('6D+.5A')">Usar</button></div>
+        <div class="v841-example" data-code="6D!.6"><code>6D!.6</code><span>#6 defensa de continuidad en Z6.</span><button onclick="v841UseCode('6D!.6')">Usar</button></div>
+        <div class="v841-example" data-code="6D=.1"><code>6D=.1</code><span>#6 error defensivo en Z1.</span><button onclick="v841UseCode('6D=.1')">Usar</button></div>
+      </section>
+
+      <section class="v841-cheat-section" data-cat="base" data-search="fase k1 k2 fb tr break point side out">
+        <h3>8. Fases</h3>
+        <div class="v841-grid">
+          <article><b><code>^K1</code></b><span>Fase de recepción / side-out.</span></article>
+          <article><b><code>^K2</code></b><span>Fase de saque / break point.</span></article>
+          <article><b><code>^FB</code></b><span>Freeball.</span></article>
+          <article><b><code>^TR</code></b><span>Transición.</span></article>
+        </div>
+      </section>
+
+      <section class="v841-cheat-section" data-cat="base" data-search="ejemplo rally completo secuencia">
+        <h3>9. Ejemplo de rally completo</h3>
+        <div class="v841-rally-seq">
+          <div><code>R4S+.1&gt;6~JF</code><span>Saque rival #4, positivo, Z1→Z6, flotante salto.</span></div>
+          <div><code>7R#.6~JF</code><span>#7 recepción perfecta en Z6.</span></div>
+          <div><code>3E+.2B&gt;4C:Z4::K1~T%2H|F^K1</code><span>#3 coloca 2B→4C, setter call K1, Fast, dos manos, Front, fase K1.</span></div>
+          <div><code>12A#.4B&gt;5D:Z4::X5~T%HSP|F*DL^K1@2</code><span>#12 punto 4B→5D, X5, Fast, hard spike, Front, diagonal larga, doble bloqueo.</span></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="v841-cheat-foot">
+      <span id="v841-cheat-count">Mostrando toda la chuleta.</span>
+      <button class="ghost" onclick="v841CloseCheatSheet()">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+
+
+
+
+<script id="v841-code-cheat-module" src="./inline-v20745-12-v841-code-cheat-module.js?v=20.7.45"></script>
+
+
+
+<div id="v850-lineup-modal" class="v850-modal hidden" role="dialog" aria-modal="true">
+  <div class="v850-modal-card v850-lineup-modal-card">
+    <div class="v850-modal-head">
+      <div><span class="pro-kicker">V8.5 · LINEUP CONTROL</span><h2>Control avanzado de alineación</h2><p>Comprueba seis rotacionales, líbero, colocador, banquillo y cambios registrados.</p></div>
+      <button class="ghost" onclick="v851CloseLineupControl()">Cerrar ×</button>
+    </div>
+    <div id="v850-lineup-modal-body" class="v850-modal-body"></div>
+    <div class="v850-modal-foot">
+      <button class="ghost" onclick="v851SaveInitialSnapshot()">Guardar foto inicial del set</button>
+      <div><button class="ghost" onclick="v850CloseLineupControl();scoutOpenSubstitution()">Cambio / Líbero</button><button class="primary" onclick="v850CloseLineupControl();scoutOpenLineup()">Editar alineación</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="v850-note-modal" class="v850-modal hidden" role="dialog" aria-modal="true">
+  <div class="v850-modal-card v850-note-modal-card">
+    <div class="v850-modal-head">
+      <div><span class="pro-kicker">V8.5 · VIDEO NOTE</span><h2>Nota ligada al vídeo</h2><p id="v850-note-time-copy">Se guardará el momento actual del scouting.</p></div>
+      <button class="ghost" onclick="v851CloseVideoNote()">Cerrar ×</button>
+    </div>
+    <div class="v850-note-form">
+      <label><span>Categoría</span><select id="v850-note-category"><option value="Táctica">Táctica</option><option value="Técnica">Técnica</option><option value="Rival">Rival</option><option value="Rotación">Rotación</option><option value="Jugadora">Jugadora</option><option value="Entrenamiento">Entrenamiento</option></select></label>
+      <label><span>Título corto</span><input id="v850-note-subject" placeholder="Ej. Cerrar línea a #12"></label>
+      <label class="wide"><span>Nota</span><textarea id="v850-note-text" rows="5" placeholder="Escribe qué quieres recordar de este momento..."></textarea></label>
+      <div id="v850-note-context" class="v850-note-context"></div>
+    </div>
+    <div class="v850-modal-foot"><span id="v850-note-link-status">—</span><div><button class="ghost" onclick="v851CloseVideoNote()">Cancelar</button><button class="primary" onclick="v851SaveVideoNote()">Guardar nota</button></div></div>
+  </div>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script id="v900-professional-workspace-script" src="./042-v900-professional-workspace-script.js?v=16.0.2.1" data-vc-module="true"></script>
+
+
+
+<div id="v901-rally-editor-modal" class="v901-modal hidden" role="dialog" aria-modal="true">
+  <div class="v901-card">
+    <div class="v901-head">
+      <div>
+        <span class="pro-kicker">V12.1 · RALLY REVIEW</span>
+        <h2>Editar rallies y códigos</h2>
+        <p id="v901-editor-subtitle">Revisa y corrige las acciones reales del partido sin alterar accidentalmente el marcador ni las rotaciones.</p>
+      </div>
+      <button class="ghost" onclick="v901CloseRallyEditor()">Cerrar ×</button>
+    </div>
+
+    <div class="v901-toolbar">
+      <label><span>Set</span><select id="v901-set-select" onchange="v901EditorSetChanged()"></select></label>
+      <label><span>Rally</span><select id="v901-rally-select" onchange="v901EditorRallyChanged()"></select></label>
+      <button class="ghost" onclick="v901SelectLiveRally()">Rally actual</button>
+      <button class="ghost" onclick="v901OpenCodes('editor')">Referencia de códigos</button>
+      <button class="ghost" onclick="v901EditorCheckpoint()">Proteger estado</button>
+    </div>
+
+    <div id="v901-editor-info" class="v901-info"></div>
+    <div id="v901-editor-actions" class="v901-actions"></div>
+
+    <div class="v901-add">
+      <div>
+        <span>Añadir acción</span>
+        <input id="v901-new-code" placeholder="Ej. 3E+.2B>4C::K1~T%2H|F^K1" spellcheck="false"
+               onkeydown="if(event.key==='Enter'){event.preventDefault();v901AddCode()}">
+      </div>
+      <button class="ghost" onclick="v901AddCode()">＋ Añadir código</button>
+    </div>
+
+    <div id="v901-validation" class="v901-validation">
+      Los códigos se validan con el parser actual de Volley Coach antes de guardar.
+    </div>
+
+    <div class="v901-foot">
+      <div>
+        <button class="ghost" onclick="v901CloseRallyEditor()">Cancelar</button>
+      </div>
+      <div>
+        <button class="ghost" onclick="v901ReloadEditor()">Descartar cambios</button>
+        <button class="primary" onclick="v901SaveRallyEditor()">Guardar corrección</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+
+
+
+<script id="v901-rally-code-editor-script" src="./inline-v20746-13-v901-rally-code-editor-script.js?v=20.7.46"></script>
+
+
+
+<script id="v902-performance-runtime-script" src="./inline-v20745-14-v902-performance-runtime-script.js?v=20.7.45"></script>
+
+
+
+
+
+
+<script id="v910-scouting-core-runtime" src="./inline-v20746-15-v910-scouting-core-runtime.js?v=20.7.46"></script>
+
+
+
+<script id="v920-fused-render-router" src="./inline-v20745-16-v920-fused-render-router.js?v=20.7.45"></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script id="v124-professional-route-compat" src="./inline-v20745-17-v124-professional-route-compat.js?v=20.7.45"></script>
+
+
+
+<script id="v931-fast-start-performance-runtime" src="./inline-v20745-18-v931-fast-start-performance-runtime.js?v=20.7.45"></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script id="v950-video-cloud-save-runtime" src="./inline-v20746-19-v950-video-cloud-save-runtime.js?v=20.7.46"></script>
+
+
+
+
+
+
+<script id="v951-analysis-navigation-runtime" src="./inline-v20745-20-v951-analysis-navigation-runtime.js?v=20.7.45"></script>
+
+
+
+<script id="v952-save-exit-fix-runtime" src="./inline-v20745-21-v952-save-exit-fix-runtime.js?v=20.7.45"></script>
+
+
+
+<script id="v953-training-cloud-sync-runtime" src="./inline-v20746-22-v953-training-cloud-sync-runtime.js?v=20.7.46"></script>
+
+
+
+
+
+
+
+
+
+<script id="v954-new-set-runtime" src="./inline-v20746-23-v954-new-set-runtime.js?v=20.7.46"></script>
+
+
+
+
+
+
+<script id="v956-scouting-sync-mobile-runtime" src="./inline-v20746-24-v956-scouting-sync-mobile-runtime.js?v=20.7.46"></script>
+
+
+
+
+
+
+<script id="v957-canonical-scout-sync-clock-runtime" src="./inline-v20746-25-v957-canonical-scout-sync-clock-runtime.js?v=20.7.46"></script>
+
+
+
+
+
+
+
+
+
+<script id="v958-live-first-safety-runtime" src="./inline-v20745-26-v958-live-first-safety-runtime.js?v=20.7.45"></script>
+
+
+
+
+
+
+
+
+
+<script id="v960-normal-camera-orientation-runtime" src="./inline-v20745-27-v960-normal-camera-orientation-runtime.js?v=20.7.45"></script>
+
+
+
+<script id="v961-data-integrity-runtime" src="./inline-v20746-28-v961-data-integrity-runtime.js?v=20.7.46"></script>
+
+
+
+
+
+
+<!-- V16.5.4 Recovery: módulo suspendido para restaurar sincronización V16.3.0 -->
+<!-- V16.5.4 Recovery: módulo suspendido para restaurar sincronización V16.3.0 -->
+<!-- V20.1.1: load journal before the single CAS writer. Failure blocks cloud writes, not local editing. -->
+<script id="vc2011-durable-journal" src="./210-vc2011-durable-sync-journal.js?v=20.1.1" data-vc-module="true"></script>
+<link rel="stylesheet" href="./vc2011-durable-sync-journal.css?v=20.1.1">
+<script id="v962-cloud-efficient-runtime" src="./inline-v962-cloud-efficient-runtime.js"></script>
+
+
+
+<link rel="stylesheet" href="./inline-styles-02.css?v=20.7.37">
+
+
+
+<script id="v1000-match-intelligence-runtime" src="./060-v1000-match-intelligence-runtime.js?v=16.0.2.1" data-vc-module="true"></script>
+
+
+
+
+
+<script id="v11-professional-shell-runtime" src="./inline-v20746-29-v11-professional-shell-runtime.js?v=20.7.46"></script>
+
+
+
+
+
+
+<script id="v111-scouting-pro-runtime" src="./inline-v20746-30-v111-scouting-pro-runtime.js?v=20.7.46"></script>
+
+
+
+
+
+
+<script id="v112-match-mode-runtime" src="./inline-v20746-31-v112-match-mode-runtime.js?v=20.7.46"></script>
+
+
+
+<script id="v113-match-video-workspace-runtime" src="./inline-v20746-32-v113-match-video-workspace-runtime.js?v=20.7.46"></script>
+
+
+<script id="v114-analysis-professional-runtime" src="./065-v114-analysis-professional-runtime.js?v=16.0.2.1" data-vc-module="true"></script>
+
+
+
+<script id="v115-analysis-shell-runtime" src="./inline-v20746-33-v115-analysis-shell-runtime.js?v=20.7.46"></script>
+
+
+<script id="v117-professional-unification-runtime" src="./inline-v20746-34-v117-professional-unification-runtime.js?v=20.7.46"></script>
+
+
+<script id="v118-scouting-professional-runtime" src="./inline-v20746-35-v118-scouting-professional-runtime.js?v=20.7.46"></script>
+
+
+
+<div id="v119-new-match-modal" class="v119-modal" onclick="if(event.target===this)v119CloseNewMatch()">
+  <div class="v119-modal-card">
+    <div class="v119-modal-head"><div><span class="pro-kicker">SCOUTING PRO · V12.3</span><h2>Nuevo scouting</h2><p>Crea el partido directamente en la interfaz profesional.</p></div><button class="ghost" onclick="v119CloseNewMatch()">Cerrar ×</button></div>
+    <div class="v119-modal-body">
+      <div class="v119-form-grid">
+        <label><span>Fecha</span><input id="v119-new-date" type="date"></label>
+        <label><span>Rival</span><input id="v119-new-opponent" placeholder="Nombre del rival"></label>
+        <label><span>Competición</span><input id="v119-new-competition" placeholder="Liga / torneo / amistoso"></label>
+        <label><span>Partido planificado</span><select id="v119-new-linked"><option value="">Sin vincular</option></select></label>
+        <label><span>Primer saque</span><select id="v119-new-serving"><option value="ours">Nuestro equipo</option><option value="opponent">Rival</option></select></label>
+        <label><span>Rotación inicial</span><select id="v119-new-rotation"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+      </div>
+    </div>
+    <div class="v119-modal-foot"><button class="ghost" onclick="v119CloseNewMatch()">Cancelar</button><button class="primary" onclick="v119CreateMatch()">Crear y configurar alineación →</button></div>
+  </div>
+</div>
+
+<div id="v119-lineup-modal" class="v119-modal" onclick="if(event.target===this)v119CloseLineup()">
+  <div class="v119-modal-card">
+    <div class="v119-modal-head"><div><span class="pro-kicker">ALINEACIÓN · SCOUTING PRO</span><h2>Seis en pista y rotaciones</h2><p>La alineación se guarda directamente en el partido activo.</p></div><button class="ghost" onclick="v119CloseLineup()">Cerrar ×</button></div>
+    <div class="v119-modal-body">
+      <div id="v119-lineup-info" class="v119-info-strip"></div>
+      <div class="v119-lineup-grid">
+        <section class="v119-lineup-team"><header><b id="v119-lineup-own-name">Nuestro equipo</b><small>P4 · P3 · P2 (delantera) / P5 · P6 · P1 (zaguera)</small></header><div id="v119-lineup-own" class="v119-lineup-cells"></div></section>
+        <section class="v119-lineup-team"><header><b id="v119-lineup-rival-name">Rival</b><small>Pista: P4–P3–P2 / P5–P6–P1 · etiqueta y rol</small></header><div id="v119-lineup-rival" class="v119-lineup-cells"></div></section>
+      </div>
+      <div class="v119-lineup-bottom">
+        <label><span>Rotación nuestra</span><select id="v119-lineup-rotation"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+        <label><span>Rotación rival</span><select id="v119-lineup-rival-rotation"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+        <label><span>Líbero automático</span><select id="v119-lineup-libero"><option value="">Sin líbero automático</option></select></label>
+      </div>
+      <label style="display:flex;gap:7px;align-items:center;margin-top:10px;font-size:8px;color:#597283"><input id="v119-lineup-libero-auto" type="checkbox" checked> Aplicar automáticamente el líbero cuando corresponda</label>
+            <div id="v16027-dual-setup" class="v16027-panel">
+        <label><span>Modalidad de líberos</span><select id="v16027-libero-mode" onchange="v16027RefreshLiberoMode()">
+          <option value="single">Un líbero (como hasta ahora)</option>
+          <option value="central">Dos líberos · cada uno por un central</option>
+          <option value="phase">Dos líberos · uno en K1 y otro en K2</option>
+        </select></label>
+        <div id="v16027-dual-fields" hidden>
+          <label><span>Segundo líbero</span><select id="v16027-second-libero"></select></label>
+          <div id="v16027-central-fields" hidden>
+            <label><span>Líbero 1 sustituye al central</span><select id="v16027-central-1"></select></label>
+            <label><span>Líbero 2 sustituye al central</span><select id="v16027-central-2"></select></label>
+          </div>
+          <p id="v16027-phase-help" hidden><b>K1 (recepción):</b> primer líbero. <b>K2 (saque/defensa):</b> segundo líbero. El central se determina por la rotación.</p>
+        </div>
+        <p class="v16027-warning">Solo un líbero en pista. Al perder el saque, el central de P1 podrá ser sustituido. Si debe salir antes otro líbero, su entrada por un central diferente esperará un rally completado.</p>
+      </div>
+      <div id="v119-libero-centrals" style="margin-top:8px;padding:9px;border:1px solid #d7e3eb;border-radius:9px;background:#f7fafc"><b style="font-size:10px">Centrales que sustituirá el líbero</b><div id="v119-centrals-options" style="display:flex;flex-wrap:wrap;gap:9px;margin:7px 0"></div><small style="font-size:9px;color:#526e80">Marca uno o dos centrales de los seis rotacionales. El líbero entrará únicamente en sus posiciones zagueras (salvo P1 si estamos sacando).</small></div>
+    </div>
+    <div class="v119-modal-foot"><button class="ghost" onclick="v119CloseLineup()">Cancelar</button><button class="primary" onclick="v119SaveLineup()">Guardar alineación</button></div>
+  </div>
+</div>
+
+<script id="v119-autonomous-pro-script" src="./inline-v20746-36-v119-autonomous-pro-script.js?v=20.7.46"></script>
+
+
+
+<!-- =========================================================
+     V12.0 · NATIVE PROFESSIONAL MATCH MANAGEMENT
+     Changes/Libero · Events · Set closure · Final result
+     ========================================================= -->
+
+<div id="v120-changes-modal" class="v120-modal" onclick="if(event.target===this)v120CloseChanges()">
+  <div class="v120-modal-card">
+    <div class="v120-modal-head"><div><span class="pro-kicker">GESTIÓN DE PISTA · SCOUTING PRO</span><h2>Cambios y líbero</h2><p>Registra sustituciones y controla el líbero directamente sobre el estado actual del partido.</p></div><button class="close" onclick="v120CloseChanges()">Cerrar ×</button></div>
+    <div id="v120-change-context" class="v120-context"></div>
+    <div class="v120-modal-body">
+      <div class="v120-tabbar"><button id="v120-change-tab-sub" class="active" onclick="v120ChangeTab('sub')">Sustitución</button><button id="v120-change-tab-lib" onclick="v120ChangeTab('lib')">Líbero</button></div>
+      <section id="v120-change-pane-sub" class="v120-pane">
+        <div id="v120-change-warning" class="v120-notice">El cambio se guardará con set, marcador, posición y timestamp.</div>
+        <div class="v120-form-grid">
+          <label><span>Equipo</span><select id="v120-change-team" onchange="v120RefreshChangeForm()"><option value="ours">Nuestro equipo</option><option value="opponent">Rival</option></select></label>
+          <label><span>Posición</span><select id="v120-change-position" onchange="v120RefreshChangeForm()"><option value="p1">P1 · Z1</option><option value="p2">P2 · Z2</option><option value="p3">P3 · Z3</option><option value="p4">P4 · Z4</option><option value="p5">P5 · Z5</option><option value="p6">P6 · Z6</option></select></label>
+          <label><span>Sale</span><input id="v120-change-out" readonly></label>
+          <label id="v120-change-own-wrap"><span>Entra</span><select id="v120-change-in"></select></label>
+          <label id="v120-change-rival-wrap" class="hidden"><span>Entra rival</span><input id="v120-change-rival-in" placeholder="#12 · Nombre"></label>
+        </div>
+      </section>
+      <section id="v120-change-pane-lib" class="v120-pane hidden">
+        <div id="v120-libero-status" class="v120-libero-status"></div>
+        <div class="v120-form-grid">
+          <label><span>Líbero configurado</span><select id="v120-libero-player"></select></label>
+          <label><span>Posición de entrada manual</span><select id="v120-libero-position"><option value="p1">P1</option><option value="p5">P5</option><option value="p6">P6</option></select></label>
+        </div>
+        <label class="v120-toggle-row"><input id="v120-libero-auto" type="checkbox" onchange="v120ToggleLiberoAuto()"> Gestionar entradas/salidas automáticamente</label>
+        <div id="v120-libero-notice" class="v120-notice">El modo automático usa la configuración de centrales de la alineación profesional.</div>
+        <div style="display:flex;gap:7px;flex-wrap:wrap"><button class="primary" onclick="v120LiberoEnter()">Entrar líbero</button><button class="ghost" onclick="v120LiberoExit()">Salir líbero</button><button class="ghost" onclick="v119OpenLineup();v120CloseChanges()">Configurar alineación →</button></div>
+      </section>
+      <div class="v120-history"><h4>ÚLTIMOS CAMBIOS</h4><div id="v120-change-history" class="v120-history-list"></div></div>
+    </div>
+    <div class="v120-modal-foot"><button onclick="v120CloseChanges()">Cerrar</button><button id="v120-register-change" class="primary" onclick="v120SaveChange()">Registrar cambio</button></div>
+  </div>
+</div>
+
+<div id="v120-event-modal" class="v120-modal" onclick="if(event.target===this)v120CloseEvent()">
+  <div class="v120-modal-card compact">
+    <div class="v120-modal-head"><div><span class="pro-kicker">EVENTO · SCOUTING PRO</span><h2>Registrar evento</h2><p>Queda vinculado al marcador, rotaciones y tiempo de vídeo cuando esté disponible.</p></div><button class="close" onclick="v120CloseEvent()">Cerrar ×</button></div>
+    <div id="v120-event-context" class="v120-context"></div>
+    <div class="v120-modal-body">
+      <div class="v120-event-types" id="v120-event-types">
+        <button data-type="timeout_ours" onclick="v120PickEvent(this)">Tiempo nuestro<small>Timeout</small></button><button data-type="timeout_opponent" onclick="v120PickEvent(this)">Tiempo rival<small>Timeout</small></button><button data-type="challenge_ours" onclick="v120PickEvent(this)">Challenge nuestro<small>Revisión</small></button><button data-type="challenge_opponent" onclick="v120PickEvent(this)">Challenge rival<small>Revisión</small></button><button data-type="card" onclick="v120PickEvent(this)">Tarjeta<small>Sanción</small></button><button data-type="injury" onclick="v120PickEvent(this)">Lesión<small>Atención</small></button><button data-type="interruption" onclick="v120PickEvent(this)">Interrupción<small>Partido</small></button><button data-type="note" class="active" onclick="v120PickEvent(this)">Nota táctica<small>Staff</small></button>
+      </div>
+      <input id="v120-event-type" type="hidden" value="note">
+      <div class="v120-form-grid"><label><span>Equipo / jugador</span><input id="v120-event-subject" placeholder="Opcional · #7 Marc"></label><label><span>Categoría</span><select id="v120-event-category"><option>Táctica</option><option>Rotación</option><option>Bloqueo</option><option>Recepción</option><option>Ataque</option><option>Rival</option><option>Arbitraje</option></select></label><label class="wide"><span>Nota</span><textarea id="v120-event-note" placeholder="Qué ha ocurrido o qué quiere recordar el staff"></textarea></label></div>
+      <div class="v120-history"><h4>EVENTOS RECIENTES</h4><div id="v120-event-history" class="v120-history-list"></div></div>
+    </div>
+    <div class="v120-modal-foot"><button onclick="v120CloseEvent()">Cancelar</button><button class="primary" onclick="v120SaveEvent()">Guardar evento</button></div>
+  </div>
+</div>
+
+<div id="v120-finish-set-modal" class="v120-modal" onclick="if(event.target===this)v120CloseFinishSet()">
+  <div class="v120-modal-card compact">
+    <div class="v120-modal-head"><div><span class="pro-kicker">SET · SCOUTING PRO</span><h2 id="v120-finish-title">Finalizar set</h2><p>Cierra el marcador sin crear acciones ni rallies ficticios.</p></div><button class="close" onclick="v120CloseFinishSet()">Cerrar ×</button></div>
+    <div id="v120-finish-context" class="v120-context"></div>
+    <div class="v120-modal-body"><div id="v120-finish-warning" class="v120-notice"></div><div class="v120-score-grid"><label><span id="v120-finish-us-label">Nuestro equipo</span><input id="v120-finish-us" type="number" min="0" max="99"></label><div class="sep">–</div><label><span id="v120-finish-op-label">Rival</span><input id="v120-finish-op" type="number" min="0" max="99"></label></div><div id="v120-finish-set-list" class="v120-set-list"></div><div class="v120-notice"><strong>Se conserva la trazabilidad.</strong> Las estadísticas continuarán usando únicamente rallies y acciones realmente registrados.</div></div>
+    <div class="v120-modal-foot"><button onclick="v120CloseFinishSet()">Cancelar</button><button class="success" onclick="v120FinishSet()">Finalizar set</button></div>
+  </div>
+</div>
+
+<div id="v120-result-modal" class="v120-modal" onclick="if(event.target===this)v120CloseFinalResult()">
+  <div class="v120-modal-card compact">
+    <div class="v120-modal-head"><div><span class="pro-kicker">CIERRE DE PARTIDO · SCOUTING PRO</span><h2 id="v120-result-title">Resultado final</h2><p>El resultado oficial y las estadísticas técnicas permanecen separados.</p></div><button class="close" onclick="v120CloseFinalResult()">Cerrar ×</button></div>
+    <div id="v120-result-context" class="v120-context"></div>
+    <div class="v120-modal-body"><div id="v120-result-recorded" class="v120-notice"></div><div class="v120-score-grid"><label><span id="v120-result-us-label">Nuestro equipo</span><input id="v120-result-us" type="number" min="0" max="5"></label><div class="sep">–</div><label><span id="v120-result-op-label">Rival</span><input id="v120-result-op" type="number" min="0" max="5"></label></div><div id="v120-result-set-list" class="v120-set-list"></div><div class="v120-notice"><strong>Finalizar no inventa datos.</strong> El resultado se utilizará en resumen, análisis, PDF y competición; los porcentajes seguirán saliendo del scouting real.</div></div>
+    <div class="v120-modal-foot"><button onclick="v120CloseFinalResult()">Cancelar</button><button onclick="v120SaveFinalResult(false)">Guardar resultado</button><button class="success" onclick="v120SaveFinalResult(true)">Finalizar → Análisis</button></div>
+  </div>
+</div>
+
+<script id="v120-native-management-script" src="./070-v120-native-management-script.js?v=16.0.2.8" data-vc-module="true"></script>
+
+
+
+<!-- =========================================================
+     V12.1 · NATIVE SCORE / RALLY / NEW SET CONTROL
+     Professional state controls; no classic view required.
+     ========================================================= -->
+
+<div id="v121-new-set-modal" class="v121-modal" onclick="if(event.target===this)v121CloseNewSet()">
+  <div class="v121-modal-card">
+    <div class="v121-modal-head">
+      <div><span class="pro-kicker">SCOUTING PRO · NUEVO SET</span><h2 id="v121-new-set-title">Preparar siguiente set</h2><p>El siguiente parcial se crea directamente en el estado profesional del partido.</p></div>
+      <button onclick="v121CloseNewSet()">Cerrar ×</button>
+    </div>
+    <div class="v121-body">
+      <div id="v121-set-summary" class="v121-set-summary"></div>
+      <div class="v121-set-form">
+        <label><span>Primer saque</span><select id="v121-set-serving"><option value="ours">Nuestro equipo</option><option value="opponent">Rival</option></select></label>
+        <label><span>Nuestra rotación</span><select id="v121-set-rotation"><option value="1">R1</option><option value="2">R2</option><option value="3">R3</option><option value="4">R4</option><option value="5">R5</option><option value="6">R6</option></select></label>
+        <label><span>Rotación rival</span><select id="v121-set-op-rotation"><option value="1">R1</option><option value="2">R2</option><option value="3">R3</option><option value="4">R4</option><option value="5">R5</option><option value="6">R6</option></select></label>
+      </div>
+      <label class="v121-check"><input id="v121-set-review-lineup" type="checkbox" checked> Revisar alineación inmediatamente después de crear el set.</label>
+      <div id="v121-set-notice" class="v121-notice"></div>
+    </div>
+    <div class="v121-foot"><div><button class="ghost" onclick="v121CloseNewSet()">Cancelar</button></div><div><button class="primary" onclick="v121StartNewSet()">Crear siguiente set</button></div></div>
+  </div>
+</div>
+
+<script id="v121-native-score-script" src="./inline-v20746-37-v121-native-score-script.js?v=20.7.46"></script>
+
+
+<!-- =========================================================
+     V12.2 · PROFESSIONAL UI CLEANUP + SCOUTING SWITCHER
+     Classic UI is engine-only; professional surfaces own navigation.
+     ========================================================= -->
+<script id="v122-professional-cleanup-runtime" src="./inline-v20746-38-v122-professional-cleanup-runtime.js?v=20.7.46"></script>
+
+
+
+<!-- =========================================================
+     V12.3 · SCOUTING SWITCHER + SAFE LEGACY JS REDUCTION
+     ========================================================= -->
+<script id="v123-safe-cleanup-runtime" src="./inline-v20744-39-v123-safe-cleanup-runtime.js?v=20.7.44"></script>
+
+<script id="v124-cleanup-runtime" src="./inline-v20744-40-v124-cleanup-runtime.js?v=20.7.44"></script>
+
+
+<script id="v130-match-state-core" src="./233-vc20512-match-state-core.js?v=20.5.12" data-vc-module="true"></script>
+
+
+
+<script id="v131-match-state-adapters" src="./234-vc20512-match-state-adapters.js?v=20.5.12" data-vc-module="true"></script>
+
+
+
+
+<div id="v132-action-edit-modal" class="v132-edit-modal" aria-hidden="true">
+  <div class="v132-edit-card" role="dialog" aria-modal="true" aria-labelledby="v132-edit-title">
+    <div class="v132-edit-head"><div><span>SCOUTING PRO · EDICIÓN DIRECTA</span><h3 id="v132-edit-title">Editar acción</h3></div><button type="button" class="ghost" onclick="v132CloseActionEditor()">Cerrar</button></div>
+    <div class="v132-edit-body"><div id="v132-edit-grid" class="v132-edit-grid"></div><div id="v132-edit-meta" class="v132-edit-meta"></div></div>
+    <div class="v132-edit-footer"><div><button type="button" class="danger" onclick="v132DeleteEditedAction()">Eliminar acción</button></div><div><button type="button" class="ghost" onclick="v132CloseActionEditor()">Cancelar</button><button type="button" class="primary" onclick="v132SaveActionEdit()">Guardar cambios</button></div></div>
+  </div>
+</div>
+
+<script id="v132-scouting-pro-workspace" src="./077-v132-scouting-pro-workspace.js?v=20.7.0" data-vc-module="true"></script>
+
+
+<script id="v133-scouting-video-link-module" src="./inline-v20746-41-v133-scouting-video-link-module.js?v=20.7.46"></script>
+
+
+<script id="v134-stat-validation-runtime" src="./inline-v20746-42-v134-stat-validation-runtime.js?v=20.7.46"></script>
+
+<script id="v135-professional-analysis-runtime" src="./080-v135-professional-analysis-runtime.js?v=16.0.2.1" data-vc-module="true"></script>
+
+<!-- =========================================================
+     V13.6 · PROFESSIONAL TEAM & ROSTER MANAGEMENT
+     Persistent team profile · roles · habitual lineups · new match presets
+     ========================================================= -->
+
+<div id="v136-team-modal" class="v136-modal" onclick="if(event.target===this)v136CloseTeamProfile()">
+  <div class="v136-modal-card">
+    <div class="v136-modal-head"><div><span class="pro-kicker">TEAM MANAGEMENT · V13.6</span><h2 id="v136-team-modal-title">Perfil competitivo del equipo</h2><p>Plantilla, roles y alineaciones habituales reutilizables en cada scouting.</p></div><button class="ghost" onclick="v136CloseTeamProfile()">Cerrar ×</button></div>
+    <div class="v136-modal-body">
+      <div class="v136-profile-grid">
+        <section class="v136-panel"><div class="v136-panel-head"><span>CONFIGURACIÓN</span><b>Identidad competitiva</b></div><div class="v136-panel-body">
+          <div class="v136-form-grid">
+            <label><span>Sistema habitual</span><select id="v136-system"><option>5-1</option><option>6-2</option><option>4-2</option><option>Otro</option></select></label>
+            <label><span>Capitán/a</span><select id="v136-captain"></select></label>
+          </div>
+          <div style="margin-top:11px"><div class="v136-field"><span>Colocadores/as del equipo</span></div><div id="v136-setters" class="v136-role-checks"></div></div>
+          <div style="margin-top:11px"><div class="v136-field"><span>Líberos del equipo</span></div><div id="v136-liberos" class="v136-role-checks"></div></div>
+        </div></section>
+        <section class="v136-panel"><div class="v136-panel-head"><span>ALINEACIÓN HABITUAL</span><b>P1–P6 y líbero por defecto</b></div><div class="v136-panel-body">
+          <div id="v136-lineup-grid" class="v136-lineup-grid"></div>
+          <div class="v136-lineup-bottom">
+            <label class="v136-field"><span>Rotación de referencia</span><select id="v136-default-rotation"><option value="1">R1</option><option value="2">R2</option><option value="3">R3</option><option value="4">R4</option><option value="5">R5</option><option value="6">R6</option></select></label>
+            <label class="v136-field"><span>Líbero habitual</span><select id="v136-default-libero"></select></label>
+            <label class="v136-field"><span>Nombre</span><input id="v136-default-lineup-name" value="Alineación habitual"></label>
+          </div>
+          <div class="v136-new-variant"><input id="v136-variant-name" placeholder="Nombre de variante, ej. Recepción reforzada"><button class="ghost" onclick="v136SaveVariant()">＋ Guardar variante</button></div>
+          <div id="v136-variant-list" class="v136-variants"></div>
+        </div></section>
+      </div>
+    </div>
+    <div class="v136-modal-foot"><button class="ghost" onclick="v136CloseTeamProfile()">Cancelar</button><button class="primary" onclick="v136SaveTeamProfile()">Guardar perfil del equipo</button></div>
+  </div>
+</div>
+
+<script id="v136-team-roster-runtime" src="./081-v136-team-roster-runtime.js?v=16.0.2.5" data-vc-module="true"></script>
+
+
+<script id="v137-save-system-runtime" src="./inline-v20746-43-v137-save-system-runtime.js?v=20.7.46"></script>
+
+
+
+
+<!-- V20.7.22: 8 scripts clasicos, cuerpos y orden intactos, una carga sincronica.
+     Conserva el protocolo y el escritor CAS original, sin fusionar los estados. -->
+<script id="vc20722-sync-bridge" src="./vc20722-sync-bridge-unified.js?v=20.7.22" data-vc-module="true"></script>
+
+
+
+<script id="v139-stability-runtime" src="./inline-v20744-44-v139-stability-runtime.js?v=20.7.44"></script>
+
+
+
+<!-- =========================================================
+     V14.0 · CLEAN CORE + NAVIGATION FIXES
+     Professional UI owns navigation; legacy engines remain only as adapters.
+     ========================================================= -->
+<script id="v140-clean-core-runtime" src="./inline-v20744-45-v140-clean-core-runtime.js?v=20.7.44"></script>
+
+
+
+
+<script id="v141-performance-responsive-runtime" src="./inline-v20744-46-v141-performance-responsive-runtime.js?v=20.7.44"></script>
+\n\n\n<script id="v150-planning-stable-runtime" src="./inline-v20744-47-v150-planning-stable-runtime.js?v=20.7.44"></script>\n
+<script id="v151-season-performance-module" src="./088-v151-season-performance-module.js?v=16.0.2.1" data-vc-module="true"></script>
+
+<script id="vc1633-exchange-safety" src="./129-vc1633-exchange-safety.js?v=16.3.3" data-vc-module="true"></script>
+<script id="v152-smart-rally-reports-exchange" src="./089-v152-smart-rally-reports-exchange.js?v=16.3.3" data-vc-module="true"></script>
+
+<script id="v1524-mobile-team-switch-fix" src="./inline-v20744-48-v1524-mobile-team-switch-fix.js?v=20.7.44"></script>
+
+<script id="v1525-training-stability-fix" src="./inline-v20744-49-v1525-training-stability-fix.js?v=20.7.44"></script>
+
+<script id="vc-v1528-scout-management" src="./inline-v20746-50-vc-v1528-scout-management.js?v=20.7.46"></script>
+<script id="vc-v1528-csv-recovery" src="./inline-v20746-51-vc-v1528-csv-recovery.js?v=20.7.46"></script>
+<!-- V15.3.2: piloto v15.3.0 suspendido para aislar sincronizacion; no se borra ninguna cola IndexedDB ni datos Supabase. -->
+<script id="vc1532-cloud-diagnostics" src="./inline-v20744-52-vc1532-cloud-diagnostics.js?v=20.7.44"></script>
+
+<script id="vc154-collaboration-runtime" src="./095-vc154-collaboration-runtime.js?v=16.0.4.0" data-vc-module="true"></script>
+
+
+
+
+<script id="vc158-bench-runtime" src="./099-vc158-bench-runtime.js?v=16.0.2.1&amp;rev=20.7.18" data-vc-module="true"></script>
+<script id="vc1660-bench-live" src="./141-vc1660-bench-live-decisions.js?v=16.6.1" defer data-vc-module="true"></script>
+
+
+
+
+
+
+<!-- V16.0.1 · Analysis performance: tab-scoped calculation, no cloud changes -->
+<script id="vc1601-analysis-performance" src="./102-vc1601-analysis-performance.js?v=16.0.2.1&amp;rev=20.7.16" data-vc-module="true"></script>
+
+<!-- V16.0.2.2 · Diagnóstico optativo; no modifica la lógica del programa.
+     Activar: añade ?vc_perf=1 a la URL de la aplicación. -->
+<script id="vc16022-performance-loader" src="./inline-v20743-53-vc16022-performance-loader.js?v=20.7.43"></script>
+<!-- V16.0.2.3 · Protección contra renders redundantes en Análisis.
+     ?vc_analysis_legacy=1 desactiva únicamente esta optimización. -->
+<script id="vc16023-analysis-render-guard" src="./104-vc16023-analysis-render-guard.js?v=20.2.5.2" data-vc-module="true"></script>
+
+<!-- V16.0.3.2 · Solo lectura y reproducción de vídeo; no modifica scoutings. -->
+<script id="vc16032-review-pro" src="./105-vc16032-video-review-pro.js?v=16.6.1" data-vc-module="true"></script>
+<!-- V16.0.3.3 · Clips guardados por partido en el modelo existente m.video.clips. -->
+<script id="vc16033-scouting-clips" src="./106-vc16033-scouting-clips.js?v=19.2.4" data-vc-module="true"></script>
+<script id="vc16034-recording-pro" src="./107-vc16034-recording-pro.js?v=16.0.3.4" data-vc-module="true"></script>
+<script id="vc160351-library-ficha-stability" src="./inline-v20743-54-vc160351-library-ficha-stability.js?v=20.7.43"></script>
+
+<script id="vc16037-session-read-position" src="./inline-v20743-55-vc16037-session-read-position.js?v=20.7.43"></script>
+
+<script id="vc16037-library-scroll-stability" src="./inline-v20743-56-vc16037-library-scroll-stability.js?v=20.7.43"></script>
+<script id="vc16036-performance-version" src="./inline-v20743-57-vc16036-performance-version.js?v=20.7.43"></script>
+
+<script id="vc16040-sync-pro-runtime" src="./108-vc16040-sync-pro.js?v=16.5.4" data-vc-module="true"></script>
+<script id="vc16041-team-switch-runtime" src="./109-vc16041-team-switch-pro.js?v=16.3.2" data-vc-module="true"></script>
+<script id="vc1643-analysis-pro-module" src="./110-vc16043-analysis-pro.js?v=16.0.4.5" data-vc-module="true"></script>
+
+
+<script id="vc1644-scouting-video-ux" src="./111-vc16044-scouting-video-ux.js?v=17.5.3" data-vc-module="true"></script>
+
+<script id="vc1645-scout-keyboard" src="./112-vc16045-scouting-keyboard-pro.js?v=16.0.4.5" data-vc-module="true"></script>
+<script id="vc1645-analysis-unified" src="./113-vc16045-analysis-unified.js?v=16.0.4.5" data-vc-module="true"></script>
+
+<!-- VC16050_START · visual-only -->
+<!-- VC16050_END -->
+
+<!-- V16.0.5.1.2 · Global UI Dedup, no sync or scoring logic changes -->
+<script id="vc16051-match-workspace-ui" src="./inline-v20743-58-vc16051-match-workspace-ui.js?v=20.7.43"></script>
+<script src="./114-vc16052-scouting-unificado.js" data-vc-module="true"></script>
+<script id="vc160541-professional-runtime" src="./inline-v20743-59-vc160541-professional-runtime.js?v=20.7.43"></script>
+<script id="vc16055-restore-theater" src="./inline-v20743-60-vc16055-restore-theater.js?v=20.7.43"></script>
+
+<script id="vc16058-video-workspace" src="./116-vc16058-video-workspace.js?v=16.0.5.8" defer data-vc-module="true"></script>
+
+<!-- V16.0.6.5: mobile width safety for Realtime presence; keep device count visible. -->
+<script id="vc160651-theater-court-runtime" src="./inline-v20743-61-vc160651-theater-court-runtime.js?v=20.7.43"></script>
+<script id="vc160652-theater-pro-runtime" src="./inline-v20743-62-vc160652-theater-pro-runtime.js?v=20.7.43"></script>
+<script id="vc1610-smart-video-core" src="./117-vc1610-smart-video-core.js?v=16.1.0" data-vc-module="true"></script>
+<script id="vc1642-video-studio-pro" src="./132-vc1642-video-studio-pro.js?v=18.4.5&amp;rev=20.7.14" data-vc-module="true"></script>
+<!-- V20.7.19 · Training Pro + Planning, originales concatenados y orden intacto. -->
+<script id="vc1644-training-planning" src="./134-vc1644-training-planning.js?v=16.4.4&amp;rev=20.7.19" defer data-vc-module="true"></script>
+<script id="vc1614-analysis-intelligence" src="./122-vc1614-analysis-intelligence.js?v=16.1.4" data-vc-module="true"></script>
+<script id="vc1881-setter-pro" src="./168-vc1881-setter-pro.js?v=18.9.1&amp;rev=20.7.14" defer data-vc-module="true"></script>
+<script id="vc1890-rotation-matchup-pro" src="./169-vc1890-rotation-matchup-pro.js?v=18.9.0" data-vc-module="true"></script>
+<script id="vc16155-lazy-analyst-studio" src="./inline-v20743-63-vc16155-lazy-analyst-studio.js?v=20.7.43"></script>
+<script id="vc1655-tactical-video" src="./138-vc1655-tactical-video.js?v=16.5.5&amp;rev=20.7.26" defer data-vc-module="true"></script>
+<script id="vc16158-reliability-loader" src="./inline-v20743-64-vc16158-reliability-loader.js?v=20.7.43"></script>
+<script id="vc1630-core-reliability" src="./127-vc1630-core-reliability.js?v=16.3.0" defer data-vc-module="true"></script>
+<script id="vc1661-runtime-stability" src="./142-vc1661-runtime-stability.js?v=16.6.1" data-vc-module="true" defer></script>
+<link rel="stylesheet" href="./vc17-workspace.css?v=17.4.1">
+<!-- Critical inline CSS: the workspace remains legible if GitHub omits or caches the external CSS file. -->
+<link rel="stylesheet" href="./inline-styles-03.css?v=20.7.37">
+<script id="vc1730-analysis-workspace" src="./147-vc1730-analysis-workspace.js?v=19.1.3&amp;rev=20.7.16" defer data-vc-module="true"></script>
+
+<script id="vc1780-cross-analysis" src="./153-vc1780-cross-analysis.js?v=17.8.0&amp;rev=20.7.17" defer data-vc-module="true"></script>
+
+<!-- V20.7.15 · The original video modules V17.10–V18.3 remain in runtime order inside the deferred V18.3 bundle below. -->
+
+<!-- V18.1 · Video Studio Pro: unified presentation over the original media engines. -->
+
+<!-- V18.2 · Recording and Delay Pro diagnostics, using the existing media engines. -->
+
+<!-- V18.4 · Four separate workspaces: Camera + Delay / Review / Clip Studio / Local video library. -->
+
+<script id="vc1830-video-workspaces" src="./162-vc1830-video-workspaces.js?v=18.4.3&amp;rev=20.15.1" defer data-vc-module="true"></script>
+
+
+<link id="vc1843-embedded-video-styles" rel="stylesheet" href="./vc2075-video-styles-extracted.css?v=20.7.5" data-vc-ui="V18.4.3">
+
+<!-- V18.4.5 · Four-workspace visual consolidation (no new media engines). -->
+<link rel="stylesheet" href="./inline-styles-04.css?v=20.7.37">
+
+<!-- V18.5.0 · Home Dashboard Pro (styles inline to avoid missing GitHub CSS files). -->
+
+<script id="vc1860-training-planner-module" src="./166-vc1860-training-planner.js?v=19.1.0&amp;rev=20.7.17" defer data-vc-module="true"></script>
+<!-- V19: single workflow navigator, reusing the existing navigation and state. -->
+
+<script id="vc1910-data-reliability" src="./171-vc1910-data-reliability.js?v=20.3.3" defer data-vc-module="true"></script>
+<script id="vc1912-match-consolidation" src="./172-vc1912-match-consolidation.js?v=19.1.3" defer data-vc-module="true"></script>
+<script id="vc1915-conflicts-recovery" src="./173-vc1915-conflicts-recovery.js?v=20.3.3.1" defer data-vc-module="true"></script>
+<script id="vc1916-undo-realtime" src="./174-vc1916-scout-undo-realtime.js?v=19.1.6" defer data-vc-module="true"></script>
+<script id="vc1917-universal-sync" src="./175-vc1917-universal-sync.js?v=19.3.11.2" defer data-vc-module="true"></script>
+<!-- V19.2.4 · Clip Studio definitivo: unify existing catalogue and playlists. -->
+<!-- V19.2.0 · Connection Hub; presentation over V7.6 WebRTC and V18.4 capture. -->
+<!-- V20.7.19 · Video Hub + Scouting Links + Clip Studio en un bundle defer. -->
+<script id="vc1924-clip-studio" src="./181-vc1924-clip-studio-workbench.js?v=19.2.4&amp;rev=20.7.19" defer data-vc-module="true"></script>
+<!-- V20.7.19 · Videoteca: inspección de almacenamiento migrada a TypeScript en el módulo Vite. -->
+<!-- V19.3.1: estilos integrados de respaldo para instalaciones donde el CSS opcional no se publicó. -->
+
+
+<!-- V19.3.10: Six professional analysis workspaces, original application data and tools -->
+<link rel="stylesheet" href="./vc19311-professional-screens.css?v=19.3.11">
+<link rel="stylesheet" href="./inline-styles-05.css?v=20.7.37">
+<link rel="stylesheet" href="./vc19312-video-scoreboard.css?v=19.3.12"><script id="vc19312-video-scoreboard" src="./193-vc19312-video-scoreboard.js?v=19.3.14&amp;rev=20.7.27" defer data-vc-module="true"></script>
+<link rel="stylesheet" href="./vc193131-scout-scoreboard-pro.css?v=19.3.13.1">
+<link rel="stylesheet" href="./vc2071-video-editor-unified.css?v=20.7.1">
+<link rel="stylesheet" href="./vc19316-smart-scouting.css?v=19.3.16">
+<link rel="stylesheet" href="./inline-styles-06.css?v=20.7.37">
+
+<link rel="stylesheet" href="./vc193161-distribution-intelligence.css?v=19.3.19.3">
+<script id="vc193161-distribution-intelligence" src="./198-vc193161-distribution-intelligence.js?v=19.3.19.3&amp;rev=20.7.18" defer data-vc-module="true"></script>
+<!-- V19.3.19.5: unified tactical tables, compact court and exact rally selection. -->
+<script id="vc193195-tactical-tables" src="./vc2075-analysis-ui-unified.js?v=20.7.5" defer data-vc-module="true"></script>
+
+<!-- V19.3.17 Video Montage Pro: retains the canonical Video Review player. -->
+<link rel="stylesheet" href="./vc19317-video-montage-pro.css?v=19.3.17">
+<script id="vc19317-video-montage-pro" src="./vc2075-review-tools-unified.js?v=20.7.5&amp;rev=20.7.26" defer data-vc-module="true"></script>
+<!-- V19.3.18 Worksheets & Reports Pro: read-only projection of the same scouting. -->
+<link rel="stylesheet" href="./vc19318-worksheets-reports-pro.css?v=19.3.18">
+<!-- V19.3.19 Bench Client Pro · read-only extension of the original bench. -->
+<link rel="stylesheet" href="./vc19319-bench-client-pro.css?v=19.3.19">
+
+<!-- V19.3.19.1: unified navigation, match workflow and non-destructive data audit. -->
+<link rel="stylesheet" href="./vc2074-club-workspace-unified.css?v=20.7.4">
+<script id="vc193191-data-contract" src="./vc2074-club-workspace-unified.js?v=20.7.4" defer data-vc-module="true"></script>
+<!-- V19.3.19.2: Club Desk, pure read adapters over legacy teams and roster. -->
+<!-- V20.7.1: four consecutive stylesheets consolidated, original cascade order retained. -->
+<link rel="stylesheet" href="./vc2071-professional-workspaces-unified.css?v=20.7.1">
+<script id="vc193196-match-workspace" src="./207-vc193196-match-video-workspace.js?v=19.3.19.6" defer data-vc-module="true"></script>
+<!-- V20.7.1: global presentation and compatibility styles in their original order. -->
+<link rel="stylesheet" href="./vc2071-global-reliability-unified.css?v=20.7.1">
+<script id="vc19320-compat-audit" src="./208-vc19320-compatibility-audit.js?v=20.5.0.3" defer data-vc-module="true"></script>
+<link rel="stylesheet" href="./vc2001-sync-reliability.css?v=20.1.0">
+<script id="vc2001-sync-reliability" src="./209-vc2001-sync-reliability.js?v=20.1.0" defer data-vc-module="true"></script>
+<!-- V20.7.1: cross-device diagnostic and match workspace styling merged; no changes to writers. -->
+<link rel="stylesheet" href="./vc2071-device-match-unified.css?v=20.7.1">
+<script id="vc2020-match-workspace" src="./212-vc2020-match-workspace.js?v=20.7.0" defer data-vc-module="true"></script>
+<!-- V20.2.1: safe draft-only Speed Pro. Keeps native registration, court and Alt+1–8 macros. -->
+<link rel="stylesheet" href="./vc2021-scouting-speed-pro.css?v=20.5.33">
+<script id="vc2021-scouting-speed-pro" src="./213-vc2021-scouting-speed-pro.js?v=20.7.0" defer data-vc-module="true"></script>
+<link rel="stylesheet" href="./vc2022-match-intelligence.css?v=20.2.2">
+<script id="vc2022-match-intelligence" src="./214-vc2022-match-intelligence.js?v=20.2.2" defer data-vc-module="true"></script>
+<link rel="stylesheet" href="./vc2023-professional-scouting-workspace.css?v=20.2.4">
+<script id="vc2023-professional-scouting-workspace" src="./215-vc2023-professional-scouting-workspace.js?v=20.2.4" defer data-vc-module="true"></script>
+
+<!-- V20.2.4.1 · Left navigation collapse and video-first professional scouting layout -->
+<link rel="stylesheet" href="./vc20241-data-volley-layout-refinement.css?v=20.7.2">
+<script id="vc20241-data-volley-layout" src="./216-vc20241-data-volley-layout-refinement.js?v=20.7.2" defer data-vc-module="true"></script>
+
+<!-- V20.2.5 · Rally Review Pro: floating review, native editor, verified video timecodes. -->
+<link rel="stylesheet" href="./vc2025-rally-review-pro.css?v=20.2.5">
+<script id="vc2025-rally-review" src="./217-vc2025-rally-review-pro.js?v=20.7.0" defer data-vc-module="true"></script>
+<!-- V20.3.3: last-loading universal persistent-change observer and read-only UI fanout. -->
+<script id="vc2033-complete-live-sync" src="./225-vc2033-complete-live-sync.js?v=20.3.3" defer data-vc-module="true"></script>
+<!-- V20.4.0 · Training Pro 2.0: one plan / execution / review workflow, using canonical training data and existing cloud CAS. -->
+<link rel="stylesheet" href="./vc2040-training-pro-workflow.css?v=20.4.0">
+<script id="vc2040-training-pro" src="./226-vc2040-training-pro-workflow.js?v=20.4.0&amp;rev=20.10.2" defer data-vc-module="true"></script>
+<!-- V20.4.1–20.4.3: read-only statistical audit, rival briefing and live tactical intelligence. -->
+<link rel="stylesheet" href="./vc2041-2043-tactical-intelligence.css?v=20.4.3">
+<script id="vc2072-tactical-insights" src="./vc2072-tactical-intelligence-unified.js?v=20.7.2" defer data-vc-module="true"></script>
+<!-- V20.5.0.3: no requests for 11 CSS paths never committed to GitHub. -->
+<link rel="stylesheet" href="./vc2050-release-health.css?v=20.5.0.3">
+<script id="vc2050-release-health" src="./vc2073-diagnostics-unified.js?v=20.7.3&amp;rev=20.7.28" defer data-vc-module="true"></script>
+<!-- V20.5.1 · Read-only code preflight and native substitution access. -->
+<link rel="stylesheet" href="./vc2051-scouting-expert.css?v=20.5.34">
+<!-- V20.5.2: read-only architecture and performance baseline. -->
+<link rel="stylesheet" href="./vc2052-architecture-foundation.css?v=20.5.2">
+<!-- V20.5.3: the first active ES6 module reads the canonical match; no new state or writes. -->
+<link rel="stylesheet" href="./vc2053-modular-core.css?v=20.5.3">
+<script id="vc2053-modular-core" type="module" src="./vc2053-modular-core.mjs?v=20.5.3" data-vc-module="true"></script>
+<!-- V20.5.5 · TypeScript domain checks, compiled ES6; legacy writers remain authoritative. -->
+<!-- V20.5.31 · Typed Rally Search controls, memory-capped analysis filters; writers unchanged. -->
+<!-- V20.5.32 · Scouting Speed Pro draft transformations through checked TypeScript bridge. -->
+<!-- V20.5.33 · Optional read-only rally-sequence inspector, no scoring writes. -->
+<!-- V20.5.34 · Typed classification of the one native Scouting Expert preview. -->
+<!-- V20.5.35 · Typed registration preconditions, native parser/writer unchanged. -->
+<!-- V20.5.36 · Typed action preparation delegates exactly one native parse. -->
+<!-- V20.5.37 · Pure TypeScript scouting grammar lexer with native parity fallback. -->
+<!-- V20.5.38 · Typed subzone, cone and advanced grammar selectors with parity fallback. -->
+<!-- V20.5.39 · Canonical extension parser, historical wrappers consolidated. -->
+<!-- V20.5.40 · Direction/block parser consolidation and typed own-player selection. -->
+<!-- V20.5.41 · Typed action draft and opponent snapshot with native parity. -->
+<!-- V20.5.58 · Typed close/restore rally records with native state and save parity. -->
+<link rel="stylesheet" href="./vc2055-domain.css?v=20.7.0">
+<script id="vc2055-domain" type="module" src="./vc2055-domain-core.mjs?v=20.7.0&amp;rev=20.7.21" data-vc-module="true"></script>

@@ -1,0 +1,49 @@
+<div id="player-form-modal" class="player-modal" onclick="if(event.target===this)cerrarPlayerModal('player-form-modal')">
+  <div class="player-modal-card compact">
+    <div class="player-modal-head"><div><span class="pro-kicker">PLANTILLA</span><h2 id="player-form-title">Nuevo jugador</h2><p>Datos básicos del jugador.</p></div><button class="player-modal-close" onclick="cerrarPlayerModal('player-form-modal')">×</button></div>
+    <input type="hidden" id="player-id">
+    <div class="player-form-grid">
+      <label class="session-field wide"><span>Nombre y apellidos</span><input id="player-name" placeholder="Nombre completo"></label>
+      <label class="session-field"><span>Dorsal</span><input id="player-number" type="number" min="0" max="99"></label>
+      <label class="session-field"><span>Posición principal</span><select id="player-position" onchange="ppSyncPositionChoices()"><option>Colocador</option><option>Receptor</option><option>Central</option><option>Opuesto</option><option>Líbero</option><option>Universal</option></select></label>
+      <div class="session-field wide player-multi-position-field"><span>Otras posiciones <small style="font-weight:600;text-transform:none;letter-spacing:0">(puedes marcar varias)</small></span><div id="player-extra-positions" class="player-position-checks"><label class="player-position-check"><input type="checkbox" name="player-extra-position" value="Colocador"> Colocador</label><label class="player-position-check"><input type="checkbox" name="player-extra-position" value="Receptor"> Receptor</label><label class="player-position-check"><input type="checkbox" name="player-extra-position" value="Central"> Central</label><label class="player-position-check"><input type="checkbox" name="player-extra-position" value="Opuesto"> Opuesto</label><label class="player-position-check"><input type="checkbox" name="player-extra-position" value="Líbero"> Líbero</label><label class="player-position-check"><input type="checkbox" name="player-extra-position" value="Universal"> Universal</label></div></div>
+      <label class="session-field"><span>Año nacimiento</span><input id="player-birth" type="number" min="1990" max="2030"></label>
+      <label class="session-field"><span>Altura (cm)</span><input id="player-height" type="number" min="100" max="230"></label>
+      <label class="session-field"><span>Lateralidad</span><select id="player-hand"><option>Diestro</option><option>Zurdo</option><option>Ambidiestro</option></select></label>
+      <label class="session-field"><span>Estado</span><select id="player-status"><option>Disponible</option><option>Recuperación</option><option>Lesionado</option><option>Baja</option></select></label>
+      <label class="session-field"><span>Alta</span><input id="player-start" type="date"></label>
+      <label class="session-field wide"><span>Notas</span><textarea id="player-notes" placeholder="Observaciones técnicas, físicas o de contexto..."></textarea></label>
+    </div>
+    <div class="player-form-actions"><button class="ghost" onclick="cerrarPlayerModal('player-form-modal')">Cancelar</button><button class="primary" onclick="guardarJugador()">Guardar jugador</button></div>
+  </div>
+</div>
+
+<div id="player-profile-modal" class="player-modal" onclick="if(event.target===this)cerrarPlayerModal('player-profile-modal')"><div class="player-modal-card" id="player-profile-content"></div></div>
+
+<div id="player-eval-modal" class="player-modal" onclick="if(event.target===this)cerrarPlayerModal('player-eval-modal')">
+  <div class="player-modal-card">
+    <div class="player-modal-head"><div><span class="pro-kicker">EVALUACIÓN TÉCNICA</span><h2 id="player-eval-title">Nueva evaluación</h2><p>Subcriterios específicos de la posición · escala 1–10.</p></div><button class="player-modal-close" onclick="cerrarPlayerModal('player-eval-modal')">×</button></div>
+    <input type="hidden" id="player-eval-id">
+    <div class="player-form-grid" style="margin-bottom:12px"><label class="session-field"><span>Fecha</span><input id="player-eval-date" type="date"></label><label class="session-field wide"><span>Observación global</span><textarea id="player-eval-note" placeholder="Contexto, evolución, aspectos a reforzar..."></textarea></label></div>
+    <div id="player-eval-categories"></div>
+    <div class="player-form-actions"><button class="ghost" onclick="cerrarPlayerModal('player-eval-modal')">Cancelar</button><button class="primary" onclick="guardarEvaluacionJugador()">Guardar evaluación</button></div>
+  </div>
+</div>
+
+<div id="player-goal-modal" class="player-modal" onclick="if(event.target===this)cerrarPlayerModal('player-goal-modal')">
+  <div class="player-modal-card compact">
+    <div class="player-modal-head"><div><span class="pro-kicker">OBJETIVO INDIVIDUAL</span><h2>Objetivo medible</h2><p>Define punto de partida, objetivo y fecha de revisión.</p></div><button class="player-modal-close" onclick="cerrarPlayerModal('player-goal-modal')">×</button></div>
+    <input type="hidden" id="player-goal-player-id">
+    <div class="player-form-grid">
+      <label class="session-field wide"><span>Objetivo</span><input id="player-goal-title" placeholder="Ej. Mejorar recepción lateral"></label>
+      <label class="session-field"><span>Área</span><select id="player-goal-area" onchange="ppGoalAreaChanged()"></select></label>
+      <label class="session-field"><span>Nivel inicial</span><input id="player-goal-start" type="number" min="0" max="10" step=".1"></label>
+      <label class="session-field"><span>Nivel objetivo</span><input id="player-goal-target" type="number" min="0" max="10" step=".1"></label>
+      <label class="session-field"><span>Fecha objetivo</span><input id="player-goal-deadline" type="date"></label>
+      <label class="session-field"><span>Nota</span><input id="player-goal-note" placeholder="Criterio o contexto"></label>
+    </div>
+    <div class="player-form-actions"><button class="ghost" onclick="cerrarPlayerModal('player-goal-modal')">Cancelar</button><button class="primary" onclick="guardarObjetivoJugador()">Guardar objetivo</button></div>
+  </div>
+</div>
+
+

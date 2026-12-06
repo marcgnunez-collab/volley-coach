@@ -20,7 +20,7 @@ test('V20.5.12 extracts the canonical scripts byte-for-byte, without changing th
 });
 
 test('classic scripts load synchronously in original source order before the rest of Scouting',()=>{
- const html=read('index.html');
+ const html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..'));
  const core=`<script id="v130-match-state-core" src="./${coreFile}?v=20.5.12" data-vc-module="true"></script>`;
  const adapters=`<script id="v131-match-state-adapters" src="./${adapterFile}?v=20.5.12" data-vc-module="true"></script>`;
  assert.ok(html.includes(core));assert.ok(html.includes(adapters));
@@ -119,7 +119,7 @@ test('all TypeScript scouting consumers use the single safe match-reader contrac
 });
 
 test('V20.5.12 source, SW, Vite and native script distribution reference the exact external files',()=>{
- const html=read('index.html'),sw=read('service-worker.js'),pkg=require('../../package.json');
+ const html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..')),sw=read('service-worker.js'),pkg=require('../../package.json');
  assert.equal(pkg.version,require('../../scripts/retained-legacy-assets.json').updatedIn);
  assert.ok(require('../../scripts/foundation-suites.json').includes('vc20512-scouting-consolidation.test.cjs'));
  assert.ok(html.includes('vc2055-domain-core.mjs?v=20.7.0'));

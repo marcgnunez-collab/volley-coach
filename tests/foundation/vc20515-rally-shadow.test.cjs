@@ -179,7 +179,7 @@ test('Gestión keeps one passive observer and defers reads outside the notificat
 });
 
 test('release keeps only typed readers and one original writer while publishing the Gestión panel',()=>{
- const html=read('index.html'),sw=read('service-worker.js'),css=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(require('node:path').resolve(__dirname,'../..'),'vc2055-domain.css'),pkg=require('../../package.json');
+ const html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..')),sw=read('service-worker.js'),css=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(require('node:path').resolve(__dirname,'../..'),'vc2055-domain.css'),pkg=require('../../package.json');
  assert.equal(pkg.version,require('../../scripts/retained-legacy-assets.json').updatedIn);
  assert.ok(require('../../scripts/foundation-suites.json').includes('vc20515-rally-shadow.test.cjs'));
  assert.ok(html.includes('vc2055-domain-core.mjs?v=20.7.0'));

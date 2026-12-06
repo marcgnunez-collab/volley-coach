@@ -56,7 +56,7 @@ test('auditMatch counts only explicit data, does not fabricate points or mutate 
  assert.equal(out.coverage.evaluatedActions,50);
 });
 test('build references exactly the new module, CSS and versioned service worker',()=>{
- const html=read('index.html'),sw=read('service-worker.js');
+ const html=require('../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'..')),sw=read('service-worker.js');
  for(const x of ['208-vc19320-compatibility-audit.js?v=20.5.0.3','vc2071-global-reliability-unified.css?v=20.7.1'])assert.equal(html.split(x).length-1,1);
  assert.ok(html.includes('src="./inline-v20746-08-vc59-pwa-update-guard.js?v=20.7.46"'));
  assert.match(fs.readFileSync(path.join(root,'inline-v20746-08-vc59-pwa-update-guard.js'),'utf8'),/service-worker\.js\?v=(?:19\.3\.20|20\.1\.0|20\.1\.1|20\.1\.2)/);
@@ -74,7 +74,7 @@ test('legacy importer preserves safe import and exposes a separate DVW inspectio
  assert.doesNotMatch(js,/Los archivos DVW binarios no son importables/);
 });
 test('CSS references no longer point to never-committed historical files',()=>{
- const html=read('index.html');
+ const html=require('../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'..'));
  const styles=[...html.matchAll(/<link\b[^>]*\brel="stylesheet"[^>]*\bhref="\.\/([^"?]+)(?:\?[^" ]*)?"/g)].map(m=>m[1]);
  // The browser keeps stable URLs; the build publishes CSS from its canonical source.
  const missing=styles.filter(x=>!fs.statSync(path.join(root,canonicalSourcePath(x)),{throwIfNoEntry:false})?.isFile()).sort();

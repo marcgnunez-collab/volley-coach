@@ -1,0 +1,362 @@
+<section id="scout-workspace-v900" class="view">
+  <div class="v900-shell">
+    <div class="v900-topbar">
+      <div class="v900-brand">
+        <span class="pro-kicker">SCOUTING · REGISTRO PROFESIONAL</span>
+        <h2 id="v900-match-title">Scouting profesional</h2>
+        <p id="v900-match-meta">Partido → Directo → Revisar → Analizar</p>
+      </div>
+      <div class="v900-top-actions">
+        <button class="ghost" onclick="v957SyncScoutingsNow()">↕ Sincronizar scoutings</button>
+        <span id="v956-scout-sync-status" class="v956-scout-sync-status">— scoutings</span>
+      </div>
+    </div>
+
+    <div id="v123-scout-switchbar" class="v123-scout-switchbar" aria-label="Cambiar scouting">
+      <div class="v123-switch-current">
+        <span>SCOUTING ACTIVO</span>
+        <b id="v123-switch-title">Sin scouting activo</b>
+        <small id="v123-switch-meta">Selecciona un partido para empezar</small>
+      </div>
+      <div class="v123-switch-control">
+        <label for="v123-match-select">Cambiar rápidamente</label>
+        <select id="v123-match-select" onchange="v123SwitchMatch(this.value)" aria-label="Cambiar scouting activo"></select>
+      </div>
+      <div class="v123-switch-actions">
+        <button type="button" class="ghost" onclick="v122OpenMatchSwitcher()">Ver todos</button>
+        <button type="button" class="primary" onclick="v119OpenNewMatch()">＋ Nuevo scouting</button>
+      </div>
+    </div>
+
+    <div id="v900-no-match" class="v900-empty hidden">
+      <div><span class="pro-kicker">SIN PARTIDO ACTIVO</span><h3>Prepara el siguiente scouting</h3><p>Crea o abre un partido y trabaja directamente desde Scouting Pro. Todos los datos, guardado y recuperación permanecen disponibles aquí.</p></div>
+      <div class="v900-empty-actions">
+        <button class="primary" onclick="scoutOpenNewMatch()">＋ Crear scouting</button>
+        <button class="ghost" onclick="v11Navigate('scout-home')">Centro de scouting</button>
+        <button class="ghost" onclick="scoutV892OpenRecoveryCenter()">Recuperación</button>
+        <button class="ghost" onclick="v11Navigate('management')">Gestión y seguridad</button>
+      </div>
+    </div>
+
+    <div id="v900-live" class="hidden">
+      <div class="v900-statusbar">
+        <div class="v900-score-main">
+          <span id="v900-team-name">Equipo</span>
+          <b id="v900-score">0–0</b>
+          <span id="v900-opponent-name">Rival</span>
+        </div>
+        <div class="v900-status-item"><span>SET</span><b id="v900-set">1</b><small id="v900-sets">0–0 sets</small></div>
+        <div class="v900-status-item"><span>ROTACIÓN</span><b id="v900-rotation">R1</b><small id="v900-rival-rotation">Rival R1</small></div>
+        <div class="v900-status-item"><span>SAQUE</span><b id="v900-service">NUESTRO</b><small id="v900-phase">K2 · Break</small></div>
+        <div class="v900-status-item"><span>VÍDEO</span><b id="v900-video">OFF</b><small>sincronización</small></div>
+        <div class="v900-status-item secure"><span>GUARDADO</span><b id="v900-save">LOCAL ✓</b><small id="v900-vault">Protección activa</small></div>
+      </div>
+
+      <div class="v119-probar" aria-label="Control profesional del scouting">
+        <div class="v119-match-picker v122-match-picker"><span>SCOUTING ACTIVO</span><div class="v122-match-picker-row"><select id="v119-match-picker" aria-label="Scouting activo" onchange="v119SwitchMatch(this.value)"></select></div><small id="v122-active-match-detail">Selecciona un scouting para trabajar</small></div>
+        <div class="v119-probar-actions">
+          <button class="v119-action primary" onclick="v119SaveAll(true)"><span>✓</span><b>Guardar todo</b><small id="v119-save-state">Auto · protegido</small></button>
+          <button class="v119-action" onclick="v119OpenLineup()"><span>⌘</span><b>Alineación</b><small>6 + líbero · rotaciones</small></button>
+          <button class="v119-action" onclick="v120OpenChanges()"><span>⇄</span><b>Cambios / líbero</b><small>Gestión de pista</small></button>
+          <button class="v119-action" onclick="v121OpenRallyEditor()"><span>≡</span><b>Rallies</b><small>Editar y corregir</small></button>
+          <button class="v119-action" onclick="v120OpenEvent()"><span>＋</span><b>Evento</b><small>Tiempo · nota · incidencia</small></button>
+          <button class="v119-action" onclick="v120OpenFinishSet()"><span>✓</span><b>Finalizar set</b><small>Cerrar marcador</small></button>
+          <button class="v119-action" onclick="v121OpenNewSet()"><span>＋</span><b>Nuevo set</b><small>Siguiente parcial</small></button>
+          <button class="v119-action" onclick="v120OpenFinalResult()"><span>⚑</span><b>Resultado</b><small>Cerrar partido</small></button>
+        </div>
+      </div>
+
+      <details class="vc511-status-details"><summary>Contadores y gestión del partido</summary></details>
+      <div id="v120-match-management" class="v120-match-management" aria-label="Estado de gestión del partido">
+        <div><span>GESTIÓN</span><b id="v120-management-state">Partido preparado</b></div>
+        <button onclick="v120OpenChanges()"><span>Cambios</span><b id="v120-change-count">0</b></button>
+        <button onclick="v120OpenEvent()"><span>Eventos</span><b id="v120-event-count">0</b></button>
+        <button onclick="v120OpenFinishSet()"><span>Set actual</span><b id="v120-set-state">S1 · 0–0</b></button>
+        <button onclick="v120OpenFinalResult()"><span>Resultado</span><b id="v120-result-state">0–0 sets</b></button>
+        <div class="save"><span>PROTECCIÓN</span><b id="v120-protection-state">Auto ✓</b></div>
+      </div>
+
+      <div class="v900-phase-nav">
+        <button data-v900-phase="prepare" onclick="v900SetPhase('prepare')">1 · Preparar</button>
+        <button data-v900-phase="scout" class="active" onclick="v900SetPhase('scout')">2 · Scoutar</button>
+        <button data-v900-phase="review" onclick="v900SetPhase('review')">3 · Revisar</button>
+        <button data-v900-phase="analyze" onclick="v900SetPhase('analyze')">4 · Analizar</button>
+      </div>
+
+      <section id="v900-phase-prepare" class="v900-phase-panel hidden">
+        <div class="v900-prepare-grid">
+          <article class="v900-card">
+            <div class="v900-card-head"><div><span class="pro-kicker">PARTIDO</span><h3>Configuración</h3></div><span class="v900-step">01</span></div>
+            <div id="v900-prep-match" class="v900-prep-copy"></div>
+            <div class="v900-action-row">
+              <button class="primary" onclick="scoutOpenLineup()">Alineación y rotaciones</button>
+              <button class="ghost" onclick="v120OpenChanges()">Cambios / Líbero</button>
+              <button class="ghost" onclick="showView('scout-plan',botonVista('scout-plan'))">Plan de partido</button>
+            </div>
+          </article>
+          <article class="v900-card">
+            <div class="v900-card-head"><div><span class="pro-kicker">PROTECCIÓN</span><h3>Antes de empezar</h3></div><span class="v900-step">02</span></div>
+            <div class="v900-safety-grid">
+              <div><span>Estado local</span><b id="v900-prep-local">Guardado automático</b></div>
+              <div><span>Journal</span><b id="v900-prep-vault">Activo</b></div>
+              <div><span>Recuperación</span><b>Disponible</b></div>
+              <div><span>Nube</span><b>Sincronización automática</b></div>
+            </div>
+            <div class="v900-action-row">
+              <button class="primary" onclick="v950ForceSave()">Guardar ahora</button>
+              <button class="ghost" onclick="abrirCloud()">Nube</button>
+              <button class="ghost" onclick="scoutV892OpenRecoveryCenter()">Recuperación</button>
+            </div>
+          </article>
+          <article class="v900-card wide">
+            <div class="v900-card-head"><div><span class="pro-kicker">SEXTETOS</span><h3>Vista previa de pista</h3></div><span class="v900-step">03</span></div>
+            <div class="v900-two-courts">
+              <div><span class="v900-court-label">NUESTRO EQUIPO</span><div id="v900-prep-own-court" class="v900-court"></div></div>
+              <div><span class="v900-court-label">RIVAL</span><div id="v900-prep-rival-court" class="v900-court rival"></div></div>
+            </div>
+            <div class="v900-action-row end">
+              <button class="primary" onclick="v900SetPhase('scout')">Empezar / continuar scouting →</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+
+      <section id="v900-phase-scout" class="v900-phase-panel v111-scout-phase">
+        <nav class="v111-scout-nav" aria-label="Herramientas de scouting">
+          <button class="active" data-v111-nav="coding" onclick="v111ScoutNav('coding')"><span>⌁</span><b>Codificación</b></button>
+          <button data-v111-nav="lineup" onclick="v111ScoutNav('lineup')"><span>⌘</span><b>Alineación</b></button>
+          <button data-v111-nav="stats" onclick="v111ScoutNav('stats')"><span>▥</span><b>Estadísticas LIVE</b></button>
+          <button data-v111-nav="rally" onclick="v111ScoutNav('rally')"><span>≡</span><b>Rally</b></button>
+          <button data-v111-nav="video" onclick="v111ScoutNav('video')"><span>▶</span><b>Vídeo</b></button>
+        </nav>
+
+        <div class="v111-workflow">
+          <span class="active">1 · Jugador</span><i>→</i>
+          <span>2 · Acción</span><i>→</i>
+          <span>3 · Zona</span><i>→</i>
+          <span>4 · Evaluación</span><i>→</i>
+          <span>5 · Registrar</span>
+        </div>
+
+        <div class="v900-live-grid v111-live-grid">
+          <!-- LEFT · ACTION BUILDER -->
+          <main class="v900-column v900-register-column v111-register-column">
+            <article class="v900-card v111-builder-card">
+              <div class="v900-card-head v111-card-head">
+                <div>
+                  <span class="pro-kicker">CODIFICACIÓN</span>
+                  <h3>Registrar acción</h3>
+                  <p>Campos esenciales visibles. El detalle técnico se abre solo cuando lo necesitas.</p>
+                </div>
+                <div class="v111-builder-actions">
+                  <div class="v900-mode-switch">
+                    <button id="v900-mode-visual" class="active" onclick="v900SetInputMode('visual')">Visual</button>
+                    <button id="v900-mode-code" onclick="v900SetInputMode('code')">Código Pro</button>
+                  </div>
+                  <div class="v111-detail-switch">
+                    <button id="v111-fast-mode" class="active" onclick="v111SetDetailMode('fast')">Rápido</button>
+                    <button id="v111-pro-mode" onclick="v111SetDetailMode('pro')">Pro</button>
+                  </div>
+                </div>
+              </div>
+
+              <div id="v900-visual-builder">
+                <section class="v111-builder-section v111-player-section">
+                  <div class="v111-section-title"><span>01</span><div><b>Jugador</b><small>Selecciona equipo y jugador</small></div></div>
+                  <div class="v900-team-toggle">
+                    <button id="v900-team-ours" class="active" onclick="v900SetTeam('ours')">Nuestro equipo</button>
+                    <button id="v900-team-opponent" onclick="v900SetTeam('opponent')">Rival</button>
+                  </div>
+                  <div id="v900-player-buttons" class="v900-player-buttons"></div>
+                </section>
+
+                <section class="v111-builder-section v111-skill-section">
+                  <div class="v111-section-title"><span>02</span><div><b>Acción</b><small>Fundamento que estás registrando</small></div></div>
+                  <div class="v900-skill-grid">
+                    <button data-skill="S" onclick="v900SetSkill('S')"><b>S</b><span>Saque</span></button>
+                    <button data-skill="R" class="active" onclick="v900SetSkill('R')"><b>R</b><span>Recepción</span></button>
+                    <button data-skill="E" onclick="v900SetSkill('E')"><b>E</b><span>Colocación</span></button>
+                    <button data-skill="A" onclick="v900SetSkill('A')"><b>A</b><span>Ataque</span></button>
+                    <button data-skill="B" onclick="v900SetSkill('B')"><b>B</b><span>Bloqueo</span></button>
+                    <button data-skill="D" onclick="v900SetSkill('D')"><b>D</b><span>Defensa</span></button>
+                    <button data-skill="F" onclick="v900SetSkill('F')"><b>F</b><span>Freeball</span></button>
+                    <button data-skill="C" onclick="v900SetSkill('C')"><b>C</b><span>Cobertura</span></button>
+                  </div>
+                </section>
+
+                <section class="v111-builder-section v111-eval-section">
+                  <div class="v111-section-title"><span>04</span><div><b>Evaluación</b><small>Escala DataVolley</small></div></div>
+                  <div class="v900-eval-row">
+                    <span>Valoración</span>
+                    <button data-eval="#" onclick="v900SetEval('#')" title="Perfecta / punto">#<small>Perfecta</small></button>
+                    <button data-eval="+" onclick="v900SetEval('+')" title="Positiva">+<small>Positiva</small></button>
+                    <button data-eval="!" class="active" onclick="v900SetEval('!')" title="Neutra">!<small>Neutra</small></button>
+                    <button data-eval="-" onclick="v900SetEval('-')" title="Negativa">−<small>Negativa</small></button>
+                    <button data-eval="/" onclick="v900SetEval('/')" title="Bloqueada / muy negativa">/<small>Bloqueada</small></button>
+                    <button data-eval="=" onclick="v900SetEval('=')" title="Error">=<small>Error</small></button>
+                  </div>
+                </section>
+
+                <section id="v111-pro-fields" class="v111-builder-section v111-pro-section">
+                  <div class="v111-section-title">
+                    <span>PRO</span>
+                    <div><b>Detalle técnico</b><small>Tempo, gesto, setter call, dirección, bloqueo, fase…</small></div>
+                    <button class="text-btn" onclick="v111SetDetailMode(document.body.classList.contains('v111-pro-detail')?'fast':'pro')">Mostrar / ocultar</button>
+                  </div>
+                  <div id="v900-dynamic-fields" class="v900-dynamic-fields"></div>
+                </section>
+
+                <div class="v111-register-dock">
+                  <div class="v900-preview">
+                    <div>
+                      <span>Código generado</span>
+                      <code id="v900-code-preview">—</code>
+                    </div>
+                    <small id="v900-code-meaning">Selecciona jugador y completa la acción.</small>
+                  </div>
+                  <button id="v900-register-btn" class="success v900-register" onclick="v900RegisterVisual()">
+                    <span>＋</span><b>REGISTRAR ACCIÓN</b><small>Guardar en rally actual</small>
+                  </button>
+                </div>
+              </div>
+
+              <div id="v900-code-builder" class="hidden">
+                <div class="v111-code-pro-head">
+                  <span>DATA VOLLEY STYLE</span>
+                  <h4>Código Pro</h4>
+                  <p>Escribe directamente el código cuando necesites máxima velocidad.</p>
+                </div>
+                <div class="v900-code-entry">
+                  <input id="v900-code-input" autocomplete="off" autocapitalize="characters" placeholder="Ej. 7R#.6C~JF%OH · 12A#.4B>5D::X5~T%HSP|F@2" oninput="v900TranslateCode()" onkeydown="if(event.key==='Enter'){event.preventDefault();v900RegisterCode()}">
+                  <button class="primary" onclick="v900RegisterCode()">Registrar</button>
+                  <button class="ghost" onclick="v901OpenCodes('v900')">Códigos</button>
+                </div>
+                <div id="v900-code-translation" class="v900-code-translation">Escribe un código para ver su lectura.</div>
+              </div>
+            </article>
+          </main>
+
+          <!-- CENTER · COURT + LOCATIONS -->
+          <aside class="v900-column v900-courts-column v111-court-column">
+            <article class="v900-card sticky v111-court-card">
+              <div class="v900-card-head v111-card-head">
+                <div><span class="pro-kicker">03 · PISTA / ZONAS</span><h3>Alineación y trayectoria</h3><p>Pulsa una jugadora en pista y marca origen/destino cuando corresponda.</p></div>
+                <button class="text-btn" onclick="scoutOpenLineup()">Editar alineación</button>
+              </div>
+
+              <div class="v900-court-stack">
+                <div class="v111-court-team-label"><span>RIVAL</span><small id="v111-rival-rotation-label">R1</small></div>
+                <div id="v900-rival-court" class="v900-court rival"></div>
+                <div class="v900-net"><span>RED</span></div>
+                <div id="v900-own-court" class="v900-court"></div>
+                <div class="v111-court-team-label own"><span>NUESTRO EQUIPO</span><small id="v111-own-rotation-label">R1</small></div>
+              </div>
+
+              <div class="v900-selected-player">
+                <span>Jugador seleccionado</span>
+                <b id="v900-player-selected">—</b>
+              </div>
+
+              <div class="v111-rotation-controls">
+                <div>
+                  <span>Nuestro equipo</span>
+                  <div><button class="ghost" onclick="scoutRotate(-1)">↶</button><button class="ghost" onclick="scoutRotate(1)">↷</button></div>
+                </div>
+                <div>
+                  <span>Rival</span>
+                  <div><button class="ghost" onclick="scoutRotateOpponent(-1)">↶</button><button class="ghost" onclick="scoutRotateOpponent(1)">↷</button></div>
+                </div>
+              </div>
+
+              <section class="v111-location-section">
+                <div class="v111-section-title"><span>03</span><div><b>Zona y dirección</b><small>9 zonas × 4 subzonas / conos DataVolley</small></div></div>
+                <div id="v900-location-area" class="v900-location-area"></div>
+              </section>
+            </article>
+          </aside>
+
+          <!-- RIGHT · RALLY + LIVE STATS -->
+          <aside class="v900-column v900-intel-column v111-intel-column">
+            <article id="v111-rally-panel" class="v900-card v111-rally-card">
+              <div class="v900-card-head v111-card-head">
+                <div><span class="pro-kicker">RALLY ACTUAL</span><h3 id="v900-rally-title">0 acciones</h3></div>
+                <div class="v900-mini-actions">
+                  <button class="ghost" onclick="scoutDeleteLastAction()" title="Borrar última">⌫</button>
+                  <button class="ghost" onclick="v121OpenRallyEditor()">Editar</button>
+                </div>
+              </div>
+              <div id="v900-live-actions" class="v900-live-actions v111-live-actions"></div>
+              <div class="v111-rally-score">
+                <span id="v111-rally-score-copy">Rally abierto</span>
+                <small>cierra el rally asignando el punto</small>
+              </div>
+              <div class="v900-point-row">
+                <button class="v900-point ours" onclick="v121AwardPoint('ours')"><b>＋1</b><span>PUNTO NUESTRO</span></button>
+                <button class="v900-undo" onclick="v121UndoRally()">↶<span>Deshacer</span></button>
+                <button class="v900-point opponent" onclick="v121AwardPoint('opponent')"><b>＋1</b><span>PUNTO RIVAL</span></button>
+              </div>
+            </article>
+
+            <article id="v111-live-stats-panel" class="v900-card sticky v111-intel-card">
+              <div class="v900-card-head v111-card-head">
+                <div><span class="pro-kicker">ESTADÍSTICAS LIVE</span><h3 id="v900-intel-title">Recepción</h3></div>
+                <span id="v900-intel-scope" class="v900-chip">PARTIDO</span>
+              </div>
+              <div id="vc20510-live-stats" class="vc20510-live-stats" aria-label="Resumen estadístico observable del set"></div>
+              <div id="v900-intel" class="v900-intel"></div>
+              <div class="v111-intel-actions">
+                <button class="ghost" type="button" onclick="v900SetPhase('analyze')">Boxscore por jugador</button>
+                <button class="ghost" onclick="showView('scout-analysis',botonVista('scout-analysis'))">Análisis completo</button>
+                <button class="ghost" onclick="return scoutV752ExportAnalysisPDF()">PDF Pro</button>
+              </div>
+            </article>
+          </aside>
+        </div>
+      </section>
+
+      <section id="v900-phase-review" class="v900-phase-panel hidden">
+        <div class="v900-review-grid">
+          <article class="v900-card wide">
+            <div class="v900-card-head"><div><span class="pro-kicker">REVISIÓN DEL SET</span><h3>Rallies recientes</h3></div><div class="v900-mini-actions"><button class="primary" onclick="v121OpenRallyEditor()">Editar rallies y códigos</button><button class="ghost" onclick="v121UndoRally()">Deshacer último rally</button></div></div>
+            <div id="v900-review-rallies" class="v900-review-rallies"></div>
+          </article>
+          <article class="v900-card">
+            <div class="v900-card-head"><div><span class="pro-kicker">CONTROL</span><h3>Set y resultado</h3></div></div>
+            <div class="v900-review-actions">
+              <button class="primary" onclick="v120OpenFinishSet()">✓ Finalizar set</button>
+              <button class="ghost" onclick="v120OpenFinalResult()">🏁 Resultado final</button>
+              <button class="ghost" onclick="v120OpenChanges()">Cambios / Líbero</button>
+              <button class="ghost" onclick="v120OpenEvent()">Registrar evento</button>
+            </div>
+          </article>
+          <article class="v900-card">
+            <div class="v900-card-head"><div><span class="pro-kicker">GUARDADO</span><h3>Local + nube</h3></div></div>
+            <div id="v900-review-save" class="v900-prep-copy"></div>
+            <div class="v900-review-actions">
+              <button class="primary" onclick="v950ForceSave()">Guardar ahora</button>
+              <button class="ghost" onclick="abrirCloud()">Estado de nube</button>
+              <button class="ghost" onclick="scoutV892OpenRecoveryCenter()">Recuperación</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section id="v900-phase-analyze" class="v900-phase-panel hidden">
+        <div class="v900-analysis-hero">
+          <div><span class="pro-kicker">LECTURA INMEDIATA</span><h3>Análisis sin abandonar el Workspace</h3><p>Resumen calculado a partir de las acciones originales. El análisis completo y los PDF siguen usando el motor existente.</p></div>
+          <div class="v900-analysis-actions"><button class="primary" onclick="showView('scout-analysis',botonVista('scout-analysis'))">Abrir Análisis Pro</button><button class="ghost" onclick="return scoutV752ExportAnalysisPDF()">PDF análisis Pro</button><button class="ghost" onclick="return scoutV752ExportOfficialPDF()">PDF hoja oficial</button></div>
+        </div>
+        <section id="vc20511-boxscore" class="vc20511-boxscore" aria-label="Boxscore profesional por jugador y rotación"></section>
+        <div id="v900-analysis-kpis" class="v900-analysis-kpis"></div>
+        <div class="v900-analysis-grid">
+          <article class="v900-card"><div class="v900-card-head"><div><span class="pro-kicker">RECEPCIÓN</span><h3>Calidad</h3></div></div><div id="v900-analysis-reception"></div></article>
+          <article class="v900-card"><div class="v900-card-head"><div><span class="pro-kicker">ATAQUE</span><h3>Eficacia</h3></div></div><div id="v900-analysis-attack"></div></article>
+          <article class="v900-card"><div class="v900-card-head"><div><span class="pro-kicker">SAQUE</span><h3>Presión</h3></div></div><div id="v900-analysis-serve"></div></article>
+          <article class="v900-card"><div class="v900-card-head"><div><span class="pro-kicker">DATAVOLLEY</span><h3>Campos avanzados</h3></div></div><div id="v900-analysis-dv"></div></article>
+        </div>
+      </section>
+    </div>
+  </div>
+</section>
+

@@ -11,6 +11,7 @@ import {STATIC_EXT,COMPILED_ESM,excludedFromPublication,CANONICAL_ASSET_SOURCES}
 import {readPublishedCanonicalAsset} from './scripts/compact-stylesheet.mjs';
 import {auditPublishedAssets} from './scripts/audit-publication.mjs';
 import {CLASSIC_BUILD_SOURCES,renderClassicAsset,preserveBuildOnlyScripts,restoreBuildOnlyScripts} from './scripts/build-classic-assets.mjs';
+import {assembleIndexHtml} from './scripts/html-source.mjs';
 import {useCanonicalDomainEntry} from './scripts/canonical-domain-entry.mjs';
 
 const ROOT=fileURLToPath(new URL('.',import.meta.url));
@@ -103,11 +104,13 @@ function buildIdentity(){
   name:'volley-coach-build-identity',
   // Pre-transform is required: normal HTML transforms run too late for Vite
   // to compile and fingerprint the injected TypeScript entrypoint.
-  transformIndexHtml:{order:'pre',handler(html){
+  transformIndexHtml:{order:'pre',handler(html,ctx){
+   // Recovery is a separate standalone HTML document, not a view fragment.
+   if(ctx?.filename&&path.resolve(ctx.filename)!==path.join(ROOT,'index.html'))return html;
    // Classic-script preload hints must still target their original filenames.
    // Legacy stylesheet order also matters (the HTML has many inline rules).
    // Hide both temporarily from Vite then restore without changing positions.
-   const preserved=preserveBuildOnlyScripts(html).replace(/<link rel="preload" as="script" href="([^"]+)">/g,
+   const preserved=preserveBuildOnlyScripts(assembleIndexHtml(ROOT,html)).replace(/<link rel="preload" as="script" href="([^"]+)">/g,
     (_,href)=>`<!--vc2054-legacy-preload:${href}-->`)
     .replace(/<link\b[^>]*rel="stylesheet"[^>]*>/gi,tag=>{
      if(!/href="\.\/[^\"]+\.css(?:\?[^\"]*)?"/.test(tag))return tag;

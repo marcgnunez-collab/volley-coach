@@ -16,7 +16,7 @@ test('The new typed catalog stays read-only and the old training startup remains
  assert.ok(entry.includes("from './features/training/catalog-runtime'"));
  assert.ok(entry.includes(' installTrainingCatalogBridge(window);'));
  assert.ok(loader.includes('fetch(new URL(CATALOG_FILE, base))'));
- assert.ok(read('index.html').includes('id="vc2076-training-catalog-data"'));
+ assert.ok(require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..')).includes('id="vc2076-training-catalog-data"'));
 });
 test('JSON catalog is cached only after usage, while unrelated JSON and Supabase are not intercepted',()=>{
  const sw=read('service-worker.js');

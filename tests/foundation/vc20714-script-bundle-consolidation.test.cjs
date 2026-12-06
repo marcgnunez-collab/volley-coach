@@ -17,7 +17,7 @@ const read=name=>{
  return readSource(require('node:path').resolve(__dirname,'../..'),name,target?{bundle:target,prefix:'VC20714',digest}:undefined);
 };
 const sha=data=>crypto.createHash('sha256').update(data).digest('hex');
-const html=read('index.html'),sw=read('service-worker.js');
+const html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..')),sw=read('service-worker.js');
 const groups={
  '132-vc1642-video-studio-pro.js':[
  ['118-vc1611-video-sync-assistant.js','d1e10e6962582e2d27d60f24f648701abda633d802c1eab6c06d6fc36be7a069'],

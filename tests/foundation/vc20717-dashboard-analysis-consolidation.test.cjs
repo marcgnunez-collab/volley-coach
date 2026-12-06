@@ -62,7 +62,7 @@ const hashes={
   "192-vc19311-professional-analysis-screens.js": "7232d4b27f69ebe9c3430a19d2114bc45e2201558bf706974b78367501018674",
   "193-vc19312-video-scoreboard.js": "0b7fefdc86f07a8dbe293b1a1377047568052b603dcefc10e9a01d3c4f46abeb"
 };
-const html=read('index.html'),sw=read('service-worker.js');
+const html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..')),sw=read('service-worker.js');
 const targets=Object.keys(groups);
 const originalNames=Object.values(groups).flat();
 const retired=originalNames.filter(name=>!targets.includes(name));

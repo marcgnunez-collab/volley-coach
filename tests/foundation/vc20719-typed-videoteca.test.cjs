@@ -138,7 +138,7 @@ test('new and historic videoteca mounts keep the same visible controls, messages
   diagnostics:modern.window.VC_LIBRARY_HEALTH_1925.diagnostics()}),'d76f90889ac733f4686063d429a84d02848e3a580f66fe4e6dbf795a2ad22595');
 });
 test('root videoteca source is historical only; live boot loads the typed Vite module',()=>{
- const html=read('index.html'),sw=read('service-worker.js');
+ const html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..')),sw=read('service-worker.js');
  assert.doesNotMatch(html,/<script[^>]+182-vc1925-library-health\.js/);
  assert.match(html,/vc2055-domain-core\.mjs\?v=20\.7\.0&amp;rev=20\.7\.(?:19|20|21)/);
  assert.ok(sw.includes("'./vc2055-domain-core.mjs'"));

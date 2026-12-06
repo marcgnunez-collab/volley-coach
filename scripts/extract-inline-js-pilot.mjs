@@ -10,6 +10,7 @@ const swPath=path.join(root,'service-worker.js');
 const filename='inline-v962-cloud-efficient-runtime.js';
 const id='v962-cloud-efficient-runtime';
 const html=readFileSync(htmlPath,'utf8');
+if(html.includes('<!--vc-html:'))throw Error('Historical extraction is retired on modular HTML sources');
 const pattern=new RegExp(`<script id="${id}">([\\s\\S]*?)<\\/script>`,'g');
 const matches=[...html.matchAll(pattern)];
 if(matches.length!==1)throw Error('Expected exactly one untouched inline runtime');

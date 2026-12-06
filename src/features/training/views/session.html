@@ -1,0 +1,46 @@
+<section id="entrenamiento" class="view">
+<div id="export-area" class="panel session-panel">
+  <div class="session-top">
+    <div class="session-title-row">
+      <div><div class="session-eyebrow">WORKSPACE DE ENTRENAMIENTO</div><h2>Sesión actual</h2></div>
+      <div class="session-head-actions"><div class="session-live-status"><span></span> Guardado automático</div><button class="ghost compact-action live-delay-entry" onclick="openLiveDelay('training')">⏱ Live Delay</button><button class="ghost compact-action" onclick="nuevaSesionVacia()">Nueva sesión</button><button class="ghost compact-action" onclick="abrirModalPlantillas('usar')">Desde plantilla</button><button class="primary compact-action" onclick="abrirModalPlantillas('guardar')">Guardar plantilla</button></div>
+    </div>
+    <div id="plan-hoy-aviso" class="today-plan-wrap"></div>
+    <div class="session-meta-grid">
+      <label class="session-field"><span>Fecha</span><input id="sesion-fecha" type="date" oninput="guardarSesionMeta('typing')" onblur="vcTrainingFlushDraft()"></label>
+      <label class="session-field vc512-data-hook" hidden><span>Equipo</span><input id="sesion-equipo" placeholder="Equipo / categoría" readonly title="Se gestiona desde el selector de equipo"></label>
+      <label class="session-field"><span>Asistentes</span><input id="sesion-jugadores" type="number" min="1" placeholder="Nº" oninput="guardarSesionMeta('typing')" onblur="vcTrainingFlushDraft()"></label>
+      <label class="session-field"><span>Objetivo de tiempo</span><input id="sesion-duracion-objetivo" type="number" min="0" step="5" placeholder="Ej. 90 min" oninput="guardarSesionMeta('typing')" onblur="vcTrainingFlushDraft()"></label>
+      <label class="session-field"><span>Intensidad</span><select id="sesion-intensidad" oninput="guardarSesionMeta('typing')" onblur="vcTrainingFlushDraft()"><option value="Baja">Baja</option><option value="Media" selected>Media</option><option value="Alta">Alta</option></select></label>
+    </div>
+    <label class="session-field session-objective"><span>Objetivo principal</span><textarea id="sesion-objetivo" placeholder="¿Qué quieres conseguir en esta sesión?" oninput="guardarSesionMeta('typing')" onblur="vcTrainingFlushDraft()"></textarea></label>
+    <div class="smart-session-summary">
+      <div class="smart-session-primary">
+        <span class="smart-session-kicker">RESUMEN DE SESIÓN</span>
+        <strong><span id="tiempo-total">0 min</span> · <span id="num-ejercicios">0</span> ejercicios · <span id="num-fundamentos">0</span> fundamentos</strong>
+      </div>
+      <div class="vc512-data-hook" hidden><b id="duracion-objetivo-resumen">—</b><b id="intensidad-resumen">Media</b></div>
+    </div>
+    <div class="session-progress-wrap"><div class="session-progress"><span id="session-progress-bar"></span></div><div id="session-progress-label" class="session-progress-label">Define una duración objetivo</div></div>
+    <div class="session-focus-card"><div class="session-focus-head"><span>Reparto del trabajo</span><small id="session-focus-copy">Añade ejercicios para ver el reparto</small></div><div id="session-focus-bar" class="session-focus-bar"></div><div id="session-focus-legend" class="session-focus-legend"></div></div>
+
+    <details class="session-roster">
+      <summary id="session-roster-summary">Plantilla de la sesión · sin selección</summary>
+      <div class="session-roster-body">
+        <div class="session-roster-actions"><button type="button" class="ghost" onclick="seleccionarRosterSesion(true)">Todos disponibles</button><button type="button" class="ghost" onclick="seleccionarRosterSesion(false)">Limpiar</button></div>
+        <div id="session-roster-grid" class="session-roster-grid"></div>
+      </div>
+    </details>
+  </div>
+  <div class="session-workspace">
+    <div id="stage-rail" class="stage-rail"></div>
+    <div id="lista-sesion" class="training-blocks"></div>
+    <details class="session-general-notes"><summary>Notas generales del entrenador</summary><textarea id="sesion-notas" placeholder="Observaciones generales, consignas o recordatorios..." oninput="guardarSesionMeta('typing')" onblur="vcTrainingFlushDraft()"></textarea></details>
+    <div class="session-action-bar">
+      <div class="vc512-data-hook" hidden><b id="action-session-summary">0 ejercicios · 0 min</b></div>
+      <div class="session-action-primary"><button class="primary" onclick="exportarPDF()">Exportar PDF</button><button class="ghost" onclick="guardarSesionEnPlanificacion(false)">Guardar en planificación</button><button class="success" onclick="finalizarEntrenamiento()">Finalizar entrenamiento</button></div>
+    </div>
+  </div>
+</div>
+</section>
+

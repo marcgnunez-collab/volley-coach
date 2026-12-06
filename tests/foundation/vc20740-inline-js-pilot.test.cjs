@@ -8,7 +8,7 @@ const read=name=>fs.readFileSync(path.join(require('node:path').resolve(__dirnam
 
 test('extracted cloud runtime retains frozen source bytes and a synchronous execution slot',()=>{
  const name='inline-v962-cloud-efficient-runtime.js';
- const js=read(name),html=read('index.html'),sw=read('service-worker.js');
+ const js=read(name),html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..')),sw=read('service-worker.js');
  assert.equal(crypto.createHash('sha256').update(js).digest('hex'),
   '0abd546c0066fd0f5c6b743e53915d6276267d71a85d156ffe6272ea9f657ccf');
  const tags=[...html.matchAll(/<script\b[^>]*>/g)].map(m=>m[0]);

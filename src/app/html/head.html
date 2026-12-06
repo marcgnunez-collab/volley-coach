@@ -1,0 +1,281 @@
+<!-- V17.5.0: scoped CSS cache and critical core preloads; script execution order unchanged. -->
+<link rel="preload" as="script" href="./vc2076-training-catalog-data.js?v=20.7.6">
+<link rel="preload" as="script" href="./002-core-training-v150-monolithic.js?v=20.7.6&amp;rev=20.17.0">
+<link rel="preload" as="script" href="./021-core-scouting-v150-monolithic.js?v=20.7.0&amp;rev=20.17.0">
+<script id="vc16060-performance-core">
+/* Performance Core V16.0.6.3: passive, local-only observability. No application state mutation. */
+(()=>{
+ 'use strict';
+ if(window.VC_PERFORMANCE_CORE)return;
+ const t0=performance.now();
+ const log={longTasks:0,longTaskTotalMs:0,longTaskMaxMs:0,longTaskRecent:[],navClicks:[],bootShownMs:null,bootReleasedMs:null,dclMs:null,loadMs:null};
+ const round=v=>Number.isFinite(Number(v))?Math.round(Number(v)*10)/10:null;
+ const current=()=>performance.now();
+ let observer=null;
+ try{
+  if(typeof PerformanceObserver==='function'&&PerformanceObserver.supportedEntryTypes?.includes('longtask')){
+   observer=new PerformanceObserver(list=>{
+    for(const entry of list.getEntries()){
+     log.longTasks++;log.longTaskTotalMs+=entry.duration;
+     log.longTaskMaxMs=Math.max(log.longTaskMaxMs,entry.duration);
+     log.longTaskRecent.push({atMs:round(entry.startTime),durationMs:round(entry.duration)});
+     if(log.longTaskRecent.length>20)log.longTaskRecent.shift();
+    }
+   });
+   observer.observe({type:'longtask',buffered:true});
+  }
+ }catch(_){observer=null;}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{log.dclMs=current()},{once:true});
+ else log.dclMs=current();
+ window.addEventListener('load',()=>{log.loadMs=current()},{once:true});
+ const bootObserver=new MutationObserver(()=>{
+  if(!document.documentElement.classList.contains('vc59-booting')){
+   log.bootReleasedMs=current();bootObserver.disconnect();
+  }
+ });
+ try{bootObserver.observe(document.documentElement,{attributes:true,attributeFilter:['class']})}catch(_){}
+ // These are observation-only navigation timings, not app lifecycle or state changes.
+ document.addEventListener('click',e=>{
+  const button=e.target?.closest?.('[data-v11-nav]');
+  if(!button||!window.requestAnimationFrame)return;
+  const start=current();const label=String(button.getAttribute('data-v11-nav')||'view').slice(0,32);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   log.navClicks.push({view:label,toSecondFrameMs:round(current()-start)});
+   if(log.navClicks.length>20)log.navClicks.shift();
+  }));
+ },true);
+ const basename=s=>{try{return new URL(s,location.href).pathname.split('/').pop().slice(0,100)}catch(_){return 'recurso'}};
+ function diagnostics(){
+  const nav=performance.getEntriesByType('navigation')[0];
+  const resources=performance.getEntriesByType('resource');
+  const scripts=resources.filter(r=>/\.js(?:$|[?#])/i.test(r.name));
+  const topScripts=scripts.slice().sort((a,b)=>b.duration-a.duration).slice(0,12)
+    .map(e=>({file:basename(e.name),durationMs:round(e.duration),transferKB:round(e.transferSize/1024)}));
+  const paints=performance.getEntriesByType('paint');
+  const fcp=paints.find(p=>p.name==='first-contentful-paint');
+  const memory=performance.memory?{
+   usedMB:round(performance.memory.usedJSHeapSize/1048576),
+   limitMB:round(performance.memory.jsHeapSizeLimit/1048576)
+  }:null;
+  const dom=document.getElementsByTagName('*').length;
+  return {
+   version:'16.0.6.2',capturedAt:new Date().toISOString(),
+   navigation:{type:nav?.type||'unknown',responseEndMs:round(nav?.responseEnd),
+     domContentLoadedMs:round(nav?.domContentLoadedEventEnd??log.dclMs),loadMs:round(nav?.loadEventEnd??log.loadMs),
+     fcpMs:round(fcp?.startTime),workspaceVisibleMs:round(log.bootReleasedMs)},
+   longTasks:{count:log.longTasks,totalMs:round(log.longTaskTotalMs),maxMs:round(log.longTaskMaxMs),recent:log.longTaskRecent.slice()},
+   resources:{scriptsObserved:scripts.length,scriptTransfersKB:round(scripts.reduce((n,e)=>n+e.transferSize,0)/1024),slowestScripts:topScripts},
+   ui:{domNodes:dom,navClicks:log.navClicks.slice(),uiScheduler:window.VC175_UI_SCHEDULER?.diagnostics?.()||null},
+   environment:{online:navigator.onLine,swControlled:!!navigator.serviceWorker?.controller,
+    deviceMemoryGB:navigator.deviceMemory??null,hardwareConcurrency:navigator.hardwareConcurrency??null,heap:memory},
+   modulesMissing:(window.VC_MODULE_LOAD_ERRORS||[]).length,
+   libraryDeferred:!!document.getElementById('ejercicios')&&!document.getElementById('ejercicios').classList.contains('active'),
+   note:'Mediciones locales; transferSize 0 puede indicar caché/SW. Segundo fotograma no significa carga completa.'
+  };
+ }
+ function fmt(v,s='ms'){return v==null?'—':v.toLocaleString('es-ES')+' '+s}
+ function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n}
+ function render(){
+  const panel=document.getElementById('vc60-diagnostics');if(!panel)return;
+  const d=diagnostics();const stats=panel.querySelector('#vc60-stat-grid');
+  stats.replaceChildren();
+  const metrics=[
+   ['HTML disponible',fmt(d.navigation.responseEndMs)],
+   ['DOM preparado',fmt(d.navigation.domContentLoadedMs)],
+   ['Interfaz visible',fmt(d.navigation.workspaceVisibleMs)],
+   ['Carga completa',fmt(d.navigation.loadMs)],
+   ['Bloqueos > 50 ms',String(d.longTasks.count)],
+   ['Tiempo bloqueado',fmt(d.longTasks.totalMs)],
+   ['Módulos observados',String(d.resources.scriptsObserved)],
+   ['Nodos DOM',d.ui.domNodes.toLocaleString('es-ES')],
+   ['Refrescos visuales agrupados',d.ui.uiScheduler?String(d.ui.uiScheduler.coalesced):'—'],
+   ['Coste máximo de actualización',d.ui.uiScheduler?fmt(d.ui.uiScheduler.maxCallbackMs):'—']
+  ];
+  for(const [name,value] of metrics){const box=el('div','vc60-kpi');box.append(el('small',null,name),el('strong',null,value));stats.append(box)}
+  const list=panel.querySelector('#vc60-slow-scripts');list.replaceChildren();
+  for(const s of d.resources.slowestScripts.slice(0,8)){
+   const r=el('div','vc60-resource');r.append(el('span',null,s.file),el('b',null,fmt(s.durationMs)));list.append(r);
+  }
+  if(!list.childNodes.length)list.append(el('div',null,'Todavía no hay recursos registrados.'));
+  const advice=panel.querySelector('#vc60-advice');
+  const recommendations=[];
+  if((d.navigation.workspaceVisibleMs||0)>2500)recommendations.push('Arranque lento: revisar scripts y tareas iniciales.');
+  if(d.longTasks.count>8)recommendations.push('Se detectan bloqueos del hilo principal; optimizar renders y cálculos.');
+  if(d.modulesMissing)recommendations.push('Faltan archivos JavaScript: comprobar publicación de GitHub.');
+  if(!d.environment.swControlled)recommendations.push('La página no está controlada por el service worker; vuelve a medir tras recargar.');
+  if(!recommendations.length)recommendations.push('Sin alertas claras en esta muestra; compara los resultados en PC y móvil.');
+  advice.textContent=recommendations.join(' ');
+ }
+ async function exportReport(){
+  const d=diagnostics();try{
+   const estimate=await navigator.storage?.estimate?.();
+   if(estimate)d.environment.storage={usedMB:round(estimate.usage/1048576),quotaMB:round(estimate.quota/1048576)};
+  }catch(_){}
+  const blob=new Blob([JSON.stringify(d,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='volley_coach_rendimiento_v17_5_0.json';
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ }
+ function open(){const panel=document.getElementById('vc60-diagnostics');if(!panel)return;panel.hidden=false;render();panel.scrollIntoView({block:'nearest',behavior:'smooth'});}
+ function close(){const p=document.getElementById('vc60-diagnostics');if(p)p.hidden=true;}
+ window.VC_PERFORMANCE_CORE={version:'16.0.6.2',diagnostics,open,close,refresh:render,exportReport};
+})();
+</script>
+<script id="vc1602-modules-diagnostic">
+window.VC_MODULE_LOAD_ERRORS=[];
+window.addEventListener('error',function(event){
+  const target=event.target;
+  if(!target||target.tagName!=='SCRIPT'||!target.src||!target.hasAttribute('data-vc-module'))return;
+  if(!window.VC_MODULE_LOAD_ERRORS.includes(target.src))window.VC_MODULE_LOAD_ERRORS.push(target.src);
+  console.error('[Volley Coach V17.12] Error al cargar módulo:',target.src);
+  const notify=()=>{
+    document.documentElement.classList.remove('v118-booting','v139-booting');
+    let alert=document.getElementById('vc1602-missing-modules');
+    if(!alert){
+      alert=document.createElement('div');
+      alert.id='vc1602-missing-modules';alert.setAttribute('role','alert');
+      alert.style.cssText='position:fixed;z-index:2147483647;left:12px;right:12px;top:12px;padding:16px 20px;background:#fff7ed;color:#7c2d12;border:2px solid #f97316;border-radius:8px;font:600 14px/1.5 system-ui,sans-serif;box-shadow:0 4px 24px #0003';
+      (document.body||document.documentElement).appendChild(alert);
+    }
+    const missing=window.VC_MODULE_LOAD_ERRORS.map(src=>{try{return new URL(src,location.href).pathname.split('/').pop()}catch(_){return src}});
+    alert.textContent='Volley Coach · No se han cargado '+missing.length+' módulos JavaScript: '+missing.join(', ')+'. Comprueba que los archivos están publicados en GitHub con los mismos nombres y rutas. No borres los datos locales; algunas funciones pueden no estar disponibles.';
+  };
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',notify,{once:true});else notify();
+},true);
+</script>
+
+<meta charset="UTF-8" />
+<!-- Critical V17.9 guard must load before the cloud engine can read remote state. -->
+<script id="vc1790-sync-safety" src="./154-vc1790-sync-safety.js?v=17.12.0" data-vc-module="true"></script>
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Volley Coach · Professional Workspace V19.1.6</title>
+<link rel="manifest" href="./manifest.webmanifest?v=17.4.1">
+<link rel="icon" type="image/png" sizes="48x48" href="./favicon-48.png?v=17.0.2">
+<meta name="theme-color" content="#071d35">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Volley Coach">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=17.4.1">
+<link rel="icon" type="image/png" href="./favicon-48.png?v=17.12.1">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
+<script id="v118-first-paint-guard">
+(()=>{
+  document.documentElement.classList.add('v118-booting','v139-booting');
+  try{document.documentElement.dataset.v118Workspace=localStorage.getItem('volley_workspace_v610')||'training'}catch(_){ }
+  setTimeout(()=>document.documentElement.classList.remove('v118-booting'),10000);
+})();
+</script>
+<style id="vc59-startup-style">
+html.vc59-booting #vc59-startup{display:flex!important;visibility:visible!important}
+#vc59-startup{position:fixed;inset:0;z-index:2147482000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;background:#f3f6fb;color:#173a61;font:500 13px/1.45 system-ui,-apple-system,Segoe UI,Arial,sans-serif;text-align:center}
+#vc59-startup .vc59-brand{font-weight:800;font-size:26px;letter-spacing:-.6px}
+#vc59-startup .vc59-subtitle{color:#697f96;max-width:360px}
+#vc59-startup .vc59-progress{width:min(240px,70vw);height:5px;background:#d8e4f1;border-radius:6px;overflow:hidden}
+#vc59-startup .vc59-progress:after{content:"";display:block;height:100%;width:var(--vc153-progress,5%);background:#2267bb;border-radius:6px;transition:width .2s ease}
+#vc59-startup .vc153-progress-label{font-size:11px;color:#8296a8;min-height:16px}
+#vc59-startup .vc153-recovery{display:none;flex-direction:column;gap:10px;align-items:center;margin-top:10px;max-width:340px}
+#vc59-startup .vc153-recovery[data-open="1"]{display:flex}
+#vc59-startup .vc153-recovery p{margin:0;color:#617b92;font-size:12px}
+#vc59-startup .vc153-recovery-actions{display:flex;gap:7px;justify-content:center;flex-wrap:wrap}
+#vc59-startup .vc153-recovery-actions button{cursor:pointer;min-height:38px;border:1px solid #bcd1e4;border-radius:8px;background:#fff;color:#174e81;font:750 12px system-ui;padding:9px 12px}
+#vc59-startup .vc153-recovery-actions .primary{background:#1b5b9f;color:#fff;border-color:#1b5b9f}
+html:not(.vc59-booting) #vc59-startup{display:none!important}
+</style>
+<script id="vc59-startup-runtime">
+/* V16.1.5.3: known working app restored; splash is informative, never a dead-end. */
+(()=>{
+  'use strict';
+  const root=document.documentElement;
+  root.classList.add('vc59-booting');
+  const expected=56;
+  let loaded=0,failed=0,done=false,readyAt=0;
+  function overlay(){return document.getElementById('vc59-startup')}
+  function progress(){
+    const el=overlay();if(!el||done)return;
+    const pct=Math.min(94,Math.round(8+86*loaded/expected));
+    el.querySelector('.vc59-progress')?.style.setProperty('--vc153-progress',pct+'%');
+    const label=el.querySelector('.vc153-progress-label');if(label)label.textContent=loaded+' de '+expected+' módulos preparados';
+    const title=el.querySelector('.vc59-subtitle');if(title)title.textContent='Preparando el espacio de trabajo…';
+  }
+  function release(){
+    if(done)return;done=true;readyAt=performance.now();
+    const el=overlay();if(el){el.querySelector('.vc59-progress')?.style.setProperty('--vc153-progress','100%');const label=el.querySelector('.vc153-progress-label');if(label)label.textContent='Interfaz preparada';}
+    requestAnimationFrame(()=>requestAnimationFrame(()=>root.classList.remove('vc59-booting')));
+  }
+  function diagnostics(){return {version:'16.1.5.4',ready:done,loaded,expected,failed,readyAt,booting:root.classList.contains('vc59-booting')}}
+  document.addEventListener('load',ev=>{if(ev.target?.tagName==='SCRIPT' && ev.target.hasAttribute('data-vc-module')){loaded++;progress();}},true);
+  document.addEventListener('error',ev=>{if(ev.target?.tagName==='SCRIPT' && ev.target.hasAttribute('data-vc-module')){failed++;showRecovery();}},true);
+  function showRecovery(){
+    if(done)return;
+    const el=overlay();if(!el)return;
+    const box=el.querySelector('.vc153-recovery');if(box)box.dataset.open='1';
+    const title=el.querySelector('.vc59-subtitle');if(title)title.textContent='La carga no ha terminado. Puedes reparar el inicio sin borrar datos.';
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',release,{once:true});else release();
+  window.addEventListener('load',release,{once:true});
+  setTimeout(showRecovery,8500);
+  window.VC_STARTUP_59={version:'16.1.5.4',diagnostics,showRecovery,release};
+  document.addEventListener('click',e=>{
+    if(e.target?.id==='vc153-recovery-page')location.href='./recuperacion.html?vc_recovery='+Date.now();
+    if(e.target?.id==='vc153-skip-visual'){
+      root.classList.remove('vc59-booting');
+      const el=overlay();if(el)el.style.display='none';
+      const message=document.getElementById('vc153-partial-warning');if(message)message.hidden=false;
+    }
+  });
+})();
+</script>
+<style id="v118-first-paint-style">html.v118-booting body,html.v139-booting body{visibility:hidden!important}
+</style>
+<!-- V16.0.3.7: Supabase is loaded asynchronously by v141EnsureCloudLibrary after first paint.
+     That existing loader calls initCloud() when it becomes available. -->
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+
+<link rel="stylesheet" href="./inline-styles-01.css?v=20.7.37">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<meta name="vc-recovery-build" content="16.1.5.3" />

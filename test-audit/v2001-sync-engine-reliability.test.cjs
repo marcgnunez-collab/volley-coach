@@ -86,7 +86,7 @@ test('manual force-sync does not mark a clean current revision dirty',async()=>{
  const status=x.api.diagnostics();assert.equal(status.dirty,false);assert.equal(x.writes(),0);
 });
 test('asset links and service worker include reliability dashboard without creating a second writer',()=>{
- const html=fs.readFileSync(path.join(root,'index.html'),'utf8'),sw=fs.readFileSync(path.join(root,'service-worker.js'),'utf8');
+ const html=require('../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'..')),sw=fs.readFileSync(path.join(root,'service-worker.js'),'utf8');
  assert.match(html,/209-vc2001-sync-reliability\.js\?v=20\.1\.0/);
  assert.match(html,/vc2001-sync-reliability\.css\?v=20\.1\.0/);
  assert.ok(html.includes('src="./inline-v20746-08-vc59-pwa-update-guard.js?v=20.7.46"'));

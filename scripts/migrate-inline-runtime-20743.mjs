@@ -5,6 +5,7 @@
  * from the exact V20.7.45 source. Four head scripts remain inline by design.
  * Does not touch application data, Supabase or IndexedDB.
  */
+import {readIndexHtml} from './html-source.mjs';
 import {readFileSync,existsSync,writeFileSync} from 'node:fs';
 import {join,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -14,7 +15,7 @@ import assert from 'node:assert/strict';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const manifest=JSON.parse(readFileSync(join(root,'scripts/inline-runtime-manifest-20743.json'),'utf8'));
 const digest=s=>createHash('sha256').update(s).digest('hex');
-const html=readFileSync(join(root,'index.html'),'utf8');
+const html=readIndexHtml(root);
 const scriptRE=/<script\b(?<attrs>[^>]*)>(?<body>[\s\S]*?)<\/script\s*>/gi;
 const idRE=/\bid="([^"]+)"/;
 const refs=Array.from(html.matchAll(scriptRE)).map(match=>({match,id:match.groups.attrs.match(idRE)?.[1]}));
@@ -97,6 +98,7 @@ export function verifyInlineRuntime(){
 if(process.argv[1]===fileURLToPath(import.meta.url)){
  const action=process.argv[2]||'--verify';
  if(action==='--extract-body-v20746'){
+  if(existsSync(join(root,'scripts/html-fragments.json')))throw Error('Historical extraction is retired on modular HTML sources');
   // Deliberately keep the four head scripts synchronous and inline: they guard
   // the first paint. Never merge classic scripts with separate lexical scopes.
   verifyInlineRuntime();

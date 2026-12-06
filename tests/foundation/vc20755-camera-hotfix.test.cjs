@@ -28,7 +28,7 @@ test('Delay profiles increase encoding quality without changing the remote publi
  for(const [name,w,h,fps,bps] of [['fluid',960,540,24,2400000],['balanced',1280,720,25,4000000],['high',1280,720,30,5500000]]){
   const p=profiles[name];assert.deepEqual([p.width,p.height,p.fps,p.bitrate],[w,h,fps,bps]);
  }
- const html=fs.readFileSync(require('node:path').join(require('node:path').resolve(__dirname,'../..'),'index.html'),'utf8');
+ const html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..'));
  for(const [key,p] of Object.entries(profiles))assert.match(html,new RegExp('value="'+key+'"[^>]*>'+p.label));
 });
 test('remote Delay uses synchronized canvas drawing and the motion hint only on its own track',async()=>{

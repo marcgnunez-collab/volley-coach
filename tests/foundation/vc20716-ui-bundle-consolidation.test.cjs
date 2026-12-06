@@ -17,7 +17,7 @@ const read=name=>{
  return readSource(require('node:path').resolve(__dirname,'../..'),name,target?{bundle:target,prefix:'VC20716',digest}:undefined);
 };
 const sha=data=>crypto.createHash('sha256').update(data).digest('hex');
-const html=read('index.html'),sw=read('service-worker.js');
+const html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..')),sw=read('service-worker.js');
 const groups={
  '102-vc1601-analysis-performance.js':[
  ['100-vc159-stats-video-runtime.js','4f7f1bd483d98c41e049abc52a796d4dd554c0e531c9d23df23d0b9d4205061d'],

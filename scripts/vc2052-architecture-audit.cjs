@@ -7,7 +7,7 @@ const path=require('node:path');
 const root=path.resolve(__dirname,'..');
 function count(text,regex){return [...text.matchAll(regex)].length;}
 function scan(directory=root){
- const html=fs.readFileSync(path.join(directory,'index.html'),'utf8');
+ const html=require('./html-source.mjs').readIndexHtml(directory);
  const list=fs.readdirSync(directory).filter(name=>fs.statSync(path.join(directory,name)).isFile());
  const scripts=[...html.matchAll(/<script\b[^>]*\bsrc=["']\.\/([^"'?#]+)(?:\?[^"']*)?["']/gi)].map(m=>m[1]);
  const styles=[...html.matchAll(/<link\b[^>]*\brel=["']stylesheet["'][^>]*\bhref=["']\.\/([^"'?#]+)(?:\?[^"']*)?["']/gi)].map(m=>m[1]);

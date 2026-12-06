@@ -179,7 +179,7 @@ test('Gestión has a manually refreshed performance panel with no timers, identi
 });
 
 test('V20.5.23 publishes a typed query, stable legacy adapter and no new scoring writer',()=>{
- const pkg=JSON.parse(read('package.json')),html=read('index.html'),sw=read('service-worker.js'),
+ const pkg=JSON.parse(read('package.json')),html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..')),sw=read('service-worker.js'),
   entry=read('src/vc2055-entry.ts'),legacy=read('190-vc1939-rally-search-pro.js');
  assert.equal(pkg.version,require('../../scripts/retained-legacy-assets.json').updatedIn);
  assert.ok(html.includes('vc2055-domain-core.mjs?v=20.7.0'));

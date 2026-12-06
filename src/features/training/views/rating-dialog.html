@@ -1,0 +1,14 @@
+<div id="exercise-rating-modal" class="pro-modal" onclick="if(event.target===this)cerrarValoracionEjercicio()">
+  <div class="pro-modal-card rating-modal-card">
+    <div class="pro-modal-head"><div><span class="pro-kicker">BIBLIOTECA INTELIGENTE</span><h2 id="rating-exercise-name">Valorar ejercicio</h2><p>La valoración queda ligada a la biblioteca compartida y ayuda a priorizar ejercicios efectivos.</p></div><button class="modal-close" onclick="cerrarValoracionEjercicio()">×</button></div>
+    <input id="rating-exercise-id" type="hidden">
+    <div class="rating-form">
+      <label><span>Valoración</span><select id="rating-score"><option value="5">5 · Excelente</option><option value="4">4 · Muy útil</option><option value="3" selected>3 · Correcto</option><option value="2">2 · Mejorable</option><option value="1">1 · No funcionó</option></select></label>
+      <label><span>Estado del ejercicio</span><select id="rating-status"><option value="">Sin etiqueta</option><option>Muy efectivo</option><option>Útil</option><option>Revisar</option><option>No repetir</option></select></label>
+      <label class="wide"><span>Observación</span><textarea id="rating-note" placeholder="Qué funcionó, con qué grupo, qué cambiarías…"></textarea></label>
+    </div>
+    <div id="rating-history" class="rating-history"></div>
+    <div class="player-form-actions"><button class="ghost" onclick="cerrarValoracionEjercicio()">Cancelar</button><button class="primary" onclick="guardarValoracionEjercicio()">Guardar valoración</button></div>
+  </div>
+</div>
+

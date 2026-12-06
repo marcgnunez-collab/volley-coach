@@ -1,0 +1,29 @@
+<section id="scout-safe" class="view">
+  <div class="v893-safe-shell">
+    <div class="v893-safe-hero">
+      <div><span class="pro-kicker">SCOUTING SAFE · V8.9.3</span><h2>Caja fuerte de scoutings</h2><p>Historial independiente de versiones, recuperación selectiva y lectura de la nube sin sobrescribir datos.</p></div>
+      <div class="v893-safe-actions"><button class="ghost" onclick="scoutV893OpenRecoveryCenter()">Recuperación avanzada</button><button class="ghost" onclick="scoutV893ExportVault()">Exportar caja fuerte</button><button class="primary" onclick="scoutV893CheckpointAll(true)">Proteger estado ahora</button></div>
+    </div>
+    <div class="v893-safe-kpis">
+      <div><span>Versiones</span><b id="v893-kpi-versions">0</b><small>copias independientes</small></div>
+      <div><span>Partidos protegidos</span><b id="v893-kpi-matches">0</b><small>con historial</small></div>
+      <div><span>Última copia</span><b id="v893-kpi-last">—</b><small id="v893-kpi-last-copy">sin checkpoint</small></div>
+      <div><span>Nube</span><b id="v893-kpi-cloud">—</b><small id="v893-kpi-cloud-copy">sin comprobar</small></div>
+    </div>
+    <section class="v893-safe-panel">
+      <div class="v893-safe-head"><div><span class="pro-kicker">PROTECCIÓN LOCAL</span><h3>Versiones guardadas</h3><p>Cada versión está fuera del estado principal. Un error de la lista de scoutings no borra este historial.</p></div><div class="v893-safe-tools"><select id="v893-team-filter" onchange="scoutV893RenderVault()"><option value="">Todos los equipos</option><option value="infantil">Infantil</option><option value="cadete">Cadete</option></select><select id="v893-reason-filter" onchange="scoutV893RenderVault()"><option value="">Todos los checkpoints</option><option value="manual">Manual</option><option value="autosave">Automático</option><option value="finalize">Finalización</option><option value="before-delete">Antes de borrar</option><option value="cloud">Nube</option><option value="restore">Restauración</option></select><button class="ghost" onclick="scoutV893RenderVault()">Actualizar</button></div></div>
+      <div id="v893-vault-status" class="v893-safe-status">Leyendo caja fuerte…</div>
+      <div id="v893-vault-list" class="v893-version-list"></div>
+    </section>
+    <section class="v893-safe-panel">
+      <div class="v893-safe-head"><div><span class="pro-kicker">SUPABASE · SOLO LECTURA</span><h3>Copias disponibles en nube</h3><p>Este botón solo hace SELECT. No aplica ni sube nada hasta que tú elijas restaurar un partido.</p></div><button class="primary" onclick="scoutV893CloudReadOnly()">Comprobar nube</button></div>
+      <div id="v893-cloud-status" class="v893-safe-status">Todavía no se ha consultado la nube.</div>
+      <div id="v893-cloud-list" class="v893-version-list"></div>
+    </section>
+    <section class="v893-safe-panel compact">
+      <div class="v893-safe-head"><div><span class="pro-kicker">REGLAS DE SEGURIDAD</span><h3>Cómo se protege un scouting</h3></div></div>
+      <div class="v893-security-grid"><article><b>1 · Estado normal</b><span>La lista habitual de partidos y scouting.</span></article><article><b>2 · Copia V7.0.2</b><span>Última copia completa por equipo en IndexedDB.</span></article><article><b>3 · Caja fuerte V8.9.3</b><span>Historial versionado; no se sobrescribe con cada guardado.</span></article><article><b>4 · Espejo nube</b><span>La última versión protegida de cada partido viaja también dentro del estado de Supabase.</span></article><article><b>5 · Pre-subida</b><span>Antes de subir a Supabase se lee y conserva localmente lo que había en nube.</span></article><article><b>6 · Backup V7.9</b><span>La exportación completa incluye también la Caja fuerte.</span></article></div>
+    </section>
+  </div>
+</section>
+

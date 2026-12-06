@@ -9,6 +9,6 @@ const expected={
 };
 test('four retired classic outputs reproduce V20.14.3 exactly and keep published URLs',async()=>{
  const {CLASSIC_BUILD_SOURCES,renderClassicAsset}=await import('../../scripts/build-classic-assets.mjs');
- const html=fs.readFileSync(path.join(root,'index.html'),'utf8'),sw=fs.readFileSync(path.join(root,'service-worker.js'),'utf8');
+ const html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..')),sw=fs.readFileSync(path.join(root,'service-worker.js'),'utf8');
  for(const [name,digest] of Object.entries(expected)){assert.ok(!fs.existsSync(path.join(root,name)),name);assert.ok(Object.hasOwn(CLASSIC_BUILD_SOURCES,name));const body=renderClassicAsset(root,name);assert.equal(createHash('sha256').update(body).digest('hex'),digest,name);new vm.Script(body.toString('utf8'),{filename:name});assert.ok(html.includes('./'+name),name);assert.ok(sw.includes("'./"+name+"'"),name);}
 });

@@ -61,7 +61,7 @@ test('V20.7.3 publishes all existing browser APIs with their original functions'
 });
 
 test('V20.7.3 loads the consolidated script once and preserves historical source parity',()=>{
- const html=read('index.html'),sw=read('service-worker.js');
+ const html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..')),sw=read('service-worker.js');
  assert.ok(html.includes(`${bundleName}?v=20.7.3`));
  assert.ok(sw.includes(`'./${bundleName}'`));
  for(const [name] of originals){
@@ -77,7 +77,7 @@ test('V20.7.3 historical list remains unchanged while later candidates accumulat
  assert.deepEqual(manifest.groups.slice(0,4).map(group=>group.files.length),[10,10,3,3]);
  assert.equal(manifest.groups.slice(0,4).flatMap(group=>group.files).length,26);
  assert.equal(new Set(names).size,names.length);
- const html=read('index.html'),sw=read('service-worker.js');
+ const html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..')),sw=read('service-worker.js');
  for(const name of names){
   assert.ok(!html.includes(`src="./${name}`),`${name}: no script load`);
   assert.ok(!html.includes(`href="./${name}`),`${name}: no CSS load`);

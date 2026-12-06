@@ -1,0 +1,24 @@
+<section id="competicion" class="view">
+  <div class="competition-shell">
+    <div class="competition-header">
+      <div><span class="pro-kicker">COMPETICIÓN</span><h2>Partidos y temporada competitiva</h2><p>Convocatorias, resultados y aprendizajes del partido conectados con el trabajo semanal.</p></div>
+      <button class="primary" onclick="abrirPartidoModal()">＋ Añadir partido</button>
+    </div>
+    <div class="competition-kpis">
+      <div class="competition-kpi"><span>Partidos jugados</span><b id="match-kpi-played">0</b><small id="match-kpi-record">0 V · 0 D</small></div>
+      <div class="competition-kpi"><span>Próximo partido</span><b id="match-kpi-next">—</b><small id="match-kpi-next-copy">Sin programar</small></div>
+      <div class="competition-kpi"><span>Sets</span><b id="match-kpi-sets">0–0</b><small>ganados · perdidos</small></div>
+      <div class="competition-kpi"><span>Convocatoria media</span><b id="match-kpi-roster">0</b><small>jugadores por partido</small></div>
+    </div>
+    <div class="competition-toolbar">
+      <select id="match-filter-status" onchange="renderCompetition()"><option value="">Todos los estados</option><option>Programado</option><option>Jugado</option><option>Aplazado</option><option>Cancelado</option></select>
+      <input id="match-search" placeholder="Buscar rival, competición o jornada…" oninput="renderCompetition()">
+    </div>
+    <div class="competition-grid">
+      <section class="competition-panel"><div class="competition-panel-head"><div><span class="pro-kicker">AGENDA</span><h3>Próximos partidos</h3></div></div><div id="match-upcoming"></div></section>
+      <section class="competition-panel"><div class="competition-panel-head"><div><span class="pro-kicker">RESULTADOS</span><h3>Últimos partidos</h3></div></div><div id="match-recent"></div></section>
+    </div>
+  </div>
+</section>
+
+

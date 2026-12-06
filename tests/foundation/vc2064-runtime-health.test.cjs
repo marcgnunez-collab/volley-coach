@@ -224,7 +224,7 @@ test('all report parts are immutable and the check cannot write match state',asy
 });
 
 test('V20.6.4 application shell, Vite exports and safe read-only policy are wired',()=>{
- const pkg=JSON.parse(read('package.json')),html=read('index.html');
+ const pkg=JSON.parse(read('package.json')),html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..'));
  assert.equal(pkg.version,require('../../scripts/retained-legacy-assets.json').updatedIn);
  assert.ok(require('../../scripts/foundation-suites.json').includes('vc2064-runtime-health.test.cjs'));
  assert.ok(html.includes('V20.6.4 · ESTABILIDAD Y DIAGNÓSTICO'));

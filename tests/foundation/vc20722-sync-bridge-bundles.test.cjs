@@ -89,7 +89,7 @@ test('classic browser boot exposes exactly the same APIs, listeners and local me
 });
 
 test('HTML uses one classic synchronous script at the old position, preserving surrounding DOM',()=>{
- const html=read('index.html');
+ const html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..'));
  const loaded=[...html.matchAll(/<script\b[^>]*\bsrc="\.\/([^"?]+)[^"]*"[^>]*><\/script>/g)]
   .map(match=>({name:match[1],tag:match[0],offset:match.index}));
  const current=loaded.filter(x=>x.name===bundle);
@@ -122,7 +122,7 @@ test('service worker no longer precaches eight originals; retirement inventory p
   .filter(name=>fs.existsSync(path.join(root,name))).length;
  assert.equal(audit.retainedPresent,actuallyPresent);
  assert.ok(read('021-core-scouting-v150-monolithic.js').includes('window.scoutUndoRally='));
- assert.ok(read('index.html').includes('id="vc20722-sync-bridge"'));
+ assert.ok(require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..')).includes('id="vc20722-sync-bridge"'));
 });
 
 test('Vite publication excludes retained historical assets while source files survive',()=>{

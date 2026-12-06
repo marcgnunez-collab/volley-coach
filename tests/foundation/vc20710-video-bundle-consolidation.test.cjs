@@ -14,7 +14,7 @@ const read=name=>{
  return readSource(require('node:path').resolve(__dirname,'../..'),name,target?{bundle:target,prefix:'VC20710',digest:oldHashes[name]}:undefined);
 };
 const sha=data=>crypto.createHash('sha256').update(data).digest('hex');
-const html=read('index.html'),sw=read('service-worker.js');
+const html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..')),sw=read('service-worker.js');
 const oldHashes={
  '024-v702-video-persistence-hotfix.js':'7db51e0814df8f869b55cf2755cb4e97d16552500f7a590f182cfdfe105e1ea6',
  '025-v710-video-analysis-module.js':'514b3311e32b28e6b23dd7c92177eec165b000c719ace32814273b6aadda1ce8',

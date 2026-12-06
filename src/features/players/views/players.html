@@ -1,0 +1,30 @@
+<section id="jugadores" class="view">
+  <div class="players-pro-shell">
+    <div class="players-pro-hero">
+      <div><span class="pro-kicker">PLAYER DEVELOPMENT</span><h2>Rendimiento individual</h2><p>Plantilla, desarrollo técnico, objetivos, carga y seguimiento del equipo activo.</p></div>
+      <div class="players-pro-hero-actions"><button class="ghost" onclick="exportarInformeEquipoJugadores()">Informe plantilla</button><button class="primary dashboard-main-btn" onclick="abrirNuevoJugador()">+ Añadir jugador</button></div>
+    </div>
+    <div class="players-pro-kpis">
+      <div class="players-pro-kpi"><span>Plantilla</span><b id="pp-kpi-total">0</b><small>jugadores</small></div>
+      <div class="players-pro-kpi"><span>Disponibles</span><b id="pp-kpi-available">0</b><small>para entrenar</small></div>
+      <div class="players-pro-kpi"><span>Evaluación pendiente</span><b id="pp-kpi-pending">0</b><small>&gt; 30 días</small></div>
+      <div class="players-pro-kpi"><span>Objetivos activos</span><b id="pp-kpi-goals">0</b><small>en seguimiento</small></div>
+      <div class="players-pro-kpi"><span>Seguimiento reciente</span><b id="pp-kpi-recent">0</b><small>evaluados en 30 días</small></div>
+    </div>
+    <div class="players-pro-toolbar">
+      <input id="pp-search" placeholder="Buscar jugador..." oninput="renderPlayers()">
+      <select id="pp-position-filter" onchange="renderPlayers()"><option value="">Todas las posiciones</option><option>Colocador</option><option>Receptor</option><option>Central</option><option>Opuesto</option><option>Líbero</option><option>Universal</option></select>
+      <select id="pp-status-filter" onchange="renderPlayers()"><option value="">Todos los estados</option><option>Disponible</option><option>Recuperación</option><option>Lesionado</option><option>Baja</option></select>
+      <button class="ghost" onclick="renderPlayers()">Actualizar</button>
+    </div>
+    <div class="players-pro-table-wrap">
+      <table class="players-pro-table">
+        <thead><tr><th>Jugador</th><th>Posición</th><th>Estado</th><th>Nivel actual</th><th>Tendencia</th><th>30 días</th><th>Prioridad</th><th></th></tr></thead>
+        <tbody id="pp-table-body"></tbody>
+      </table>
+      <div id="pp-empty" class="players-empty hidden"><strong>No hay jugadores registrados.</strong>Añade la plantilla para empezar a medir el desarrollo individual.</div>
+    </div>
+  </div>
+</section>
+
+

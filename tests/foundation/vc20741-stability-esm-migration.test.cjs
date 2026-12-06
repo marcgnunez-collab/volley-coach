@@ -81,7 +81,7 @@ test('DOM inspection matches legacy output without writing into the application'
  assert.deepEqual(next,prev);
 });
 test('Classic fallback stays in source; Vite compiles the replacement only once',()=>{
- const html=read('index.html'),config=read('vite.config.mjs');
+ const html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..')),config=read('vite.config.mjs');
  assert.match(html,/<script id="vc1661-runtime-stability" src="\.\/142-vc1661-runtime-stability\.js\?v=16\.6\.1" data-vc-module="true" defer><\/script>/);
  assert.match(config,/removeMigratedClassicForVite\(\)/);
  assert.match(config,/excludedFromPublication\(entry\.name,retired\)/);

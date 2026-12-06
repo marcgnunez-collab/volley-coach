@@ -80,7 +80,7 @@ test('V20.7.4 browser globals and handlers match the four separate scripts',()=>
 });
 
 test('V20.7.4 loads only two bundles instead of six original files',()=>{
- const html=read('index.html'),sw=read('service-worker.js');
+ const html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..')),sw=read('service-worker.js');
  const links=[...html.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*href="\.\/([^"?]+)/g)].map(m=>m[1]);
  const scriptRefs=[...html.matchAll(/<script\b[^>]*src="\.\/([^"?]+)/g)].map(m=>m[1]);
  assert.equal(links.filter(x=>x===styleName).length,1);

@@ -1,0 +1,157 @@
+<section id="scout-matchup" class="view">
+  <div class="scout-v670-shell">
+    <div class="scout-v670-hero">
+      <div><span class="pro-kicker">ROTATION MATCH-UP CENTER</span><h2>Match-up de rotaciones</h2><p>Compara nuestra R1–R6 contra la R1–R6 rival. Detecta cruces favorables, rotaciones críticas y patrones de ataque a partir de los rallies realmente scoutados.</p></div>
+      <div class="scout-v670-actions"><button class="ghost" onclick="showView('scout-plan',botonVista('scout-plan'))">Plan de partido</button><button class="ghost" onclick="scoutV670ExportCSV()">CSV matriz</button><button class="primary dashboard-main-btn" onclick="scoutV670Render()">Actualizar análisis</button></div>
+    </div>
+    <div class="scout-v670-toolbar">
+      <label><span>Rival</span><select id="scout-v670-rival" onchange="scoutV670RivalChanged()"></select></label>
+      <label><span>Muestra histórica</span><select id="scout-v670-period" onchange="scoutV670Render()"><option value="all">Todo el histórico</option><option value="3">Últimos 3 partidos</option><option value="5">Últimos 5 partidos</option><option value="10">Últimos 10 partidos</option></select></label>
+      <label><span>Set</span><select id="scout-v670-set" onchange="scoutV670Render()"><option value="">Todos</option><option value="1">Set 1</option><option value="2">Set 2</option><option value="3">Set 3</option><option value="4">Set 4</option><option value="5">Set 5</option></select></label>
+      <label><span>Métrica principal</span><select id="scout-v670-metric" onchange="scoutV670Render()"><option value="point">Puntos ganados</option><option value="sideout">Side-out</option><option value="break">Break point</option></select></label>
+      <label><span>Muestra mínima</span><select id="scout-v670-min" onchange="scoutV670Render()"><option value="3">3 rallies</option><option value="5" selected>5 rallies</option><option value="10">10 rallies</option></select></label>
+      <div class="actions"><button class="ghost" onclick="scoutV670Reset()">Limpiar</button></div>
+    </div>
+    <div id="scout-v670-kpis" class="scout-v670-kpis"></div>
+    <div class="scout-v670-grid">
+      <section class="scout-v670-card"><div class="scout-v670-card-head"><div><span class="pro-kicker">6 × 6</span><h3>Matriz de enfrentamientos</h3><small>Filas = nuestra rotación · columnas = rotación rival. Pulsa una celda para abrir el detalle.</small></div></div><div id="scout-v670-matrix"></div><div class="scout-v670-legend"><span><i class="good"></i> favorable</span><span><i class="bad"></i> desfavorable</span><span><i></i> equilibrado</span><span><i class="low"></i> muestra reducida</span></div></section>
+      <section class="scout-v670-card"><div class="scout-v670-card-head"><div><span class="pro-kicker">STAFF READING</span><h3>Lectura del match-up</h3><small>Los avisos solo se consideran fuertes cuando alcanzan la muestra mínima.</small></div></div><div id="scout-v670-insights" class="scout-v670-insights"></div><div id="scout-v670-selected" class="scout-v670-selected" style="margin-top:12px"></div></section>
+      <section class="scout-v670-card wide"><div class="scout-v670-card-head"><div><span class="pro-kicker">ROTATION PROFILE</span><h3>Resumen por nuestra rotación</h3><small>Cómo responde cada R1–R6 frente a las distintas rotaciones rivales observadas.</small></div></div><div id="scout-v670-own-summary"></div></section>
+    </div>
+  </div>
+</section>
+
+<div id="scout-v670-drill-modal" class="pro-modal" onclick="if(event.target===this)scoutV670CloseDrill()">
+  <div class="pro-modal-card scout-v670-modal-card">
+    <div class="pro-modal-head"><div><span class="pro-kicker">ROTATION MATCH-UP</span><h2 id="scout-v670-drill-title">R1 vs R1</h2><p id="scout-v670-drill-subtitle">Detalle de rallies y patrones</p></div><button class="modal-close" onclick="scoutV670CloseDrill()">×</button></div>
+    <div id="scout-v670-drill-kpis" class="scout-v670-drill-kpis"></div>
+    <div id="scout-v670-drill-body"></div>
+  </div>
+</div>
+
+
+
+
+<div id="scout-v6100-court-modal" class="pro-modal" onclick="if(event.target===this)scoutV6100CloseCourt()">
+  <div class="pro-modal-card scout-v6100-court-card v880-court-card">
+    <div class="pro-modal-head">
+      <div><span class="pro-kicker">DATAVOLLEY COURT · V8.8</span><h2>Pista interactiva 1–9</h2><p id="scout-v880-court-help">Selecciona origen y destino con zonas DataVolley. Puedes trabajar por zona, subzona A–D o coordenada exacta.</p></div>
+      <button class="modal-close" onclick="scoutV6100CloseCourt()">×</button>
+    </div>
+    <div class="scout-v6100-court-form v880-court-form">
+      <label><span>Fundamento</span><select id="scout-v6100-court-skill"><option value="S">Saque</option><option value="R">Recepción</option><option value="E">Colocación</option><option value="A" selected>Ataque</option><option value="B">Bloqueo</option><option value="D">Defensa</option><option value="F">Freeball</option><option value="C">Cobertura</option></select></label>
+      <label><span>Valoración</span><select id="scout-v6100-court-eval"><option>#</option><option>+</option><option selected>!</option><option>-</option><option>/</option><option>=</option></select></label>
+      <label><span>Precisión</span><select id="scout-v880-court-precision"><option value="zone">Zona 1–9</option><option value="subzone" selected>Subzona A–D</option><option value="coordinate">Coordenada exacta</option></select></label>
+      <label id="scout-v880-court-attack-mode-wrap"><span>Ataque</span><select id="scout-v880-court-attack-mode"><option value="zones">Destino por zonas</option><option value="cones">Dirección por conos</option></select></label>
+      <label class="v880-court-actions"><span>Acción</span><div class="actions"><button class="ghost" onclick="scoutV6100CourtClear()">Limpiar</button><button class="ghost" onclick="scoutV6100CourtApply(false)">Aplicar</button><button class="primary" onclick="scoutV6100CourtApply(true)">Registrar</button></div></label>
+    </div>
+    <div class="v880-dv-orientation"><b>Orientación DataVolley · nuestro campo:</b><span>RED arriba · fondo abajo · 4-3-2 / 7-8-9 / 5-6-1</span></div>
+    <div class="scout-v6100-zone-layout v880-zone-layout">
+      <section id="scout-v880-origin-panel" class="scout-v6100-zone-panel v880-zone-panel">
+        <h3>Zona de origen</h3>
+        <div id="scout-v6100-origin-grid" class="scout-v6100-zone-grid v880-dv-grid" aria-label="Pista de origen"></div>
+        <div id="scout-v880-origin-detail" class="v880-location-detail">Origen —</div>
+      </section>
+      <section id="scout-v880-dest-panel" class="scout-v6100-zone-panel v880-zone-panel">
+        <h3>Zona de destino</h3>
+        <div id="scout-v6100-dest-grid" class="scout-v6100-zone-grid v880-dv-grid" aria-label="Pista de destino"></div>
+        <div id="scout-v880-cone-grid" class="v880-cone-grid hidden" aria-label="Conos de ataque"></div>
+        <div id="scout-v880-dest-detail" class="v880-location-detail">Destino —</div>
+      </section>
+      <div id="scout-v6100-path" class="scout-v6100-path v880-path">Origen — → Destino —</div>
+    </div>
+    <div class="v880-court-foot">
+      <span><b>Subzonas:</b> A = abajo derecha · B = arriba derecha · C = arriba izquierda · D = abajo izquierda.</span>
+      <span><b>Recepción/defensa:</b> el toque físico se guarda como <code>contact_zone</code>; la trayectoria DataVolley se hereda automáticamente del saque/ataque anterior.</span>
+    </div>
+  </div>
+</div>
+
+<div id="scout-v6100-rival-modal" class="pro-modal" onclick="if(event.target===this)scoutV6100CloseRivalProfile()">
+  <div class="pro-modal-card scout-v6100-rival-card">
+    <div class="pro-modal-head"><div><span class="pro-kicker">OPPONENT DATABASE</span><h2>Plantilla persistente del rival</h2><p>Los jugadores conservan una identidad estable aunque cambien de dorsal entre partidos.</p></div><button class="modal-close" onclick="scoutV6100CloseRivalProfile()">×</button></div>
+    <div class="scout-v6100-rival-head"><label><span>Rival</span><input id="scout-v6100-rival-name" readonly></label><button class="ghost" onclick="scoutV6100ImportCurrentRivalLineup()">Importar seis en pista</button></div>
+    <div id="scout-v6100-rival-list" class="scout-v6100-rival-list"></div>
+    <div class="scout-v6100-rival-tools"><button class="ghost" onclick="scoutV6100AddRivalPlayer()">＋ Añadir jugador</button><span style="flex:1"></span><button class="ghost" onclick="scoutV6100CloseRivalProfile()">Cancelar</button><button class="primary" onclick="scoutV6100SaveRivalProfile()">Guardar plantilla rival</button></div>
+  </div>
+</div>
+
+<div id="scout-v6100-post-modal" class="pro-modal" onclick="if(event.target===this)scoutV6100ClosePostMatch()">
+  <div class="pro-modal-card scout-v6100-post-card">
+    <div class="pro-modal-head"><div><span class="pro-kicker">POST-MATCH REPORT</span><h2 id="scout-v6100-post-title">Partido completado</h2><p id="scout-v6100-post-subtitle">Resumen automático del registro.</p></div><button class="modal-close" onclick="scoutV6100ClosePostMatch()">×</button></div>
+    <div id="scout-v6100-post-kpis" class="scout-v6100-post-kpis"></div><div id="scout-v6100-post-body" class="scout-v6100-post-grid"></div>
+    <div class="player-form-actions"><button class="ghost" onclick="scoutV690OpenReview()">Revisar scout</button><button class="ghost" onclick="return scoutV752ExportOfficialPDF()">PDF hoja oficial</button><button class="primary" onclick="scoutV6100ClosePostMatch()">Cerrar</button></div>
+  </div>
+</div>
+
+<div id="scout-v690-workflow-modal" class="pro-modal" onclick="if(event.target===this)scoutV690CloseWorkflow()">
+  <div class="pro-modal-card scout-v690-modal-card">
+    <div class="pro-modal-head"><div><span class="pro-kicker">SCOUTING WORKFLOW PRO</span><h2>Configuración de trabajo</h2><p>Atajos, códigos personalizados y flujo de entrada rápida.</p></div><button class="modal-close" onclick="scoutV690CloseWorkflow()">×</button></div>
+    <div class="scout-v690-settings-grid">
+      <section class="scout-v690-settings-card"><h3>Atajos de partido</h3><div class="scout-v690-shortcuts">
+        <label><span>Punto nuestro</span><select id="scout-v690-key-ours"><option value="ALT_UP">Alt + ↑</option><option value="CTRL_UP">Ctrl + ↑</option></select></label>
+        <label><span>Punto rival</span><select id="scout-v690-key-rival"><option value="ALT_DOWN">Alt + ↓</option><option value="CTRL_DOWN">Ctrl + ↓</option></select></label>
+        <label><span>Deshacer</span><select id="scout-v690-key-undo"><option value="ALT_Z">Alt + Z</option><option value="CTRL_SHIFT_Z">Ctrl + Shift + Z</option></select></label>
+        <label><span>Foco código</span><select id="scout-v690-key-code"><option value="ALT_C">Alt + C</option><option value="CTRL_K">Ctrl + K</option></select></label>
+      </div><p>En el campo de código: F1=#, F2=+, F3=!, F4=-, F5=/ y F6==.</p></section>
+      <section class="scout-v690-settings-card"><h3>Modo Live</h3><label class="scout-auto-check"><input id="scout-v690-auto-focus" type="checkbox" checked><span>Devolver siempre el foco a la consola después de registrar una acción</span></label><label class="scout-auto-check" style="margin-top:7px"><input id="scout-v690-compact-default" type="checkbox"><span>Abrir el scouting en modo Live compacto</span></label><p>El modo compacto deja visibles marcador, rotaciones, pista, consola y controles de punto.</p></section>
+      <section class="scout-v690-settings-card wide"><h3>Aliases de códigos</h3><div class="scout-v690-alias-grid"><label><span>Fundamentos · ALIAS=CÓDIGO</span><textarea id="scout-v690-skill-aliases" placeholder="SV=S\nREC=R\nCOL=E\nAT=A"></textarea></label><label><span>Combinaciones · ALIAS=CÓDIGO</span><textarea id="scout-v690-combo-aliases" placeholder="PIPA=PIPE\nPRIMERO=1T\nCORTA=31"></textarea></label></div><div class="scout-v690-help">Ejemplo: si guardas <b>REC=R</b>, podrás escribir <code>7REC#</code>. Si guardas <b>PIPA=PIPE</b>, podrás escribir <code>3E+:PIPA^K1</code>. El archivo sigue guardando el código canónico.</div></section>
+      <section class="scout-v690-settings-card wide"><h3>Favoritos de código</h3><label style="display:flex;flex-direction:column;gap:4px"><span style="font-size:8px;font-weight:900;text-transform:uppercase;color:#71808c">Una línea por botón · ETIQUETA=CÓDIGO</span><textarea id="scout-v6100-favorite-codes" style="min-height:110px;font:11px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" placeholder="REC #=7R#
+ATAQUE Z4=12A#.4>5:Z4^K1@2
+BLOQUEO=6B#"></textarea></label><div class="scout-v690-help">Los favoritos se registran con un solo toque. Puedes usar dorsal fijo o dejar <code>{N}</code> y Volley Coach usará el jugador seleccionado en la consola manual.</div></section>
+    </div>
+    <div class="player-form-actions"><button class="ghost" onclick="scoutV690ResetSettings()">Restablecer</button><button class="ghost" onclick="scoutV690CloseWorkflow()">Cancelar</button><button class="primary" onclick="scoutV690SaveSettings()">Guardar configuración</button></div>
+  </div>
+</div>
+
+<div id="scout-v690-event-modal" class="v124-legacy-modal-stub" hidden inert aria-hidden="true"><p id="scout-v690-event-context"></p><select id="scout-v690-event-type"><option value="timeout_ours">Tiempo muerto nuestro</option><option value="timeout_opponent">Tiempo muerto rival</option><option value="challenge_ours">Challenge nuestro</option><option value="challenge_opponent">Challenge rival</option><option value="card">Tarjeta / sanción</option><option value="injury">Lesión / atención</option><option value="interruption">Interrupción</option><option value="note">Nota táctica</option></select><input id="scout-v690-event-subject" placeholder="Opcional · ej. #7 Marc"><textarea id="scout-v690-event-note"></textarea></div>
+
+<div id="scout-v690-review-modal" class="pro-modal" onclick="if(event.target===this)scoutV690CloseReview()">
+  <div class="pro-modal-card scout-v690-modal-card">
+    <div class="pro-modal-head"><div><span class="pro-kicker">CONTROL DE CALIDAD</span><h2>Revisión del scouting</h2><p>Detecta rallies incompletos antes de utilizar los datos para análisis y vídeo.</p></div><button class="modal-close" onclick="scoutV690CloseReview()">×</button></div>
+    <div id="scout-v690-review-kpis" class="scout-v690-review-kpis"></div>
+    <div id="scout-v690-review-summary"></div>
+    <div id="scout-v690-review-issues" class="scout-v690-issues"></div>
+    <div class="player-form-actions"><button class="ghost" onclick="scoutV690ExportQualityCSV()">CSV incidencias</button><button class="primary" onclick="scoutV690CloseReview()">Cerrar</button></div>
+  </div>
+</div>
+
+
+<div id="scout-v892-recovery-modal" class="pro-modal" onclick="if(event.target===this)scoutV892CloseRecoveryCenter()">
+  <div class="pro-modal-card scout-v892-card">
+    <div class="pro-modal-head">
+      <div><span class="pro-kicker">V8.9.2 · RECUPERACIÓN AVANZADA</span><h2>Centro de recuperación de scoutings</h2><p>Busca copias en todas las fuentes locales sin sobrescribirlas.</p></div>
+      <button class="modal-close" onclick="scoutV892CloseRecoveryCenter()">×</button>
+    </div>
+    <div class="scout-v892-toolbar">
+      <button class="ghost" onclick="scoutV892ScanRecovery()">↻ Volver a buscar</button>
+      <button class="primary" onclick="scoutV892RestoreAll()">Restaurar recuperables</button>
+      <button class="ghost" onclick="document.getElementById('scout-v892-import').click()">Importar copia JSON</button>
+      <button class="ghost" onclick="scoutV892ExportInventory()">Exportar diagnóstico</button>
+      <input id="scout-v892-import" type="file" accept=".json,application/json" class="hidden" onchange="scoutV892ImportRecoveryFile(event)">
+    </div>
+    <div id="scout-v892-status" class="scout-v892-status">Preparando inventario…</div>
+    <div id="scout-v892-sources" class="scout-v892-sources"></div>
+    <div id="scout-v892-list" class="scout-v892-list"></div>
+    <div class="scout-v892-note"><b>No borres los datos del sitio.</b> Si el scouting no aparece aquí, este navegador ya no conserva una copia local recuperable. Entonces hará falta un JSON anterior, backup V7.9, nube con versión anterior u otro dispositivo.</div>
+  </div>
+</div>
+<div id="scout-v680-recovery-modal" class="pro-modal" onclick="if(event.target===this)scoutV680CloseRecovery()">
+  <div class="pro-modal-card scout-v680-modal-card">
+    <div class="pro-modal-head"><div><span class="pro-kicker">MATCH RELIABILITY · V6.8</span><h2>Centro de recuperación</h2><p>Estado local, integridad y copias independientes del scouting activo.</p></div><button class="modal-close" onclick="scoutV680CloseRecovery()">×</button></div>
+    <div id="scout-v680-recovery-status" class="scout-v680-status-grid"></div>
+    <div id="scout-v680-recovery-snapshots" class="scout-v680-recovery-grid"></div>
+    <div style="margin-top:13px"><div class="scout-panel-head"><div><span class="pro-kicker">VALIDACIÓN</span><h3>Integridad del partido</h3></div></div><div id="scout-v680-issues" class="scout-v680-issues"></div></div>
+    <div class="scout-v680-footer-actions"><div><button class="ghost" onclick="scoutV680DownloadBackup()">Descargar copia JSON</button><button class="ghost" onclick="document.getElementById('scout-v680-import').click()">Importar copia</button><input id="scout-v680-import" class="hidden" type="file" accept=".json,application/json" onchange="scoutV680ImportBackup(event)"></div><div><button class="ghost" onclick="scoutV680Backup('manual',true)">Proteger estado ahora</button><button class="primary" onclick="scoutV680CloseRecovery()">Cerrar</button></div></div>
+  </div>
+</div>
+
+<div id="scout-v680-rally-modal" class="pro-modal" onclick="if(event.target===this)scoutV680CloseRallyEditor()">
+  <div class="pro-modal-card scout-v680-modal-card">
+    <div class="pro-modal-head"><div><span class="pro-kicker">EDICIÓN SEGURA</span><h2 id="scout-v680-rally-title">Rallies del set</h2><p id="scout-v680-rally-subtitle">Solo se editan acciones. Marcador, ganador y rotaciones permanecen bloqueados.</p></div><button class="modal-close" onclick="scoutV680CloseRallyEditor()">×</button></div>
+    <div id="scout-v680-rally-body"></div>
+    <div id="scout-v680-rally-footer" class="scout-v680-footer-actions"><div></div><div><button class="ghost" onclick="scoutV680CloseRallyEditor()">Cerrar</button></div></div>
+  </div>
+</div>
+
+

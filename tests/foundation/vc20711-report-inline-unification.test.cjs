@@ -15,7 +15,7 @@ const read=name=>{
  return readSource(require('node:path').resolve(__dirname,'../..'),name,old?{bundle:'030-v752-native-pdf-fix.js',prefix:'VC20711',digest:old[1]}:undefined);
 };
 const sha=data=>crypto.createHash('sha256').update(data).digest('hex');
-const html=read('index.html'),sw=read('service-worker.js');
+const html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..')),sw=read('service-worker.js');
 const bundle=readSource(path.resolve(__dirname,'../..'),'030-v752-native-pdf-fix.js');
 const sources=[
  ['029-v750-professional-reports-module.js','a50a6dbabdb4d81490ef2f08095aca2b9f8e8998f236131ab0c0f4857aefb63e'],

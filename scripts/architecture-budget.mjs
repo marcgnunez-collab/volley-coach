@@ -1,5 +1,6 @@
 // Architecture regression guard. Byte counts are exact; global names and initial
 // gzip are static proxies, not measured browser heap or actual network traffic.
+import {readIndexHtml} from './html-source.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -37,7 +38,7 @@ export function measure(dir){
  const names=files(dir),js=names.filter(n=>n.endsWith('.js')&&n!=='service-worker.js'),css=names.filter(n=>n.endsWith('.css'));
  const size=n=>fs.statSync(path.join(dir,n)).size, sum=list=>list.reduce((v,n)=>v+size(n),0);
  const canonicalStyles=[...nestedStyles(dir,'src/styles'),...nestedStyles(dir,'assets')];
- const html=fs.readFileSync(path.join(dir,'index.html'),'utf8'),initial=initialAssets(dir,html);
+ const html=readIndexHtml(dir),initial=initialAssets(dir,html);
  // Follow static ESM dependencies of the fingerprinted initial entry. Dynamic
  // imports are intentionally excluded; service worker precache is separate.
  const pending=[...initial],seen=new Set(initial);
@@ -48,7 +49,7 @@ export function measure(dir){
    if(!seen.has(dep)&&fs.existsSync(path.join(dir,dep))){seen.add(dep);pending.push(dep);}
   }
  }
- return {rootClassicFiles:js.length,rootClassicBytes:sum(js),rootCssBytes:sum(css),totalStylesheetBytes:sum(css)+sum(canonicalStyles),indexBytes:size('index.html'),classicGlobalNames:globalNames(dir,js),initialLocalAssetCount:seen.size,initialLocalGzipBytes:gzipSync(Buffer.from(html)).length+[...seen].reduce((n,f)=>n+gzipSync(fs.existsSync(path.join(dir,f))?fs.readFileSync(path.join(dir,f)):Object.hasOwn(STYLE_SOURCES,f)?fs.readFileSync(path.join(dir,STYLE_SOURCES[f])):renderClassicAsset(dir,f)).length,0)};
+ return {rootClassicFiles:js.length,rootClassicBytes:sum(js),rootCssBytes:sum(css),totalStylesheetBytes:sum(css)+sum(canonicalStyles),indexBytes:size('index.html'),assembledHtmlBytes:Buffer.byteLength(html),classicGlobalNames:globalNames(dir,js),initialLocalAssetCount:seen.size,initialLocalGzipBytes:gzipSync(Buffer.from(html)).length+[...seen].reduce((n,f)=>n+gzipSync(fs.existsSync(path.join(dir,f))?fs.readFileSync(path.join(dir,f)):Object.hasOwn(STYLE_SOURCES,f)?fs.readFileSync(path.join(dir,STYLE_SOURCES[f])):renderClassicAsset(dir,f)).length,0)};
 }
 export function checkBudget(metrics,limits){return Object.entries(limits).flatMap(([key,limit])=>!Number.isSafeInteger(limit)||!Number.isSafeInteger(metrics[key])||metrics[key]>limit?[`${key}: ${metrics[key]} > ${limit} (or invalid metric)`]:[]);}
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){

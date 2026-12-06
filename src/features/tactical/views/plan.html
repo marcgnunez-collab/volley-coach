@@ -1,0 +1,17 @@
+<section id="scout-plan" class="view">
+  <div class="scout-v660-shell">
+    <div class="scout-v660-hero">
+      <div><span class="pro-kicker">MATCH PREPARATION CENTER</span><h2>Plan de partido</h2><p>Convierte el histórico del rival en decisiones de saque, bloqueo y defensa. Las recomendaciones automáticas muestran la muestra que las sostiene y quedan editables por el staff.</p></div>
+      <div class="scout-v660-actions"><button class="ghost" onclick="showView('scout-analysis',botonVista('scout-analysis'))">Abrir análisis</button><button class="ghost" onclick="scoutV660ExportPDF()">Informe PDF</button><button class="primary dashboard-main-btn" onclick="scoutV660Generate()">Generar / actualizar plan</button></div>
+    </div>
+    <div class="scout-v660-toolbar">
+      <label><span>Rival</span><select id="scout-v660-rival" onchange="scoutV660RivalChanged()"></select></label>
+      <label><span>Muestra</span><select id="scout-v660-period" onchange="scoutV660PeriodChanged()"><option value="all">Todo el histórico</option><option value="3">Últimos 3 partidos</option><option value="5">Últimos 5 partidos</option><option value="10">Últimos 10 partidos</option></select></label>
+      <label><span>Partido asociado</span><select id="scout-v660-linked-match" onchange="scoutV660LinkedMatchChanged()"><option value="">Sin asociar</option></select></label>
+      <div class="actions"><button class="ghost" onclick="scoutV660Save()">Guardar</button><button id="scout-v660-ready-btn" class="ghost" onclick="scoutV660ToggleReady()">Marcar listo</button></div>
+    </div>
+    <div id="scout-v660-kpis" class="scout-v660-kpis"></div>
+    <div id="scout-v660-body"></div>
+  </div>
+</section>
+

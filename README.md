@@ -9,6 +9,7 @@ Requisitos: Node.js 24 o superior, npm. `npm ci`, `npm run dev`. Para comprobar 
 ## Estructura
 
 - `legacy-src/scouting/`: 17 fragmentos ordenados del código clásico de Scouting. El archivo raíz `021-core-scouting-v150-monolithic.js` es una salida generada, no una segunda fuente editable.
+- `index.html`: shell de montaje (no se publica directamente). Vite compone los fragmentos registrados en `scripts/html-fragments.json`. Cabecera y arranque: `src/app/html/`; pantallas y diálogos: `src/features/*/views/`. No editar una copia generada de `dist/index.html`.
 - `src/`: `features/` para módulos funcionales, `domain/` para reglas compartidas, `infrastructure/` para persistencia y recuperación, `app/` para arranque y `state/` para contratos compartidos.
 - `tests/foundation/`: suites de arquitectura y regresión, ejecutadas explícitamente por `test:foundation`.
 - `test-audit/`: ensayos de sincronización, fixtures y recuperación real (se mantienen las rutas de navegador en esta fase).

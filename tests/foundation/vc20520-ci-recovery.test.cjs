@@ -40,7 +40,7 @@ test('two-device regression exercises recovered checkpoint, CAS acknowledgement 
 });
 
 test('V20.5.20 release does not mount an alternative point writer or alter native CAS and journal modules',()=>{
- const pkg=require('../../package.json'),html=read('index.html'),sw=read('service-worker.js');
+ const pkg=require('../../package.json'),html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..')),sw=read('service-worker.js');
  assert.equal(pkg.version,require('../../scripts/retained-legacy-assets.json').updatedIn);
  assert.ok(require('../../scripts/foundation-suites.json').includes('vc20520-ci-recovery.test.cjs'));
  assert.ok(html.includes('vc2055-domain-core.mjs?v=20.7.0'));
