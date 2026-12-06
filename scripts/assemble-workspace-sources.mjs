@@ -33,6 +33,9 @@ export const BUILD_ONLY_WORKSPACES=Object.freeze([
 ]);
 const buildOnly=new Set(BUILD_ONLY_WORKSPACES);
 const VIDEO_HELPERS=[
+ {marker:'VC_VIDEO_RELIABILITY_MODEL',source:'reliability-model.mjs',parts:new Set(['161-vc1820-video-reliability.js'])},
+ {marker:'VC_VIDEO_RELIABILITY_CONTROLLER',source:'reliability-controller.mjs',parts:new Set(['161-vc1820-video-reliability.js'])},
+ {marker:'VC_VIDEO_TRANSPORT_CONTROLLER',source:'transport-controller.mjs',parts:new Set(['160-vc1810-video-studio-layout.js'])},
  {marker:'VC_VIDEO_VISIBLE_REFRESH',source:'visible-refresh.mjs',parts:new Set(['160-vc1810-video-studio-layout.js','161-vc1820-video-reliability.js','162-vc1830-video-workspaces.js'])},
  {marker:'VC_VIDEO_TIMELINE_MARKERS',source:'timeline-markers.mjs',parts:new Set(['162-vc1830-video-workspaces.js'])},
  {marker:'VC_VIDEO_STORAGE_ESTIMATE',source:'storage-estimate.mjs',parts:new Set(['161-vc1820-video-reliability.js'])},
@@ -59,7 +62,7 @@ export function collectWorkspaceAssets(root=ROOT,selected=null){
     const marker=` /* ${helper.marker} */\n`;
     if(helper.parts.has(p.name)){
      if(body.split(marker).length!==2)throw Error('Missing or duplicated video helper marker: '+p.name+' '+helper.marker);
-     const code=readFileSync(path.join(root,'src/features/video/runtime',helper.source),'utf8').replace(/^export function /gm,'function ');
+     const code=readFileSync(path.join(root,'src/features/video/runtime',helper.source),'utf8').replace(/^export (function|const) /gm,'$1 ');
      body=body.replace(marker,()=>code);
     }else if(body.includes(marker))throw Error('Unexpected video helper marker: '+p.name+' '+helper.marker);
    }

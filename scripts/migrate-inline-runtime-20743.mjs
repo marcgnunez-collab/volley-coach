@@ -81,7 +81,7 @@ export function verifyInlineRuntime(){
  const trainingCoreTag='<script id="core-training-v150-monolithic"';
  assert.ok(restored.includes(trainingMenuTag+trainingCoreTag),'training menu must load immediately before the native training core');
  restored=restored.replace(trainingMenuTag,'');
- const videoWorkspaceRevised='./162-vc1830-video-workspaces.js?v=18.4.3&amp;rev=20.15.0';
+ const videoWorkspaceRevised='./162-vc1830-video-workspaces.js?v=18.4.3&amp;rev=20.15.1';
  assert.equal(restored.split(videoWorkspaceRevised).length,2,'one revised video workspace loader');
  restored=restored.replace(videoWorkspaceRevised,'./162-vc1830-video-workspaces.js?v=18.4.3&amp;rev=20.7.15');
  const workflowRevised='./226-vc2040-training-pro-workflow.js?v=20.4.0&amp;rev=20.10.2';
