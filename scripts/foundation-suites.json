@@ -169,5 +169,6 @@
   "vc20151-video-lifecycle.test.cjs",
   "vc20160-style-ownership.test.cjs",
   "vc20161-css-compaction.test.cjs",
-  "vc20170-html-source.test.cjs"
+  "vc20170-html-source.test.cjs",
+  "vc20180-deferred-dialogs.test.cjs"
 ]

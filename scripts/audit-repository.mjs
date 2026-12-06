@@ -1,5 +1,6 @@
 // Read-only gate. Prevent accidental copies or unregistered suites in the root.
 import {readIndexHtml,readHtmlManifest} from './html-source.mjs';
+import {deferDialogs} from './defer-dialogs.mjs';
 import {readdirSync,readFileSync,existsSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -46,7 +47,7 @@ export function auditRepository(root=ROOT){
  if(!Array.isArray(suites)||new Set(suites).size!==suites.length||suites.some(n=>typeof n!=='string'||!/^vc[\w.-]+\.test\.cjs$/.test(n)))errors.push('Invalid foundation suite manifest');
  for(const n of suites)if(!discovered.includes(n))errors.push('Missing foundation suite: '+n);
  for(const n of discovered)if(!suites.includes(n))errors.push('Unregistered foundation file: '+n);
- try{readHtmlManifest(root);readIndexHtml(root);}catch(e){errors.push('Invalid HTML source: '+e.message);}
+ try{readHtmlManifest(root);const html=readIndexHtml(root);if(existsSync(path.join(root,'scripts/defer-dialogs.mjs')))deferDialogs(html);}catch(e){errors.push('Invalid HTML source: '+e.message);}
  try{for(const c of releaseChanges(root).changes)errors.push('Release identifier mismatch: '+c.name);}catch(e){errors.push(e.message);}
  return {errors,rootFiles:names.length,legacyRuntime:inventory.size,foundationSuites:suites.length};
 }

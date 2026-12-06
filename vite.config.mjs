@@ -12,6 +12,7 @@ import {readPublishedCanonicalAsset} from './scripts/compact-stylesheet.mjs';
 import {auditPublishedAssets} from './scripts/audit-publication.mjs';
 import {CLASSIC_BUILD_SOURCES,renderClassicAsset,preserveBuildOnlyScripts,restoreBuildOnlyScripts} from './scripts/build-classic-assets.mjs';
 import {assembleIndexHtml} from './scripts/html-source.mjs';
+import {deferDialogs} from './scripts/defer-dialogs.mjs';
 import {useCanonicalDomainEntry} from './scripts/canonical-domain-entry.mjs';
 
 const ROOT=fileURLToPath(new URL('.',import.meta.url));
@@ -110,7 +111,7 @@ function buildIdentity(){
    // Classic-script preload hints must still target their original filenames.
    // Legacy stylesheet order also matters (the HTML has many inline rules).
    // Hide both temporarily from Vite then restore without changing positions.
-   const preserved=preserveBuildOnlyScripts(assembleIndexHtml(ROOT,html)).replace(/<link rel="preload" as="script" href="([^"]+)">/g,
+   const preserved=deferDialogs(preserveBuildOnlyScripts(assembleIndexHtml(ROOT,html))).replace(/<link rel="preload" as="script" href="([^"]+)">/g,
     (_,href)=>`<!--vc2054-legacy-preload:${href}-->`)
     .replace(/<link\b[^>]*rel="stylesheet"[^>]*>/gi,tag=>{
      if(!/href="\.\/[^\"]+\.css(?:\?[^\"]*)?"/.test(tag))return tag;
