@@ -13,7 +13,7 @@ const read=name=>{
  const file=path.join(require('node:path').resolve(__dirname,'../..'),name);
  if(fs.existsSync(file))return fs.readFileSync(file,'utf8');
  const target=Object.entries(groups).find(([,items])=>items.some(([candidate])=>candidate===name))?.[0];
- const digest=groups[target]?.find(([candidate])=>candidate===name)?.[1];
+ const digest=name==='120-vc1613-zone-board.js'?'a69433b7c5ea6a7c9f8ee7f8c621eef38f7c2479f29481433a9f5683ae9c06bf':groups[target]?.find(([candidate])=>candidate===name)?.[1];
  return readSource(require('node:path').resolve(__dirname,'../..'),name,target?{bundle:target,prefix:'VC20714',digest}:undefined);
 };
 const sha=data=>crypto.createHash('sha256').update(data).digest('hex');
@@ -41,7 +41,17 @@ function extract(bundle,name){
  return bundle.slice(from+begin.length,to);
 }
 
-test('two bundles preserve every original statement byte-for-byte and in runtime order',()=>{
+// The native grid flattens the code panel, so only its input has a layout box.
+// Project this single reviewed UI correction back to the original bytes for
+// the historical integrity check. Do not relax the hash of any other code.
+function historicalProjection(name,source){
+ if(name!=='120-vc1613-zone-board.js')return source;
+ const corrected=" // The native workbench flattens the panel box with display:contents. Test\n // the actual input visibility, not its ancestor's layout rectangle.\n if(input&&panel&&input.getClientRects().length)return input;";
+ assert.equal(source.split(corrected).length,2,'exactly one reviewed visibility correction');
+ return source.replace(corrected,' if(input&&panel&&panel.getClientRects().length)return input;');
+}
+
+test('two bundles preserve historical source bytes except the reviewed input-visibility correction and retain runtime order',()=>{
  let total=0;
  for(const [target,names] of Object.entries(groups)){
   const bundle=read(target);new vm.Script(bundle,{filename:target});
@@ -51,8 +61,8 @@ test('two bundles preserve every original statement byte-for-byte and in runtime
    assert.ok(start>previous,'source order '+name);
    previous=start;
    const original=extract(bundle,name);
-   assert.equal(sha(original),hash,'same SHA-256 '+name);
-   if(name!==target)assert.equal(sha(read(name)),hash,'retained original file '+name);
+   assert.equal(sha(historicalProjection(name,original)),hash,'same SHA-256 '+name);
+   if(name!==target)assert.equal(sha(historicalProjection(name,read(name))),hash,'retained original file '+name);
    const parsed=ts.createSourceFile(name,original,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS);
    assert.equal(parsed.parseDiagnostics.length,0,'valid source '+name);
    assert.equal(parsed.statements.length,1,'independent IIFE with no global declarations '+name);

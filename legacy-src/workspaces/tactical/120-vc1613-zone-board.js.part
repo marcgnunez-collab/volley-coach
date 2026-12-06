@@ -10,7 +10,9 @@ const state={zone:'',sub:'',mode:'destination',manualMode:false,lastSkill:'',las
 
 function codeInput(){
  const panel=$('v113-video-code-panel'),input=$('v113-video-code');
- if(input&&panel&&panel.getClientRects().length)return input;
+ // The native workbench flattens the panel box with display:contents. Test
+ // the actual input visibility, not its ancestor's layout rectangle.
+ if(input&&panel&&input.getClientRects().length)return input;
  if(state.lastInput?.isConnected&&state.lastInput.getClientRects().length)return state.lastInput;
  return $('v800-code')||input||$('scout-code-input')||null;
 }

@@ -124,7 +124,7 @@
   }
   return true;
  }
- function focusCode(){if(!active()||!settings.elite)return false;if(settings.right==='hidden')setRight('full');const input=byId('v113-video-code');if(!input)return false;input.focus?.();return true;}
+ function focusCode(){if(!active()||(!settings.elite&&!studioActive()))return false;if(settings.right==='hidden')setRight('full');const input=byId('v113-video-code');if(!input)return false;input.focus?.();return true;}
  function setSourceOpen(value){settings.sourceOpen=!!value;persist();sync();return settings.sourceOpen;}
  // The studio owns layout only. Native input, court, score and media remain in place.
  function studioActive(){return active()&&byId('v800-shell')?.dataset?.vc52Mode==='video'&&!byId('v800-live')?.classList.contains('hidden');}
@@ -132,8 +132,13 @@
  function placeStudioPanel(){const drawer=byId('v112-video-drawer'),panel=byId('v113-video-code-panel');if(!drawer?.classList.contains('vc1644-theater')||!panel||!studioPosition)return;
   const p=clampPanel(studioPosition.x,studioPosition.y,panel.offsetWidth,panel.offsetHeight,drawer.clientWidth,drawer.clientHeight);panel.style.setProperty('--studio-x',p.x+'px');panel.style.setProperty('--studio-y',p.y+'px');}
  function syncStudio(){const drawer=byId('v112-video-drawer');if(!drawer)return;
-  const on=studioActive(), theater=on&&drawer.classList.contains('vc1644-theater');const full=byId('vc212-full');if(full){full.textContent=theater?'Salir de pantalla completa':'Pantalla completa';full.setAttribute('aria-pressed',String(theater));}
+  const on=studioActive(), theater=on&&drawer.classList.contains('vc1644-theater');
+  const native=on&&!theater;drawer.toggleAttribute('data-studio-native',native);
+  doc().body.classList.toggle('vc222-native',native);
+  if(native){const controls=byId('vc20241-workspace-controls');if(controls)for(const id of ['vc222-more','vc222-code-tools']){const tool=byId(id);if(tool&&tool.parentElement!==controls)controls.append(tool);}
+   const assistant=byId('vc2043-assistant');if(assistant&&!assistant.dataset.vc222Seen){assistant.open=false;assistant.dataset.vc222Seen='1';}renderStudioHistory(root?.VC_SCOUT_VIDEO_BRIDGE?.getActive?.()??studioMatch);}const full=byId('vc212-full');if(full){full.textContent=theater?'Salir de pantalla completa':'Pantalla completa';full.setAttribute('aria-pressed',String(theater));}
   doc().body.classList.toggle('vc212-studio',on);if(drawer.classList.contains('vc212-minimized')!==Boolean(theater&&studioMinimized))drawer.classList.toggle('vc212-minimized',theater&&studioMinimized);
+  if(!native){doc().body.classList.remove('vc222-tools');const more=byId('vc222-more');if(more)more.setAttribute('aria-expanded','false');}
   if(!theater){studioMinimized=false;studioDrag=null;const min=byId('vc212-drag')?.querySelector('[data-studio-min]');if(min)min.textContent='−';const panel=byId('v113-video-code-panel');if(panel&&settings.right==='hidden'&&on){panel.setAttribute('inert','');panel.setAttribute('aria-hidden','true');}}
   const panel=byId('v113-video-code-panel');if(theater&&panel){panel.removeAttribute('inert');panel.removeAttribute('aria-hidden');placeStudioPanel();}
  }
@@ -153,7 +158,7 @@
  }
  let studioMatch=null,studioSelected=null,studioMatchKey=null;
  function renderStudioHistory(match){const host=byId('vc212-code-history');if(!host||!studioActive())return false;
-  studioMatch=match;if(byId('v112-video-drawer')?.dataset.studioCourt!=='codes')return false;const key=JSON.stringify([match?.id??null,match?.currentSet??null]);
+  studioMatch=match;if(!byId('v112-video-drawer')?.hasAttribute('data-studio-native')&&byId('v112-video-drawer')?.dataset.studioCourt!=='codes')return false;const key=JSON.stringify([match?.id??null,match?.currentSet??null]);
   if(studioMatchKey!==key){studioSelected=null;studioMatchKey=key;}
   const list=byId('vc212-code-list'),detail=byId('vc212-code-detail');if(!list||!detail)return false;
   const scope=byId('vc212-code-scope').value,team=byId('vc212-code-team').value,query=byId('vc212-code-search').value;
@@ -179,16 +184,22 @@
   panel.prepend(bar);
   const tabs=doc().createElement('div');tabs.id='vc212-court-tabs';tabs.innerHTML='<button type="button" data-studio-court="zones" aria-pressed="true">Zonas</button><button type="button" data-studio-court="players" aria-pressed="false">Jugadores</button><button type="button" data-studio-court="codes" aria-pressed="false">Códigos</button>';
   panel.querySelector('.v113-video-code-entry')?.after(tabs);
+  tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Vista de pista');
+  byId('v113-video-code')?.setAttribute('aria-label','Código rápido de scouting');
   const history=doc().createElement('section');history.id='vc212-code-history';history.setAttribute('aria-label','Lista de contactos registrados');history.innerHTML='<header><strong>Lista de códigos</strong><small id="vc212-code-count" aria-live="polite"></small></header><div class="vc212-code-filters"><input id="vc212-code-search" type="search" placeholder="Buscar código o dorsal" aria-label="Buscar código o dorsal"><select id="vc212-code-scope" aria-label="Ámbito"><option value="current">Set actual</option><option value="all">Partido</option></select><select id="vc212-code-team" aria-label="Equipo"><option value="all">Ambos</option><option value="ours">Propio</option><option value="opponent">Rival</option><option value="unknown">Sin equipo</option></select></div><div id="vc212-code-list" tabindex="0" aria-label="Contactos por rally"></div><p id="vc212-code-detail" aria-live="polite"></p><button type="button" data-vc2023-action="rallyedit">Abrir editor de rallies</button>';panel.append(history);
   history.addEventListener('input',e=>{if(e.target.id==='vc212-code-search')renderStudioHistory(studioMatch);});
   history.addEventListener('change',e=>{if(e.target.matches('select'))renderStudioHistory(studioMatch);});
   drawer.dataset.studioCourt='zones';
+  const more=doc().createElement('button');more.type='button';more.id='vc222-more';more.textContent='Herramientas';more.setAttribute('aria-expanded','false');
+  more.addEventListener('click',()=>{const show=doc().body.classList.toggle('vc222-tools');more.setAttribute('aria-expanded',String(show));});
+  drawer.querySelector('.v112-video-card .v800-card-head')?.append(more);
+  const fast=doc().createElement('button');fast.type='button';fast.id='vc222-code-tools';fast.textContent='Atajos y registro';fast.setAttribute('aria-expanded','false');fast.addEventListener('click',()=>{const show=drawer.classList.toggle('vc222-code-tools-open');fast.setAttribute('aria-expanded',String(show));});panel.append(fast);
   bar.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('button')||!drawer.classList.contains('vc1644-theater'))return;const p=panel.getBoundingClientRect(),d=drawer.getBoundingClientRect();studioDrag={id:e.pointerId,x:e.clientX-p.left+d.left,y:e.clientY-p.top+d.top};bar.setPointerCapture(e.pointerId);e.preventDefault();});
   bar.addEventListener('pointermove',e=>{if(studioDrag?.id!==e.pointerId)return;studioPosition={x:e.clientX-studioDrag.x,y:e.clientY-studioDrag.y};placeStudioPanel();});
   for(const name of ['pointerup','pointercancel','lostpointercapture'])bar.addEventListener(name,()=>{studioDrag=null;});
   bar.addEventListener('click',e=>{if(e.target.closest('[data-studio-min]')){studioMinimized=!studioMinimized;e.target.closest('[data-studio-min]').textContent=studioMinimized?'＋':'−';syncStudio();}if(e.target.closest('[data-studio-reset]')){studioPosition=null;panel.style.removeProperty('--studio-x');panel.style.removeProperty('--studio-y');studioMinimized=false;syncStudio();}});
   tabs.addEventListener('click',e=>{const b=e.target.closest('[data-studio-court]');if(!b)return;drawer.dataset.studioCourt=b.dataset.studioCourt;tabs.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));if(b.dataset.studioCourt==='codes')renderStudioHistory(studioMatch);});
-  if(root.MutationObserver){const o=new root.MutationObserver(syncStudio);o.observe(drawer,{attributes:true,attributeFilter:['class']});const shell=byId('v800-shell');if(shell)o.observe(shell,{attributes:true,attributeFilter:['data-vc52-mode']});}
+  if(root.MutationObserver){const o=new root.MutationObserver(syncStudio);o.observe(drawer,{attributes:true,attributeFilter:['class']});const shell=byId('v800-shell');if(shell)o.observe(shell,{attributes:true,attributeFilter:['data-vc52-mode']});const live=byId('v800-live');if(live)o.observe(live,{attributes:true,attributeFilter:['class']});}
   root.addEventListener?.('resize',placeStudioPanel);
   if(root.ResizeObserver)new root.ResizeObserver(placeStudioPanel).observe(panel);
  }
@@ -217,7 +228,9 @@
   }
   installStudio();sync();return !!(menu&&card&&brand);
  }
- function onClick(e){const el=e.target?.closest?.('[data-vc20241-right],[data-vc20241-max],[data-vc20241-source],[data-vc20241-elite],[data-vc20241-preset],[data-vc20241-focus],[data-vc20241-review],#vc20241-hide-nav,#v11-topbar .v11-menu-toggle');
+ function onClick(e){const action=e.target?.closest?.('[data-vc2023-action]')?.dataset?.vc2023Action;
+  if(studioActive()&&(action==='focus'||action==='court'||action==='macros')){if(settings.right==='hidden')setRight('full');if(action==='court')byId('vc212-court-tabs')?.querySelector('[data-studio-court=zones]')?.click();if(action==='macros'&&!byId('v112-video-drawer')?.classList.contains('vc222-code-tools-open'))byId('vc222-code-tools')?.click();}
+  const el=e.target?.closest?.('[data-vc20241-right],[data-vc20241-max],[data-vc20241-source],[data-vc20241-elite],[data-vc20241-preset],[data-vc20241-focus],[data-vc20241-review],#vc20241-hide-nav,#v11-topbar .v11-menu-toggle');
   if(!el)return;
   if(el.matches('#v11-topbar .v11-menu-toggle')){
    if(!desktop())return; // Preserve native overlay navigation on phones/tablets.

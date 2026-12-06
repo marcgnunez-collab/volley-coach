@@ -56,6 +56,15 @@ test('published app: create match, register a real quick code, award and undo a 
   await until(`document.body.classList.contains('vc212-studio')&&!!document.getElementById('vc212-court-tabs')`);
   assert.equal(await evaluate(`(()=>{const d=document.getElementById('v112-video-drawer'),v=document.getElementById('v800-live-video'),c=document.getElementById('v113-video-code');document.querySelector('[data-studio-court="players"]').click();const players=d.dataset.studioCourt==='players';document.querySelector('[data-studio-court="codes"]').click();const codes=d.dataset.studioCourt==='codes';document.querySelector('[data-studio-court="zones"]').click();return players&&codes&&d.dataset.studioCourt==='zones'&&v===document.getElementById('v800-live-video')&&c===document.getElementById('v113-video-code');})()`),true);
   assert.deepEqual(await evaluate(state),initial,'Studio tabs cannot change match state');
+  // The default workbench is a native three-column layout, independent of Elite.
+  await evaluate(`window.VC_DV_LAYOUT_20241.setElite(false);true`);
+  await command('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
+  await until(`document.body.classList.contains('vc222-native')&&document.getElementById('vc1613-board')?.getBoundingClientRect().width>0`);
+  assert.equal(await evaluate(`(()=>{const rect=id=>document.getElementById(id).getBoundingClientRect(),v=rect('v800-video-frame'),z=rect('vc1613-board'),h=rect('vc212-code-history'),c=rect('v113-video-code');return v.width>0&&z.width>0&&h.width>0&&v.right<=z.left+1&&z.right<=h.left+1&&c.top>=Math.max(v.bottom,z.bottom,h.bottom)-1&&document.querySelectorAll('#v113-video-code').length===1;})()`),true,'Native workbench panels do not overlap');
+  assert.equal(await evaluate(`(()=>{const c=document.getElementById('v113-video-code'),old=document.getElementById('v800-code').value;c.value='7A#';c.dispatchEvent(new Event('input',{bubbles:true}));window.VC_1613_ZONE_BOARD.setMode('origin');window.VC_1613_ZONE_BOARD.applyToken('4','B');const ok=c.value.includes('4B')&&document.getElementById('v800-code').value===old;c.value='';c.dispatchEvent(new Event('input',{bubbles:true}));return ok;})()`),true,'Zone selection targets the visible native input');
+  assert.deepEqual(await evaluate(state),initial,'Layout and draft selection cannot change match state');
+  await evaluate(`window.VC_DV_LAYOUT_20241.setElite(true);true`);
+
   await evaluate(`(()=>{document.getElementById('v800-code').value='R7S+';document.getElementById('v857-add-code-btn').click();return true;})()`);
   await until(`window.VC_SCOUT_VIDEO_BRIDGE.getActive().liveRally.actions.length===1`);
   const action=await evaluate(state);assert.ok(action.code,'Native parser must retain the recorded code');
