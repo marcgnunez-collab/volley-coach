@@ -1,26 +1,26 @@
 {
   "schema": "vc-architecture-budget/1",
-  "baseline": "20.10.4 source; dist caps provisional until first validated build; V20.14.1 temporary explicit-writer port allowance +3000 gzip bytes; V20.14.2 clock/match ports +1000 gzip and +5759 emitted classic bytes; V20.14.3 temporary view/finalization ports +1100 gzip and +4913 emitted classic bytes; V20.14.4 remove four root copies, unchanged emitted assets; V20.15.0 explicit video controllers +352 gzip / +2012 emitted classic bytes; V20.15.1 video lifecycle ports +1114 emitted classic bytes / +352 source gzip bytes; V20.16.0 canonical style relocation, unchanged total stylesheet bytes; V20.16.1 scoped match tokens and build-only CSS compaction; source token allowance +200 gzip bytes; V20.17.0 modular HTML shell <= 10 KB; initial gzip still measures assembled HTML; V20.18.0 first-use dialogs: +364 source classic bytes, +640 emitted classic bytes, +1250 pre-Vite HTML bytes; temporary adapter allowance, not a transfer reduction; V20.18.1 three content-addressed first-use dialog modules; +677 source classic bytes and bounded +1300 emitted classic bytes, +147 source gzip proxy; initial compiled HTML shrinks; V21.0.0 opt-in Elite preview: +1529 source classic bytes, +3180 stylesheet bytes, +922 source gzip proxy; no increase in asset count; V21.1.0 Elite layout presets and actual rally sequence: bounded UI allowance; no new assets or global names; V21.2.0 Studio UI: bounded source allowance and provisional dist allowance; no new assets or globals",
+  "baseline": "20.10.4 source; dist caps provisional until first validated build; V20.14.1 temporary explicit-writer port allowance +3000 gzip bytes; V20.14.2 clock/match ports +1000 gzip and +5759 emitted classic bytes; V20.14.3 temporary view/finalization ports +1100 gzip and +4913 emitted classic bytes; V20.14.4 remove four root copies, unchanged emitted assets; V20.15.0 explicit video controllers +352 gzip / +2012 emitted classic bytes; V20.15.1 video lifecycle ports +1114 emitted classic bytes / +352 source gzip bytes; V20.16.0 canonical style relocation, unchanged total stylesheet bytes; V20.16.1 scoped match tokens and build-only CSS compaction; source token allowance +200 gzip bytes; V20.17.0 modular HTML shell <= 10 KB; initial gzip still measures assembled HTML; V20.18.0 first-use dialogs: +364 source classic bytes, +640 emitted classic bytes, +1250 pre-Vite HTML bytes; temporary adapter allowance, not a transfer reduction; V20.18.1 three content-addressed first-use dialog modules; +677 source classic bytes and bounded +1300 emitted classic bytes, +147 source gzip proxy; initial compiled HTML shrinks; V21.0.0 opt-in Elite preview: +1529 source classic bytes, +3180 stylesheet bytes, +922 source gzip proxy; no increase in asset count; V21.1.0 Elite layout presets and actual rally sequence: bounded UI allowance; no new assets or global names; V21.2.0 Studio UI: bounded source allowance and provisional dist allowance; no new assets or globals; V21.2.1 read-only set code list: bounded UI allowance, no new assets or global names",
   "source": {
     "rootClassicFiles": 126,
-    "rootClassicBytes": 1932630,
+    "rootClassicBytes": 1937319,
     "rootCssBytes": 0,
     "indexBytes": 10000,
     "classicGlobalNames": 754,
     "initialLocalAssetCount": 189,
-    "initialLocalGzipBytes": 2066219,
-    "totalStylesheetBytes": 1349944,
+    "initialLocalGzipBytes": 2068117,
+    "totalStylesheetBytes": 1351630,
     "assembledHtmlBytes": 381341
   },
   "dist": {
     "rootClassicFiles": 156,
-    "rootClassicBytes": 5397804,
-    "rootCssBytes": 1325885,
+    "rootClassicBytes": 5402493,
+    "rootCssBytes": 1327571,
     "indexBytes": 390783,
     "classicGlobalNames": 1318,
     "initialLocalAssetCount": 209,
-    "initialLocalGzipBytes": 2327216,
-    "totalStylesheetBytes": 1325885,
+    "initialLocalGzipBytes": 2329114,
+    "totalStylesheetBytes": 1327571,
     "assembledHtmlBytes": 390783
   }
 }

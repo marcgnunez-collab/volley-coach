@@ -59,6 +59,12 @@ test('published app: create match, register a real quick code, award and undo a 
   await evaluate(`(()=>{document.getElementById('v800-code').value='R7S+';document.getElementById('v857-add-code-btn').click();return true;})()`);
   await until(`window.VC_SCOUT_VIDEO_BRIDGE.getActive().liveRally.actions.length===1`);
   const action=await evaluate(state);assert.ok(action.code,'Native parser must retain the recorded code');
+  await evaluate(`document.querySelector('[data-studio-court="codes"]').click();true`);
+  await until(`document.querySelectorAll('#vc212-code-list .vc212-code-row').length===1`);
+  assert.equal(await evaluate(`(()=>{const row=document.querySelector('#vc212-code-list .vc212-code-row');row.click();return row.getAttribute('aria-pressed')==='true'&&!!document.getElementById('vc212-code-detail').textContent;})()`),true);
+  assert.equal(await evaluate(`(()=>{const input=document.getElementById('vc212-code-search');input.value='NO_SUCH_CONTACT';input.dispatchEvent(new Event('input',{bubbles:true}));const empty=document.querySelectorAll('#vc212-code-list .vc212-code-row').length===0;input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));return empty&&document.querySelectorAll('#vc212-code-list .vc212-code-row').length===1;})()`),true);
+  assert.deepEqual(await evaluate(state),action,'Code list filters and selection must not modify match state');
+
   // Exercise the same public commands as the match buttons, including the
   // asynchronous save coordinator. Verify real state, not just UI text.
   await evaluate(`window.v121AwardPoint('ours')`);

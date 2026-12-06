@@ -82,3 +82,14 @@ test('Studio floating panel clamps to viewport including oversized panels',()=>{
  const {api}=fixture();const p=api.clampPanel(900,-20,330,300,1000,700);assert.equal(p.x,670);assert.equal(p.y,0);
  const small=api.clampPanel(40,40,400,500,320,240);assert.equal(small.x,0);assert.equal(small.y,0);
 });
+
+test('Studio code list contains the complete current set, in chronological order, and pending contacts',()=>{
+ const {api}=fixture();const actions=Array.from({length:105},(_,i)=>({code:`${i}A#`,team:'ours',playerNumberSnapshot:i,startZone:'4B',endZone:'5D'}));
+ const match={id:1,currentSet:2,sets:[{number:1,rallies:[{winner:'opponent',actions:[{code:'R7S+',team:'opponent'}]}]},{number:2,rallies:[{winner:'ours',actions}]}],liveRally:{actions:[{raw:'7R+',team:'ours'}]}};
+ const before=JSON.stringify(match),rows=api.projectStudioCodes(match);assert.equal(rows.length,106);assert.equal(rows[0].code,'0A#');assert.equal(rows[104].ordinal,105);assert.equal(rows[105].rally,null);assert.equal(rows[105].winner,'pending');assert.equal(rows[105].code,'7R+');assert.equal(JSON.stringify(match),before);
+ const all=api.projectStudioCodes(match,'all','opponent');assert.equal(all.length,1);assert.equal(all[0].set,1);assert.equal(all[0].winner,'opponent');assert.equal(api.projectStudioCodes(match,'current','all','5d').length,105);
+});
+test('Studio code list does not invent team, code, result or zone for incomplete records',()=>{
+ const {api}=fixture();const match={currentSet:1,sets:[{number:1,rallies:[{actions:[null,{skill:'A',team:'other',number:7}]}]}]};const rows=api.projectStudioCodes(match);
+ assert.equal(rows.length,1);assert.equal(rows[0].ordinal,2);assert.equal(rows[0].team,'unknown');assert.equal(rows[0].winner,'unknown');assert.equal(rows[0].code,'');assert.equal(rows[0].start,'');assert.equal(api.projectStudioCodes(null).length,0);
+});
