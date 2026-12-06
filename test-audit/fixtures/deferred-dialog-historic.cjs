@@ -5,14 +5,19 @@ function restoreDeferredScoutDialogs(source){
  for(const n of ['640','650']){
   const old=`window.scoutV${n}OpenDrill=function(kind,encoded){`;
   const active=old+`window.VC_LAZY_DIALOGS_20180?.mount('scout-v${n}-drill-modal');`;
-  if(source.includes(active)){assert.equal(source.split(active).length,2);source=source.replace(active,old);}
+  const ctx=n==='640'?"()=>JSON.stringify([equipoActivo,scoutV640Match()?.id,scoutV640Filters()])":"()=>JSON.stringify([equipoActivo,scoutV650Matches().map(m=>m.id),scoutV650Filters()])";
+  const deferred=active+`if(window.VC_LAZY_DIALOGS_20180?.defer('scout-v${n}-drill-modal',()=>window.scoutV${n}OpenDrill(kind,encoded),${ctx}))return;`;
+  if(source.includes(deferred)){assert.equal(source.split(deferred).length,2);source=source.replace(deferred,old);}
+  else if(source.includes(active)){assert.equal(source.split(active).length,2);source=source.replace(active,old);}
  }
  return source;
 }
 function restoreDeferredTrainingDialogs(source){
  const old="function abrirModalPlantillas(modo='usar'){";
  const active=old+"window.VC_LAZY_DIALOGS_20180?.mount('templates-modal');";
- if(source.includes(active)){assert.equal(source.split(active).length,2);source=source.replace(active,old);}
+ const deferred=active+"if(window.VC_LAZY_DIALOGS_20180?.defer('templates-modal',()=>abrirModalPlantillas(modo),()=>equipoActivo))return;";
+ if(source.includes(deferred)){assert.equal(source.split(deferred).length,2);source=source.replace(deferred,old);}
+ else if(source.includes(active)){assert.equal(source.split(active).length,2);source=source.replace(active,old);}
  return source;
 }
 module.exports={restoreDeferredScoutDialogs,restoreDeferredTrainingDialogs};

@@ -19,7 +19,11 @@ test('published app: create match, register a real quick code, award and undo a 
   // The actual published DOM starts without the eight optional dialog roots.
   const deferred=['player-form-modal','player-profile-modal','player-eval-modal','player-goal-modal','exercise-rating-modal','templates-modal','scout-v640-drill-modal','scout-v650-drill-modal'];
   assert.deepEqual(await evaluate(`(${JSON.stringify(deferred)}).map(id=>[!!document.getElementById(id),document.getElementById('vc-lazy-'+id)?.tagName])`),deferred.map(()=>[false,'TEMPLATE']));
+  assert.equal(await evaluate(`document.querySelectorAll('template[data-vc-src]').length`),8);
+  assert.equal(await evaluate(`Array.from(document.querySelectorAll('template[data-vc-src]')).every(t=>!t.content.children.length)`),true);
   await evaluate(`window.v11Navigate('players');true`);
+  await evaluate(`abrirNuevoJugador();true`);
+  await until(`document.getElementById('player-form-modal')?.classList.contains('open')`);
   assert.equal(await evaluate(`(()=>{abrirNuevoJugador();const node=document.getElementById('player-form-modal');if(!node?.classList.contains('open'))return false;cerrarPlayerModal('player-form-modal');abrirNuevoJugador();const same=node===document.getElementById('player-form-modal');cerrarPlayerModal('player-form-modal');return same&&!document.getElementById('vc-lazy-player-form-modal');})()`),true);
 
   // Synthetic roster only in the temporary, disconnected browser profile.
@@ -53,9 +57,11 @@ test('published app: create match, register a real quick code, award and undo a 
   const saved=await evaluate(`(()=>{const m=window.VC_SCOUT_VIDEO_BRIDGE.getMatches().find(m=>m.id===${id}),s=m.sets[0];return [s.scoreUs,s.scoreOpponent,s.rallies.length,s.rallies[0]?.actions.length,s.rallies[0]?.actions[0]?.code]})()`);
   assert.deepEqual(saved,[1,0,1,1,action.code]);
   await evaluate(`window.v11Navigate('training');true`);await until(`document.getElementById('entrenamiento')?.classList.contains('active')`);
+  await evaluate(`abrirModalPlantillas();true`);await until(`document.getElementById('templates-modal')?.classList.contains('open')`);
   assert.equal(await evaluate(`(()=>{abrirModalPlantillas();const node=document.getElementById('templates-modal');const open=node?.classList.contains('open');cerrarModalPlantillas();return !!open&&!document.getElementById('vc-lazy-templates-modal');})()`),true);
   assert.equal(await evaluate(`(()=>{const e=baseDeDatos[0];if(!e)return false;abrirValoracionEjercicio(e.id);const node=document.getElementById('exercise-rating-modal');const open=node?.classList.contains('open');cerrarValoracionEjercicio();return !!open&&document.getElementById('rating-exercise-id').value===String(e.id);})()`),true);
 
+  assert.equal(await evaluate(`window.VC_LAZY_DIALOGS_20180.diagnostics().loadedGroups.length`),2);
   await evaluate(`window.v11Navigate('video');true`);await until(`document.getElementById('scout-video-hub')?.classList.contains('active')`);
   const alerts=browser.events.filter(e=>e.method==='Page.javascriptDialogOpening'&&e.params.type==='alert').map(e=>e.params.message);assert.deepEqual(alerts,[],'Unexpected application alert');
  }finally{browser?.close();server?.close();}

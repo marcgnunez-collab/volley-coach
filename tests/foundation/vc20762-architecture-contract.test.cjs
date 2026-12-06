@@ -47,15 +47,22 @@ async function fixture(){
  for(const name of Object.keys(CLASSIC_BUILD_SOURCES))write(name,renderClassicAsset(root,name));
  fs.mkdirSync(path.join(dir,'assets'));write('assets/index-fixture.js','export {};');
  let html=read('index.html');for(const name of [...COMPILED_ESM,'142-vc1661-runtime-stability.js'])html=html.replace(new RegExp('<script\\b[^>]*src="\\./'+name.replaceAll('.','\\.')+'[^"\\n]*"[^>]*><\\/script>','g'),'');
- write('index.html',html.replace('</head>','<script type="module" src="./assets/index-fixture.js"></script></head>'));
+ const {deferDialogs,externalizeDialogMarkup}=await import('../../scripts/defer-dialogs.mjs');
+ const deferred=externalizeDialogMarkup(deferDialogs(html));for(const [name,source] of deferred.assets)write(name,source);
+ write('index.html',deferred.html.replace('</head>','<script type="module" src="./assets/index-fixture.js"></script></head>'));
  let sw=read('service-worker.js');for(const name of COMPILED_ESM)sw=sw.replace(`'./${name}',`,'');
- write('service-worker.js',sw.replace('/* VC2054_VITE_PRECACHE_INSERTION */','SHELL.push("./assets/index-fixture.js");'));
+ write('service-worker.js',sw.replace('/* VC2054_VITE_PRECACHE_INSERTION */','SHELL.push("./assets/index-fixture.js");\nSHELL.push('+[...deferred.assets.keys()].map(n=>JSON.stringify('./'+n)).join(',')+');'));
  return dir;
 }
 test('publication contract checks all root bytes, references, cache and rejects missing clip, corruption and leaked build config',async()=>{
  const {auditPublishedAssets}=await import('../../scripts/audit-publication.mjs');const dir=await fixture();
  try{
-  const good=auditPublishedAssets(root,dir);assert.deepEqual(good.errors,[]);assert.ok(good.rootFiles>190);assert.equal(good.generatedFiles,1);
+  const good=auditPublishedAssets(root,dir);assert.deepEqual(good.errors,[]);assert.ok(good.rootFiles>190);assert.equal(good.generatedFiles,4);
+  const deferred=fs.readdirSync(path.join(dir,'assets')).find(n=>n.startsWith('vc-dialogs-'));
+  const lazyFile=path.join(dir,'assets',deferred),lazyBytes=fs.readFileSync(lazyFile);
+  fs.unlinkSync(lazyFile);assert.ok(auditPublishedAssets(root,dir).errors.includes('Missing deferred dialog module: assets/'+deferred));
+  fs.writeFileSync(lazyFile,'export default {};');assert.ok(auditPublishedAssets(root,dir).errors.includes('Deferred dialog module bytes differ: assets/'+deferred));
+  fs.writeFileSync(lazyFile,lazyBytes);assert.deepEqual(auditPublishedAssets(root,dir).errors,[]);
   const entry=path.join(dir,'assets/index-fixture.js');fs.writeFileSync(entry,'import "./missing-chunk.js";');
   assert.ok(auditPublishedAssets(root,dir).errors.includes('assets/index-fixture.js: unresolved local asset ./assets/missing-chunk.js'));
   fs.writeFileSync(entry,'export {};');

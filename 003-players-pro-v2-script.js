@@ -155,11 +155,11 @@ function renderPlayers(){
   $('pp-empty')?.classList.toggle('hidden',list.length>0);
 }
 function abrirNuevoJugador(){
-  window.VC_LAZY_DIALOGS_20180?.mount('player-form-modal');
+  window.VC_LAZY_DIALOGS_20180?.mount('player-form-modal');if(window.VC_LAZY_DIALOGS_20180?.defer('player-form-modal',()=>abrirNuevoJugador(),()=>equipoActivo))return;
   $('player-id').value='';$('player-form-title').textContent='Nuevo jugador';['player-name','player-number','player-birth','player-height','player-notes'].forEach(id=>$(id).value='');$('player-position').value='Receptor';ppSyncPositionChoices([]);$('player-hand').value='Diestro';$('player-status').value='Disponible';$('player-start').value=fechaLocalISO();$('player-form-modal').classList.add('open');
 }
 function editarJugador(id){
-  window.VC_LAZY_DIALOGS_20180?.mount('player-form-modal');
+  window.VC_LAZY_DIALOGS_20180?.mount('player-form-modal');if(window.VC_LAZY_DIALOGS_20180?.defer('player-form-modal',()=>editarJugador(id),()=>equipoActivo))return;
   const p=ppPlayer(id);if(!p)return;$('player-id').value=p.id;$('player-form-title').textContent='Editar jugador';$('player-name').value=p.name||'';$('player-number').value=p.number??'';$('player-position').value=p.position||ppPositions(p)[0]||'Receptor';ppSyncPositionChoices(ppPositions(p).filter(x=>x!==$('player-position').value));$('player-birth').value=p.birth||'';$('player-height').value=p.height||'';$('player-hand').value=p.hand||'Diestro';$('player-status').value=p.status||'Disponible';$('player-start').value=p.startDate||'';$('player-notes').value=p.notes||'';cerrarPlayerModal('player-profile-modal');$('player-form-modal').classList.add('open');
 }
 function guardarJugador(){
@@ -182,7 +182,7 @@ function eliminarJugador(id){
 function cerrarPlayerModal(id){$(id)?.classList.remove('open')}
 
 function abrirEvaluacionJugador(id){
-  window.VC_LAZY_DIALOGS_20180?.mount('player-eval-modal');
+  window.VC_LAZY_DIALOGS_20180?.mount('player-eval-modal');if(window.VC_LAZY_DIALOGS_20180?.defer('player-eval-modal',()=>abrirEvaluacionJugador(id),()=>equipoActivo))return;
   const p=ppPlayer(id);if(!p)return;$('player-eval-id').value=p.id;$('player-eval-title').textContent=`Evaluar · ${p.name}`;$('player-eval-date').value=fechaLocalISO();$('player-eval-note').value='';
   const prev=ppLatest(p),schema=ppSchema(p);
   $('player-eval-categories').innerHTML=Object.entries(schema).map(([cat,subs])=>`<div class="eval-category" data-cat="${ppSafe(cat)}"><div class="eval-category-head"><strong>${ppSafe(cat)}</strong><span class="eval-category-score" id="eval-cat-${ppCss(cat)}">—</span></div><div class="eval-subgrid">${subs.map(sub=>{let v=prev?.metrics?.[cat]?.[sub];if(!Number.isFinite(Number(v)))v=5;return `<div class="eval-submetric"><label><span>${ppSafe(sub)}</span><b id="eval-val-${ppCss(cat)}-${ppCss(sub)}">${Number(v).toFixed(1)}</b></label><input type="range" min="1" max="10" step=".5" value="${Number(v)}" data-cat="${ppSafe(cat)}" data-sub="${ppSafe(sub)}" oninput="ppUpdateEval(this)"></div>`}).join('')}</div></div>`).join('');
@@ -203,7 +203,7 @@ function guardarEvaluacionJugador(){
 }
 
 function abrirObjetivoJugador(id){
-  window.VC_LAZY_DIALOGS_20180?.mount('player-goal-modal');
+  window.VC_LAZY_DIALOGS_20180?.mount('player-goal-modal');if(window.VC_LAZY_DIALOGS_20180?.defer('player-goal-modal',()=>abrirObjetivoJugador(id),()=>equipoActivo))return;
   const p=ppPlayer(id);if(!p)return;$('player-goal-player-id').value=p.id;$('player-goal-title').value='';const areas=Object.keys(ppSchema(p));$('player-goal-area').innerHTML=areas.map(a=>`<option>${ppSafe(a)}</option>`).join('');const first=areas[0],cur=ppCurrentAreaScore(p,first);$('player-goal-start').value=Number.isFinite(cur)?cur.toFixed(1):'';$('player-goal-target').value=Number.isFinite(cur)?Math.min(10,cur+1).toFixed(1):'';$('player-goal-deadline').value='';$('player-goal-note').value='';cerrarPlayerModal('player-profile-modal');$('player-goal-modal').classList.add('open');
 }
 function ppGoalAreaChanged(){const p=ppPlayer(Number($('player-goal-player-id').value));if(!p)return;const cur=ppCurrentAreaScore(p,$('player-goal-area').value);if(Number.isFinite(cur)){$('player-goal-start').value=cur.toFixed(1);$('player-goal-target').value=Math.min(10,cur+1).toFixed(1)}}
@@ -228,7 +228,7 @@ function ppWorkloadHtml(p){
   return `<div class="pp-workload-grid">${entries.map(([f,m])=>`<div class="pp-load-card"><span>${ppSafe(f)}</span><b>${Math.round(m)} min</b></div>`).join('')}</div><div class="small" style="margin-top:8px">${w.sessions} sesiones · ${Math.round(w.total)} min registrados en los últimos 30 días.</div>`;
 }
 function abrirPerfilJugador(id){
-  window.VC_LAZY_DIALOGS_20180?.mount('player-profile-modal');
+  window.VC_LAZY_DIALOGS_20180?.mount('player-profile-modal');if(window.VC_LAZY_DIALOGS_20180?.defer('player-profile-modal',()=>abrirPerfilJugador(id),()=>equipoActivo))return;
   const p=ppPlayer(id),box=$('player-profile-content');if(!p||!box)return;const evs=ppEvaluations(p),last=evs[0],score=ppOverall(last),trend=ppTrend(p),goals=p.goals||[],obs=(p.observations||[]).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))),ins=ppInsights(p),load=ppWorkload(p,30);
   const goalHtml=goals.length?goals.map(g=>{const prog=ppGoalProgress(p,g),cur=ppCurrentAreaScore(p,g.area);return `<div class="pp-goal ${g.status==='done'?'done':''}"><div class="pp-goal-head"><div><div class="pp-goal-title">${ppSafe(g.title)}</div><div class="pp-goal-meta">${ppSafe(g.area)} · ${Number(g.start).toFixed(1)} → ${Number(g.target).toFixed(1)}${Number.isFinite(cur)?` · actual ${cur.toFixed(1)}`:''}${g.deadline?` · ${ppSafe(g.deadline)}`:''}</div></div><div class="pp-goal-actions"><button class="ghost" onclick="verEjerciciosObjetivo('${String(g.area).replace(/'/g,"\\'")}')">Ver ejercicios</button><button class="ghost" onclick="ppToggleGoal(${p.id},${g.id})">${g.status==='done'?'Reabrir':'Completar'}</button><button class="ghost" onclick="ppDeleteGoal(${p.id},${g.id})">×</button></div></div><div class="pp-goal-progress"><span style="width:${prog}%"></span></div><div class="pp-goal-meta">${Math.round(prog)}% del recorrido estimado${g.note?` · ${ppSafe(g.note)}`:''}</div></div>`}).join(''):'<div class="small">Sin objetivos definidos.</div>';
   const histHtml=evs.length?evs.map(e=>`<div class="pp-history-item"><strong>${ppSafe(e.date||'')}</strong><div><small>${ppSafe(e.note||'Sin observación global')}</small></div><b>${ppOverall(e)?.toFixed(1)||'—'}</b></div>`).join(''):'<div class="small">Sin evaluaciones todavía.</div>';

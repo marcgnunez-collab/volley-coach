@@ -122,7 +122,7 @@ function renderizar(datos){
   }).join('')||'<div class="empty">No hay ejercicios con estos filtros.</div>';
 }
 
-function abrirModalPlantillas(modo='usar'){window.VC_LAZY_DIALOGS_20180?.mount('templates-modal');modoModalPlantillas=modo;const m=$('templates-modal');if(!m)return;m.classList.add('open');if($('template-save-area'))$('template-save-area').style.display=modo==='guardar'?'flex':'none';renderPlantillasModal();setTimeout(()=>$('template-name')?.focus(),80)}
+function abrirModalPlantillas(modo='usar'){window.VC_LAZY_DIALOGS_20180?.mount('templates-modal');if(window.VC_LAZY_DIALOGS_20180?.defer('templates-modal',()=>abrirModalPlantillas(modo),()=>equipoActivo))return;modoModalPlantillas=modo;const m=$('templates-modal');if(!m)return;m.classList.add('open');if($('template-save-area'))$('template-save-area').style.display=modo==='guardar'?'flex':'none';renderPlantillasModal();setTimeout(()=>$('template-name')?.focus(),80)}
 function cerrarModalPlantillas(){$('templates-modal')?.classList.remove('open')}
 function renderPlantillasModal(){
   const box=$('templates-list');if(!box)return;const lista=[...(plantillas||[])].sort((a,b)=>String(a.nombre||'').localeCompare(String(b.nombre||''),'es'));

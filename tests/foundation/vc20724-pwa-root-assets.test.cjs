@@ -8,6 +8,8 @@ const vm=require('node:vm');
 const root=require('node:path').resolve(__dirname,'../..');
 const dist=path.join(root,'dist');
 const read=name=>fs.readFileSync(path.join(root,name),'utf8');
+function expectedDialogFiles(){const {deferDialogs,externalizeDialogMarkup}=require('../../scripts/defer-dialogs.mjs');return [...externalizeDialogMarkup(deferDialogs(require('../../scripts/html-source.mjs').readIndexHtml(root))).assets.keys()].map(name=>path.basename(name)).sort();}
+function fingerprintedEntry(){const files=fs.readdirSync(path.join(dist,'assets')),entries=files.filter(name=>/^index-[\w-]+\.js$/.test(name));assert.equal(entries.length,1);assert.deepEqual(files.slice().sort(),[...entries,...expectedDialogFiles()].sort(),'only the compiled entry and three verified lazy modules');return entries[0];}
 const originals=[
  'manifest.webmanifest','favicon-48.png','apple-touch-icon.png',
  'icon-192.png','icon-512.png','vc-logo-mark.png'
@@ -18,8 +20,7 @@ test('V20.7.24 preserves six canonical PWA paths without publishing hashed copie
  const source=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..'));
  const plugin=read('vite.config.mjs');
  const hashed=fs.readdirSync(path.join(dist,'assets'));
- assert.equal(hashed.length,1,'only the compiled application JS belongs in Vite assets');
- assert.match(hashed[0],/^index-[A-Za-z0-9_-]+\.js$/);
+ assert.match(fingerprintedEntry(),/^index-[A-Za-z0-9_-]+\.js$/);
  let duplicatedBytes=0;
  for(const name of originals){
   assert.ok(fs.existsSync(path.join(root,name)),name+' source kept');
@@ -113,10 +114,8 @@ test('Vite publishes exactly the active root assets, with only the documented ES
   const expected=file===REPORT_FILE?Buffer.from(stripReportLayout(read(file),read('src/features/reports/match-report-layout.mjs'))):fs.readFileSync(path.join(root,file));
   assert.deepEqual(fs.readFileSync(path.join(dist,file)),expected,file+' matches its expected publication bytes');
  }
- const hashed=fs.readdirSync(path.join(dist,'assets'));
- assert.equal(hashed.length,1,'TypeScript/ESM has a single fingerprinted entry');
- assert.match(hashed[0],/^index-[\w-]+\.js$/);
- assert.ok(read('dist/assets/'+hashed[0]).includes('VC_REPORT_LOADER_20750'),
+ const entry=fingerprintedEntry();
+ assert.ok(read('dist/assets/'+entry).includes('VC_REPORT_LOADER_20750'),
   'fingerprinted domain entry installs the lazy report loader');
  const {installMatchReportLoader}=await import('../../dist-domain/vc2055-domain-core.mjs');
  const {reportLayout}=await import('../../dist/vc20750-report-layout.mjs');
@@ -128,7 +127,7 @@ test('Vite publishes exactly the active root assets, with only the documented ES
  assert.equal(typeof api.officialHTML,'function');assert.equal(typeof api.proPages,'function');
  // The unique template body must live in the lazy resource, not the initial bundle.
  const marker='v757-team';assert.ok(read('dist/vc20750-report-layout.mjs').includes(marker));
- assert.ok(!read('dist/assets/'+hashed[0]).includes(marker),'no embedded PDF layout in initial bundle');
+ assert.ok(!read('dist/assets/'+entry).includes(marker),'no embedded PDF layout in initial bundle');
 });
 
 test('Vite preserves all classic script and CSS links in the same execution/cascade order',()=>{

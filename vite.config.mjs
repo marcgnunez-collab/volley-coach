@@ -12,7 +12,7 @@ import {readPublishedCanonicalAsset} from './scripts/compact-stylesheet.mjs';
 import {auditPublishedAssets} from './scripts/audit-publication.mjs';
 import {CLASSIC_BUILD_SOURCES,renderClassicAsset,preserveBuildOnlyScripts,restoreBuildOnlyScripts} from './scripts/build-classic-assets.mjs';
 import {assembleIndexHtml} from './scripts/html-source.mjs';
-import {deferDialogs} from './scripts/defer-dialogs.mjs';
+import {deferDialogs,externalizeDialogMarkup} from './scripts/defer-dialogs.mjs';
 import {useCanonicalDomainEntry} from './scripts/canonical-domain-entry.mjs';
 
 const ROOT=fileURLToPath(new URL('.',import.meta.url));
@@ -74,8 +74,12 @@ function preserveLegacyRuntime(){
     this.emitFile({type:'asset',fileName,source:renderClassicAsset(ROOT,fileName)});
    // A fresh offline installation must have the fingerprinted Vite bundles,
    // even if the first page load happened before the SW took control.
+   const deferred=externalizeDialogMarkup(deferDialogs(assembleIndexHtml(ROOT,await readFile(path.join(ROOT,'index.html'),'utf8'))));
+   for(const [fileName,source] of deferred.assets)this.emitFile({type:'asset',fileName,source});
    const generated=Object.values(bundle).filter(asset=>asset.fileName.startsWith('assets/')&&
-    /\.(?:js|css)$/.test(asset.fileName)).map(asset=>'./'+asset.fileName).sort();
+    /\.(?:js|css)$/.test(asset.fileName)).map(asset=>'./'+asset.fileName);
+   for(const name of deferred.assets.keys())generated.push('./'+name);
+   const precache=[...new Set(generated)].sort();
    const original=await readFile(path.join(ROOT,'service-worker.js'),'utf8');
    const marker='/* VC2054_VITE_PRECACHE_INSERTION */';
    if(!original.includes(marker))throw new Error('Missing Vite precache marker in service-worker.js');
@@ -87,7 +91,7 @@ function preserveLegacyRuntime(){
     if(!builtSW.includes(path))throw Error(`Missing original ESM precache path ${file}`);
     builtSW=builtSW.replace(path,'');
    }
-   const replacement=generated.length?`SHELL.push(${generated.map(file=>JSON.stringify(file)).join(',')});`:marker;
+   const replacement=precache.length?`SHELL.push(${precache.map(file=>JSON.stringify(file)).join(',')});`:marker;
    this.emitFile({type:'asset',fileName:'service-worker.js',source:builtSW.replace(marker,replacement)});
   },
   // Rolldown may not expose an asset emitted in generateBundle through the
@@ -101,8 +105,10 @@ function preserveLegacyRuntime(){
 }
 
 function buildIdentity(){
+ let production=false;
  return {
   name:'volley-coach-build-identity',
+  configResolved(config){production=config.command==='build';},
   // Pre-transform is required: normal HTML transforms run too late for Vite
   // to compile and fingerprint the injected TypeScript entrypoint.
   transformIndexHtml:{order:'pre',handler(html,ctx){
@@ -111,7 +117,8 @@ function buildIdentity(){
    // Classic-script preload hints must still target their original filenames.
    // Legacy stylesheet order also matters (the HTML has many inline rules).
    // Hide both temporarily from Vite then restore without changing positions.
-   const preserved=deferDialogs(preserveBuildOnlyScripts(assembleIndexHtml(ROOT,html))).replace(/<link rel="preload" as="script" href="([^"]+)">/g,
+   const deferred=deferDialogs(preserveBuildOnlyScripts(assembleIndexHtml(ROOT,html)));
+   const preserved=(production?externalizeDialogMarkup(deferred).html:deferred).replace(/<link rel="preload" as="script" href="([^"]+)">/g,
     (_,href)=>`<!--vc2054-legacy-preload:${href}-->`)
     .replace(/<link\b[^>]*rel="stylesheet"[^>]*>/gi,tag=>{
      if(!/href="\.\/[^\"]+\.css(?:\?[^\"]*)?"/.test(tag))return tag;

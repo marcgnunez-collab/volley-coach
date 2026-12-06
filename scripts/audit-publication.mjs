@@ -8,6 +8,8 @@ import {fileURLToPath} from 'node:url';
 import {STATIC_EXT,excludedFromPublication,CANONICAL_ASSET_SOURCES} from './publication-policy.mjs';
 import {readPublishedCanonicalAsset} from './compact-stylesheet.mjs';
 import {CLASSIC_BUILD_SOURCES,renderClassicAsset} from './build-classic-assets.mjs';
+import {deferDialogs,externalizeDialogMarkup} from './defer-dialogs.mjs';
+import {readIndexHtml} from './html-source.mjs';
 import {REPORT_FILE,stripReportLayout} from './generate-report-video-adapters.mjs';
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
 function files(dir){return existsSync(dir)?readdirSync(dir,{withFileTypes:true}):[];}
@@ -29,6 +31,19 @@ export function auditPublishedAssets(root=ROOT,dist=path.join(root,'dist')){
    if(!source.equals(built(name)))errors.push('Published bytes differ: '+name);
   }catch(error){errors.push(name+': '+error.message);}
  }
+ // Deferred modules are ordinary static build assets, not a second source.
+ // Require their exact content and their empty, correctly mapped placeholders.
+ if(actual.has('index.html'))try{
+  const deferred=externalizeDialogMarkup(deferDialogs(readIndexHtml(root))),html=built('index.html').toString('utf8');
+  const expectedSlots=[...deferred.html.matchAll(/<template id="vc-lazy-[\w-]+" data-vc-src="[^"<>]+"><\/template>/g)].map(m=>m[0]);
+  const actualSlots=[...html.matchAll(/<template id="vc-lazy-[\w-]+" data-vc-src="[^"<>]+"><\/template>/g)].map(m=>m[0]);
+  if(expectedSlots.join('\n')!==actualSlots.join('\n'))errors.push('Deferred dialog placeholders differ from source');
+  for(const [name,source] of deferred.assets){
+   if(!existsSync(path.join(dist,name)))errors.push('Missing deferred dialog module: '+name);
+   else if(!built(name).equals(Buffer.from(source)))errors.push('Deferred dialog module bytes differ: '+name);
+   if([...html.matchAll(/<(?:script|link)\b[^>]*>/gi)].some(m=>m[0].includes(`"./${name}"`)))errors.push('Deferred dialog module loaded eagerly: '+name);
+  }
+ }catch(error){errors.push('Deferred dialog publication: '+error.message);}
  const assets=files(path.join(dist,'assets'));
  if(assets.some(e=>!e.isFile()))errors.push('Unexpected nested generated asset directory');
  const generated=assets.filter(e=>e.isFile()).map(e=>'assets/'+e.name);

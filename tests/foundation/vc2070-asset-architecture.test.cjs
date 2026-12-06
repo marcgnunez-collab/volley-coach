@@ -122,20 +122,25 @@ test('offline cache resolves versioned classic scripts, styles and ES modules to
 
 test('offline Vite worker resolves its unique fingerprinted entry without cloud interception',async()=>{
  const dist=path.join(root,'dist');
- const assets=fs.readdirSync(path.join(dist,'assets'));
- assert.equal(assets.length,1);
- assert.match(assets[0],/^index-[\w-]+\.js$/);
+ const assets=fs.readdirSync(path.join(dist,'assets')),entries=assets.filter(name=>/^index-[\w-]+\.js$/.test(name));
+ assert.equal(entries.length,1);
+ const {deferDialogs,externalizeDialogMarkup}=require('../../scripts/defer-dialogs.mjs');
+ const dialogFiles=[...externalizeDialogMarkup(deferDialogs(require('../../scripts/html-source.mjs').readIndexHtml(root))).assets.keys()].map(name=>path.basename(name));
+ assert.deepEqual(assets.slice().sort(),[...entries,...dialogFiles].sort());
+ const entry=entries[0];
  const compiled={kind:'vite-js',ok:true,type:'basic'},home={kind:'vite-index'};
  const app=workerHarness(async()=>{throw Error('offline')},{
-  ['/volley/assets/'+assets[0]]:compiled,
+  ['/volley/assets/'+entry]:compiled,
+  ...Object.fromEntries(dialogFiles.map(name=>['/volley/assets/'+name,compiled])),
   '/volley/index.html':home
  },'dist/service-worker.js');
- assert.equal((await app.request('assets/'+assets[0])).value,compiled);
+ assert.equal((await app.request('assets/'+entry)).value,compiled);
+ for(const name of dialogFiles)assert.equal((await app.request('assets/'+name)).value,compiled);
  assert.equal((await app.request('index.html',{mode:'navigate'})).value,home);
  for(const url of ['https://api.supabase.co/rest/v1/volley_state',
   'https://example.invalid/rest/v1/scouting'])
   assert.equal((await app.request(url)).intercepted,false,'cloud data bypasses cache');
- assert.equal(app.seen.length,2,'only the two public UI assets are looked up');
+ assert.equal(app.seen.length,2+dialogFiles.length,'only the public UI assets are looked up');
 });
 
 test('compact PWA cache version retires old shell caches but never unrelated storage',async()=>{
