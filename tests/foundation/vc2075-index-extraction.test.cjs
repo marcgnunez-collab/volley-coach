@@ -16,7 +16,7 @@ const read=name=>{
 };
 const html=read('index.html'),sw=read('service-worker.js');
 const styleFile='vc2075-video-styles-extracted.css';
-const styleSource=read(styleFile);
+const styleSource=readSource(require('node:path').resolve(__dirname,'../..'),styleFile);
 const specs=[
  {bundle:'vc2075-analysis-ui-unified.js',sources:[
   ['206-vc193195-professional-tactical-tables.js','03030767a1db0dfecf0a6c15ffc757b2dc04931ec097fb66494a7281bfee251e'],

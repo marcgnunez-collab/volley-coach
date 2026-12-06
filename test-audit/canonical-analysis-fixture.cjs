@@ -6,6 +6,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {createHash}=require('node:crypto');
 const Module=require('node:module');
+const {STYLE_SOURCES}=require('../scripts/publication-policy.mjs');
 
 const DIGESTS=Object.freeze({
  '189-vc1938-professional-data-engine.js':'e7817c935df3e86e11697dde2b722196bc61e2021f7cf4ea6f855eb39b90aa08',
@@ -57,6 +58,7 @@ const SOURCES=Object.freeze({
 function readRuntimeSource(root,name){
  const file=path.resolve(root,name);
  if(fs.existsSync(file))return fs.readFileSync(file,'utf8');
+ if(Object.hasOwn(STYLE_SOURCES,name))return fs.readFileSync(path.join(root,STYLE_SOURCES[name]),'utf8');
  const {CLASSIC_BUILD_SOURCES,renderClassicAsset}=require('../scripts/build-classic-assets.mjs');
  if(path.dirname(file)===path.resolve(root)&&Object.hasOwn(CLASSIC_BUILD_SOURCES,name)&&fs.existsSync(path.join(root,CLASSIC_BUILD_SOURCES[name])))return renderClassicAsset(root,name).toString('utf8');
  return fs.readFileSync(file,'utf8');
@@ -64,6 +66,7 @@ function readRuntimeSource(root,name){
 function readSource(root,name,additionalSource){
  const file=path.resolve(root,name);
  if(fs.existsSync(file))return fs.readFileSync(file,'utf8');
+ if(Object.hasOwn(STYLE_SOURCES,name))return fs.readFileSync(path.join(root,STYLE_SOURCES[name]),'utf8');
  const {CLASSIC_BUILD_SOURCES}=require('../scripts/build-classic-assets.mjs');
  if(Object.hasOwn(CLASSIC_BUILD_SOURCES,name)&&fs.existsSync(path.join(root,CLASSIC_BUILD_SOURCES[name])))return readRuntimeSource(root,name);
  // Every non-retired name must still fail normally on absence.

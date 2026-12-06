@@ -166,5 +166,6 @@
   "vc20143-scout-finalization-view.test.cjs",
   "vc20144-build-only-training-video.test.cjs",
   "vc20150-video-controllers.test.cjs",
-  "vc20151-video-lifecycle.test.cjs"
+  "vc20151-video-lifecycle.test.cjs",
+  "vc20160-style-ownership.test.cjs"
 ]

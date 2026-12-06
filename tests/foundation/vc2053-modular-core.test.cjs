@@ -76,7 +76,7 @@ test('new assets, cache support and setup are bundled as true ES modules',()=>{
  assert.ok(html.includes('./vc2053-modular-core.css?v=20.5.3'));
  for(const name of ['vc2052-match-contract.mjs','vc2053-match-reader.mjs','vc2053-modular-core.mjs','vc2053-modular-core.css']){
   assert.ok(sw.includes("'./"+name+"'"),name);
-  assert.ok(fs.existsSync(path.join(root,name)),name);
+  assert.ok(fs.existsSync(path.join(root,require('../../scripts/publication-policy.mjs').STYLE_SOURCES[name]??name)),name);
  }
  assert.match(sw,/const asset=u=>\/\\\.\(\?:m\?js\|css/);
  assert.ok(sw.includes("request.mode==='navigate'||/\\.(?:m?js|css)$/i.test(url.pathname)"));

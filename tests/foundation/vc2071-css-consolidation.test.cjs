@@ -7,7 +7,7 @@ const crypto=require('node:crypto');
 const zlib=require('node:zlib');
 
 const root=require('node:path').resolve(__dirname,'../..');
-const read=name=>fs.readFileSync(path.join(root,name),'utf8');
+const read=name=>require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,name);
 const groups=[
  ['vc2071-video-editor-unified.css',[
   ['vc19314-integrated-video.css','b61342e643a2dbdb1a297661eb870e28331d6291b8f558bc26370dc4e759c2b1'],

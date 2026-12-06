@@ -7,7 +7,7 @@ import {readdir,readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {REPORT_FILE,stripReportLayout} from './scripts/generate-report-video-adapters.mjs';
-import {STATIC_EXT,COMPILED_ESM,excludedFromPublication,LAZY_SOURCES} from './scripts/publication-policy.mjs';
+import {STATIC_EXT,COMPILED_ESM,excludedFromPublication,CANONICAL_ASSET_SOURCES} from './scripts/publication-policy.mjs';
 import {auditPublishedAssets} from './scripts/audit-publication.mjs';
 import {CLASSIC_BUILD_SOURCES,renderClassicAsset,preserveBuildOnlyScripts,restoreBuildOnlyScripts} from './scripts/build-classic-assets.mjs';
 import {useCanonicalDomainEntry} from './scripts/canonical-domain-entry.mjs';
@@ -26,9 +26,9 @@ function serveCanonicalLazyAssets(){
  return {name:'volley-coach-canonical-lazy-dev',apply:'serve',configureServer(server){
   server.middlewares.use(async(req,res,next)=>{
    const name=(req.url??'').split('?')[0].replace(/^\//,'');
-   if(!Object.hasOwn(LAZY_SOURCES,name)&&!Object.hasOwn(CLASSIC_BUILD_SOURCES,name))return next();
-   try{const source=Object.hasOwn(CLASSIC_BUILD_SOURCES,name)?renderClassicAsset(ROOT,name):await readFile(path.join(ROOT,LAZY_SOURCES[name]));
-    res.setHeader('Content-Type',name.endsWith('.json')?'application/json':'text/javascript');
+   if(!Object.hasOwn(CANONICAL_ASSET_SOURCES,name)&&!Object.hasOwn(CLASSIC_BUILD_SOURCES,name))return next();
+   try{const source=Object.hasOwn(CLASSIC_BUILD_SOURCES,name)?renderClassicAsset(ROOT,name):await readFile(path.join(ROOT,CANONICAL_ASSET_SOURCES[name]));
+    res.setHeader('Content-Type',name.endsWith('.json')?'application/json':name.endsWith('.css')?'text/css; charset=utf-8':'text/javascript');
     res.end(source);
    }catch(error){next(error);}
   });
@@ -64,9 +64,8 @@ function preserveLegacyRuntime(){
      :await readFile(path.join(ROOT,entry.name));
     this.emitFile({type:'asset',fileName:entry.name,source});
    }
-   // Stable, on-demand catalog URL; only fetched if the new typed API is used.
-   // Not included in the shell precache, and never injected into the domain lib.
-   for(const [fileName,sourcePath] of Object.entries(LAZY_SOURCES))
+   // Canonical static assets retain their public URLs, including stylesheet cascade order.
+   for(const [fileName,sourcePath] of Object.entries(CANONICAL_ASSET_SOURCES))
     this.emitFile({type:'asset',fileName,source:await readFile(path.join(ROOT,sourcePath))});
    for(const fileName of Object.keys(CLASSIC_BUILD_SOURCES))
     this.emitFile({type:'asset',fileName,source:renderClassicAsset(ROOT,fileName)});

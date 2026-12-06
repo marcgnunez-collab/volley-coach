@@ -153,7 +153,7 @@ test('Gestión mounts only a manual audit; change events invalidate instead of s
 
 test('release sources use one TS bundle, preserve native writers and carry a new cache revision',async()=>{
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
- const css=fs.readFileSync(path.join(root,'vc2055-domain.css'),'utf8');
+ const css=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,'vc2055-domain.css');
  const sw=fs.readFileSync(path.join(root,'service-worker.js'),'utf8');
  const pkg=require('../../package.json');
  assert.equal(pkg.version,require('../../scripts/retained-legacy-assets.json').updatedIn);

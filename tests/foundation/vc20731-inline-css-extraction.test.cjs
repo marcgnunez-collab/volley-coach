@@ -17,10 +17,11 @@ test('index.html only keeps the two critical first-paint styles inline',()=>{
 
 test('every extracted stylesheet exists, is linked in order and is precached offline',()=>{
  const html=read('index.html'),sw=read('service-worker.js');
- const files=fs.readdirSync(root).filter(f=>/^inline-styles-\d+\.css$/.test(f)).sort();
+ const files=Object.keys(require('../../scripts/publication-policy.mjs').STYLE_SOURCES).filter(f=>/^inline-styles-\d+\.css$/.test(f)).sort();
  assert.ok(files.length>=1);
  const linked=[...html.matchAll(/href="\.\/(inline-styles-\d+\.css)\?v=[\d.]+"/g)].map(m=>m[1]);
  assert.deepEqual(linked,files,'las hojas deben enlazarse todas y en orden numérico');
+ for(const f of files)assert.ok(fs.existsSync(path.join(root,require('../../scripts/publication-policy.mjs').STYLE_SOURCES[f])),f);
  for(const f of files)assert.ok(sw.includes(`'./${f}'`),f+' debe estar en el precaché del service worker');
 });
 
@@ -32,7 +33,7 @@ test('extracted blocks keep unique ids and a stable cascade',()=>{
  for(const id of c.order)assert.ok(c.css[id].trim().length>0,id+' está vacío');
 });
 
-test('no extracted stylesheet is served from a subfolder (Vite copies only root files)',()=>{
+test('no extracted stylesheet is served from a subfolder (published URLs remain stable)',()=>{
  const html=read('index.html');
  assert.doesNotMatch(html,/href="\.\/[^"/]+\/inline-styles-/);
 });

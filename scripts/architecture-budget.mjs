@@ -6,8 +6,13 @@ import {fileURLToPath} from 'node:url';
 import {gzipSync} from 'node:zlib';
 import ts from 'typescript';
 import {CLASSIC_BUILD_SOURCES,renderClassicAsset} from './build-classic-assets.mjs';
+import {STYLE_SOURCES} from './publication-policy.mjs';
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
 function files(dir){return fs.readdirSync(dir,{withFileTypes:true}).filter(e=>e.isFile()).map(e=>e.name).sort();}
+function nestedStyles(dir,relative){
+ const base=path.join(dir,relative);if(!fs.existsSync(base))return [];
+ return fs.readdirSync(base,{withFileTypes:true}).flatMap(e=>e.isDirectory()?nestedStyles(dir,path.join(relative,e.name)):e.isFile()&&e.name.endsWith('.css')?[path.join(relative,e.name)]:[]);
+}
 function globalNames(dir,names){
  const found=new Set();
  function binding(n){if(ts.isIdentifier(n))found.add(n.text);else if(ts.isObjectBindingPattern(n)||ts.isArrayBindingPattern(n))for(const e of n.elements)if(ts.isBindingElement(e))binding(e.name);}
@@ -23,7 +28,7 @@ function initialAssets(dir,html){
  for(const m of html.matchAll(/<(script|link)\b[^>]*>/gi)){
   const tag=m[0];if(m[1].toLowerCase()==='link'&&!/\brel=["'](?:stylesheet|modulepreload)["']/i.test(tag)&&!(/\brel=["']preload["']/i.test(tag)&&/\bas=["'](?:script|style)["']/i.test(tag)))continue;
   const src=tag.match(/\b(?:src|href)=["']([^"']+)["']/i)?.[1];if(!src||!src.startsWith('./'))continue;
-  const name=src.slice(2).split(/[?#]/)[0];if(!name||name.includes('..')||!fs.existsSync(path.join(dir,name))&&!(Object.hasOwn(CLASSIC_BUILD_SOURCES,name)&&fs.existsSync(path.join(dir,CLASSIC_BUILD_SOURCES[name]))))continue;
+  const name=src.slice(2).split(/[?#]/)[0];if(!name||name.includes('..')||!fs.existsSync(path.join(dir,name))&&!(Object.hasOwn(CLASSIC_BUILD_SOURCES,name)&&fs.existsSync(path.join(dir,CLASSIC_BUILD_SOURCES[name])))&&!(Object.hasOwn(STYLE_SOURCES,name)&&fs.existsSync(path.join(dir,STYLE_SOURCES[name]))))continue;
   if(/\.(?:m?js|css)$/.test(name))names.add(name);
  }
  return [...names].sort();
@@ -31,6 +36,7 @@ function initialAssets(dir,html){
 export function measure(dir){
  const names=files(dir),js=names.filter(n=>n.endsWith('.js')&&n!=='service-worker.js'),css=names.filter(n=>n.endsWith('.css'));
  const size=n=>fs.statSync(path.join(dir,n)).size, sum=list=>list.reduce((v,n)=>v+size(n),0);
+ const canonicalStyles=[...nestedStyles(dir,'src/styles'),...nestedStyles(dir,'assets')];
  const html=fs.readFileSync(path.join(dir,'index.html'),'utf8'),initial=initialAssets(dir,html);
  // Follow static ESM dependencies of the fingerprinted initial entry. Dynamic
  // imports are intentionally excluded; service worker precache is separate.
@@ -42,7 +48,7 @@ export function measure(dir){
    if(!seen.has(dep)&&fs.existsSync(path.join(dir,dep))){seen.add(dep);pending.push(dep);}
   }
  }
- return {rootClassicFiles:js.length,rootClassicBytes:sum(js),rootCssBytes:sum(css),indexBytes:size('index.html'),classicGlobalNames:globalNames(dir,js),initialLocalAssetCount:seen.size,initialLocalGzipBytes:gzipSync(Buffer.from(html)).length+[...seen].reduce((n,f)=>n+gzipSync(fs.existsSync(path.join(dir,f))?fs.readFileSync(path.join(dir,f)):renderClassicAsset(dir,f)).length,0)};
+ return {rootClassicFiles:js.length,rootClassicBytes:sum(js),rootCssBytes:sum(css),totalStylesheetBytes:sum(css)+sum(canonicalStyles),indexBytes:size('index.html'),classicGlobalNames:globalNames(dir,js),initialLocalAssetCount:seen.size,initialLocalGzipBytes:gzipSync(Buffer.from(html)).length+[...seen].reduce((n,f)=>n+gzipSync(fs.existsSync(path.join(dir,f))?fs.readFileSync(path.join(dir,f)):Object.hasOwn(STYLE_SOURCES,f)?fs.readFileSync(path.join(dir,STYLE_SOURCES[f])):renderClassicAsset(dir,f)).length,0)};
 }
 export function checkBudget(metrics,limits){return Object.entries(limits).flatMap(([key,limit])=>!Number.isSafeInteger(limit)||!Number.isSafeInteger(metrics[key])||metrics[key]>limit?[`${key}: ${metrics[key]} > ${limit} (or invalid metric)`]:[]);}
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){

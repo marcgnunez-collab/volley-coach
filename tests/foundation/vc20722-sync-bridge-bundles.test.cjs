@@ -161,7 +161,7 @@ test('Vite publication excludes retained historical assets while source files su
   .filter(entry=>entry.isFile()&&eligible.test(entry.name)&&
    !retiredNames.has(entry.name)&&!replaced.has(entry.name))
   .map(entry=>entry.name);
- expected.push('vc20742-training-catalog.json','vc20750-report-layout.mjs',...Object.keys(require('../../scripts/build-classic-assets.mjs').CLASSIC_BUILD_SOURCES));
+ expected.push(...Object.keys(require('../../scripts/publication-policy.mjs').CANONICAL_ASSET_SOURCES),...Object.keys(require('../../scripts/build-classic-assets.mjs').CLASSIC_BUILD_SOURCES));
  const entries=fs.readdirSync(published,{withFileTypes:true});
  assert.deepEqual(entries.filter(entry=>entry.isFile()).map(entry=>entry.name).sort(),
   expected.sort(),'compiled root ships exactly the active assets, not historical duplicates');

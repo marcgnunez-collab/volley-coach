@@ -3,7 +3,7 @@ import {readdirSync,readFileSync,existsSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {CLASSIC_BUILD_SOURCES,renderClassicAsset} from './build-classic-assets.mjs';
-import {LAZY_SOURCES} from './publication-policy.mjs';
+import {LAZY_SOURCES,STYLE_SOURCES} from './publication-policy.mjs';
 import {releaseChanges} from './release-version.mjs';
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
 export function auditRepository(root=ROOT){
@@ -20,6 +20,22 @@ export function auditRepository(root=ROOT){
   if(existsSync(path.join(root,name)))errors.push('Duplicate lazy asset in root: '+name);
   if(!existsSync(path.join(root,source)))errors.push('Missing canonical lazy asset: '+source);
  }
+ const styleTargets=new Set(Object.values(STYLE_SOURCES));
+ if(styleTargets.size!==Object.keys(STYLE_SOURCES).length)errors.push('Duplicate canonical stylesheet source');
+ for(const [name,source] of Object.entries(STYLE_SOURCES)){
+  if(!/^[\w.-]+\.css$/.test(name)||!source.startsWith('src/styles/')||path.posix.normalize(source)!==source||path.posix.basename(source)!==name)errors.push('Invalid canonical stylesheet mapping: '+name);
+  if(existsSync(path.join(root,name)))errors.push('Duplicate stylesheet in root: '+name);
+  if(!existsSync(path.join(root,source)))errors.push('Missing canonical stylesheet: '+source);
+ }
+ function checkStyles(dir){
+  if(!existsSync(dir))return;
+  for(const entry of readdirSync(dir,{withFileTypes:true})){
+   const target=path.join(dir,entry.name);
+   if(entry.isDirectory())checkStyles(target);
+   else if(entry.isFile()&&entry.name.endsWith('.css')&&!styleTargets.has(path.relative(root,target).split(path.sep).join('/')))errors.push('Unregistered stylesheet: '+path.relative(root,target).split(path.sep).join('/'));
+  }
+ }
+ checkStyles(path.join(root,'src/styles'));
  for(const [name,source] of Object.entries(CLASSIC_BUILD_SOURCES)){
   if(existsSync(path.join(root,name)))errors.push('Duplicate build-only classic asset in root: '+name);
   if(!existsSync(path.join(root,source)))errors.push('Missing build-only classic source: '+source);

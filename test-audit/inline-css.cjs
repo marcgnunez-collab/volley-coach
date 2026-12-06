@@ -16,7 +16,7 @@ function cascade(root=ROOT){
   }else{
    const href=(m[0].match(/href="\.\/(inline-styles-\d+\.css)/)||[])[1];
    if(!href)continue;
-   const text=fs.readFileSync(path.join(root,href),'utf8');
+   const text=require('./canonical-analysis-fixture.cjs').readRuntimeSource(root,href);
    const parts=text.split(/^\/\* ---- inline:(.*?) ---- \*\/\n/m);
    for(let i=1;i<parts.length;i+=2){order.push(parts[i]);css[parts[i]]=parts[i+1];}
   }

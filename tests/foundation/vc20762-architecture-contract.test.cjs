@@ -33,7 +33,7 @@ test('source graph resolves every local dependency; missing files are reported a
  try{fs.mkdirSync(path.join(dir,'src'));fs.copyFileSync(path.join(root,'tsconfig.json'),path.join(dir,'tsconfig.json'));fs.writeFileSync(path.join(dir,'src/vc2055-entry.ts'),"import './missing-runtime';\n");const bad=auditArchitecture(dir);assert.deepEqual(bad.errors,['src/vc2055-entry.ts: unresolved ./missing-runtime']);}finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
 async function fixture(){
- const {STATIC_EXT,excludedFromPublication,COMPILED_ESM,LAZY_ASSETS,LAZY_SOURCES}=await import('../../scripts/publication-policy.mjs');
+ const {STATIC_EXT,excludedFromPublication,COMPILED_ESM,CANONICAL_ASSET_SOURCES}=await import('../../scripts/publication-policy.mjs');
  const {REPORT_FILE,stripReportLayout}=await import('../../scripts/generate-report-video-adapters.mjs');
  const retired=new Set(require('../../scripts/retained-legacy-assets.json').groups.flatMap(g=>g.files));
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'vc-publication-'));const write=(n,v)=>fs.writeFileSync(path.join(dir,n),v);
@@ -41,7 +41,7 @@ async function fixture(){
   if(e.name===REPORT_FILE)write(e.name,stripReportLayout(read(e.name),read('src/features/reports/match-report-layout.mjs')));
   else fs.copyFileSync(path.join(root,e.name),path.join(dir,e.name));
  }
- for(const name of LAZY_ASSETS)fs.copyFileSync(path.join(root,LAZY_SOURCES[name]),path.join(dir,name));
+ for(const [name,source] of Object.entries(CANONICAL_ASSET_SOURCES))fs.copyFileSync(path.join(root,source),path.join(dir,name));
  const {CLASSIC_BUILD_SOURCES,renderClassicAsset}=await import('../../scripts/build-classic-assets.mjs');
  for(const name of Object.keys(CLASSIC_BUILD_SOURCES))write(name,renderClassicAsset(root,name));
  fs.mkdirSync(path.join(dir,'assets'));write('assets/index-fixture.js','export {};');

@@ -1,14 +1,15 @@
 {
   "schema": "vc-architecture-budget/1",
-  "baseline": "20.10.4 source; dist caps provisional until first validated build; V20.14.1 temporary explicit-writer port allowance +3000 gzip bytes; V20.14.2 clock/match ports +1000 gzip and +5759 emitted classic bytes; V20.14.3 temporary view/finalization ports +1100 gzip and +4913 emitted classic bytes; V20.14.4 remove four root copies, unchanged emitted assets; V20.15.0 explicit video controllers +352 gzip / +2012 emitted classic bytes; V20.15.1 video lifecycle ports +1114 emitted classic bytes / +352 source gzip bytes",
+  "baseline": "20.10.4 source; dist caps provisional until first validated build; V20.14.1 temporary explicit-writer port allowance +3000 gzip bytes; V20.14.2 clock/match ports +1000 gzip and +5759 emitted classic bytes; V20.14.3 temporary view/finalization ports +1100 gzip and +4913 emitted classic bytes; V20.14.4 remove four root copies, unchanged emitted assets; V20.15.0 explicit video controllers +352 gzip / +2012 emitted classic bytes; V20.15.1 video lifecycle ports +1114 emitted classic bytes / +352 source gzip bytes; V20.16.0 canonical style relocation, unchanged total stylesheet bytes",
   "source": {
     "rootClassicFiles": 126,
     "rootClassicBytes": 1919912,
-    "rootCssBytes": 1334553,
+    "rootCssBytes": 0,
     "indexBytes": 381341,
     "classicGlobalNames": 754,
     "initialLocalAssetCount": 189,
-    "initialLocalGzipBytes": 2060262
+    "initialLocalGzipBytes": 2060262,
+    "totalStylesheetBytes": 1334553
   },
   "dist": {
     "rootClassicFiles": 156,
@@ -17,6 +18,7 @@
     "indexBytes": 389533,
     "classicGlobalNames": 1318,
     "initialLocalAssetCount": 209,
-    "initialLocalGzipBytes": 2320016
+    "initialLocalGzipBytes": 2320016,
+    "totalStylesheetBytes": 1334553
   }
 }

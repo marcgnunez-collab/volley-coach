@@ -135,7 +135,7 @@ test('LIVE panel subscribes only to the observable hub and updates without chang
 
 test('V20.5.10 assets and Vite entry are versioned without a second writer or cloud path',async()=>{
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
- const css=fs.readFileSync(path.join(root,'vc2055-domain.css'),'utf8');
+ const css=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,'vc2055-domain.css');
  const sw=fs.readFileSync(path.join(root,'service-worker.js'),'utf8');
  const pkg=require('../../package.json');
  assert.equal(pkg.version,require('../../scripts/retained-legacy-assets.json').updatedIn);

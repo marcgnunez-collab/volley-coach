@@ -13,7 +13,8 @@ function scan(directory=root){
  const styles=[...html.matchAll(/<link\b[^>]*\brel=["']stylesheet["'][^>]*\bhref=["']\.\/([^"'?#]+)(?:\?[^"']*)?["']/gi)].map(m=>m[1]);
  const references=[...new Set([...scripts,...styles])];
  const {CLASSIC_BUILD_SOURCES}=require('./build-classic-assets.mjs');
- const missing=references.filter(name=>!fs.existsSync(path.join(directory,name))&&!fs.existsSync(path.join(directory,CLASSIC_BUILD_SOURCES[name]??name)));
+ const {STYLE_SOURCES}=require('./publication-policy.mjs');
+ const missing=references.filter(name=>!fs.existsSync(path.join(directory,name))&&!fs.existsSync(path.join(directory,CLASSIC_BUILD_SOURCES[name]??STYLE_SOURCES[name]??name)));
  const duplicates=[...new Set(scripts.filter((name,i)=>scripts.indexOf(name)!==i))];
  const js=list.filter(name=>name.endsWith('.js'));
  const hotspots=js.map(file=>{
@@ -25,7 +26,7 @@ function scan(directory=root){
  }).sort((a,b)=>b.possibleWrapperCaptures-a.possibleWrapperCaptures||b.bytes-a.bytes);
  const manifest={
   version:'20.5.2',generated:'static',
-  assets:{htmlBytes:Buffer.byteLength(html),jsFiles:js.length,cssFiles:list.filter(x=>x.endsWith('.css')).length,
+  assets:{htmlBytes:Buffer.byteLength(html),jsFiles:js.length,cssFiles:list.filter(x=>x.endsWith('.css')).length+Object.values(STYLE_SOURCES).filter(n=>fs.existsSync(path.join(directory,n))).length,
    externalScriptReferences:scripts.length,uniqueScriptReferences:new Set(scripts).size,externalStyleReferences:styles.length,
    embeddedScriptBlocks:count(html,/<script\b(?![^>]*\bsrc=)[^>]*>/gi),
    embeddedStyleBlocks:count(html,/<style\b/gi),missingReferences:missing,duplicateScriptReferences:duplicates},

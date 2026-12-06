@@ -45,7 +45,7 @@ test('V20.7.30 CSS sources preserve the exact final newline and frozen checksum'
  const temp=fs.mkdtempSync(path.join(os.tmpdir(),'volley-v30-css-parity-'));
  const bundled=path.join(temp,cssBundle);
  try{
-  fs.copyFileSync(path.join(require('node:path').resolve(__dirname,'../..'),cssBundle),bundled);
+  fs.copyFileSync(path.join(require('node:path').resolve(__dirname,'../..'),require('../../scripts/publication-policy.mjs').STYLE_SOURCES[cssBundle]),bundled);
   const original=readSource(require('node:path').resolve(__dirname,'../..'),historical,meta);
   assert.equal(original.endsWith('\n'),true);
   assert.equal(createHash('sha256').update(original).digest('hex'),meta.digest);
