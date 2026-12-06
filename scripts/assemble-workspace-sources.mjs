@@ -35,7 +35,11 @@ const buildOnly=new Set(BUILD_ONLY_WORKSPACES);
 const VIDEO_HELPERS=[
  {marker:'VC_VIDEO_VISIBLE_REFRESH',source:'visible-refresh.mjs',parts:new Set(['160-vc1810-video-studio-layout.js','161-vc1820-video-reliability.js','162-vc1830-video-workspaces.js'])},
  {marker:'VC_VIDEO_TIMELINE_MARKERS',source:'timeline-markers.mjs',parts:new Set(['162-vc1830-video-workspaces.js'])},
- {marker:'VC_VIDEO_STORAGE_ESTIMATE',source:'storage-estimate.mjs',parts:new Set(['161-vc1820-video-reliability.js'])}
+ {marker:'VC_VIDEO_STORAGE_ESTIMATE',source:'storage-estimate.mjs',parts:new Set(['161-vc1820-video-reliability.js'])},
+ {marker:'VC_VIDEO_CAPTURE_CONTROLLER',source:'capture-controller.mjs',parts:new Set(['162-vc1830-video-workspaces.js'])},
+ {marker:'VC_VIDEO_REVIEW_CONTROLLER',source:'review-controller.mjs',parts:new Set(['162-vc1830-video-workspaces.js'])},
+ {marker:'VC_VIDEO_WORKSPACE_CONTROLLER',source:'workspace-controller.mjs',parts:new Set(['162-vc1830-video-workspaces.js'])},
+ {marker:'VC_VIDEO_PRESENTATION_CONTROLLER',source:'presentation-controller.mjs',parts:new Set(['162-vc1830-video-workspaces.js'])}
 ];
 const owners=new Set(['analytics','app','club','dashboard','diagnostics','match','players','reports','scouting','sync','tactical','training','video']);
 const walk=dir=>readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(dir,e.name)):[path.join(dir,e.name)]);

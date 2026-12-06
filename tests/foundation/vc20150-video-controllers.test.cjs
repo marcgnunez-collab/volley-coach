@@ -1,0 +1,77 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const rootDir=path.resolve(__dirname,'../..');
+const flush=()=>new Promise(resolve=>setImmediate(resolve));
+function node(dataset={}){return {dataset,attrs:{},style:{},children:[],textContent:'',disabled:false,clicks:0,click(){this.clicks++},setAttribute(k,v){this.attrs[k]=v},removeAttribute(k){delete this.attrs[k]},append(...items){this.children.push(...items)},replaceChildren(){this.children=[]}};}
+function fixture(){
+ const nodes=new Map(),$=id=>{if(!nodes.has(id))nodes.set(id,node());return nodes.get(id)};
+ const studio={dataset:{vc183View:'live'}},state={screen:'camara',busy:false,markers:[],updates:0},views=['live','delay'].map(vc183View=>node({vc183View})),presets=[5,10,15,30].map(vc183Seconds=>node({vc183Seconds:String(vc183Seconds)}));
+ const controls={querySelectorAll:s=>s.includes('view')?views:presets};
+ const capture={running:false,starting:false},recording={active:false,stopping:false},calls=[],messages=[];let updates=0,context='partido';
+ const root={liveDelayDiagnostics:()=>capture,vcRecordingDiagnostics:()=>recording,v117ReviewSetSource:v=>calls.push(['source',v]),liveDelayReturn:()=>calls.push(['return']),v117ReviewChooseLiveSource:v=>calls.push(['choose',v]),v117ReviewStopLive:()=>{calls.push(['stop']);capture.running=false;},liveDelaySetDelay:n=>{calls.push(['delay',n]);capture.delaySeconds=n;return true;},vcRecordingAddMarker:x=>calls.push(['mark',x]),VC_VIDEO_STUDIO_1810:{setTab:v=>calls.push(['tab',v])}};
+ $('vc183-source-select').value='remote';$('live-delay-source').value='remote';
+ return {root,studio,state,$,capture,recording,controls,views,presets,calls,messages,clean:x=>String(x??'').trim(),feedback:(...args)=>messages.push(args),update:()=>updates++,updates:()=>updates,ctx:()=>context,setContext:v=>context=v};
+}
+async function moduleApi(name){return import('../../src/features/video/runtime/'+name+'.mjs');}
+async function captureApi(f){return (await moduleApi('capture-controller')).createVideoCaptureController(f);}
+async function navigationApi(f,c,openLibrary){
+ f.root.VC17_VIDEO_UNIFIED={openLibrary};
+ const screens=['camara','revision','clips','biblioteca'].map(vc183Screen=>node({vc183Screen})),heading=node(),statsDrawer={open:false};let stats=0,draws=0;
+ const api=(await moduleApi('workspace-controller')).createVideoWorkspaceController({...f,...c,menu:{querySelectorAll:()=>screens},clipsHead:{querySelector:()=>heading},statsDrawer,validScreen:x=>screens.some(b=>b.dataset.vc183Screen===x),attachStats:()=>stats++,drawTimeline:()=>draws++});
+ return {...api,screens,heading,statsDrawer,stats:()=>stats,draws:()=>draws};
+}
+test('capture delegates one start; Live and Delay reuse the same signal; stop respects recording finalization',async()=>{
+ const f=fixture(),api=await captureApi(f);let resolve,starts=0;
+ f.root.v117ReviewStartLive=()=>{starts++;return new Promise(r=>resolve=r)};
+ const start=api.startCamera();assert.equal(f.state.busy,true);assert.equal(await api.startCamera(),false);assert.equal(starts,1);
+ f.capture.running=true;resolve(true);assert.equal(await start,true);assert.equal(f.state.busy,false);assert.equal(await api.startCamera(),true);assert.equal(starts,1);
+ assert.equal(f.$('v117-review-live-source-select').value,'remote');assert.equal(api.cameraView('bad'),false);assert.equal(api.delaySeconds(12),false);
+ assert.equal(api.delaySeconds(15),true);assert.equal(f.studio.dataset.vc183View,'delay');assert.equal(f.views[1].attrs['aria-pressed'],'true');assert.equal(starts,1);
+ f.recording.active=true;assert.equal(api.stopCamera(),false);f.recording.active=false;f.recording.stopping=true;assert.equal(api.stopCamera(),false);f.recording.stopping=false;assert.equal(api.stopCamera(),true);assert.equal(f.calls.filter(x=>x[0]==='stop').length,1);
+});
+test('capture blocks duplicate external start and start during REC finalization; a rejected start releases busy',async()=>{
+ const f=fixture(),api=await captureApi(f);let calls=0;f.root.v117ReviewStartLive=async()=>{calls++;throw Error('denied')};
+ f.capture.starting=true;assert.equal(await api.startCamera(),false);f.capture.starting=false;f.recording.stopping=true;assert.equal(await api.startCamera(),false);assert.equal(calls,0);
+ f.recording.stopping=false;assert.equal(await api.startCamera(),false);assert.equal(calls,1);assert.equal(f.state.busy,false);assert.match(f.messages.at(-1)[0],/denied/);
+});
+test('workspace navigation never switches original video source while connecting, capturing, recording or saving',async()=>{
+ const f=fixture(),c=await captureApi(f),n=await navigationApi(f,c,async()=>true);
+ for(const [obj,key] of [[f.state,'busy'],[f.capture,'starting'],[f.capture,'running'],[f.recording,'active'],[f.recording,'stopping']]){
+  obj[key]=true;assert.equal(n.setScreen('revision'),true);assert.equal(f.studio.dataset.vc183Screen,'revision');assert.equal(n.setScreen('clips'),true);obj[key]=false;
+ }
+ assert.equal(f.calls.filter(x=>x[0]==='tab').length,0);assert.equal(n.setScreen('not-real'),false);assert.equal(n.setScreen('revision'),true);assert.deepEqual(f.calls.at(-1),['tab','revision']);
+ assert.equal(n.screens[1].attrs['aria-current'],'page');assert.equal(n.screens[2].attrs['aria-current'],undefined);assert.equal(n.draws(),6);
+ f.setContext('entrenamiento');n.setScreen('clips');assert.equal(n.heading.textContent,'Clips de entrenamiento · A/B');assert.equal(f.calls.filter(x=>x[0]==='tab').length,1);
+});
+test('stale library completion cannot overwrite newer screen or later library request',async()=>{
+ const f=fixture(),c=await captureApi(f),pending=[],n=await navigationApi(f,c,()=>new Promise((resolve,reject)=>pending.push({resolve,reject})));
+ n.setScreen('biblioteca');await flush();n.setScreen('revision');pending[0].reject(Error('old'));await flush();assert.equal(f.messages.length,0);
+ n.setScreen('biblioteca');await flush();n.setScreen('revision');n.setScreen('biblioteca');await flush();pending[1].resolve(false);await flush();assert.equal(f.messages.length,0);
+ pending[2].reject(Error('current'));await flush();assert.equal(f.messages.length,1);assert.match(f.messages[0][0],/current/);
+});
+test('review projects valid time references, preserves unchanged DOM, and delegates playback without inventing timestamps',async()=>{
+ const f=fixture(),{normalizeMarkers,clipTime,createVideoTimelineRevision}=await moduleApi('timeline-markers'),{createVideoReviewController}=await moduleApi('review-controller');
+ const rows=[{key:'a',skill:'A',label:'Attack',range:{center:7}},{key:'b',type:'rally',label:'Rally',range:{start:0}},{key:'bad',range:{start:null}}];
+ f.root.VC_VIDEO_REVIEW_API={timeline:()=>rows};f.root.VC_SCOUT_CLIPS_PRO={rangeForRow:x=>x.range};
+ const a=createVideoReviewController({...f,doc:{createElement:()=>node()},normalizeMarkers,clipTime,renderTimelineIfChanged:createVideoTimelineRevision()});
+ f.$('vc183-mark-filter').value='all';a.drawTimeline();assert.deepEqual(f.state.markers.map(x=>[x.key,x.time]),[['b',0],['a',7]]);const old=f.$('vc183-marker-list').children[0];a.drawTimeline();assert.equal(f.$('vc183-marker-list').children[0],old);
+ assert.equal(a.openMarker('bad'),false);f.root.VC_SMART_VIDEO_CORE={playKey:key=>{f.calls.push(['play',key]);return true}};assert.equal(a.openMarker('a'),true);assert.deepEqual(f.calls.at(-1),['play','a']);
+ delete f.root.VC_SMART_VIDEO_CORE;f.root.v780Select=key=>f.calls.push(['select',key]);f.root.v780Diagnostics=()=>({videoLoaded:false});assert.equal(a.openMarker('b'),false);assert.match(f.messages.at(-1)[0],/Selecciona el archivo/);
+ f.root.v780Diagnostics=()=>({videoLoaded:true});f.root.v780OpenAt=(...args)=>{f.calls.push(args);return true};assert.equal(a.openMarker('b'),true);assert.deepEqual(f.calls.at(-1),[0,'b',{pre:0,post:5}]);
+ f.$('vc183-mark-filter').value='ataque';a.drawTimeline();assert.deepEqual(f.state.markers.map(x=>x.key),['a']);assert.equal(a.openMarker('b'),false);
+});
+test('presentation disables capture start/source while saving REC; record controls delegate to the original handlers',async()=>{
+ const f=fixture(),c=await captureApi(f),{createVideoPresentationController}=await moduleApi('presentation-controller'),p=createVideoPresentationController({...f,...c});
+ f.recording.stopping=true;p.paint();assert.equal(f.$('vc183-start').disabled,true);assert.equal(f.$('vc183-source-select').disabled,true);assert.equal(f.$('vc183-stop').disabled,true);assert.equal(f.$('vc183-rec-status').textContent,'Guardando archivo…');
+ f.recording.stopping=false;p.paint();assert.equal(f.$('vc183-start').disabled,false);assert.equal(f.$('vc183-source-select').disabled,false);
+ assert.equal(p.recordingAction('vc183-rec-start'),true);assert.equal(p.recordingAction('vc183-rec-stop'),true);assert.equal(f.$('vc-rec34-strip-start').clicks,1);assert.equal(f.$('vc-rec34-strip-stop').clicks,1);
+ f.setContext('entrenamiento');assert.equal(p.recordingAction('vc183-add-marker'),true);assert.deepEqual(f.calls.at(-1),['mark','Ejercicio de entrenamiento']);assert.equal(p.recordingAction('other'),false);
+});
+test('canonical controllers are the exact code used in the classic browser workspace, not a second media engine',async()=>{
+ const {renderClassicAsset}=await import('../../scripts/build-classic-assets.mjs');const bundle=renderClassicAsset(rootDir,'162-vc1830-video-workspaces.js').toString('utf8');new vm.Script(bundle);
+ const component=bundle.split('/* VC20715_SOURCE_BEGIN:162-vc1830-video-workspaces.js */\n')[1].split('\n/* VC20715_SOURCE_END:162-vc1830-video-workspaces.js */')[0];
+ for(const [file,fn] of [['capture-controller','createVideoCaptureController'],['review-controller','createVideoReviewController'],['workspace-controller','createVideoWorkspaceController'],['presentation-controller','createVideoPresentationController']]){
+  const code=fs.readFileSync(path.join(rootDir,'src/features/video/runtime',file+'.mjs'),'utf8').replace(/^export function /gm,'function ');assert.ok(component.includes(code),file);assert.equal((component.match(new RegExp(fn+'\\(','g'))||[]).length,2);assert.doesNotMatch(code,/new MediaRecorder\(|getUserMedia\(|indexedDB\.open\(/);
+ }
+ assert.doesNotMatch(component,/VC_VIDEO_(?:CAPTURE|REVIEW|WORKSPACE|PRESENTATION)_CONTROLLER \*\//);
+});

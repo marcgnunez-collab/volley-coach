@@ -78,7 +78,7 @@ test('V20.14.0 emits 23 byte-exact workspace assets without tracked duplicates',
   "138-vc1655-tactical-video.js": "337b4f99c773e9e467b8a488bd0ac4c0349e7d78084483858cabe6b4b6020028",
   "026-v720-clip-studio-module.js": "83f0cb252f8fa0af86b58df1ba5d0f7b1b495fc2d204b1ffe9371205f30bfde4",
   "028-v740-live-scout-video-module.js": "d648dc5d18d224c5522187e32a3e588a72e48ae6fa8daabed8b63504f57517a9",
-  "162-vc1830-video-workspaces.js": "8cf6c5ec1e71915a720a6598830f1c73aad215dfaf3c2c4f6f363f0f5530f6bb",
+  "162-vc1830-video-workspaces.js": "906a1a256b907c6a71206f881e279bcd2ac075a220e4ca5ea42377ed0fcd154f",
   "vc2075-review-tools-unified.js": "2d440d38342af69496e12de122a8edee01d4447f1a99232351c3e5782c69081c",
   "vc2073-diagnostics-unified.js": "70aaf1976b70376fb56547c31797b088f53859553ae1a9be659c139f888da62b",
   "vc20722-sync-bridge-unified.js": "254a9632e0de637578b460b66e18e6d72d8c2b1375ce00362f2f785125c7d3a3"
