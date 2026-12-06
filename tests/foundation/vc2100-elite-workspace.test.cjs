@@ -15,7 +15,7 @@ function fixture(stored){
  querySelectorAll:s=>s==='[data-vc20241-elite]'?[button]:s==='[data-vc20241-width]'?[select]:[],addEventListener:(k,fn)=>listeners.set(k,fn)};
  const window={document,matchMedia:()=>({matches:true}),localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}};
  vm.runInNewContext(source,{window});const api=window.VC_DV_LAYOUT_20241;api.boot();
- return {api,classes,bodyClasses,props,storage,listeners,button,select,panel};
+ return {api,classes,bodyClasses,props,storage,listeners,button,select,panel,nodes};
 }
 test('Elite is opt-in and old preferences remain valid',()=>{
  const a=fixture({leftHidden:false,right:'compact',sourceOpen:true});
@@ -57,4 +57,23 @@ test('both release workflows run the same complete compatibility suite',()=>{
   assert.match(workflow,/run: npm run test:e2e/);
   assert.match(workflow,/npm run test:browser-recovery/);
  }
+});
+
+
+test('Elite presets restore native panel, keep user width overrides and ignore inactive views',()=>{
+ const a=fixture();let focused=0;a.nodes['v113-video-code']={focus(){focused++}};
+ assert.equal(a.api.setPreset('hidden'),true);assert.equal(a.api.diagnostics().settings.right,'hidden');assert.ok(a.panel.attrs.has('inert'));
+ assert.equal(a.api.focusCode(),true);assert.equal(focused,1);assert.ok(!a.panel.attrs.has('inert'));
+ assert.equal(a.api.setPreset('compact'),true);assert.equal(a.api.diagnostics().settings.panelWidth,320);
+ assert.equal(a.api.setPreset('full'),true);assert.equal(a.api.diagnostics().settings.panelWidth,460);
+ a.api.setPanelWidth(380);assert.equal(a.api.diagnostics().settings.panelWidth,380);
+ assert.equal(a.api.setPreset('invalid'),false);a.classes.delete('active');assert.equal(a.api.setPreset('hidden'),false);
+ assert.equal(a.api.diagnostics().settings.right,'full');
+});
+test('Elite rally projection is chronological, bounded, and does not fabricate results or mutate match',()=>{
+ const a=fixture(),m={id:1,sets:[{number:1,rallies:[{winner:'ours'},{winner:'opponent'},{winner:'other'}]},{number:2,rallies:[]},{rallies:Array.from({length:102},()=>({winner:'ours'}))}],liveRally:{actions:[{code:'A#'}]}};
+ const before=JSON.stringify(m),data=JSON.parse(JSON.stringify(a.api.projectTimeline(m)));
+ assert.deepEqual(data[0],{number:1,total:3,marks:[{index:1,winner:'ours'},{index:2,winner:'opponent'},{index:3,winner:'unknown'}]});
+ assert.equal(data[1].total,0);assert.equal(data[2].number,null);assert.equal(data[2].marks.length,100);assert.equal(data[2].marks[0].index,3);
+ assert.equal(JSON.stringify(m),before);assert.equal(a.api.projectTimeline(null).length,0);
 });

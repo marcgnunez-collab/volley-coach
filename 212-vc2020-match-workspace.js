@@ -109,6 +109,8 @@
    // Prefer the same current-set accessor as the existing V8 video engine.
    if(current&&validNumber(current.number)){data.set=String(current.number);data.rallies=String(arr(current.rallies).length)}
    const mode=matchMode();
+   // Reuse the existing visible heartbeat; never start another timer.
+   if(mode==='video')root?.VC_DV_LAYOUT_20241?.renderTimeline?.(match);
    const signature=JSON.stringify([data,mode]);
    if(signature===lastSignature)return true;
    lastSignature=signature;

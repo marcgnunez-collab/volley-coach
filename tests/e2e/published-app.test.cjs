@@ -48,6 +48,11 @@ test('published app: create match, register a real quick code, award and undo a 
   await until(`typeof window.VC_DV_LAYOUT_20241?.setElite==='function'&&!!document.querySelector('[data-vc20241-elite]')`);
   assert.equal(await evaluate(`(()=>{const api=window.VC_DV_LAYOUT_20241,view=document.getElementById('scout-match-mode'),video=document.getElementById('v800-live-video');api.setElite(true);api.setPanelWidth(460);const ok=document.body.classList.contains('vc210-elite')&&view.style.getPropertyValue('--vc-elite-panel-width')==='460px';api.setElite(false);api.setPanelWidth(380);return ok&&!document.body.classList.contains('vc210-elite')&&video===document.getElementById('v800-live-video');})()`),true);
   assert.deepEqual(await evaluate(state),initial,'Changing visual preference cannot change match state');
+  // Exercise the real Elite toolbar without replacing the live player or court.
+  await evaluate(`window.vc52SetMode('video');window.VC_DV_LAYOUT_20241.setElite(true);true`);
+  await until(`!!document.querySelector('[data-vc20241-preset="hidden"]')`);
+  assert.equal(await evaluate(`(()=>{const video=document.getElementById('v800-live-video'),code=document.getElementById('v113-video-code');document.querySelector('[data-vc20241-preset="hidden"]').click();const hidden=document.getElementById('v113-video-code-panel').hasAttribute('inert');document.querySelector('[data-vc20241-focus]').click();const restored=!document.getElementById('v113-video-code-panel').hasAttribute('inert');document.querySelector('[data-vc20241-preset="compact"]').click();const compact=window.VC_DV_LAYOUT_20241.diagnostics().settings.panelWidth===320;document.querySelector('[data-vc20241-preset="full"]').click();return hidden&&restored&&compact&&window.VC_DV_LAYOUT_20241.diagnostics().settings.panelWidth===460&&video===document.getElementById('v800-live-video')&&code===document.getElementById('v113-video-code');})()`),true);
+  assert.deepEqual(await evaluate(state),initial,'Elite presets cannot change match state');
   await evaluate(`(()=>{document.getElementById('v800-code').value='R7S+';document.getElementById('v857-add-code-btn').click();return true;})()`);
   await until(`window.VC_SCOUT_VIDEO_BRIDGE.getActive().liveRally.actions.length===1`);
   const action=await evaluate(state);assert.ok(action.code,'Native parser must retain the recorded code');
@@ -56,9 +61,12 @@ test('published app: create match, register a real quick code, award and undo a 
   await evaluate(`window.v121AwardPoint('ours')`);
   await until(`window.VC_SCOUT_VIDEO_BRIDGE.getCurrentSet(window.VC_SCOUT_VIDEO_BRIDGE.getActive()).scoreUs===1`);
   const point=await evaluate(state);assert.deepEqual([point.us,point.op,point.rallies,point.live,point.rotation,point.server],[1,0,1,0,6,'ours']);
+  await until(`document.querySelectorAll('#vc211-rally-timeline-items .vc211-mark-ours').length===1`);
   await delay(300);await evaluate(`window.v121UndoRally()`);
   await until(`window.VC_SCOUT_VIDEO_BRIDGE.getCurrentSet(window.VC_SCOUT_VIDEO_BRIDGE.getActive()).rallies.length===0`);
   const undone=await evaluate(state);assert.deepEqual([undone.us,undone.op,undone.rallies,undone.live,undone.rotation,undone.server,undone.code],[0,0,0,1,1,'opponent',action.code]);assert.deepEqual(undone.lineup,initial.lineup);
+  await until(`document.querySelectorAll('#vc211-rally-timeline-items .vc211-mark').length===0`);
+  await evaluate(`window.VC_DV_LAYOUT_20241.setElite(false);window.VC_DV_LAYOUT_20241.setPanelWidth(380);true`);
   await delay(300);await evaluate(`window.v121AwardPoint('ours')`);
   await until(`window.VC_SCOUT_VIDEO_BRIDGE.getCurrentSet(window.VC_SCOUT_VIDEO_BRIDGE.getActive()).scoreUs===1`);
   await until(`window.scoutV902PerformanceDiagnostics().commitBusy===false`);

@@ -25,7 +25,7 @@
    right:safeRight(s.right),sourceOpen:typeof s.sourceOpen==='boolean'?s.sourceOpen:defaults.sourceOpen,
    elite:s.elite===true,panelWidth:safeWidth(s.panelWidth)};
  }
- let settings=normalize(),booted=false,observer=null,menuObserver=null,sidebarObserver=null;
+ let settings=normalize(),booted=false,observer=null,menuObserver=null,sidebarObserver=null,timelineSignature=null;
  const doc=()=>root?.document;
  const byId=id=>doc()?.getElementById(id)||null;
  const active=()=>!!byId('scout-match-mode')?.classList.contains('active');
@@ -48,6 +48,7 @@
   d.querySelectorAll('[data-vc20241-width]').forEach(select=>{
    select.value=String(settings.panelWidth);select.disabled=!settings.elite||settings.right==='hidden';
   });
+  d.querySelectorAll('[data-vc20241-preset]').forEach(button=>button.setAttribute('aria-pressed',String(settings.elite&&button.dataset.vc20241Preset===settings.right)));
   const side=byId('v11-sidebar'),overlay=byId('v11-sidebar-overlay');
   if(wide&&side?.classList.contains('open')){
    side.classList.remove('open');overlay?.classList.remove('open');
@@ -89,6 +90,39 @@
  function toggleMax(){return setRight(settings.right==='hidden'?'full':'hidden');}
  function setElite(value){settings.elite=value===true;persist();sync();return settings.elite;}
  function setPanelWidth(value){settings.panelWidth=safeWidth(value);persist();sync();return settings.panelWidth;}
+ function setPreset(value){
+  if(!['full','compact','hidden'].includes(value)||!active())return false;
+  settings.elite=true;settings.right=value;if(value==='compact')settings.panelWidth=320;if(value==='full')settings.panelWidth=460;persist();sync();return true;
+ }
+ // Read-only, chronological closed rallies. No fabricated time or score.
+ function projectTimeline(match){
+  const sets=Array.isArray(match?.sets)?match.sets:[];
+  return sets.filter(s=>s&&typeof s==='object').map(s=>{
+   const number=Number(s.number),rallies=Array.isArray(s.rallies)?s.rallies:[];
+   return {number:Number.isInteger(number)&&number>0?number:null,total:rallies.length,
+    marks:rallies.slice(-100).map((r,i)=>({index:Math.max(0,rallies.length-100)+i+1,winner:r?.winner==='ours'?'ours':r?.winner==='opponent'?'opponent':'unknown'}))};
+  });
+ }
+ function renderTimeline(match){
+  const host=byId('vc211-rally-timeline-items');
+  if(!host||!active()||!settings.elite||byId('v800-shell')?.dataset?.vc52Mode!=='video'||doc()?.hidden)return false;
+  const groups=projectTimeline(match),signature=JSON.stringify([match?.id??null,groups]);
+  if(timelineSignature===signature&&host.dataset.signature===signature)return true;
+  timelineSignature=signature;host.dataset.signature=signature;host.replaceChildren();
+  const d=doc();
+  if(!groups.some(g=>g.total)){const empty=d.createElement('span');empty.className='vc211-timeline-empty';empty.textContent='Todavía no hay rallies cerrados.';host.append(empty);return true;}
+  for(const g of groups){
+   const group=d.createElement('div');group.className='vc211-timeline-set';
+   const label=d.createElement('span');label.textContent=`Set ${g.number??'—'} · ${g.total}`;group.append(label);
+   const strip=d.createElement('div');strip.className='vc211-timeline-strip';strip.setAttribute('role','img');
+   const ours=g.marks.filter(m=>m.winner==='ours').length,op=g.marks.filter(m=>m.winner==='opponent').length;
+   strip.setAttribute('aria-label',`Últimos ${g.marks.length} rallies: ${ours} propios, ${op} rivales, ${g.marks.length-ours-op} sin resultado`);
+   for(const m of g.marks){const mark=d.createElement('span');mark.className='vc211-mark vc211-mark-'+m.winner;mark.title=`Rally ${m.index}: ${m.winner==='ours'?'Punto propio':m.winner==='opponent'?'Punto rival':'Sin resultado'}`;strip.append(mark);}
+   group.append(strip);host.append(group);
+  }
+  return true;
+ }
+ function focusCode(){if(!active()||!settings.elite)return false;if(settings.right==='hidden')setRight('full');const input=byId('v113-video-code');if(!input)return false;input.focus?.();return true;}
  function setSourceOpen(value){settings.sourceOpen=!!value;persist();sync();return settings.sourceOpen;}
  function inject(){const d=doc();if(!d)return false;
   const brand=d.querySelector('#v11-sidebar .vc17-brand')||d.querySelector('#v11-sidebar .v11-brand');
@@ -105,12 +139,17 @@
   const card=d.querySelector('#v112-video-drawer>.v112-video-card');
   if(card&&!byId('vc20241-video-tools')){
    const c=d.createElement('div');c.id='vc20241-video-tools';c.className='vc20241-video-tools';
-   c.innerHTML='<span>REPRODUCTOR · CÓDIGO SOBRE VÍDEO</span><div><button type="button" data-vc20241-source aria-expanded="false">Fuente / cámara</button><button type="button" data-vc20241-max>Vídeo máximo</button><button type="button" data-vc20241-elite aria-pressed="false">Vista Elite</button><label class="vc210-width-label">Panel <select data-vc20241-width aria-label="Ancho del panel de scouting"><option value="320">320 px</option><option value="380">380 px</option><option value="460">460 px</option></select></label></div>';
+   c.innerHTML='<span>REPRODUCTOR · CÓDIGO SOBRE VÍDEO</span><div><button type="button" data-vc20241-source aria-expanded="false">Fuente / cámara</button><button type="button" data-vc20241-max>Vídeo máximo</button><button type="button" data-vc20241-elite aria-pressed="false">Vista Elite</button><label class="vc210-width-label">Panel <select data-vc20241-width aria-label="Ancho del panel de scouting"><option value="320">320 px</option><option value="380">380 px</option><option value="460">460 px</option></select></label></div><div class="vc211-presets" role="group" aria-label="Distribución del espacio de trabajo"><button type="button" data-vc20241-preset="hidden" aria-pressed="false">Vídeo</button><button type="button" data-vc20241-preset="compact" aria-pressed="false">Híbrido</button><button type="button" data-vc20241-preset="full" aria-pressed="false">Scouting</button><button type="button" data-vc20241-focus>Ir al código</button></div>';
    card.querySelector('.v116-source-selector')?.before(c);
+  }
+  if(card&&!byId('vc211-rally-timeline')){
+   const timeline=d.createElement('section');timeline.id='vc211-rally-timeline';timeline.setAttribute('aria-label','Secuencia de rallies cerrados');
+   timeline.innerHTML='<header><strong>Rallies del partido</strong><span class="vc211-legend">■ Propio <span>■ Rival</span></span><button type="button" data-vc20241-review>Revisión de rallies</button></header><div id="vc211-rally-timeline-items" class="vc211-timeline-items"><span>Sin rallies cargados.</span></div>';
+   card.append(timeline);
   }
   sync();return !!(menu&&card&&brand);
  }
- function onClick(e){const el=e.target?.closest?.('[data-vc20241-right],[data-vc20241-max],[data-vc20241-source],[data-vc20241-elite],#vc20241-hide-nav,#v11-topbar .v11-menu-toggle');
+ function onClick(e){const el=e.target?.closest?.('[data-vc20241-right],[data-vc20241-max],[data-vc20241-source],[data-vc20241-elite],[data-vc20241-preset],[data-vc20241-focus],[data-vc20241-review],#vc20241-hide-nav,#v11-topbar .v11-menu-toggle');
   if(!el)return;
   if(el.matches('#v11-topbar .v11-menu-toggle')){
    if(!desktop())return; // Preserve native overlay navigation on phones/tablets.
@@ -118,6 +157,9 @@
   }
   if(el.id==='vc20241-hide-nav'&&desktop()){e.preventDefault();e.stopImmediatePropagation();setLeftHidden(true);dFocusMenu();return;}
   if(!active())return;
+  if(el.hasAttribute('data-vc20241-preset')){e.preventDefault();e.stopImmediatePropagation();setPreset(el.dataset.vc20241Preset);return;}
+  if(el.hasAttribute('data-vc20241-focus')){e.preventDefault();e.stopImmediatePropagation();focusCode();return;}
+  if(el.hasAttribute('data-vc20241-review')){e.preventDefault();e.stopImmediatePropagation();root?.VC_RALLY_REVIEW_2025?.start?.();return;}
   if(el.hasAttribute('data-vc20241-elite')){e.preventDefault();e.stopImmediatePropagation();setElite(!settings.elite);return;}
   if(el.hasAttribute('data-vc20241-right')){e.preventDefault();e.stopImmediatePropagation();cycleRight();return;}
   if(el.hasAttribute('data-vc20241-max')){e.preventDefault();e.stopImmediatePropagation();toggleMax();return;}
@@ -148,5 +190,5 @@
   return true;
  }
  function diagnostics(){return {version:VERSION,active:active(),desktop:desktop(),leftHidden:desktop()&&leftHidden(),settings:{...settings},mounted:!!byId('vc20241-workspace-controls'),hasVideo:!!byId('v800-video-frame'),hasCode:!!byId('v113-video-code'),hasCourt:!!byId('vc1613-board'),hasOriginalScore:!!byId('v800-score-us'),changesScouting:false,changesSync:false}}
- return {VERSION,normalize,boot,inject,sync,setLeftHidden,setRight,cycleRight,toggleMax,setSourceOpen,setElite,setPanelWidth,diagnostics};
+ return {VERSION,normalize,boot,inject,sync,setLeftHidden,setRight,cycleRight,toggleMax,setSourceOpen,setElite,setPanelWidth,setPreset,projectTimeline,renderTimeline,focusCode,diagnostics};
 });

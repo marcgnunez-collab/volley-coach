@@ -100,3 +100,36 @@ body.v11-shell.vc210-elite.vc20241-workspace #scout-match-mode #v112-video-drawe
  body.v11-shell.vc210-elite.vc20241-workspace #scout-match-mode.vc2023-ready #v800-shell[data-vc52-mode="video"] #v112-video-drawer:not(.vc1644-theater)>#v113-video-code-panel{grid-column:1!important;grid-row:2!important}
 }
 /* VC210_ELITE_PREVIEW_END */
+/* VC211: Elite controls and read-only rally strip. The classic layout is untouched. */
+body:not(.vc210-elite) #scout-match-mode :is(.vc211-presets,#vc211-rally-timeline){display:none!important}
+body.vc210-elite #scout-match-mode .vc211-presets{display:flex;flex-wrap:wrap;gap:4px;flex-basis:100%}
+body.vc210-elite #scout-match-mode .vc211-presets button{min-height:32px!important;padding:5px 12px!important;font-size:12px!important}
+body.v11-shell.vc210-elite #scout-match-mode #v800-live>.v800-scoreboard{background:#102438!important;border-color:#354b61!important;color:#edf6ff!important}
+body.v11-shell.vc210-elite #scout-match-mode #v800-live>.v800-scoreboard :is(small,strong,span,b){color:#edf6ff!important}
+body.v11-shell.vc210-elite #scout-match-mode.vc2020-ready #vc2020-matchbar{background:#102438!important;border-color:#354b61!important;color:#e7f1fc!important;border-radius:4px!important;box-shadow:none!important}
+body.v11-shell.vc210-elite #scout-match-mode.vc2020-ready .vc2020-heading{background:#102438!important}
+body.v11-shell.vc210-elite #scout-match-mode.vc2020-ready :is(.vc2020-modes,.vc2020-secondary){background:#112438!important;border-color:#354b61!important}
+body.v11-shell.vc210-elite #scout-match-mode.vc2020-ready .vc2020-modes button{color:#dcecff!important;border-radius:4px!important;min-height:34px!important}
+body.v11-shell.vc210-elite #scout-match-mode.vc2020-ready .vc2020-modes button:hover{background:#23496d!important}
+body.v11-shell.vc210-elite #scout-match-mode.vc2020-ready .vc2020-safety{color:#bdcfe1!important}
+body.v11-shell.vc210-elite.vc20241-workspace #scout-match-mode.vc2023-ready #v800-shell[data-vc52-mode="video"] #v112-video-drawer:not(.vc1644-theater)>#v113-video-code-panel{background:#112438!important;border-color:#354b61!important;color:#e7f1fc!important;min-width:0!important;align-self:start}
+body.v11-shell.vc210-elite #scout-match-mode #v113-video-code-panel :is(.v113-video-code-head,.v113-video-code-entry,.v113-video-builder,.v113-video-rally,.v113-video-quick-actions){background:#112438!important;border-color:#354b61!important;color:#e7f1fc!important}
+body.v11-shell.vc210-elite #scout-match-mode #v113-video-code-panel :is(.v113-video-code-head,.v113-video-code-entry,.v113-video-builder,.v113-video-rally-head) :is(h3,span,b,label){color:#e7f1fc!important}
+body.v11-shell.vc210-elite #scout-match-mode #v113-video-code-panel :is(#v113-video-code,#v113-video-number,#v113-video-team-select){background:#081421!important;border:1px solid #526c87!important;color:#f1f5f9!important;min-width:0}
+body.v11-shell.vc210-elite #scout-match-mode #v113-video-code-panel #v113-video-code{font-family:ui-monospace,Consolas,monospace!important;font-size:15px!important;min-height:42px!important}
+body.v11-shell.vc210-elite #scout-match-mode #v113-video-code-panel :is(.v113-video-code-status,.v113-video-rally-actions .empty){color:#bacde0!important}
+body.v11-shell.vc210-elite #scout-match-mode #v113-video-code-panel :is(input,select,button):focus-visible{outline:2px solid #74baff!important;outline-offset:2px}
+body.vc210-elite #scout-match-mode #vc211-rally-timeline{display:grid;gap:7px;min-width:0;padding:9px;border:1px solid #354b61;border-radius:4px;background:#081421;color:#e7f1fc;font:500 11px/1.35 system-ui,sans-serif}
+body.vc210-elite #scout-match-mode #vc211-rally-timeline header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+body.vc210-elite #scout-match-mode #vc211-rally-timeline header strong{color:#e7f1fc;font-size:12px}
+body.vc210-elite #scout-match-mode #vc211-rally-timeline header button{margin-left:auto;background:#17334e!important;color:#edf6ff!important;border:1px solid #4b6d8d!important;border-radius:4px;padding:5px 9px;min-height:30px}
+body.vc210-elite #scout-match-mode #vc211-rally-timeline header button:focus-visible{outline:2px solid #74baff;outline-offset:2px}
+body.vc210-elite #scout-match-mode .vc211-legend{color:#74baff}
+body.vc210-elite #scout-match-mode .vc211-legend span{color:#f3a5ab;margin-left:6px}
+body.vc210-elite #scout-match-mode .vc211-timeline-items{display:flex;gap:8px;overflow-x:auto;min-width:0;padding-bottom:3px}
+body.vc210-elite #scout-match-mode .vc211-timeline-set{display:grid;gap:4px;flex:1 0 auto;min-width:70px;color:#bdcfe1}
+body.vc210-elite #scout-match-mode .vc211-timeline-strip{display:flex;gap:2px;min-height:12px}
+body.vc210-elite #scout-match-mode .vc211-mark{flex:1 0 5px;min-width:5px;height:12px;background:#8191a4;border-radius:1px}
+body.vc210-elite #scout-match-mode .vc211-mark-ours{background:#1689fa}
+body.vc210-elite #scout-match-mode .vc211-mark-opponent{background:#e27d87}
+body.vc210-elite #scout-match-mode .vc211-timeline-empty{color:#bdcfe1}
