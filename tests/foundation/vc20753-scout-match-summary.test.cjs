@@ -1,4 +1,5 @@
 'use strict';
+const {assertReleaseAtLeast}=require('../../test-audit/release-version-assert.cjs');
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),ts=require('typescript');
 const restore=require('../../test-audit/fixtures/scouting-core-before-lazy-reports.cjs');
 const read=name=>require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(require('node:path').resolve(__dirname,'../..'),name);
@@ -27,5 +28,5 @@ test('empty and sparse collections preserve zero versus null and omit holes',()=
  for(const r of [[],rallies])assert.deepEqual(plain(summarizeScoutMatch(r,Object.keys(skills))),plain(reference({rallies:r})));
 });
 test('summary no longer needs a startup bridge and script version agrees with cache and package',()=>{
- assert.doesNotMatch(read('src/vc2055-entry.ts'),/installScoutMatchSummary/);assert.match(core,/VC2081_GENERATED_scoutAnalysis_BEGIN/);const version=require('../../package.json').version;assert.ok(((v)=>v[0]===20&&(v[1]>7||(v[1]===7&&v[2]>=53)))(version.split('.').map(Number)));assert.ok(read('service-worker.js').includes(`volley-coach-v${version}`));assert.equal(read('index.html').split(`021-core-scouting-v150-monolithic.js?v=20.7.0&amp;rev=${version}`).length-1,2);
+ assert.doesNotMatch(read('src/vc2055-entry.ts'),/installScoutMatchSummary/);assert.match(core,/VC2081_GENERATED_scoutAnalysis_BEGIN/);const version=require('../../package.json').version;assertReleaseAtLeast(version,'20.7.53');assert.ok(read('service-worker.js').includes(`volley-coach-v${version}`));assert.equal(read('index.html').split(`021-core-scouting-v150-monolithic.js?v=20.7.0&amp;rev=${version}`).length-1,2);
 });

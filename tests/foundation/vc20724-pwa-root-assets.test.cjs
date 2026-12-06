@@ -1,4 +1,5 @@
 'use strict';
+const {assertReleaseAtLeast}=require('../../test-audit/release-version-assert.cjs');
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
@@ -77,10 +78,7 @@ test('compiled and classic SW both precache the stable root manifest',()=>{
  assert.ok(original.includes(cacheKey),'classic SW uses the compact release cache key');
  assert.ok(generated.includes(cacheKey),'published SW uses the exact same cache generation');
  assert.ok(cacheKey.length<72,'no historical version chain grows the service worker cache key');
- const release=require('../../package.json').version;
- assert.match(release,/^\d+\.\d+\.\d+$/);
- const [major,minor,patch]=release.split('.').map(Number);
- assert.ok(major>20||(major===20&&(minor>7||(minor===7&&patch>=24))), 'release must be at least 20.7.24');
+ assertReleaseAtLeast(require('../../package.json').version,'20.7.24');
  assert.equal(require('../../scripts/retained-legacy-assets.json').updatedIn,
   require('../../package.json').version);
 });

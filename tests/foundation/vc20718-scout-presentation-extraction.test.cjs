@@ -1,4 +1,5 @@
 'use strict';
+const {assertReleaseAtLeast}=require('../../test-audit/release-version-assert.cjs');
 const scoutingCoreBeforeLazyReports=require('../../test-audit/fixtures/scouting-core-before-lazy-reports.cjs');
 const test=require('node:test');
 const assert=require('node:assert/strict');
@@ -107,7 +108,7 @@ test('PDF and Scouting load refreshed before the original state writers without 
  assert.ok(html.includes('021-core-scouting-v150-monolithic.js?v=20.7.0&amp;rev='+require('../../package.json').version));
  assert.ok(html.indexOf('id="v5115-pdf-rosters-script"')<html.indexOf('id="core-scouting-v150-monolithic"'));
  assert.match(sw,/scout-presentation-core-20\.7\.18/);
- assert.ok(((v)=>v[0]>20||(v[0]===20&&(v[1]>7||(v[1]===7&&v[2]>=18))))(require('../../package.json').version.split('.').map(Number)));
+ assertReleaseAtLeast(require('../../package.json').version,'20.7.18');
 });
 test('native point, undo and storage ownership remain in core and offline references resolve',async()=>{
  for(const marker of ['window.scoutAwardPoint=','window.scoutUndoRally=','window.scoutSaveLineup=','const V902_JOURNAL_DB=','window.VC_SCOUT_VIDEO_BRIDGE='])

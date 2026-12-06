@@ -1,4 +1,5 @@
 'use strict';
+const {assertReleaseAtLeast}=require('../../test-audit/release-version-assert.cjs');
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
@@ -24,8 +25,7 @@ test('Vite configuration is a separate non-destructive development workflow',()=
  const pkg=require('../../package.json');
  const config=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,'vite.config.mjs');
  const ts=JSON.parse(require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,'tsconfig.json'));
- const [major,minor,patch]=pkg.version.split('.').map(Number);
- assert.ok(major===20&&(minor>5||(minor===5&&patch>=4)));
+ assertReleaseAtLeast(pkg.version,'20.5.4');
  assert.match(pkg.scripts.build,/vite build$/);
  assert.ok(pkg.devDependencies.vite);assert.ok(pkg.devDependencies.typescript);
  assert.match(config,/base:'\.\/'/);assert.match(config,/publicDir:false/);
@@ -99,4 +99,15 @@ test('TypeScript pilot does not take over the score writer or storage',()=>{
  const contract=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,'src/vc2054-build-contract.ts');
  for(const content of [entry,contract])for(const mutation of ['scoutSave(', 'scoutPushAction(', 'localStorage', 'indexedDB', 'supabase', 'v121AwardPoint=', 'window.MatchState='])
   assert.equal(content.includes(mutation),false,mutation);
+});
+
+// Exercise the common minimum-release gate across major, minor and patch boundaries.
+test('minimum release comparison supports future major versions and rejects older or invalid releases',()=>{
+ for(const minimum of ['20.5.4','20.7.18','20.7.19','20.7.23','20.7.24','20.7.53']){
+  const [major,minor,patch]=minimum.split('.').map(Number);
+  for(const actual of [minimum,`${major}.${minor}.${patch+1}`,`${major}.${minor+1}.0`,'21.0.0','22.0.0','100.0.0'])
+   assert.doesNotThrow(()=>assertReleaseAtLeast(actual,minimum));
+  for(const actual of [`${major}.${minor}.${patch-1}`,`${major}.${minor-1}.999`,'19.999.999','20.7','21.0.0-beta','21.x.0','21.0.0\n',''])
+   assert.throws(()=>assertReleaseAtLeast(actual,minimum),{code:'ERR_ASSERTION'});
+ }
 });

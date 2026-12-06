@@ -1,4 +1,5 @@
 'use strict';
+const {assertReleaseAtLeast}=require('../../test-audit/release-version-assert.cjs');
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const ts=require('typescript'),crypto=require('node:crypto');
@@ -81,5 +82,5 @@ test('cumulative retirement inventory and service worker keep original source fi
  const {auditRuntimeAssets}=await import('../../scripts/audit-runtime-assets.mjs');
  const audit=auditRuntimeAssets(require('node:path').resolve(__dirname,'../..'));assert.deepEqual(audit.errors,[]);
  assert.ok(audit.retainedCandidates>=93,'later releases add safe-retirement candidates');
- assert.ok(((v)=>v[0]>20||(v[0]===20&&(v[1]>7||(v[1]===7&&v[2]>=19))))(require('../../package.json').version.split('.').map(Number)));
+ assertReleaseAtLeast(require('../../package.json').version,'20.7.19');
 });

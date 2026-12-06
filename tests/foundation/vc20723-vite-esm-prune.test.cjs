@@ -1,4 +1,5 @@
 'use strict';
+const {assertReleaseAtLeast}=require('../../test-audit/release-version-assert.cjs');
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=require('node:path').resolve(__dirname,'../..'),dist=path.join(root,'dist');
@@ -54,10 +55,7 @@ test('source service worker continues precaching original modules for GitHub raw
  assert.ok(source.includes("const CACHE_NAME='volley-coach-v"+require('../../package.json').version+"'"));
  for(const file of replaced)assert.ok(source.includes("'./"+file+"'"),file+' retained in original PWA');
  assert.ok(source.includes('/* VC2054_VITE_PRECACHE_INSERTION */'));
- const release=require('../../package.json').version;
- assert.match(release,/^\d+\.\d+\.\d+$/);
- const [major,minor,patch]=release.split('.').map(Number);
- assert.ok(major>20||(major===20&&(minor>7||(minor===7&&patch>=23))), 'release must be at least 20.7.23');
+ assertReleaseAtLeast(require('../../package.json').version,'20.7.23');
  assert.equal(require('../../scripts/retained-legacy-assets.json').updatedIn,
   require('../../package.json').version);
 });
