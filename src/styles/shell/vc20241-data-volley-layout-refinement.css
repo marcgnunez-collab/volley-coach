@@ -133,3 +133,46 @@ body.vc210-elite #scout-match-mode .vc211-mark{flex:1 0 5px;min-width:5px;height
 body.vc210-elite #scout-match-mode .vc211-mark-ours{background:#1689fa}
 body.vc210-elite #scout-match-mode .vc211-mark-opponent{background:#e27d87}
 body.vc210-elite #scout-match-mode .vc211-timeline-empty{color:#bdcfe1}
+
+/* Studio is the default video-mode surface; legacy Elite remains an optional preset. */
+body #scout-match-mode :is(#vc212-drag,#vc212-court-tabs,#vc212-code-history){display:none}
+body.vc212-studio #scout-match-mode :is(#vc193191-match,#vc1720-workspace,#vc2020-matchbar,#v1000-intelligence){display:none!important}
+body.vc212-studio #scout-match-mode #v800-live>#vc2022-intelligence{display:none!important}
+body.vc212-studio #scout-match-mode #v800-live>.v800-scoreboard{position:relative!important;top:auto!important;z-index:auto!important;background:#102438!important;color:#edf6ff!important;margin:0!important}
+body.vc212-studio #scout-match-mode #v800-live>.v800-scoreboard :is(small,strong,span,b){color:#edf6ff!important}
+body.vc212-studio #scout-match-mode #v800-shell>.v800-top{padding:5px!important;margin:0!important;min-height:0!important}
+body.vc212-studio #scout-match-mode #v800-shell>.v800-top .v800-match-title{display:none!important}
+body.vc212-studio #scout-match-mode #v800-shell>.v800-top .v800-top-actions{width:100%!important;justify-content:flex-end!important}
+body.vc212-studio #scout-match-mode #vc2023-menubar{position:relative!important;top:auto!important;z-index:51!important}
+body.vc212-studio #scout-match-mode #vc212-court-tabs{display:flex;gap:4px;margin:6px 0;flex-wrap:wrap}
+body.vc212-studio #scout-match-mode #vc212-court-tabs button{flex:1;min-width:0;padding:5px!important;min-height:32px!important}
+body.vc212-studio #scout-match-mode #vc212-court-tabs button[aria-pressed=true]{background:#176bc0!important;color:white!important}
+body.vc212-studio #scout-match-mode #v112-video-drawer[data-studio-court=players] #vc1613-board,body.vc212-studio #scout-match-mode #v112-video-drawer[data-studio-court=codes] #vc1613-board{display:none!important}
+body.vc212-studio #scout-match-mode #v112-video-drawer[data-studio-court=codes] #vc212-code-history{display:grid;gap:3px;max-height:240px;overflow:auto;background:#102438;color:#edf6ff;padding:7px;border-radius:4px}
+body.vc212-studio #scout-match-mode #vc212-code-history>div{display:grid;grid-template-columns:90px minmax(0,1fr);gap:5px;border-bottom:1px solid #354b61;padding:4px;overflow-wrap:anywhere}
+body.vc212-studio #scout-match-mode #vc212-code-history code{color:#8ec8ff}
+body.v11-shell.vc212-studio.vc20241-workspace #scout-match-mode.vc2023-ready #v800-shell[data-vc52-mode="video"].vc54-cockpit-active #v112-video-drawer:not(.vc1644-theater){align-items:start!important;grid-template-rows:auto auto!important;background:#102438!important;gap:8px!important;padding:8px!important}
+body.v11-shell.vc212-studio.vc20241-workspace #scout-match-mode.vc2023-ready #v800-shell[data-vc52-mode="video"].vc54-cockpit-active #v112-video-drawer:not(.vc1644-theater)>#v113-video-code-panel{grid-row:1!important;max-height:70vh!important;overflow:auto!important;position:relative!important;inset:auto!important}
+body.v11-shell.vc212-studio.vc20241-workspace #scout-match-mode.vc2023-ready #v800-shell[data-vc52-mode="video"].vc54-cockpit-active #v112-video-drawer[data-studio-court=players]:not(.vc1644-theater)>#vc54-court-slot{display:block!important;grid-column:1!important;grid-row:2!important;position:relative!important;inset:auto!important}
+body.vc212-studio #scout-match-mode #v112-video-drawer[data-studio-court=players] #vc54-court-slot .v800-courts>div{display:block!important}
+body.vc212-studio #scout-match-mode #v112-video-drawer[data-studio-court=players] #vc54-court-toggle{display:none!important}
+/* Full-window mode uses the original theater lifecycle, not another player. */
+body.v11-shell.vc212-studio.vc54-match-active.vc1644-theater-lock #scout-match-mode #v800-shell.v112-video-open #v112-video-drawer.vc1644-theater{display:block!important;inset:0!important;height:100dvh!important;padding:0!important;border:0!important;border-radius:0!important}
+body.v11-shell.vc212-studio.vc54-match-active.vc1644-theater-lock #scout-match-mode #v800-shell.v112-video-open #v112-video-drawer.vc1644-theater>.v112-video-card{width:100%!important;height:100%!important;border:0!important;border-radius:0!important}
+body.v11-shell.vc212-studio.vc54-match-active.vc1644-theater-lock #scout-match-mode #v800-shell.v112-video-open #v112-video-drawer.vc1644-theater>#v113-video-code-panel{display:block!important;position:absolute!important;left:var(--studio-x,max(0px,calc(100% - 340px)))!important;top:var(--studio-y,64px)!important;right:auto!important;bottom:auto!important;width:min(330px,100%)!important;height:auto!important;max-height:min(65dvh,520px)!important;overflow:auto!important;z-index:40!important;background:#f4f8fc!important;color:#102438!important;border:1px solid #526c87!important;box-shadow:0 8px 24px #0007!important;resize:both}
+body.vc212-studio #scout-match-mode #v112-video-drawer.vc1644-theater #vc212-drag{display:flex;align-items:center;gap:6px;position:sticky;top:0;z-index:5;background:#102438;color:white;padding:6px;cursor:move;touch-action:none}
+body.vc212-studio #scout-match-mode #vc212-drag strong{flex:1;color:white;font-size:11px}
+body.vc212-studio #scout-match-mode #v112-video-drawer.vc1644-theater #v113-video-code-panel>.v113-video-code-head{display:none!important}
+body.vc212-studio #scout-match-mode #v112-video-drawer.vc1644-theater.vc212-minimized #v113-video-code-panel>:not(#vc212-drag){display:none!important}
+body.vc212-studio #scout-match-mode #v112-video-drawer.vc1644-theater:not([data-studio-court=players]) #vc54-court-slot{display:none!important}
+body.vc212-studio #scout-match-mode #v112-video-drawer.vc1644-theater #vc211-rally-timeline{display:none!important}
+@media(max-width:1050px){body.v11-shell.vc212-studio.vc20241-workspace #scout-match-mode.vc2023-ready #v800-shell[data-vc52-mode="video"].vc54-cockpit-active #v112-video-drawer:not(.vc1644-theater)>#v113-video-code-panel{grid-column:1!important;grid-row:auto!important;max-height:none!important}}
+
+body.vc212-studio #scout-match-mode #v112-video-drawer:not(.vc1644-theater) .v113-video-score{display:none!important}
+body.vc212-studio #scout-match-mode #v112-video-drawer.vc1644-theater #v113-video-code-panel{max-width:100%!important;min-width:0!important}
+
+@media(max-width:1050px){body.v11-shell.vc212-studio.vc20241-workspace #scout-match-mode.vc2023-ready #v800-shell[data-vc52-mode="video"].vc54-cockpit-active #v112-video-drawer:not(.vc1644-theater){grid-template-columns:minmax(0,1fr)!important}body.v11-shell.vc212-studio.vc20241-workspace #scout-match-mode.vc2023-ready #v800-shell[data-vc52-mode="video"].vc54-cockpit-active #v112-video-drawer[data-studio-court=players]:not(.vc1644-theater)>#vc54-court-slot{grid-row:auto!important}}
+
+body #scout-match-mode #vc212-full{display:none}
+body.vc212-studio #scout-match-mode #vc212-full{display:inline-flex!important;background:#176bc0!important;color:#fff!important;padding:6px 10px!important;min-height:32px!important;white-space:normal!important}
+body.vc212-studio #scout-match-mode #vc1644-theater-btn{display:none!important}

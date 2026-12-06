@@ -39,7 +39,7 @@ test('Elite button, width selection and maximum video keep one native panel',()=
  a.api.setElite(false);assert.equal(a.button['aria-pressed'],'false');assert.equal(a.bodyClasses.has('vc210-elite'),false);
 });
 test('Elite styling is scoped, keeps the native player and has a narrow layout',()=>{
- const css=fs.readFileSync(path.join(root,'src/styles/shell/vc20241-data-volley-layout-refinement.css'),'utf8').split('/* VC210_ELITE_PREVIEW_BEGIN — opt-in, scoped to native video workspace. */')[1];
+ const css=fs.readFileSync(path.join(root,'src/styles/shell/vc20241-data-volley-layout-refinement.css'),'utf8').split('/* VC210_ELITE_PREVIEW_BEGIN — opt-in, scoped to native video workspace. */')[1].split('/* Studio is the default')[0];
  const postcss=require('postcss');const tree=postcss.parse(css);
  tree.walkRules(rule=>{assert.ok(rule.selector.includes('#scout-match-mode'));assert.ok(rule.selector.includes('vc210-elite')||rule.selector==='#scout-match-mode .vc210-width-label');});
  assert.match(css,/min-width:1051px/);assert.match(css,/max-width:1050px/);assert.match(css,/var\(--vc-elite-panel-width,380px\)/);
@@ -76,4 +76,9 @@ test('Elite rally projection is chronological, bounded, and does not fabricate r
  assert.deepEqual(data[0],{number:1,total:3,marks:[{index:1,winner:'ours'},{index:2,winner:'opponent'},{index:3,winner:'unknown'}]});
  assert.equal(data[1].total,0);assert.equal(data[2].number,null);assert.equal(data[2].marks.length,100);assert.equal(data[2].marks[0].index,3);
  assert.equal(JSON.stringify(m),before);assert.equal(a.api.projectTimeline(null).length,0);
+});
+
+test('Studio floating panel clamps to viewport including oversized panels',()=>{
+ const {api}=fixture();const p=api.clampPanel(900,-20,330,300,1000,700);assert.equal(p.x,670);assert.equal(p.y,0);
+ const small=api.clampPanel(40,40,400,500,320,240);assert.equal(small.x,0);assert.equal(small.y,0);
 });
