@@ -30,7 +30,12 @@ test('one compiler emits classic fragments without compiler-dependent strict or 
 test('registry covers every compatibility stage and every fully generated file is annotated',async()=>{
  const {checks,verifyGeneratedAttributes}=await import('../../scripts/verify-generated.mjs');
  const expected=['generate-report-video-adapters.mjs','generate-scout-fallbacks.mjs','assemble-legacy-scouting.mjs','generate-training-video-core.mjs','generate-tactical-query-core.mjs','generate-scout-team-context.mjs','generate-scout-command-core.mjs','generate-scout-rally-core.mjs','generate-scout-session.mjs','generate-scout-workspace.mjs','generate-training-menu.mjs','assemble-legacy-training.mjs','assemble-workspace-sources.mjs','generate-training-workflow.mjs'];
- assert.deepEqual(checks,expected);assert.equal(verifyGeneratedAttributes(root),5);
+ assert.deepEqual(checks,expected);
+ // V20.14.4 retired the four remaining training/video outputs from Git.
+ const trackedGenerated=['vc2055-domain-core.mjs'];
+ assert.equal(verifyGeneratedAttributes(root),trackedGenerated.length);
+ assert.deepEqual([...read('.gitattributes').matchAll(/^\/([^\s]+) linguist-generated=true$/gm)].map(m=>m[1]),trackedGenerated);
+ for(const name of trackedGenerated)assert.ok(fs.existsSync(path.join(root,name)),name);
  assert.ok(checks.every(n=>fs.existsSync(path.join(root,'scripts',n))));
  assert.doesNotMatch(read('.gitattributes'),/^\/011-.*linguist-generated=true$/m,'hybrid PDF source remains reviewable');
  assert.doesNotMatch(read('.gitattributes'),/^\/026-.*linguist-generated=true$/m,'clip output is build-only');
