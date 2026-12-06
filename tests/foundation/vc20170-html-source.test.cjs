@@ -4,12 +4,35 @@ const root=path.resolve(__dirname,'../..');
 const {assembleIndexHtml,readIndexHtml,readHtmlManifest}=require('../../scripts/html-source.mjs');
 const shell=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const digest=s=>crypto.createHash('sha256').update(s).digest('hex');
-test('canonical source shell assembles the previous complete HTML exactly, except release URLs',()=>{
+// The migration digest stays frozen. Reverse only the three explicitly
+// approved V21.2.2 cache-key changes before the usual release normalization.
+const nativeLayoutUrls=[
+ ['./132-vc1642-video-studio-pro.js?v=18.4.5&amp;rev=20.7.14&amp;layout=21.2.2','./132-vc1642-video-studio-pro.js?v=18.4.5&amp;rev=20.7.14'],
+ ['./vc20241-data-volley-layout-refinement.css?v=20.7.2&amp;rev=21.2.2','./vc20241-data-volley-layout-refinement.css?v=20.7.2'],
+ ['./216-vc20241-data-volley-layout-refinement.js?v=20.7.2&amp;rev=21.2.2','./216-vc20241-data-volley-layout-refinement.js?v=20.7.2']
+];
+function normalizeHistoricalHtml(html,version){
+ for(const [active,original] of nativeLayoutUrls){
+  assert.equal(html.split(active).length,2,'Exactly one approved native layout URL: '+active);
+  html=html.replace(active,original);
+ }
+ return html.replaceAll('rev='+version,'rev=20.16.1');
+}
+const historicalDigest='22755588bad4ac32ff439c0b36a01e4073078dcc1977aea53edb0c040f13c354';
+test('canonical source shell assembles the previous complete HTML exactly, except approved cache and release URLs',()=>{
  const html=readIndexHtml(root),version=require('../../package.json').version;
- const normalized=html.replaceAll('rev='+version,'rev=20.16.1');
- assert.equal(digest(normalized),'22755588bad4ac32ff439c0b36a01e4073078dcc1977aea53edb0c040f13c354');
+ const normalized=normalizeHistoricalHtml(html,version);
+ assert.equal(digest(normalized),historicalDigest);
  assert.ok(Buffer.byteLength(shell)<10000);assert.equal(Object.keys(readHtmlManifest(root)).length,32);
  assert.equal(html.includes('<!--vc-html:'),false);
+});
+test('approved cache-key normalization rejects missing or duplicated URLs and detects unrelated HTML drift',()=>{
+ const html=readIndexHtml(root),version=require('../../package.json').version;
+ for(const [active,original] of nativeLayoutUrls){
+  assert.throws(()=>normalizeHistoricalHtml(html.replace(active,original),version),/Exactly one approved/);
+  assert.throws(()=>normalizeHistoricalHtml(html.replace(active,active+active),version),/Exactly one approved/);
+ }
+ assert.notEqual(digest(normalizeHistoricalHtml(html+'<!-- unapproved change -->',version)),historicalDigest);
 });
 test('missing, duplicate, reordered and unknown HTML slots stop the build',()=>{
  const head='<!--vc-html:head-->\n',body='<!--vc-html:shell-->\n';
