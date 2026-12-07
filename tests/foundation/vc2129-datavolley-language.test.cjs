@@ -38,6 +38,7 @@ function createParser(legacy=false,lexer,extensions,catalog){
    startZone:start||'',endZone:end||'',contactZone:end||start||''}),
   scoutV6108InferSource:()=>{},
   scoutFindOwnByNumber:n=>n==='99'?null:{id:Number(n),number:n,name:'TEST'},
+  scoutPlayer:id=>({number:String(id)}),
   scoutFindOpponentByNumber:n=>String(n),
   scoutNormalizeAction:action=>{count.normalize++;return action;},
   scoutBuildCode:action=>{count.code++;return action.code||'';},
@@ -46,7 +47,7 @@ function createParser(legacy=false,lexer,extensions,catalog){
   v880DataVolleyFields:()=>({})
  };
  vm.runInNewContext(bits+'\nthis.parseNative=scoutV6108ParseRaw;',context,{timeout:2000});
- return {parse:(raw,oldAction=null)=>json(context.parseNative(raw,{id:42,status:'live'},oldAction)),
+ return {parse:(raw,oldAction=null,match={id:42,status:'live'})=>json(context.parseNative(raw,match,oldAction)),
   count,context};
 }
 
@@ -83,4 +84,14 @@ test('catalog shorthand uses the same native parser, freezes its actual definiti
  const r=parse('a12X5+').action;assert.equal(r.attackCode,'X5');assert.equal(r.dvHitType,'H');assert.equal(r.startZone,'2');assert.equal(r.dvCombinationLabel,'Rival alto');
  assert.ok(parse('12ZZ#').error);api.saveCatalog(match,'ours','X5;Nuevo;Q;3');assert.equal(a.dvCombinationLabel,'Tenso por 4');assert.equal(parse('12X5#').action.startZone,'3');
  assert.equal(parse('12AH#41').action.endZone,'1');
+});
+
+ test('isolated setter call passes native parser and records only explicit observed zone',()=>{
+ const source=read('213-vc2021-scouting-speed-pro.js'),store=new Map();const window={document:{readyState:'loading',addEventListener(){}},localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)}};
+ vm.runInNewContext(source,{window});const api=window.VC_SCOUT_SPEED_2021;
+ const m={id:42,status:'live',lineup:{ours:{p1:3}},lineupRoles:{ours:{p1:'Colocador'}},liveRally:{actions:[{team:'ours',skill:'R',evaluation:'#'}]}};
+ api.saveCalls(m,'ours','K1;Delante;6>3;2;Q;+');const {parse}=createParser(false,null,null,api);
+ const a=parse('K1#3A',null,m).action;assert.equal(a.skill,'E');assert.equal(a.setterCall,'K1');assert.equal(a.evaluation,'#');assert.equal(a.contactZone,'3A');assert.equal(a.startZone,'3A');assert.equal(a.dvSetterCallInput,'K1#3A');assert.equal(a.dvSetterCallPath,'6>3');
+ const b=parse('K1',null,m).action;assert.equal(b.evaluation,'+');assert.ok(!b.contactZone);assert.ok(!b.startZone);
+ assert.ok(parse('K1+',a,m).error);assert.ok(parse('K1',null,{...m,liveRally:{actions:[a]}}).error);
 });

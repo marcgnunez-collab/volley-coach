@@ -31,5 +31,5 @@ test('grouped reception and call filters do not infer unspecified calls',()=>{
 });
 test('rotation view retains rally evidence and supports the new tab',()=>{
  const state={};assert.ok(api.handleClick({button:{dataset:{vc193161Mode:'rotations'}},state}).handled);
- const result=api.render({space:'distribution',ctx:{team:'ours'},projection,state});assert.match(result.html,/Distribución por rotación/);assert.match(result.html,/Z8/);assert.match(result.html,/Sin dato/);assert.equal(result.rallies.length,6);assert.equal(plain(match).sets[0].rallies[0].actions.length,3);
+ const result=api.render({space:'distribution',ctx:{team:'ours'},projection,state});assert.match(result.html,/Distribución por rotación/);assert.match(result.html,/Z8/);assert.match(result.html,/vc233-rotation-grid/);assert.match(result.html,/N = 3/);assert.match(result.html,/66[,.]7 %/);assert.match(result.html,/Sin dato/);assert.equal(result.rallies.length,6);assert.equal(plain(match).sets[0].rallies[0].actions.length,3);
 });

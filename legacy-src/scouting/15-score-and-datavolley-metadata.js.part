@@ -569,9 +569,12 @@ function v229DataVolleyInput(raw){
   return {native:base+extra,code,hitType:type==='~'?'':type,origin,dest,players,subtype};
 }
 scoutV6108ParseRaw=function(raw,m,oldAction=null){
-  const catalog=window.VC_SCOUT_SPEED_2021?.expandCatalogCode?.(raw,m);
+  const call=window.VC_SCOUT_SPEED_2021?.resolveCall?.(raw,m,id=>scoutPlayer(id)?.number,n=>{if(!n||typeof scoutV6100Profile!=='function')return '';const players=scoutV6100Profile(m?.opponent)?.players||[],matches=players.filter(p=>String(p.number).trim()!==''&&Number(p.number)===Number(n));return matches.length===1?matches[0].role:'';});
+  if(call?.error)return {error:call.error};
+  if(call&&oldAction)return {error:'Edita la colocación con su dorsal y código E completos.'};
+  const catalog=window.VC_SCOUT_SPEED_2021?.expandCatalogCode?.(call?.code||raw,m);
   if(catalog?.error)return {error:catalog.error};
-  const dvInput=v229DataVolleyInput(catalog?.code||raw);
+  const dvInput=v229DataVolleyInput(call?.code||catalog?.code||raw);
   if(dvInput?.error)return {error:dvInput.error};
   if(dvInput)raw=dvInput.native;
   const original=String(raw||'').trim().toUpperCase().replace(/\s+/g,'');
@@ -628,6 +631,8 @@ scoutV6108ParseRaw=function(raw,m,oldAction=null){
     // Freeze the expansion at registration; later catalog edits never recode old actions.
     if(catalog?.row){a.dvCombinationInput=catalog.input;a.dvCombinationLabel=catalog.row.label;a.dvCombinationTarget=catalog.row.target;}
     else if(oldAction&&oldAction.dvInputCode!==a.dvInputCode){delete a.dvCombinationInput;delete a.dvCombinationLabel;delete a.dvCombinationTarget;}
+    if(call){a.dvSetterCallInput=call.input;if(call.zone){a.contactZone=call.zone;a.startZone=call.zone;}if(call.row){a.dvSetterCallLabel=call.row.label;a.dvSetterCallPath=call.row.path;}}
+    else if(oldAction&&oldAction.dvInputCode!==a.dvInputCode){delete a.dvSetterCallInput;delete a.dvSetterCallLabel;delete a.dvSetterCallPath;}
     a.dvInputSubtype=dvInput.subtype;a.dvInputPlayers=dvInput.players;
     if(dvInput.origin||dvInput.dest){
       if(['E','F'].includes(a.skill)&&dvInput.dest)a.contactZone=dvInput.dest;

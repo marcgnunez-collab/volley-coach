@@ -152,6 +152,52 @@
   return {code:(prefix==='A'?'a':'*')+number.padStart(2,'0')+'A'+row.type+grade+row.code+row.zone+dest,
    input:(prefix==='A'?'a':prefix)+number+key+grade+dest,row:{...row}};
  }
+ // Setter Call Manager: local definitions describe intended movement, never observed contacts.
+ const callExample='K1;Primer tiempo delante;6>3;3;Q;!;Ejemplo editable\nK7;Separada hacia 4;6>7>4;3;Q;!;Ejemplo editable';
+ function parseCalls(raw){
+  const rows=[],seen=new Set();
+  for(const [i,line] of text(raw).split(/\r?\n/).entries()){
+   if(!line.trim())continue;
+   const fields=line.split(';').map(x=>x.trim()),[key,label,path,zone='',type='',grade='',notes='']=fields;
+   const code=clean(key),error=msg=>({error:`Línea ${i+1}: ${msg}`});
+   if(fields.length<3||fields.length>7||!/^K[0-9]$/.test(code)||seen.has(code))return error('Código K0–K9 único.');
+   if(!label||label.length>80||notes.length>160||/[\u0000-\u001f]/.test(label+notes))return error('Descripción o notas no válidas.');
+   if(!/^[1-9](?:>[1-9]){1,5}$/.test(path||'')||!/^([1-9][A-D]?)?$/.test(zone)||!/^([HMQTUNO])?$/.test(type)||!/^([#+!\-/=])?$/.test(grade))return error('Recorrido 1–9 (6>3), zona, tipo y valoración opcionales.');
+   seen.add(code);rows.push({code,label,path,zone,type,grade,notes});
+  }
+  return {rows};
+ }
+ function formatCalls(rows){return rows.map(r=>[r.code,r.label,r.path,r.zone,r.type,r.grade,r.notes].join(';')).join('\n');}
+ function callKey(m,side){return catalogKey(m,side)?.replace('vc231-attack-catalog:','vc233-setter-calls:')||null;}
+ function readCalls(m,side){const key=callKey(m,side);if(!key)return {error:'Selecciona un partido.'};try{if(!root?.localStorage)throw Error();return parseCalls(root.localStorage.getItem(key)||'');}catch(_){return {error:'No se puede leer el catálogo local de llamadas.'};}}
+ function saveCalls(m,side,raw){const key=callKey(m,side),parsed=parseCalls(raw);if(parsed.error)return parsed;if(!key)return {error:'Selecciona un partido.'};try{root.localStorage.setItem(key,formatCalls(parsed.rows));return parsed;}catch(_){return {error:'No se pudo guardar el catálogo.'};}}
+ function resolveCall(raw,m,ownNumber,rivalRole){
+  const cmd=clean(raw).match(/^([*A]?)(K[0-9])([#+!\-/=])?([1-9][A-D]?)?$/);if(!cmd)return null;
+  const [,prefix,key,grade,zone='']=cmd,last=m?.liveRally?.actions?.slice(-1)[0];
+  const side=prefix==='A'?'opponent':prefix==='*'?'ours':last?.team;
+  if(!['ours','opponent'].includes(side)||last?.team!==side||!['R','D','F'].includes(last.skill)||(last.evaluation==='='||last.evaluation==='/')||m?.status==='finished')return {error:'K aislada requiere una recepción, defensa o freeball previa del mismo equipo. Si ya hay E, edita esa acción.'};
+  const positions=['p1','p2','p3','p4','p5','p6'],rivalNumber=p=>String(m.lineup?.opponent?.[p]||'').match(/^\s*#?\s*(\d{1,2})(?:\D|$)/)?.[1],role=p=>String(side==='opponent'?rivalRole?.(rivalNumber(p))||'':m.lineupRoles?.ours?.[p]||'').trim().toLowerCase();
+  const setters=positions.filter(p=>/^(colocador(?:a)?|setter)$/.test(role(p))&&m.lineup?.[side]?.[p]);
+  if(setters.length!==1)return {error:'No hay un único colocador identificado en pista. Introduce dorsal y E explícitos.'};
+  const id=m.lineup[side][setters[0]],num=side==='ours'?ownNumber?.(id):String(id).match(/^\s*#?\s*(\d{1,2})(?:\D|$)/)?.[1];
+  if(!/^\d{1,2}$/.test(String(num??''))||Number(num)<1)return {error:'No se conoce el dorsal del colocador. Introduce E explícita.'};
+  const catalog=readCalls(m,side),row=catalog.rows?.find(x=>x.code===key),rating=grade||row?.grade;
+  if(!rating)return {error:'Indica la valoración (ej. K1+) o configura un valor predeterminado para esa llamada.'};
+  return {code:(side==='opponent'?'a':'*')+String(num).padStart(2,'0')+'E'+(row?.type||'~')+rating+key,zone,input:text(raw).trim(),row:row||null};
+ }
+ let callMatch='',callSide='ours',callDirty=false;
+ function callStatus(msg){const n=byId('vc233-status');if(n)n.textContent=msg;}
+ function callCurrent(){const m=getMatch();return text(m?.id)===callMatch&&callMatch?m:null;}
+ function callPreview(){const raw=byId('vc233-rows')?.value||'',r=parseCalls(raw),node=byId('vc233-preview');if(!node)return;const layout=[4,3,2,7,8,9,5,6,1],pick=byId('vc233-pick'),old=pick?.value;if(pick){pick.replaceChildren();for(const row of r.rows||[]){const opt=doc().createElement('option');opt.value=row.code;opt.textContent=row.code+' · '+row.label;pick.append(opt);}if(r.rows?.some(x=>x.code===old))pick.value=old;}
+  const row=r.rows?.find(x=>x.code===pick?.value),xy=z=>{const i=layout.indexOf(Number(z));return [40+(i%3)*80,40+Math.floor(i/3)*56];};
+  const points=row?.path.split('>').map(z=>xy(z).join(',')).join(' ')||'',position=row?.zone?xy(row.zone[0]):null;
+  node.innerHTML=`<svg viewBox="0 0 240 180" role="img" aria-label="Recorrido previsto del central"><rect x="1" y="12" width="238" height="166" fill="#987650" stroke="#e9e9e9"/><path d="M1 12H239 M1 68H239 M1 124H239 M80 12V178 M160 12V178" stroke="#fff" fill="none"/><text x="120" y="9" fill="currentColor" text-anchor="middle" font-size="9">RED</text>${layout.map(z=>{const [x,y]=xy(z);return `<text x="${x-32}" y="${y-15}" fill="#fff" font-size="10">Z${z}</text>`;}).join('')}${points?`<polyline points="${points}" fill="none" stroke="#ffb34e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>${row.path.split('>').map((z,i)=>{const [x,y]=xy(z);return `<circle cx="${x}" cy="${y}" r="10" fill="#9c4725"/><text x="${x}" y="${y+4}" fill="#fff" text-anchor="middle" font-size="10">${i+1}</text>`;}).join('')}`:''}${position?`<circle cx="${position[0]}" cy="${position[1]+13}" r="10" fill="#1976c8" stroke="#fff"/><text x="${position[0]}" y="${position[1]+17}" fill="#fff" text-anchor="middle" font-size="10">C</text>`:''}</svg>`;
+  if(r.error)callStatus(r.error);
+ }
+ function callLoad(){const r=readCalls(callCurrent(),callSide),n=byId('vc233-rows');if(!n)return;n.value=formatCalls(r.rows||[]);callDirty=false;callPreview();callStatus(r.error||`${r.rows.length} llamadas guardadas en este dispositivo.`);}
+ function callOpen(){const m=getMatch(),dialog=byId('vc233-manager');if(!m?.id||!dialog)return false;callMatch=text(m.id);callSide='ours';byId('vc233-side').value=callSide;callLoad();if(!dialog.open)dialog.showModal();return true;}
+ function callClose(){if(callDirty&&!root.confirm('¿Cerrar sin guardar las llamadas?'))return false;byId('vc233-manager')?.close();return true;}
+ function callSave(){const r=saveCalls(callCurrent(),callSide,byId('vc233-rows')?.value);if(r.error){callStatus(r.error);return false;}callLoad();return true;}
  // A K call is a tactical declaration, not a phase or a new contact.
  function withSetterCall(raw,call){
   const key=clean(call);if(!/^K[0-9]$/.test(key))return null;
@@ -161,7 +207,7 @@
  }
  function prepareSetterCall(){
   const target=selectedTarget(),input=target&&byId(target.input),call=byId('vc232-call')?.value;
-  const code=withSetterCall(input?.value,call);
+  const code=!text(input?.value).trim()&&/^K[0-9]$/.test(call||'')?call:withSetterCall(input?.value,call);
   if(!code){notify('Escribe primero una colocación E con dorsal y valoración (ej. 3EQ+). Si tiene campos avanzados, edítalos sin sobrescribirlos.','warning');return false;}
   return setDraft(target,code,'Llamada '+call);
  }
@@ -253,7 +299,17 @@
     <small>Ej.: 12X5#5D · a12X1+ · añade la valoración y, opcionalmente, el destino. No registra hasta pulsar Añadir/Enter en la consola.</small>
     <p id="vc231-status" role="status" aria-live="polite"></p>
    </div></dialog>
-   <div class="vc2021-bottom"><label for="vc232-call" title="Llamada táctica observada, no fase K1/K2">Llamada K</label><select id="vc232-call" aria-label="Llamada del colocador">${Array.from({length:10},(_,i)=>`<option value="K${i}">K${i}</option>`).join('')}</select><button type="button" data-vc2021-command="setter-call">Aplicar K</button><button type="button" data-vc2021-command="catalog-open">Combinaciones DV</button><button type="button" data-vc2021-command="repeat">Repetir último código</button><button type="button" data-vc2021-command="undo">Deshacer borrador</button>
+   <dialog id="vc233-manager" aria-labelledby="vc233-title" style="width:min(720px,94vw);max-height:88dvh;overflow:auto;background:#10283e;color:#e8f1fb;border:1px solid #54718a;border-radius:8px;padding:16px"><div style="display:grid;gap:10px">
+    <header style="display:flex;justify-content:space-between;align-items:center"><strong id="vc233-title">SETTER CALL MANAGER · Data Volley</strong><button type="button" data-vc2021-command="call-close">Cerrar</button></header>
+    <label>Equipo <select id="vc233-side"><option value="ours">Nuestro equipo</option><option value="opponent">Rival</option></select></label>
+    <label for="vc233-rows">Código ; descripción ; recorrido ; zona prevista C ; tipo ; valoración por defecto ; notas</label>
+    <textarea id="vc233-rows" rows="6" spellcheck="false" maxlength="4000" style="width:100%;box-sizing:border-box;font-family:monospace" placeholder="K1;Primer tiempo delante;6>3;3;Q;!;Ejemplo"></textarea>
+    <small>Recorrido por zonas 1–9 (ej. 6&gt;3). Zona del colocador, tipo y valoración son opcionales; la zona prevista nunca se registra como observada.</small>
+    <label>Vista del recorrido <select id="vc233-pick"></select></label><div id="vc233-preview" style="max-width:330px;width:100%;margin:auto"></div>
+    <small>Ámbar: recorrido previsto del central · C azul: zona prevista del colocador.</small>
+    <div><button type="button" data-vc2021-command="call-example">Cargar ejemplos</button> <button type="button" data-vc2021-command="call-save">Guardar llamadas</button></div><p id="vc233-status" role="status" aria-live="polite"></p>
+   </div></dialog>
+   <div class="vc2021-bottom"><button type="button" data-vc2021-command="call-open">Setter Call Manager</button><label for="vc232-call" title="Llamada táctica observada, no fase K1/K2">Llamada K</label><select id="vc232-call" aria-label="Llamada del colocador">${Array.from({length:10},(_,i)=>`<option value="K${i}">K${i}</option>`).join('')}</select><button type="button" data-vc2021-command="setter-call">Aplicar K</button><button type="button" data-vc2021-command="catalog-open">Combinaciones DV</button><button type="button" data-vc2021-command="repeat">Repetir último código</button><button type="button" data-vc2021-command="undo">Deshacer borrador</button>
     <span id="vc2021-target">Código directo</span><code id="vc2021-preview">—</code></div>
    <details class="vc2021-sequence" id="vc2021-sequence-check"><summary>Comprobar secuencia de rally · experimental · solo lectura</summary>
     <div class="vc2021-sequence-row"><label for="vc2021-sequence-input">Códigos separados por espacios</label>
@@ -436,6 +492,10 @@
   else if(button.dataset.vc2021Command==='undo')undoDraft();
   else if(button.dataset.vc2021Command==='sequence')checkSequence();
   else if(button.dataset.vc2021Command==='setter-call')prepareSetterCall();
+  else if(button.dataset.vc2021Command==='call-open')callOpen();
+  else if(button.dataset.vc2021Command==='call-close')callClose();
+  else if(button.dataset.vc2021Command==='call-save')callSave();
+  else if(button.dataset.vc2021Command==='call-example'){const n=byId('vc233-rows');if(n&&(!n.value.trim()||root.confirm('¿Sustituir el borrador por ejemplos?'))){n.value=callExample;callDirty=true;callPreview();callStatus('Ejemplos editables. Guarda para utilizarlos.');}}
   else if(button.dataset.vc2021Command==='catalog-open')catalogOpen();
   else if(button.dataset.vc2021Command==='catalog-close')catalogClose();
   else if(button.dataset.vc2021Command==='catalog-save')catalogSave();
@@ -445,6 +505,9 @@
   }
  }
  function onInput(event){
+  if(event.target?.id==='vc233-rows'){callDirty=true;callPreview();return;}
+  if(event.target?.id==='vc233-pick'){callPreview();return;}
+  if(event.target?.id==='vc233-side'){if(callDirty&&!root.confirm('¿Cambiar equipo sin guardar?')){event.target.value=callSide;return;}callSide=event.target.value;callLoad();return;}
   if(event.target?.id==='vc231-rows'){catalogDirty=true;return;}
   if(event.target?.id==='vc231-side'){
    if(catalogDirty&&!root.confirm('¿Cambiar equipo sin guardar los cambios?')){event.target.value=catalogSide;return;}
@@ -498,6 +561,7 @@
    const bottom=matchbar.querySelector('.vc2020-secondary');
    if(bottom)matchbar.insertBefore(dock,bottom);else matchbar.append(dock);
    dock.addEventListener('click',click);
+   byId('vc233-manager')?.addEventListener('cancel',event=>{event.preventDefault();callClose();});
    byId('vc231-catalog')?.addEventListener('cancel',event=>{event.preventDefault();catalogClose();});
    dock.addEventListener('keydown',event=>{
     if(event.key==='Enter'&&event.target?.id==='vc2021-sequence-input'){
@@ -510,7 +574,7 @@
    doc().addEventListener('input',onInput,true);
    doc().addEventListener('keydown',onKey,true);
    // Escape closes the catalog first, before the document-level theater shortcut.
-   root.addEventListener?.('keydown',event=>{if(event.key==='Escape'&&byId('vc231-catalog')?.open){event.preventDefault();event.stopPropagation();catalogClose();}},true);
+   root.addEventListener?.('keydown',event=>{if(event.key==='Escape'&&byId('vc233-manager')?.open){event.preventDefault();event.stopPropagation();callClose();return;}if(event.key==='Escape'&&byId('vc231-catalog')?.open){event.preventDefault();event.stopPropagation();catalogClose();}},true);
    for(const id of ['v800-code','v113-video-code'])byId(id)?.addEventListener('focus',refresh);
    doc().addEventListener('vc:matchstatechange',refresh);
    root.addEventListener?.('vc:matchstatechange',refresh);
@@ -524,5 +588,5 @@
   refresh();return true;
  }
  function diagnostics(){return {version:VERSION,mounted,target:codeInputId,updates,stats:{...stats},draftEngine:draftBridge()?'typescript':'classic',draftBridge:{...draftBridgeStats},legacyKeyboardPresent:!!byId('vc1645-video'),originalCourtPresent:!!byId('vc1613-board')}}
- return {VERSION,SKILLS,EVALS,parseHead,applySkill,applyRating,cycleRating,recentCodes,markup,boot,refresh,changeSkill,changeRating,repeatCode,undoDraft,checkSequence,parseCatalog,readCatalog,saveCatalog,expandCatalogCode,withSetterCall,diagnostics};
+ return {VERSION,SKILLS,EVALS,parseHead,applySkill,applyRating,cycleRating,recentCodes,markup,boot,refresh,changeSkill,changeRating,repeatCode,undoDraft,checkSequence,parseCatalog,readCatalog,saveCatalog,expandCatalogCode,withSetterCall,parseCalls,readCalls,saveCalls,resolveCall,diagnostics};
 });
