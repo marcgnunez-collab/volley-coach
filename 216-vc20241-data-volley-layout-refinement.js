@@ -14,7 +14,7 @@
  else api.boot();
 })(typeof window!=='undefined'?window:null,function(root){
  'use strict';
- const VERSION='20.2.4.1';
+ const VERSION='21.2.6';
  const KEY='vc20241.suggestedWorkspace';
  const defaults=Object.freeze({leftHidden:true,globalLeftHidden:false,right:'full',sourceOpen:false,elite:false,panelWidth:380});
  const safeWidth=x=>[320,380,460].includes(x)?x:380;
@@ -132,27 +132,37 @@
  // Fullscreen panels share the existing draft but have independent layout state.
  const FLOAT_KEY='vc223.fullscreenPanels';
  const floatNames=['code','court','score','players','history'];
- const floatLabels={code:'Código',court:'Zonas',score:'Marcador',players:'Jugadores',history:'Historial'};
+ const floatLabels={code:'Consola',court:'Zonas',score:'Marcador',players:'Jugadores',history:'Historial'};
  const floatDefaults=()=>({code:{x:null,y:null,width:350,hidden:false,min:false},court:{x:null,y:null,width:310,hidden:false,min:false},score:{x:null,y:null,width:270,hidden:false,min:false},players:{x:null,y:null,width:260,hidden:false,min:false},history:{x:null,y:null,width:300,hidden:true,min:false}});
  function normalizeFloating(raw){const result=floatDefaults();for(const name of floatNames){const v=raw?.[name];if(!v)continue;const out=result[name];for(const k of ['x','y'])if(Number.isFinite(v[k]))out[k]=Math.max(0,v[k]);if(Number.isFinite(v.width))out.width=Math.max(240,Math.min(560,v.width));out.hidden=v.hidden===true;out.min=v.min===true;if(v.locked===true)out.locked=true;if(Number.isFinite(v.opacity))out.opacity=Math.max(.65,Math.min(1,v.opacity));}return result;}
- let floating=floatDefaults(),floatingLoaded=false,front='code',scoreAnchor=null,historyAnchor=null,builderAnchor=null;
+ let floating=floatDefaults(),floatingLoaded=false,front='score',videoOnlySnapshot=null,scoreAnchor=null,historyAnchor=null,builderAnchor=null;
  function readFloating(){if(floatingLoaded)return;floatingLoaded=true;try{floating=normalizeFloating(JSON.parse(root.localStorage.getItem(FLOAT_KEY)||'null'));}catch(_){} }
- function saveFloating(){try{root.localStorage.setItem(FLOAT_KEY,JSON.stringify(floating));}catch(_){} }
+ function saveFloating(){try{root.localStorage.setItem(FLOAT_KEY,JSON.stringify(videoOnlySnapshot??floating));}catch(_){} }
  function floatPanel(name){return byId(name==='code'?'v113-video-code-panel':'vc223-'+name+'-panel');}
  function placeStudioPanel(){const drawer=byId('v112-video-drawer');if(!drawer?.hasAttribute('data-vc223-float'))return;
   const W=drawer.clientWidth,H=drawer.clientHeight,d=drawer.getBoundingClientRect();
-  const top=Math.min(Math.max(8,(drawer.querySelector('.v800-card-head')?.getBoundingClientRect().bottom??d.top+40)-d.top+4),Math.max(0,H-48)),bottom=Math.max(top+40,H-8);
+  const consolePanel=floatPanel('code');
+  consolePanel?.toggleAttribute('data-vc223-hidden',floating.code.hidden);
+  consolePanel?.removeAttribute('data-vc223-min');
+  const reserve=floating.code.hidden?0:Math.min(consolePanel?.offsetHeight??0,Math.floor(H*.46))+4;
+  const reserved=reserve+'px';if(drawer.style.getPropertyValue('--vc226-reserve')!==reserved)drawer.style.setProperty('--vc226-reserve',reserved);
+  const frame=byId('v800-video-frame')?.getBoundingClientRect();
+  const top=Math.max(0,Math.min(frame?frame.top-d.top+4:40,H-40));
+  const bottom=Math.max(top+40,Math.min(frame?frame.bottom-d.top-4:H-reserve-8,H-reserve-4));
   drawer.style.setProperty('--vc223-top',top+'px');drawer.style.setProperty('--vc223-max-height',Math.max(40,bottom-top)+'px');
-  for(const name of floatNames){const panel=floatPanel(name),v=floating[name];if(!panel)continue;panel.style.setProperty('--vc223-width',Math.min(v.width,Math.max(0,W-16))+'px');panel.toggleAttribute('data-vc223-hidden',v.hidden);panel.toggleAttribute('data-vc223-min',v.min);panel.style.setProperty('--vc223-z',front===name?'42':'41');panel.style.setProperty('--vc223-opacity',String(v.opacity??1));panel.toggleAttribute('data-vc223-locked',v.locked===true);const lock=panel.querySelector('[data-vc223-lock]');if(lock)lock.setAttribute('aria-pressed',String(v.locked===true));
-   const w=panel.offsetWidth,h=panel.offsetHeight,defaultX=['court','history'].includes(name)?W-w-12:name==='code'?Math.max(8,(W-w)/2):12,defaultY=name==='code'?Math.max(top,bottom-h-68):name==='players'?bottom-h-95:name==='history'?bottom-h-85:top+8;
+  for(const name of floatNames){const panel=floatPanel(name),v=floating[name];if(!panel)continue;
+   if(name==='code'){const toggle=byId('vc223-toggle-code');if(toggle){const label=v.hidden?'Consola +':'Consola';if(toggle.textContent!==label)toggle.textContent=label;toggle.setAttribute('aria-pressed',String(!v.hidden));toggle.title=v.hidden?'Mostrar consola (Alt+K)':'Ocultar consola';}continue;}
+   panel.style.setProperty('--vc223-width',Math.min(v.width,Math.max(0,W-16))+'px');panel.toggleAttribute('data-vc223-hidden',v.hidden);panel.toggleAttribute('data-vc223-min',v.min);panel.style.setProperty('--vc223-z',front===name?'42':'41');panel.style.setProperty('--vc223-opacity',String(v.opacity??1));panel.toggleAttribute('data-vc223-locked',v.locked===true);const lock=panel.querySelector('[data-vc223-lock]');if(lock)lock.setAttribute('aria-pressed',String(v.locked===true));
+   const w=panel.offsetWidth,h=panel.offsetHeight,defaultX=['court','history'].includes(name)?W-w-12:12,defaultY=['players','history'].includes(name)?bottom-h-8:top+8;
    const p=clampPanel(v.x??defaultX,(v.y??defaultY)-top,w,h,W,Math.max(0,bottom-top));panel.style.setProperty('--vc223-x',p.x+'px');panel.style.setProperty('--vc223-y',p.y+top+'px');
-   const toggle=byId('vc223-toggle-'+name),min=panel.querySelector('[data-vc223-minimize]');if(toggle){const label=floatLabels[name];const copy=(v.hidden?'Mostrar ':'Ocultar ')+label.toLowerCase();if(toggle.textContent!==copy)toggle.textContent=copy;toggle.setAttribute('aria-pressed',String(!v.hidden));}if(min){const copy=v.min?'＋':'−';if(min.textContent!==copy)min.textContent=copy;min.setAttribute('aria-expanded',String(!v.min));}
+   const toggle=byId('vc223-toggle-'+name),min=panel.querySelector('[data-vc223-minimize]');if(toggle){const label=floatLabels[name];const copy=label+(v.hidden?' +':'');toggle.title=(v.hidden?'Mostrar ':'Ocultar ')+label.toLowerCase();if(toggle.textContent!==copy)toggle.textContent=copy;toggle.setAttribute('aria-pressed',String(!v.hidden));}if(min){const copy=v.min?'＋':'−';if(min.textContent!==copy)min.textContent=copy;min.setAttribute('aria-expanded',String(!v.min));}
   }
  }
- function changeFloating(name,action){if(!floatNames.includes(name))return;const v=floating[name];if(action==='toggle')v.hidden=!v.hidden;else if(action==='hide')v.hidden=true;else if(action==='show'){v.hidden=false;v.min=false;}else if(action==='min')v.min=!v.min;else if(action==='lock')v.locked=!v.locked;else if(action==='opacity')v.opacity=v.opacity===.75?1:.75;else if(action==='reset')floating[name]=floatDefaults()[name];else return;front=name;placeStudioPanel();saveFloating();}
+ function changeFloating(name,action){if(!floatNames.includes(name))return;if(videoOnlySnapshot){floating=videoOnlySnapshot;videoOnlySnapshot=null;updateVideoOnlyButton();}const v=floating[name];if(action==='toggle')v.hidden=!v.hidden;else if(action==='hide')v.hidden=true;else if(action==='show'){v.hidden=false;v.min=false;}else if(action==='min')v.min=!v.min;else if(action==='lock')v.locked=!v.locked;else if(action==='opacity')v.opacity=v.opacity===.75?1:.75;else if(action==='reset')floating[name]=floatDefaults()[name];else return;if(name!=='code')front=name;placeStudioPanel();saveFloating();}
+ function updateVideoOnlyButton(){const b=byId('vc226-video-only');if(b){const label=videoOnlySnapshot?'Volver a scouting':'Solo vídeo';if(b.textContent!==label)b.textContent=label;b.setAttribute('aria-pressed',String(!!videoOnlySnapshot));}}
  function syncFloating(theater){const drawer=byId('v112-video-drawer'),court=byId('vc223-court-panel');if(!drawer||!court)return;
   const changed=drawer.hasAttribute('data-vc223-float')!==theater;
-  drawer.toggleAttribute('data-vc223-float',theater);if(theater){readFloating();}
+  drawer.toggleAttribute('data-vc223-float',theater);drawer.toggleAttribute('data-vc226-console',theater);if(theater){readFloating();}else{drawer.style.removeProperty('--vc226-reserve');if(videoOnlySnapshot){floating=videoOnlySnapshot;videoOnlySnapshot=null;updateVideoOnlyButton();}}
   // The zone board owns its mount. Reuse its original node on every transition.
   const board=byId('vc1613-board'),host=byId('vc223-court-body');
   if(changed||(theater&&board&&board.parentElement!==host))root?.VC_1613_ZONE_BOARD?.ensureUI?.();
@@ -179,16 +189,20 @@
  function installFloating(panel,drawer,bar){const d=doc(),makeBar=(el,title)=>{el.className='vc223-float-bar';el.tabIndex=0;el.setAttribute('aria-label',title+' · arrastra o usa flechas');el.innerHTML='<strong>'+title+'</strong><button type="button" data-vc223-minimize aria-label="Minimizar o ampliar">−</button><button type="button" data-vc223-lock aria-label="Bloquear posición" aria-pressed="false">L</button><button type="button" data-vc223-opacity aria-label="Alternar transparencia">◐</button><button type="button" data-vc223-reset aria-label="Restablecer posición">↺</button><button type="button" data-vc223-hide aria-label="Ocultar">×</button><button type="button" data-vc223-resize title="Arrastra o usa las flechas" aria-label="Cambiar anchura">↔</button>';};
   makeBar(bar,'Scouting Pro');const court=d.createElement('section');court.id='vc223-court-panel';court.setAttribute('aria-label','Pista interactiva flotante');const courtBar=d.createElement('div');makeBar(courtBar,'Pista interactiva');const body=d.createElement('div');body.id='vc223-court-body';court.append(courtBar,body);drawer.append(court);
   for(const name of ['score','players','history']){const el=d.createElement('section');el.id='vc223-'+name+'-panel';const header=d.createElement('div');makeBar(header,floatLabels[name]);const content=d.createElement('div');content.id=name==='score'?'vc223-score-current':'vc223-'+name+'-body';el.append(header,content);drawer.append(el);bindFloating(name,header);}
-  const tools=d.createElement('div');tools.id='vc223-float-tools';for(const name of floatNames){const b=d.createElement('button');b.type='button';b.id='vc223-toggle-'+name;b.setAttribute('aria-controls',floatPanel(name).id);b.addEventListener('click',()=>changeFloating(name,'toggle'));tools.append(b);}const head=drawer.querySelector('.v112-video-card>.v800-card-head');const reset=d.createElement('button');reset.type='button';reset.textContent='Restaurar paneles';reset.addEventListener('click',()=>{floating=floatDefaults();placeStudioPanel();saveFloating();});tools.append(reset);const clean=d.createElement('button');clean.type='button';clean.textContent='Solo vídeo';clean.addEventListener('click',()=>{for(const name of floatNames)floating[name].hidden=name!=='score';placeStudioPanel();saveFloating();});tools.append(clean);head?.append(tools);
+  const tools=d.createElement('div');tools.id='vc223-float-tools';for(const name of floatNames){const b=d.createElement('button');b.type='button';b.id='vc223-toggle-'+name;b.setAttribute('aria-controls',floatPanel(name).id);b.setAttribute('aria-label','Mostrar u ocultar '+floatLabels[name].toLowerCase());b.addEventListener('click',()=>changeFloating(name,'toggle'));tools.append(b);}const head=drawer.querySelector('.v112-video-card>.v800-card-head');const reset=d.createElement('button');reset.type='button';reset.textContent='Restaurar';reset.title='Restaurar la distribución original';reset.addEventListener('click',()=>{videoOnlySnapshot=null;floating=floatDefaults();updateVideoOnlyButton();placeStudioPanel();saveFloating();});tools.append(reset);const clean=d.createElement('button');clean.type='button';clean.id='vc226-video-only';clean.textContent='Solo vídeo';clean.setAttribute('aria-pressed','false');clean.addEventListener('click',()=>{if(videoOnlySnapshot){floating=videoOnlySnapshot;videoOnlySnapshot=null;}else{videoOnlySnapshot=normalizeFloating(floating);for(const name of floatNames)floating[name].hidden=name!=='score';}updateVideoOnlyButton();placeStudioPanel();});tools.append(clean);head?.append(tools);
   const entry=panel.querySelector('.v113-video-code-entry');const quick=d.createElement('div');quick.id='vc225-quickbar';entry?.prepend(quick);
-  bindFloating('code',bar);bindFloating('court',courtBar);root.addEventListener?.('resize',placeStudioPanel);if(root.ResizeObserver){const o=new root.ResizeObserver(placeStudioPanel);for(const name of floatNames){const el=floatPanel(name);if(el)o.observe(el);}const frame=byId('v800-video-frame');if(frame)o.observe(frame);}
+  const commands=d.createElement('div');commands.id='vc226-console-tools';commands.setAttribute('role','group');commands.setAttribute('aria-label','Comandos de scouting');
+  commands.innerHTML='<strong>SCOUTING</strong><button type="button" data-vc226-command="focus" title="Alt+K">Código · Alt+K</button><button type="button" data-vc226-command="court" title="Alt+Shift+Z">Pista</button><button type="button" data-vc226-command="history" title="Alt+Shift+H">Historial</button><button type="button" data-vc226-command="help" title="Abrir la chuleta original">Ayuda</button>';
+  panel.prepend(commands);
+  commands.addEventListener('click',e=>{const action=e.target.closest('[data-vc226-command]')?.dataset.vc226Command;if(action==='focus')focusCode();else if(action==='court'||action==='history')changeFloating(action,'toggle');else if(action==='help')panel.querySelector('.v113-video-code-label button')?.click();});
+  bindFloating('court',courtBar);root.addEventListener?.('resize',placeStudioPanel);if(root.ResizeObserver){const o=new root.ResizeObserver(placeStudioPanel);for(const name of floatNames){const el=floatPanel(name);if(el)o.observe(el);}const frame=byId('v800-video-frame');if(frame)o.observe(frame);}
  }
  function syncStudio(){const drawer=byId('v112-video-drawer');if(!drawer)return;
   const on=studioActive(), theater=on&&drawer.classList.contains('vc1644-theater');
   const native=on&&!theater;drawer.toggleAttribute('data-studio-native',native);
   doc().body.classList.toggle('vc222-native',native);
   if(native){const controls=byId('vc20241-workspace-controls');if(controls)for(const id of ['vc222-more','vc222-code-tools']){const tool=byId(id);if(tool&&tool.parentElement!==controls)controls.append(tool);}
-   const assistant=byId('vc2043-assistant');if(assistant&&!assistant.dataset.vc222Seen){assistant.open=false;assistant.dataset.vc222Seen='1';}renderStudioHistory(root?.VC_SCOUT_VIDEO_BRIDGE?.getActive?.()??studioMatch);}const full=byId('vc212-full');if(full){full.textContent=theater?'Salir de pantalla completa':'Pantalla completa';full.setAttribute('aria-pressed',String(theater));}
+   const assistant=byId('vc2043-assistant');if(assistant&&!assistant.dataset.vc222Seen){assistant.open=false;assistant.dataset.vc222Seen='1';}renderStudioHistory(root?.VC_SCOUT_VIDEO_BRIDGE?.getActive?.()??studioMatch);}const full=byId('vc212-full');if(full){full.textContent=theater?'Salir · Esc':'Pantalla completa';full.setAttribute('aria-pressed',String(theater));}
   doc().body.classList.toggle('vc212-studio',on);syncFloating(theater);
   if(!native){doc().body.classList.remove('vc222-tools');const more=byId('vc222-more');if(more)more.setAttribute('aria-expanded','false');}
   if(!theater){const panel=byId('v113-video-code-panel');if(panel&&settings.right==='hidden'&&on){panel.setAttribute('inert','');panel.setAttribute('aria-hidden','true');}}
@@ -251,7 +265,9 @@
   if(root.MutationObserver){const o=new root.MutationObserver(syncStudio);o.observe(drawer,{attributes:true,attributeFilter:['class']});const shell=byId('v800-shell');if(shell)o.observe(shell,{attributes:true,attributeFilter:['data-vc52-mode']});const live=byId('v800-live');if(live)o.observe(live,{attributes:true,attributeFilter:['class']});}
   // Restore the compact code panel before the original focus shortcuts run.
   doc().addEventListener('click',e=>{if(drawer.hasAttribute('data-vc223-float')&&e.target.closest('#vc1644-focus-code,#vc1752-focus'))changeFloating('code','show');},true);
-  doc().addEventListener('keydown',e=>{if(drawer.hasAttribute('data-vc223-float')&&e.altKey&&!e.ctrlKey&&!e.metaKey&&e.code==='KeyK'){changeFloating('code','show');byId('v113-video-code')?.focus();}},true);
+  doc().addEventListener('keydown',e=>{if(!drawer.hasAttribute('data-vc223-float')||!e.altKey||e.ctrlKey||e.metaKey||e.isComposing||e.repeat)return;
+   if(e.code==='KeyK'&&!e.shiftKey){e.preventDefault();changeFloating('code','show');byId('v113-video-code')?.focus();}
+   else if(e.shiftKey&&['KeyZ','KeyH','KeyJ','KeyC'].includes(e.code)){e.preventDefault();changeFloating({KeyZ:'court',KeyH:'history',KeyJ:'players',KeyC:'score'}[e.code],'toggle');}},true);
  }
  function inject(){const d=doc();if(!d)return false;
   const brand=d.querySelector('#v11-sidebar .vc17-brand')||d.querySelector('#v11-sidebar .v11-brand');
