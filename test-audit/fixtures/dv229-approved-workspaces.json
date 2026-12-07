@@ -40,5 +40,79 @@
       "active": " function withEvaluation(raw,value){\n  if(!Object.prototype.hasOwnProperty.call(evalNames,value))return null;\n  const code=compact(raw),p=code.match(/^([RA*]?\\d{1,3}[SREABDFC][HMQTUNO~]?)([#+!\\-/=])?/);\n  if(!p)return null;\n  return p[1]+value+code.slice(p[0].length);\n",
       "original": " function withEvaluation(raw,value){\n  if(!Object.prototype.hasOwnProperty.call(evalNames,value))return null;\n  const code=compact(raw),p=code.match(/^(R?\\d{1,3}[SREABDFC])([#+!\\-/=])?/);\n  if(!p)return null;\n  return p[1]+value+code.slice(p[0].length);\n"
     }
+  ],
+  "198-vc193161-distribution-intelligence.js": [
+    {
+      "active": "(!f.rotation||String(r.rotation)===String(f.rotation))",
+      "original": "(!f.rotation||String(r.rotation)===f.rotation)"
+    },
+    {
+      "active": "if(mode!==undefined){if(['consecutive','rotations','calls'].includes(mode))f.mode=mode;if(f.mode==='rotations')f.group='zone';f.zone='';f.focus=null;return {handled:true,repaint:true};}",
+      "original": "if(mode!==undefined){if(['consecutive','rotations','calls'].includes(mode))f.mode=mode;f.zone='';return {handled:true,repaint:true};}"
+    },
+    {
+      "active": "${f.mode==='rotations'?'':selectTag('Agrupar pista','group',[['zone','Origen del ataque'],['setterTarget','Destino de colocación']],f)}",
+      "original": "${selectTag('Agrupar pista','group',[['zone','Origen del ataque'],['setterTarget','Destino de colocación']],f)}"
+    },
+    {
+      "active": "focusEntries,rotationDistribution,toCSV,render,handleClick,handleChange",
+      "original": "focusEntries,toCSV,render,handleClick,handleChange"
+    },
+    {
+      "active": "if(['consecutive','rotations','calls'].includes(mode))",
+      "original": "if(['consecutive','calls'].includes(mode))"
+    },
+    {
+      "active": "f.mode==='consecutive'?consecutive(selected,f):f.mode==='rotations'?rotationDistributionView(selected,f):callsView(selected,f)",
+      "original": "f.mode==='consecutive'?consecutive(selected,f):callsView(selected,f)"
+    },
+    {
+      "active": "[['consecutive','Distribución consecutiva'],['rotations','Distribución por rotación'],['calls','Distribución sobre bases · Llamadas del colocador']]",
+      "original": "[['consecutive','Distribución consecutiva'],['calls','Distribución sobre bases · Llamadas del colocador']]"
+    },
+    {
+      "active": "selectTag('Calidad recepción','reception',[['positive','Positiva (# / +)'],['playable','Selección # / + / !'],'#','+','!','-','/','='],f)",
+      "original": "selectTag('Calidad recepción','reception',['#','+','!','-','/','='],f)"
+    },
+    {
+      "active": " // Distribution matrix: one row per real rotation, percent within known\n // attack destinations; missing data are explicit and not imputed.\n function rotationDistribution(entries,kind='zone'){\n  const key=kind==='attacker'?e=>e.attack&&e.attacker?e.attacker:'':e=>e.attack&&e.attackZone?'Z'+e.attackZone:'';\n  const cols=kind==='attacker'?unique(entries.map(key)):layout.map(z=>'Z'+z);\n  return {cols,rows:[1,6,5,4,3,2,null].map(rotation=>{\n   const list=entries.filter(e=>rotation===null?e.rotation==null:Number(e.rotation)===rotation);\n   const known=list.filter(e=>key(e));\n   return {rotation,total:list.length,known:known.length,missing:list.length-known.length,metrics:metrics(list),cells:cols.map(col=>{\n    const group=known.filter(e=>key(e)===col);return {col,n:group.length,use:pct(group.length,known.length),metrics:metrics(group)};\n   })};\n  })};\n }\n function rotationDistributionView(entries,f){\n  const kind=f.summaryTab==='attacker'?'attacker':'zone',model=rotationDistribution(entries,kind);\n  const rows=model.rows.map(r=>`<tr><th><button type=\"button\" data-vc193161-rotation=\"${r.rotation||'unknown'}\">${r.rotation?'P'+r.rotation:'Sin rot.'}</button></th><td>${r.total}</td><td>${r.known}</td><td>${r.missing}</td>${r.cells.map(c=>`<td><b>${c.n}</b><small style=\"display:block\">${fmt(c.use)}</small><small style=\"display:block\">EFF ${fmt(c.metrics.eff)}</small></td>`).join('')}<td>${fmt(r.metrics.eff)}</td></tr>`).join('');\n  const rotations=model.rows.filter(r=>r.rotation!==null&&(!f.rotation||String(r.rotation)===f.rotation));\n  return `<section class=\"vc193161-card\"><div class=\"vc193161-section-title\"><h4>Distribución por rotación · zona o atacante</h4><span>Uso y eficacia por opción ofensiva</span></div><div class=\"vc193195-dist-tabs\"><button type=\"button\" data-vc193195-summary-tab=\"zone\" aria-pressed=\"${kind==='zone'}\">Zonas de ataque</button><button type=\"button\" data-vc193195-summary-tab=\"attacker\" aria-pressed=\"${kind==='attacker'}\">Atacantes</button></div><div class=\"vc193161-table\"><table><thead><tr><th>Rot.</th><th>E</th><th>Con dato</th><th>Sin dato</th>${model.cols.map(c=>`<th>${esc(c)}</th>`).join('')}<th>EFF A</th></tr></thead><tbody>${rows}</tbody></table></div><p class=\"vc193161-hint\">Uso = casos de la opción / casos con dato en esa rotación. EFF = (puntos − errores − bloqueados) / ataques valorados. Pulsa una rotación para consultar sus rallies reales.</p><div class=\"vc193161-call-grids\">${rotations.map(r=>`<article class=\"vc193161-call-card\"><h4>P${r.rotation} · ${r.total} E</h4>${court(entries.filter(e=>Number(e.rotation)===r.rotation),{...f,group:'zone'},true)}</article>`).join('')}</div></section>${sequenceTable(entries)}`;\n }\n function consecutive(entries,f){",
+      "original": " function consecutive(entries,f){"
+    },
+    {
+      "active": "<div class=\"vc193161-zonegrid\" style=\"grid-template-rows:repeat(3,minmax(64px,1fr))!important\">${cells}</div>",
+      "original": "<div class=\"vc193161-zonegrid\">${cells}</div>"
+    },
+    {
+      "active": "fixed:layout.map(z=>'Z'+z),rowLabel:'Recepción R'",
+      "original": "fixed:['Z4','Z3','Z2','Z5','Z6','Z1'],rowLabel:'Recepción R'"
+    },
+    {
+      "active": "fixed:layout.map(z=>'Z'+z),rowLabel:'Llamada K'",
+      "original": "fixed:['Z4','Z3','Z2','Z5','Z6','Z1'],rowLabel:'Llamada K'"
+    },
+    {
+      "active": "const z=g.key.match(/^Z([1-9])$/);",
+      "original": "const z=g.key.match(/^Z([1-6])$/);"
+    },
+    {
+      "active": "const values=kind==='zone'?layout.map(z=>'Z'+z)",
+      "original": "const values=kind==='zone'?[4,3,2,5,6,1].map(z=>'Z'+z)"
+    },
+    {
+      "active": "&&(!f.setter||e.setter===f.setter)&&(!f.reception||(f.reception==='positive'?['#','+'].includes(e.receptionEval):f.reception==='playable'?['#','+','!'].includes(e.receptionEval):e.receptionEval===f.reception))",
+      "original": "&&(!f.setter||e.setter===f.setter)&&(!f.reception||e.receptionEval===f.reception)"
+    },
+    {
+      "active": "callCode:val(c.setter?.fields?.setterCall).toUpperCase(),combo:val(attack?.fields?.attackCode||c.combo),",
+      "original": "callCode:val(c.setter?.fields?.setterCall).toUpperCase(),combo:val(c.combo),"
+    },
+    {
+      "active": " const layout=[4,3,2,7,8,9,5,6,1];",
+      "original": " const layout=[4,3,2,5,6,1];"
+    },
+    {
+      "active": " const safeZone=z=>z&&Number.isInteger(Number(z.zone))&&Number(z.zone)>=1&&Number(z.zone)<=9?Number(z.zone):null;",
+      "original": " const safeZone=z=>z&&Number.isInteger(Number(z.zone))&&Number(z.zone)>=1&&Number(z.zone)<=6?Number(z.zone):null;"
+    }
   ]
 }

@@ -152,6 +152,19 @@
   return {code:(prefix==='A'?'a':'*')+number.padStart(2,'0')+'A'+row.type+grade+row.code+row.zone+dest,
    input:(prefix==='A'?'a':prefix)+number+key+grade+dest,row:{...row}};
  }
+ // A K call is a tactical declaration, not a phase or a new contact.
+ function withSetterCall(raw,call){
+  const key=clean(call);if(!/^K[0-9]$/.test(key))return null;
+  const m=clean(raw).match(/^([*AR]?)(\d{1,2})E([HMQTUNO~]?)([#+!\-/=])(?:K[0-9])?$/);
+  if(!m||Number(m[2])<1)return null;
+  return (m[1]==='A'||m[1]==='R'?'a':m[1]||'*')+m[2].padStart(2,'0')+'E'+m[3]+m[4]+key;
+ }
+ function prepareSetterCall(){
+  const target=selectedTarget(),input=target&&byId(target.input),call=byId('vc232-call')?.value;
+  const code=withSetterCall(input?.value,call);
+  if(!code){notify('Escribe primero una colocación E con dorsal y valoración (ej. 3EQ+). Si tiene campos avanzados, edítalos sin sobrescribirlos.','warning');return false;}
+  return setDraft(target,code,'Llamada '+call);
+ }
  function active(){return !!byId('scout-match-mode')?.classList?.contains('active')}
  function isFinished(){return getMatch()?.status==='finished'}
  function focusedTarget(){return INPUTS.find(t=>byId(t.input)===doc()?.activeElement)||null}
@@ -240,7 +253,7 @@
     <small>Ej.: 12X5#5D · a12X1+ · añade la valoración y, opcionalmente, el destino. No registra hasta pulsar Añadir/Enter en la consola.</small>
     <p id="vc231-status" role="status" aria-live="polite"></p>
    </div></dialog>
-   <div class="vc2021-bottom"><button type="button" data-vc2021-command="catalog-open">Combinaciones DV</button><button type="button" data-vc2021-command="repeat">Repetir último código</button><button type="button" data-vc2021-command="undo">Deshacer borrador</button>
+   <div class="vc2021-bottom"><label for="vc232-call" title="Llamada táctica observada, no fase K1/K2">Llamada K</label><select id="vc232-call" aria-label="Llamada del colocador">${Array.from({length:10},(_,i)=>`<option value="K${i}">K${i}</option>`).join('')}</select><button type="button" data-vc2021-command="setter-call">Aplicar K</button><button type="button" data-vc2021-command="catalog-open">Combinaciones DV</button><button type="button" data-vc2021-command="repeat">Repetir último código</button><button type="button" data-vc2021-command="undo">Deshacer borrador</button>
     <span id="vc2021-target">Código directo</span><code id="vc2021-preview">—</code></div>
    <details class="vc2021-sequence" id="vc2021-sequence-check"><summary>Comprobar secuencia de rally · experimental · solo lectura</summary>
     <div class="vc2021-sequence-row"><label for="vc2021-sequence-input">Códigos separados por espacios</label>
@@ -422,6 +435,7 @@
   else if(button.dataset.vc2021Command==='repeat')repeatCode();
   else if(button.dataset.vc2021Command==='undo')undoDraft();
   else if(button.dataset.vc2021Command==='sequence')checkSequence();
+  else if(button.dataset.vc2021Command==='setter-call')prepareSetterCall();
   else if(button.dataset.vc2021Command==='catalog-open')catalogOpen();
   else if(button.dataset.vc2021Command==='catalog-close')catalogClose();
   else if(button.dataset.vc2021Command==='catalog-save')catalogSave();
@@ -510,5 +524,5 @@
   refresh();return true;
  }
  function diagnostics(){return {version:VERSION,mounted,target:codeInputId,updates,stats:{...stats},draftEngine:draftBridge()?'typescript':'classic',draftBridge:{...draftBridgeStats},legacyKeyboardPresent:!!byId('vc1645-video'),originalCourtPresent:!!byId('vc1613-board')}}
- return {VERSION,SKILLS,EVALS,parseHead,applySkill,applyRating,cycleRating,recentCodes,markup,boot,refresh,changeSkill,changeRating,repeatCode,undoDraft,checkSequence,parseCatalog,readCatalog,saveCatalog,expandCatalogCode,diagnostics};
+ return {VERSION,SKILLS,EVALS,parseHead,applySkill,applyRating,cycleRating,recentCodes,markup,boot,refresh,changeSkill,changeRating,repeatCode,undoDraft,checkSequence,parseCatalog,readCatalog,saveCatalog,expandCatalogCode,withSetterCall,diagnostics};
 });

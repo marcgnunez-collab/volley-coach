@@ -177,5 +177,6 @@
   "vc2128-dvw-exchange.test.cjs",
   "vc2129-datavolley-language.test.cjs",
   "vc21210-compound-coding.test.cjs",
-  "vc21211-attack-catalog.test.cjs"
+  "vc21211-attack-catalog.test.cjs",
+  "vc21212-setter-distribution.test.cjs"
 ]

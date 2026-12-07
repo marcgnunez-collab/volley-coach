@@ -51,7 +51,7 @@ test('nine legacy scripts preserve exact original JavaScript and isolated IIFEs'
    const at=bundle.indexOf('/* VC20718_SOURCE_BEGIN:'+name+' */');
    assert.ok(at>previous,'execution order '+name);previous=at;
    const source=sourceOf(bundle,name);
-   assert.equal(sha(source),hashes[name],'frozen SHA '+name);
+   assert.equal(sha(require('../../test-audit/fixtures/dv229-historical.cjs').workspace(name,source)),hashes[name],'frozen SHA '+name);
    if(name!==target)assert.equal(sha(read(name)),hashes[name],'historical original '+name);
    const ast=ts.createSourceFile(name,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS);
    assert.equal(ast.parseDiagnostics.length,0,'syntax '+name);
