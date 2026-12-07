@@ -12,7 +12,7 @@ const json=x=>JSON.parse(JSON.stringify(x));
 
 /* Compare the final parser against the verbatim V20.5.38 wrapper fixture.
  * Only roster lookup and unrelated action normalization are stubbed. */
-function createParser(legacy=false,lexer,extensions){
+function createParser(legacy=false,lexer,extensions,catalog){
  const source=read('021-core-scouting-v150-monolithic.js');
  const part=(a,b)=>{
   const i=source.indexOf(a),j=source.indexOf(b,i+a.length);
@@ -31,7 +31,7 @@ function createParser(legacy=false,lexer,extensions){
  ].join('\n');
  const count={normalize:0,code:0};
  const context={
-  window:{...(lexer?{VC_SCOUT_LEXER_20537:lexer}:{}),
+  window:{...(catalog?{VC_SCOUT_SPEED_2021:catalog}:{}),...(lexer?{VC_SCOUT_LEXER_20537:lexer}:{}),
    ...(extensions?{VC_SCOUT_EXTENSIONS_20538:extensions}:{})},
   scoutV6108IsContactSkill:skill=>skill==='R'||skill==='D',
   scoutV6108NormalizeZoneInput:(skill,start,end)=>({
@@ -71,4 +71,16 @@ test('expanded DV compound contacts are accepted by the native parser with both 
  const {parse}=createParser();
  for(const c of ['*05SQ+15','a03RQ-15','a04SQ-','*08RQ#','*05SH-17','a02RH#17','a03AQ/','*04BQ#','*07AH-','a12DH#'])assert.ok(parse(c).action,c+': '+JSON.stringify(parse(c)));
  const r=parse('a03RQ-15').action;assert.equal(r.startZone,'1');assert.equal(r.endZone,'5');assert.equal(r.dvHitType,'Q');
+});
+
+test('catalog shorthand uses the same native parser, freezes its actual definition and preserves historical codes',()=>{
+ const source=read('213-vc2021-scouting-speed-pro.js'),store=new Map();
+ const window={document:{readyState:'loading',addEventListener(){}},localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)}};
+ vm.runInNewContext(source,{window});const api=window.VC_SCOUT_SPEED_2021,match={id:42};
+ api.saveCatalog(match,'ours','X5;Tenso por 4;T;4;F');api.saveCatalog(match,'opponent','X5;Rival alto;H;2;B');
+ const {parse}=createParser(false,null,null,api);
+ const a=parse('12X5#5D').action;assert.equal(a.attackCode,'X5');assert.equal(a.dvHitType,'T');assert.equal(a.startZone,'4');assert.equal(a.endZone,'5D');assert.equal(a.dvCombinationInput,'12X5#5D');assert.equal(a.dvCombinationLabel,'Tenso por 4');assert.equal(a.dvCombinationTarget,'F');
+ const r=parse('a12X5+').action;assert.equal(r.attackCode,'X5');assert.equal(r.dvHitType,'H');assert.equal(r.startZone,'2');assert.equal(r.dvCombinationLabel,'Rival alto');
+ assert.ok(parse('12ZZ#').error);api.saveCatalog(match,'ours','X5;Nuevo;Q;3');assert.equal(a.dvCombinationLabel,'Tenso por 4');assert.equal(parse('12X5#').action.startZone,'3');
+ assert.equal(parse('12AH#41').action.endZone,'1');
 });

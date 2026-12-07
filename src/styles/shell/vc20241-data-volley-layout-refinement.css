@@ -436,3 +436,14 @@ body.vc212-studio #scout-match-mode #v112-video-drawer[data-vc226-console] #vc20
 body.vc212-studio #scout-match-mode #v112-video-drawer[data-vc226-console] #vc2021-dock .vc2021-sequence[open]{display:block!important;max-height:110px;overflow:auto;}
 body.vc212-studio #scout-match-mode #v112-video-drawer[data-vc226-console] #vc2021-dock .vc2021-sequence-row{grid-template-columns:1fr!important;gap:3px;}
 body.vc212-studio #scout-match-mode #v112-video-drawer[data-vc226-console] #vc2021-dock .vc2021-sequence :is(summary,label,#vc2021-sequence-status){color:#d4e4f2!important;}
+
+/* V21.2.11 · Catalog editor in the native top layer, not a video column. */
+#vc231-catalog{box-sizing:border-box;width:min(590px,94vw);max-height:88dvh;overflow:auto;background:#10283e;color:#e4edf7;border:1px solid #54718a;border-radius:10px;padding:14px;box-shadow:0 12px 50px #0008;font-size:13px}
+#vc231-catalog::backdrop{background:#071625a8}
+#vc231-catalog .vc231-editor{display:grid;gap:9px}
+#vc231-catalog header,#vc231-catalog .vc231-actions{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#vc231-catalog p,#vc231-catalog small{margin:0;color:#c1d5e7;line-height:1.45}
+#vc231-catalog :is(textarea,select){background:#071a2c;color:#e8f1fb;border:1px solid #54718a;border-radius:5px;padding:7px;max-width:100%;font-size:13px}
+#vc231-catalog textarea{width:100%;box-sizing:border-box;resize:vertical;font-family:monospace}
+#vc231-catalog button{background:#24577d;color:white;border:1px solid #527d9d;border-radius:5px;padding:7px 10px;font-size:12px;cursor:pointer}
+#vc231-catalog #vc231-status{min-height:18px;color:#a6d7ff}

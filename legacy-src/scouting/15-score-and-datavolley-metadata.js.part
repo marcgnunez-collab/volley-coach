@@ -569,7 +569,9 @@ function v229DataVolleyInput(raw){
   return {native:base+extra,code,hitType:type==='~'?'':type,origin,dest,players,subtype};
 }
 scoutV6108ParseRaw=function(raw,m,oldAction=null){
-  const dvInput=v229DataVolleyInput(raw);
+  const catalog=window.VC_SCOUT_SPEED_2021?.expandCatalogCode?.(raw,m);
+  if(catalog?.error)return {error:catalog.error};
+  const dvInput=v229DataVolleyInput(catalog?.code||raw);
   if(dvInput?.error)return {error:dvInput.error};
   if(dvInput)raw=dvInput.native;
   const original=String(raw||'').trim().toUpperCase().replace(/\s+/g,'');
@@ -623,6 +625,9 @@ scoutV6108ParseRaw=function(raw,m,oldAction=null){
   if(dvInput){
     // Store exact typed DV data, including fields without a historical VC equivalent.
     a.dvInputCode=dvInput.code.replace(/^A(?=\d)/,'a');a.dvHitType=dvInput.hitType;
+    // Freeze the expansion at registration; later catalog edits never recode old actions.
+    if(catalog?.row){a.dvCombinationInput=catalog.input;a.dvCombinationLabel=catalog.row.label;a.dvCombinationTarget=catalog.row.target;}
+    else if(oldAction&&oldAction.dvInputCode!==a.dvInputCode){delete a.dvCombinationInput;delete a.dvCombinationLabel;delete a.dvCombinationTarget;}
     a.dvInputSubtype=dvInput.subtype;a.dvInputPlayers=dvInput.players;
     if(dvInput.origin||dvInput.dest){
       if(['E','F'].includes(a.skill)&&dvInput.dest)a.contactZone=dvInput.dest;
@@ -630,7 +635,7 @@ scoutV6108ParseRaw=function(raw,m,oldAction=null){
       if(a.skill==='B'&&dvInput.dest){a.startZone=dvInput.dest;a.contactZone=dvInput.dest;}
     }
     a=scoutNormalizeAction(a);a.code=scoutBuildCode(a);
-  }else if(oldAction){delete a.dvInputCode;delete a.dvHitType;delete a.dvInputSubtype;delete a.dvInputPlayers;}
+  }else if(oldAction){delete a.dvInputCode;delete a.dvHitType;delete a.dvInputSubtype;delete a.dvInputPlayers;delete a.dvCombinationInput;delete a.dvCombinationLabel;delete a.dvCombinationTarget;}
   return {action:a};
 };
 window.v680ParseCode=(raw,m,oldAction=null)=>scoutV6108ParseRaw(raw,m,oldAction);
