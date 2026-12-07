@@ -7,6 +7,9 @@ const digest=s=>crypto.createHash('sha256').update(s).digest('hex');
 // The migration digest stays frozen. Reverse only the four explicitly
 // approved V21.2.2–21.2.5 cache-key changes before the usual release normalization.
 const nativeLayoutUrls=[
+  ['./208-vc19320-compatibility-audit.js?v=20.5.0.3&amp;rev=21.2.8','./208-vc19320-compatibility-audit.js?v=20.5.0.3'],
+  ['./089-v152-smart-rally-reports-exchange.js?v=16.3.3&amp;rev=21.2.8','./089-v152-smart-rally-reports-exchange.js?v=16.3.3'],
+
  ['./132-vc1642-video-studio-pro.js?v=18.4.5&amp;rev=20.7.14&amp;layout=21.2.3','./132-vc1642-video-studio-pro.js?v=18.4.5&amp;rev=20.7.14'],
  ['./vc20241-data-volley-layout-refinement.css?v=20.7.2&amp;rev=21.2.7','./vc20241-data-volley-layout-refinement.css?v=20.7.2'],
  ['./216-vc20241-data-volley-layout-refinement.js?v=20.7.2&amp;rev=21.2.7','./216-vc20241-data-volley-layout-refinement.js?v=20.7.2'],

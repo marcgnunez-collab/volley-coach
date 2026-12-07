@@ -1,26 +1,26 @@
 {
   "schema": "vc-architecture-budget/1",
-  "baseline": "20.10.4 source; dist caps provisional until first validated build; V20.14.1 temporary explicit-writer port allowance +3000 gzip bytes; V20.14.2 clock/match ports +1000 gzip and +5759 emitted classic bytes; V20.14.3 temporary view/finalization ports +1100 gzip and +4913 emitted classic bytes; V20.14.4 remove four root copies, unchanged emitted assets; V20.15.0 explicit video controllers +352 gzip / +2012 emitted classic bytes; V20.15.1 video lifecycle ports +1114 emitted classic bytes / +352 source gzip bytes; V20.16.0 canonical style relocation, unchanged total stylesheet bytes; V20.16.1 scoped match tokens and build-only CSS compaction; source token allowance +200 gzip bytes; V20.17.0 modular HTML shell <= 10 KB; initial gzip still measures assembled HTML; V20.18.0 first-use dialogs: +364 source classic bytes, +640 emitted classic bytes, +1250 pre-Vite HTML bytes; temporary adapter allowance, not a transfer reduction; V20.18.1 three content-addressed first-use dialog modules; +677 source classic bytes and bounded +1300 emitted classic bytes, +147 source gzip proxy; initial compiled HTML shrinks; V21.0.0 opt-in Elite preview: +1529 source classic bytes, +3180 stylesheet bytes, +922 source gzip proxy; no increase in asset count; V21.1.0 Elite layout presets and actual rally sequence: bounded UI allowance; no new assets or global names; V21.2.0 Studio UI: bounded source allowance and provisional dist allowance; no new assets or globals; V21.2.1 read-only set code list: bounded UI allowance, no new assets or global names; V21.2.2 native shared grid and input-visibility fix: bounded source delta, provisional dist allowance; unchanged asset count and globals; V21.2.3 independent fullscreen panels: measured source limits, provisional emitted UI allowance; no new assets or globals; V21.2.5 floating workspace and native draft toolbar: measured source limits; provisional dist allowance for UI-only changes, unchanged asset and global counts; V21.2.6 docked native command console: measured source limits; provisional emitted allowance only for the existing UI adapter and stylesheet; V21.2.7 read-only contextual preflight and console sequence inspector: measured source limits; provisional dist allowance limited to existing assets.",
+  "baseline": "20.10.4 source; dist caps provisional until first validated build; V20.14.1 temporary explicit-writer port allowance +3000 gzip bytes; V20.14.2 clock/match ports +1000 gzip and +5759 emitted classic bytes; V20.14.3 temporary view/finalization ports +1100 gzip and +4913 emitted classic bytes; V20.14.4 remove four root copies, unchanged emitted assets; V20.15.0 explicit video controllers +352 gzip / +2012 emitted classic bytes; V20.15.1 video lifecycle ports +1114 emitted classic bytes / +352 source gzip bytes; V20.16.0 canonical style relocation, unchanged total stylesheet bytes; V20.16.1 scoped match tokens and build-only CSS compaction; source token allowance +200 gzip bytes; V20.17.0 modular HTML shell <= 10 KB; initial gzip still measures assembled HTML; V20.18.0 first-use dialogs: +364 source classic bytes, +640 emitted classic bytes, +1250 pre-Vite HTML bytes; temporary adapter allowance, not a transfer reduction; V20.18.1 three content-addressed first-use dialog modules; +677 source classic bytes and bounded +1300 emitted classic bytes, +147 source gzip proxy; initial compiled HTML shrinks; V21.0.0 opt-in Elite preview: +1529 source classic bytes, +3180 stylesheet bytes, +922 source gzip proxy; no increase in asset count; V21.1.0 Elite layout presets and actual rally sequence: bounded UI allowance; no new assets or global names; V21.2.0 Studio UI: bounded source allowance and provisional dist allowance; no new assets or globals; V21.2.1 read-only set code list: bounded UI allowance, no new assets or global names; V21.2.2 native shared grid and input-visibility fix: bounded source delta, provisional dist allowance; unchanged asset count and globals; V21.2.3 independent fullscreen panels: measured source limits, provisional emitted UI allowance; no new assets or globals; V21.2.5 floating workspace and native draft toolbar: measured source limits; provisional dist allowance for UI-only changes, unchanged asset and global counts; V21.2.6 docked native command console: measured source limits; provisional emitted allowance only for the existing UI adapter and stylesheet; V21.2.7 read-only contextual preflight and console sequence inspector: measured source limits; provisional dist allowance limited to existing assets. V21.2.8 structured read-only DVW exchange: measured source limits; provisional dist allowance +6900 classic bytes, +2300 gzip and +40 HTML bytes; unchanged asset/global counts.",
   "source": {
     "rootClassicFiles": 126,
-    "rootClassicBytes": 1952299,
+    "rootClassicBytes": 1959096,
     "rootCssBytes": 0,
     "indexBytes": 10000,
     "classicGlobalNames": 754,
     "initialLocalAssetCount": 189,
-    "initialLocalGzipBytes": 2078865,
+    "initialLocalGzipBytes": 2081087,
     "totalStylesheetBytes": 1415263,
-    "assembledHtmlBytes": 381399
+    "assembledHtmlBytes": 381428
   },
   "dist": {
     "rootClassicFiles": 156,
-    "rootClassicBytes": 5421000,
+    "rootClassicBytes": 5427900,
     "rootCssBytes": 1385768,
-    "indexBytes": 390831,
+    "indexBytes": 390871,
     "classicGlobalNames": 1318,
     "initialLocalAssetCount": 209,
-    "initialLocalGzipBytes": 2341100,
+    "initialLocalGzipBytes": 2343400,
     "totalStylesheetBytes": 1391467,
-    "assembledHtmlBytes": 390969
+    "assembledHtmlBytes": 391009
   }
 }

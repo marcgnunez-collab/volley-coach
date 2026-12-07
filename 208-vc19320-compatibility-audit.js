@@ -1,5 +1,5 @@
 /* Volley Coach V19.3.20 - Compatibility & Final Audit.
- * Pure, read-only inspectors + a safe diagnostic UI. DVW inspection is NOT
+ * V21.2.8 structured DVW exchange workspace. DVW inspection is NOT
  * DVW import. No write to scouting, IndexedDB, localStorage or Supabase.
  */
 (function(root,factory){
@@ -8,41 +8,80 @@
  if(root)root.VC_COMPAT_AUDIT_19320=api;
 })(typeof window!=='undefined'?window:null,function(){
  'use strict';
- const VERSION='19.3.20',MAX_DVW=8*1024*1024,MAX_LINES=120000;
+ const VERSION='21.2.8',MAX_DVW=8*1024*1024,MAX_LINES=120000;
  const arr=x=>Array.isArray(x)?x:[];
  const str=x=>String(x??'').trim();
  const esc=x=>str(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const EVALS=new Set(['#','+','!','-','/','=']);
  const SKILLS=new Set(['S','R','E','A','B','D','F','C']);
  const zone=x=>x===null||x===undefined||str(x)===''?true:/^Z?[1-9][A-D]?$/i.test(str(x));
- function inspectDVW(input){
+ // The normalized main code is team + jersey + skill + type + evaluation.
+ // Short historical codes without type are accepted, but no type is inferred.
+ function parseDVWCode(raw){
+  const code=str(raw),base={code,kind:'unknown',side:null,player:null,skill:null,skillType:null,evaluation:null,suffix:null,homeScore:null,awayScore:null,rotation:null};
+  const side=c=>c==='*'?'home':'away';
+  let m=code.match(/^([*a])p\s*(\d{1,3}):(\d{1,3})(?:~*)$/);
+  if(m)return {...base,kind:'point',side:side(m[1]),homeScore:Number(m[2]),awayScore:Number(m[3])};
+  m=code.match(/^([*a])z([1-6])(?:>LUp)?(?:~*)$/i);
+  if(m)return {...base,kind:'rotation',side:side(m[1].toLowerCase()),rotation:Number(m[2])};
+  m=code.match(/^([*a])(\d{1,2})([SREABDF])([A-Z~]?)([#+!\-/=])(.*)$/);
+  if(m&&Number(m[2])>0)return {...base,kind:'contact',side:side(m[1]),player:Number(m[2]),skill:m[3],skillType:m[4]&&m[4]!=='~'?m[4]:null,evaluation:m[5],suffix:m[6]};
+  if(/^([*a])\d{1,2}[SREABDFC]/.test(code))return {...base,kind:'incomplete',side:side(code[0])};
+  if(/^[*a][PpzT]/.test(code))return {...base,kind:'administrative',side:side(code[0])};
+  return base;
+ }
+ function parseDVW(input){
   const text=String(input??'');
   if(text.length>MAX_DVW)throw Error('Archivo demasiado grande para inspección DVW (8 MB).');
   if(text.includes('\0'))throw Error('Contenido binario: no corresponde a un DVW de texto reconocido.');
   const lines=text.replace(/^\uFEFF/,'').split(/\r\n|\n|\r/);
   if(lines.length>MAX_LINES)throw Error('Demasiadas líneas para inspección segura.');
-  const sections=Object.create(null);let current='';
-  for(const line of lines){
+  const sections=Object.create(null),records=[];let current='';
+  for(const [i,line] of lines.entries()){
    const tag=line.trim().match(/^\[([\w-]{1,55})\]$/);
    if(tag){current=tag[1].toUpperCase();if(!sections[current])sections[current]=[];continue;}
-   if(current&&line.trim())sections[current].push(line);
+   if(current&&line.trim()){
+    sections[current].push(line);
+    if(current==='3SCOUT')records.push({line:i+1,...parseDVWCode(line.split(';',1)[0]),raw:line});
+   }
   }
   if(!sections['3DATAVOLLEYSCOUT']||!sections['3MATCH']||!sections['3TEAMS']){
    throw Error('No se reconocen las secciones mínimas [3DATAVOLLEYSCOUT], [3MATCH] y [3TEAMS].');
   }
+  return {sections,records};
+ }
+ function summarizeDVW(parsed){
+  const {sections,records}=parsed;
   const teams=arr(sections['3TEAMS']).slice(0,2).map(row=>str(row.split(';')[1])).filter(Boolean);
-  const scout=arr(sections['3SCOUT']);
-  const codes=scout.map(row=>str(row.split(';')[0])).filter(Boolean);
-  const contacts=codes.filter(code=>/^[*a]\d{1,2}[SREABDFC]/i.test(code));
-  const unknown=codes.filter(code=>!/^([*a]\d{1,2}[SREABDFC]|[*a][PpzT])/i.test(code));
+  const counts={contact:0,point:0,rotation:0,administrative:0,incomplete:0,unknown:0};
+  const bySkill=Object.fromEntries(['S','R','E','A','B','D','F'].map(k=>[k,{home:0,away:0}]));
+  for(const r of records){counts[r.kind]++;if(r.kind==='contact')bySkill[r.skill][r.side]++;}
   const warnings=[];
-  if(!scout.length)warnings.push('No se ha encontrado la sección [3SCOUT] con contactos.');
+  if(!records.length)warnings.push('No se ha encontrado la sección [3SCOUT] con contactos.');
   if(teams.length<2)warnings.push('Falta el nombre de uno o ambos equipos.');
-  if(unknown.length)warnings.push(`${unknown.length} líneas de scouting no clasificadas: comprobar con Data Volley.`);
-  return {format:'dvw',version:VERSION,sections:Object.keys(sections),teams,scoutLines:scout.length,
-   recognizedContacts:contacts.length,unclassified:unknown.length,
-   codesSample:codes.slice(0,12),warnings,readOnly:true,importable:false,
-   note:'Inspección orientativa de DVW; NO convierte, reproduce ni importa la estructura completa del partido.'};
+  if(counts.unknown+counts.incomplete)warnings.push(`${counts.unknown+counts.incomplete} líneas no convertidas: se conservan íntegras.`);
+  return {format:'dvw',version:VERSION,sections:Object.keys(sections),teams,scoutLines:records.length,
+   recognizedContacts:counts.contact,unclassified:counts.unknown+counts.incomplete,counts,bySkill,
+   codesSample:records.slice(0,12).map(r=>r.code),warnings,readOnly:true,importable:false,
+   note:'Lectura estructurada; puntos y rotaciones explícitos. No reconstruye sets, alineaciones, vídeo ni partidos VC.'};
+ }
+ function inspectDVW(input){return summarizeDVW(parseDVW(input));}
+ function dvwCSV(parsed,csvRows){
+  if(typeof csvRows!=='function')throw Error('Exportador CSV seguro no disponible.');
+  return csvRows([['source_line','kind','side','player_number','skill','skill_type','evaluation','home_score','away_score','rotation','original_code','unmapped_suffix','original_row'],
+   ...parsed.records.map(r=>[r.line,r.kind,r.side,r.player,r.skill,r.skillType,r.evaluation,r.homeScore,r.awayScore,r.rotation,r.code,r.suffix,r.raw])]);
+ }
+ function matchDVProjection(match){
+  // Export explicit native metadata without guessing the home/away mapping or
+  // forcing the Volley Coach grade/tempo vocabulary into a foreign code.
+  const records=[];
+  for(const [si,s] of arr(match?.sets).entries())for(const [ri,r] of arr(s?.rallies).entries())for(const a of arr(r?.actions)){
+   if(!a)continue;
+   records.push({set:s.number??si+1,rally:ri+1,side:a.team??null,player:a.playerNumberSnapshot??null,skill:a.skill??null,evaluation:a.evaluation??null,
+    attackCode:a.attackCode??null,setterCall:a.setterCall??null,tempo:a.attackTempo||a.setTempo||null,setType:a.dvSetType??null,
+    startZone:a.dvStartZone||a.startZone||null,endZone:a.dvEndZone||a.endZone||null,endSubzone:a.dvEndSubzone||null,endCone:a.dvEndCone??a.endCone??null,code:a.code??null});
+  }
+  return {format:'vc-dv-metadata/1',matchId:match?.id??null,opponent:match?.opponent??null,records,readOnly:true};
  }
  function inspectExchange(input){
   const data=typeof input==='string'?JSON.parse(input):input;
@@ -110,8 +149,8 @@
   ['Montaje y exportación de clips','parcial','WebM condicionado por navegador y fuente local'],
   ['Bench Client y datos en directo','parcial','No hay validación PC–móvil con Supabase real'],
   ['Importación y exportación VCX','implementado','Formato propio; copia de seguridad antes de importar'],
-  ['Importación de archivos Data Volley .dvw','no implementado','Solo inspección de estructura en lectura'],
-  ['Exportación nativa DV4/2007 .dvw','no implementado','La lista TXT de códigos NO es .dvw'],
+  ['Importación de archivos Data Volley .dvw','parcial','Lectura estructurada y exportación de registros; no crea partidos VC'],
+  ['Exportación nativa DV4/2007 .dvw','no implementado','Se puede recuperar el DVW original sin cambios, no generar uno nuevo'],
   ['Exportación VIS de competición','no implementado','Requiere especificación y validación'],
   ['Compatibilidad vídeo entre dispositivos','no verificado','Las referencias de vídeo no transfieren necesariamente los archivos'],
   ['Sincronización y recuperación multiclub','no verificado','Requiere pruebas reales de permisos y conflictos']
@@ -122,24 +161,35 @@
   try{return new TextDecoder('utf-8',{fatal:true}).decode(bytes)}catch(_){
    try{return new TextDecoder('windows-1252').decode(bytes)}catch(_2){throw Error('No se ha podido decodificar el archivo como texto.')}}
  }
- function exportJSON(data,filename,win){
-  const blob=new win.Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'});
+ function downloadBlob(blob,filename,win){
   const url=win.URL.createObjectURL(blob),a=win.document.createElement('a');
   a.href=url;a.download=filename;win.document.body.appendChild(a);a.click();a.remove();
   win.setTimeout(()=>win.URL.revokeObjectURL(url),2000);
  }
+ function exportJSON(data,filename,win){downloadBlob(new win.Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'}),filename,win);}
  // V20.5.0.3: the eleven legacy CSS names never existed in repository history;
  // their dead HTML/SW references were removed. Do not report them as deployed 404s.
  const assetIssues=[];
  function getMatch(win){try{return win.MatchState?.getActive?.()||win.VC_SCOUT_VIDEO_BRIDGE?.getActive?.()||win.VC_SCOUT_CORE?.getActive?.()||null}catch(_){return null}}
+ function renderDVW(external){
+  const result=external.result,rows=external.parsed.records;
+  const fmt=v=>v==null?'—':esc(v);
+  const table=rows.slice(0,100).map(r=>`<tr><td>${r.line}</td><td>${fmt(r.kind)}</td><td>${fmt(r.side)}</td><td>${fmt(r.player)}</td><td>${fmt(r.skill)} ${fmt(r.skillType)}</td><td>${fmt(r.evaluation)}</td><td>${r.kind==='point'?`${r.homeScore}:${r.awayScore}`:fmt(r.rotation)}</td><td><code>${esc(r.code)}</code></td></tr>`).join('');
+  return `<article class="vc19320-inspect"><strong>Data Volley · ${esc(external.filename)}</strong><p>${esc(result.teams.join(' / ')||'Equipos no identificados')}</p>
+   <div class="vc19320-stats"><span><b>${result.counts.contact}</b>Contactos</span><span><b>${result.counts.point}</b>Puntos explícitos</span><span><b>${result.counts.rotation}</b>Rotaciones</span><span><b>${result.unclassified}</b>Sin interpretar</span></div>
+   <div class="vc19320-actions"><button type="button" data-vc2128-csv>CSV de registros</button><button type="button" data-vc2128-json>JSON estructurado</button><button type="button" data-vc2128-original>Descargar DVW original</button></div>
+   <p>Primeras ${Math.min(rows.length,100)} de ${rows.length} líneas; las descargas incluyen todas. No se asigna local/visitante a tu club automáticamente.</p>
+   <div class="vc19320-table"><table><thead><tr><th>Línea</th><th>Tipo</th><th>Equipo</th><th>Dorsal</th><th>Fundamento / tipo</th><th>Valoración</th><th>Puntos / rot.</th><th>Código</th></tr></thead><tbody>${table}</tbody></table></div>
+   <details><summary>Cobertura y metadatos</summary><pre>${esc(JSON.stringify(result,null,2))}</pre></details></article>`;
+ }
  function renderSummary(win,box,external){
   const a=auditMatch(getMatch(win));
   const status=a.present?`<div class="vc19320-stats"><span><b>${a.sets}</b> Sets</span><span><b>${a.rallies}</b> Rallies</span><span><b>${a.contacts}</b> Contactos</span><span><b>${a.issues.length}</b> Avisos</span></div>`:'<p>No hay un scouting activo. Abre un partido para auditarlo.</p>';
   const features=CAPABILITIES.map(([name,state,detail])=>`<tr><td>${esc(name)}</td><td><span class="vc19320-status" data-state="${esc(state)}">${esc(state)}</span></td><td>${esc(detail)}</td></tr>`).join('');
-  const ext=external?`<article class="vc19320-inspect"><strong>Archivo analizado · ${esc(external.filename||'')}</strong><pre>${esc(JSON.stringify(external.result,null,2))}</pre></article>`:'';
-  box.innerHTML=`<div class="vc19320-head"><div><span>V19.3.20 · AUDITORÍA DE COMPATIBILIDAD</span><h3>Diagnóstico de intercambio y Data Volley</h3><p>Lectura solamente. No cambia el scouting, los puntos ni la nube.</p></div><button type="button" data-vc19320-refresh>Actualizar</button></div>
-   ${status}<div class="vc19320-actions"><button type="button" data-vc19320-export>Descargar informe JSON</button><label class="vc19320-file">Inspeccionar DVW / VCX / CSV <input type="file" accept=".dvw,.vcx,.json,.csv,.txt" data-vc19320-file hidden></label></div>
-   <p class="vc19320-note">TXT de códigos y CSV no son exportaciones nativas DVW. Este lector DVW solo muestra estructura y cobertura, no importa partidos.</p>
+  const ext=external?.parsed?renderDVW(external):external?`<article class="vc19320-inspect"><strong>Archivo analizado · ${esc(external.filename||'')}</strong><pre>${esc(JSON.stringify(external.result,null,2))}</pre></article>`:'';
+  box.innerHTML=`<div class="vc19320-head"><div><span>V21.2.8 · DATA VOLLEY EXCHANGE</span><h3>Centro de compatibilidad Data Volley</h3><p>Lectura solamente. No cambia el scouting, los puntos ni la nube.</p></div><button type="button" data-vc19320-refresh>Actualizar</button></div>
+   ${status}<div class="vc19320-actions"><button type="button" data-vc19320-export>Descargar informe JSON</button>${a.present?'<button type="button" data-vc2128-native>Metadatos DV del partido VC (JSON)</button>':''}<label class="vc19320-file">Abrir DVW / VCX / CSV <input type="file" accept=".dvw,.vcx,.json,.csv,.txt" data-vc19320-file hidden></label></div>
+   <p class="vc19320-note">TXT de códigos y CSV no son exportaciones nativas DVW. Este lector DVW conserva los registros y permite exportarlos, pero no importa partidos nativos.</p>
    <div class="vc19320-table"><table><thead><tr><th>Funcionalidad</th><th>Estado</th><th>Observación</th></tr></thead><tbody>${features}</tbody></table></div>
    <details><summary>Recursos estáticos pendientes (${assetIssues.length})</summary><p>Los 11 enlaces CSS históricos inexistentes se retiraron en V20.5.0.3 tras comprobar el historial de GitHub. Usa Gestión → Integridad de instalación para verificar los archivos publicados.</p></details>${ext}<p class="vc19320-statusline" role="status"></p>`;
  }
@@ -147,37 +197,56 @@
   if(!dialog||!win||dialog.querySelector('#vc19320-compat'))return false;
   const body=dialog.querySelector('.v152-exchange-body')||dialog;
   const section=win.document.createElement('section');section.id='vc19320-compat';section.className='vc19320-compat';
-  body.appendChild(section);let external=null;
+  body.appendChild(section);let external=null,readToken=0;
   const refresh=()=>renderSummary(win,section,external);
   section.addEventListener('click',e=>{
+   const exportKind=['csv','json','original','native'].find(k=>e.target.closest(`[data-vc2128-${k}]`));
+   if(exportKind){
+    try{
+     if(exportKind==='native'){const match=getMatch(win);if(!match)throw Error('No hay partido activo.');exportJSON(matchDVProjection(match),'VolleyCoach_metadatos_DV.json',win);}
+     else if(external?.parsed){
+      const base=external.filename.replace(/\.dvw$/i,'').replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,80)||'scouting';
+      if(exportKind==='csv')downloadBlob(new win.Blob([dvwCSV(external.parsed,win.VC_EXCHANGE_SAFETY_1633?.csvRows)],{type:'text/csv;charset=utf-8'}),base+'_registros.csv',win);
+      if(exportKind==='json')exportJSON({format:'vc-dvw-inspection/1',summary:external.result,...external.parsed},base+'_inspeccion.json',win);
+      if(exportKind==='original')downloadBlob(external.original,base+'.dvw',win);
+     }
+    }catch(err){section.querySelector('.vc19320-statusline').textContent=str(err?.message);}
+    return;
+   }
    if(e.target.closest('[data-vc19320-refresh]')){refresh();return;}
    if(e.target.closest('[data-vc19320-export]')){
     const report={version:VERSION,generatedAt:new Date().toISOString(),match:auditMatch(getMatch(win)),
      compatibility:CAPABILITIES.map(([name,state,detail])=>({name,state,detail})),missingAssetsInPackagedZIP:assetIssues,
-     inspectedFile:external};
+     inspectedFile:external?{filename:external.filename,result:external.result}:null};
     try{exportJSON(report,`VolleyCoach_Auditoria_${VERSION}.json`,win)}catch(err){section.querySelector('.vc19320-statusline').textContent=`No se pudo descargar: ${str(err?.message)}`;}
    }
   });
-  section.addEventListener('change',async e=>{
-   const input=e.target.closest('[data-vc19320-file]');if(!input)return;
-   const f=input.files?.[0];if(!f)return;
+  async function inspectFile(f){
+   const token=++readToken;external=null;refresh();
    const line=section.querySelector('.vc19320-statusline');
    if(f.size>MAX_DVW){line.textContent='Archivo demasiado grande para inspección (máximo 8 MB).';return;}
    try{
-    let result;
-    if(/\.dvw$/i.test(f.name))result=inspectDVW(decodeDVW(await f.arrayBuffer()));
-    else if(/\.(vcx|json)$/i.test(f.name))result=inspectExchange(await f.text());
-    else if(/\.(csv|txt)$/i.test(f.name))result=inspectCSV(await f.text());
+    let next;
+    if(/\.dvw$/i.test(f.name)){
+     const parsed=parseDVW(decodeDVW(await f.arrayBuffer()));
+     next={filename:f.name,result:summarizeDVW(parsed),parsed,original:f};
+    }else if(/\.(vcx|json)$/i.test(f.name))next={filename:f.name,result:inspectExchange(await f.text())};
+    else if(/\.(csv|txt)$/i.test(f.name))next={filename:f.name,result:inspectCSV(await f.text())};
     else throw Error('Solo DVW, VCX, JSON y CSV/TXT.');
-    external={filename:f.name,result};refresh();
-   }catch(err){external=null;refresh();section.querySelector('.vc19320-statusline').textContent=`Archivo rechazado sin modificar datos: ${str(err?.message)}`;}
-   input.value='';
+    if(token!==readToken)return;external=next;refresh();
+   }catch(err){if(token!==readToken)return;external=null;refresh();section.querySelector('.vc19320-statusline').textContent=`Archivo rechazado sin modificar datos: ${str(err?.message)}`;}
+  }
+  section.addEventListener('change',e=>{
+   const input=e.target.closest('[data-vc19320-file]');if(!input)return;
+   const f=input.files?.[0];input.value='';if(f)void inspectFile(f);
   });
+  // The main exchange chooser can hand off a DVW without invoking the match writer.
+  section.addEventListener('vc-dvw-preview',e=>{if(e.detail){void inspectFile(e.detail);section.scrollIntoView?.({block:'start'});}});
   refresh();return true;
  }
  function boot(win){const dialog=win.document.getElementById('v152-exchange-modal');if(dialog)mount(dialog,win)}
  if(typeof window!=='undefined'){
   if(window.document.readyState==='loading')window.document.addEventListener('DOMContentLoaded',()=>boot(window),{once:true});else boot(window);
  }
- return Object.freeze({VERSION,inspectDVW,inspectExchange,inspectCSV,decodeDVW,auditMatch,assetIssues,CAPABILITIES,mount});
+ return Object.freeze({VERSION,parseDVWCode,parseDVW,summarizeDVW,dvwCSV,matchDVProjection,inspectDVW,inspectExchange,inspectCSV,decodeDVW,auditMatch,assetIssues,CAPABILITIES,mount});
 });
