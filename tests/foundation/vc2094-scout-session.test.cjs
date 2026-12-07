@@ -15,7 +15,15 @@ function restorePriorArbitration(value){
  for(const [now,before] of edits){assert.equal(value.split(now).length,2);value=value.replace(now,before);}
  return value;
 }
-const old=restoreSessionBindings(restorePriorArbitration(source));
+// Only exact approved DV language changes are reversed; the historical digest remains frozen.
+function restoreDvLanguage(value){
+ for(const row of require('../../test-audit/fixtures/dv229-approved-core.json')){
+  assert.equal(value.split(row.active).length,2,'Unexpected change in approved DV source');
+  value=value.replace(row.active,row.original);
+ }
+ return value;
+}
+const old=restoreSessionBindings(restorePriorArbitration(restoreDvLanguage(source)));
 const digest=s=>crypto.createHash('sha256').update(s).digest('hex');
 const BEGIN='/* VC2094_SESSION_BEGIN */',END='/* VC2094_SESSION_END */';
 function factoryFromClassic(){return vm.runInNewContext(source.slice(source.indexOf(BEGIN),source.indexOf(END))+'\ncreateScoutSession;');}
