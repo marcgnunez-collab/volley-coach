@@ -100,15 +100,33 @@ test('grammar V20.5.8 recognizes the historical native wrappers on representativ
 test('grammar deliberately declines invalid or unsupported raw command fragments',async()=>{
  const {inspectCodeShape}=await compiled();
  const invalid=[
-  '*12S#','12A#.4','4S#.1>C5','12A#~XX','7A#^K9',
+  '12A#.4','4S#.1>C5','12A#~XX','7A#^K9',
   '12A#.4>5*QQ','7A#@9','7A#::LONGCODE','3B#.4&1234',
   '7A#~JF~JP','12A#.4>C9','12A#.4B>5E','3R#.5C>9F',
   '7S#%TOOLONG99','7E#|G','7A#?TOOLONGCODE','7A#$TOOLONG'
  ];
  for(const code of invalid)assert.equal(inspectCodeShape(code).state,'unsupported',code);
  const native=nativeSyntaxHarness();
- for(const code of ['*12S#','12A#.4','4S#.1>C5','12A#~XX','7A#^K9','12A#.4>5*QQ']){
+ for(const code of ['12A#.4','4S#.1>C5','12A#~XX','7A#^K9','12A#.4>5*QQ','*12SX#','a12SX#']){
   const result=native(code);assert.ok(result?.error&&!result.action,code);
+ }
+});
+
+test('V21.2.9 accepts explicit Data Volley team prefixes; historical typed grammar reports a coverage gap',async()=>{
+ const {inspectCodeShape,compareNativeCode}=await compiled();
+ const native=nativeSyntaxHarness();
+ for(const [code,team] of [['*12S#','ours'],['a12S#','opponent']]){
+  const result=native(code);
+  assert.ok(result?.action&&!result.error,code);
+  assert.equal(result.action.team,team,code);
+  assert.equal(String(result.action.playerNumberSnapshot),'12',code);
+  assert.equal(result.action.skill,'S',code);
+  assert.equal(result.action.evaluation,'#',code);
+  assert.equal(result.action.dvInputCode,code,code);
+  // The read-only V20.5.8 grammar has not been migrated to DV syntax yet.
+  // Its unsupported status is a coverage gap, not a native rejection.
+  assert.equal(inspectCodeShape(code).state,'unsupported',code);
+  assert.equal(compareNativeCode(code,result).state,'unknown',code);
  }
 });
 
