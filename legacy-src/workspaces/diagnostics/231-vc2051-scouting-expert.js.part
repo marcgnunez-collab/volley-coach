@@ -81,6 +81,35 @@
   }catch(_){classification.errors++;}
   lastEngine='classic';classification.classic++;return fallback;
  }
+ // V21.2.7: advisory context, using the same parsed action the preflight already obtained.
+ function reviewContext(action,match,validator){
+  if(!action||!match||match.status==='finished')return [];
+  const warnings=[];
+  const add=message=>{if(typeof message==='string'&&message&&!warnings.includes(message))warnings.push(message.slice(0,180));};
+  if(typeof validator==='function'){
+   try{const native=validator(action,match);if(Array.isArray(native))native.slice(0,8).forEach(add);}
+   catch(_){add('Comprobación de contexto no disponible.');}
+  }else add('Comprobación de contexto no disponible.');
+  const actions=match.liveRally?.actions;
+  const last=Array.isArray(actions)?actions[actions.length-1]:null;
+  if(last){
+   if(action.skill==='S')add('Ya hay contactos en el rally abierto; revisa si corresponde un nuevo saque.');
+   if(last.skill==='S'&&action.skill==='R'&&last.team===action.team)add('Saque y recepción del mismo equipo en el rally abierto.');
+   const number=value=>/^\d+$/.test(String(value??''))?String(Number(value)):null;
+   const current=number(action.playerNumberSnapshot),previous=number(last.playerNumberSnapshot);
+   if(['ours','opponent'].includes(action.team)&&last.team===action.team&&current!==null&&current===previous&&last.skill!=='B'&&action.skill!=='B')
+    add('Posible doble contacto del mismo dorsal; revisa la jugada.');
+  }
+  return warnings;
+ }
+ function previewWithContext(raw,match,parser,validator){
+  let action=null;
+  const capture=typeof parser==='function'?(...args)=>{const parsed=parser(...args);if(!parsed?.error)action=parsed?.action;return parsed;}:null;
+  const result=inspect(raw,match,capture);
+  const warnings=(result.state==='ok'||result.state==='caution')?reviewContext(action,match,validator):[];
+  const details=Array.isArray(result.extras)?result.extras.join(' · '):'';
+  return {result,warnings,details,state:result.state==='ok'&&warnings.length?'caution':result.state};
+ }
  function mount(){
   const doc=root?.document,view=byId('scout-match-mode');
   if(!doc||!view)return false;
@@ -88,7 +117,7 @@
    const input=byId(id);if(!input||byId('vc2051-'+id))continue;
    const host=doc.createElement('div');host.id='vc2051-'+id;host.className='vc2051-preflight';
    host.setAttribute('role','status');host.setAttribute('aria-live','polite');
-   host.innerHTML='<span class="vc2051-indicator"></span><span class="vc2051-message">Previsualización antes de registrar</span><small class="vc2051-engine">Clásico</small>';
+   host.innerHTML='<span class="vc2051-indicator"></span><span class="vc2051-message">Previsualización antes de registrar</span><small class="vc2051-engine">Clásico</small><span class="vc2051-context" hidden></span>';
    const row=input.closest('.v800-code-row, .v113-video-code-row')||input.parentElement;
    row?.insertAdjacentElement('afterend',host);
   }
@@ -113,12 +142,18 @@
    for(const id of IDS){
     const input=byId(id),status=byId('vc2051-'+id);
     if(!input||!status)continue;
-    const result=inspect(input.value,match,parser);
-    status.dataset.state=result.state;
+    const validator=typeof root.scoutV680ValidateAction==='function'?root.scoutV680ValidateAction:null;
+    const {result,warnings,details,state}=previewWithContext(input.value,match,parser,validator);
+    status.dataset.state=state;
+    status.dataset.vc227Warnings=String(warnings.length);
     status.dataset.vc20534Engine=lastEngine;
     const engine=status.querySelector('.vc2051-engine');
     if(engine)engine.textContent=lastEngine==='typescript'?'TypeScript':'Clásico';
-    status.querySelector('.vc2051-message').textContent=result.summary?`${result.summary} · ${result.message}`:result.message;
+    const message=result.summary?`${result.summary} · ${result.message}`:result.message;
+    const main=status.querySelector('.vc2051-message');if(main&&main.textContent!==message)main.textContent=message;
+    const context=status.querySelector('.vc2051-context');
+    if(context){const content=[details,...warnings].filter(Boolean).join(' · ');if(context.textContent!==content)context.textContent=content;context.hidden=!content;}
+    status.title=[message,details,...warnings].filter(Boolean).join(' · ');
     // Publish a bounded preflight fact, not a scouting action. Only complete
     // head drafts are relevant; reset the dedupe key when an input is emptied.
     if(!result.code){published.delete(id);continue;}
@@ -134,7 +169,13 @@
    }
   };
   const schedule=()=>{if(pending)root.clearTimeout(pending);pending=root.setTimeout(()=>{pending=null;refresh()},140);};
-  doc.addEventListener('input',event=>{if(IDS.includes(event.target?.id))schedule()},true);
+  doc.addEventListener('input',event=>{if(IDS.includes(event.target?.id)){
+   const status=byId('vc2051-'+event.target.id);
+   if(status){status.dataset.state='pending';status.dataset.vc227Warnings='0';status.title='Comprobando borrador…';
+    const main=status.querySelector('.vc2051-message');if(main)main.textContent='Comprobando borrador…';
+    const context=status.querySelector('.vc2051-context');if(context){context.hidden=true;context.textContent='';}}
+   schedule();
+  }},true);
   doc.addEventListener('focusin',event=>{if(IDS.includes(event.target?.id))schedule()},true);
   doc.addEventListener('vc:matchstatechange',schedule);
   doc.addEventListener('keydown',event=>{
@@ -156,5 +197,5 @@
   return false;
  }
  function diagnostics(){return {version:VERSION,lastEngine,classification:{...classification}};}
- return {VERSION,inspect,mount,openSubstitution,diagnostics};
+ return {VERSION,inspect,previewWithContext,mount,openSubstitution,diagnostics};
 });

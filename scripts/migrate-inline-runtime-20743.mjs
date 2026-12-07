@@ -103,9 +103,10 @@ export function verifyInlineRuntime(){
  // and script body hashes remain subject to the original frozen digest.
  const nativeLayoutRevisions=[
   ['./132-vc1642-video-studio-pro.js?v=18.4.5&amp;rev=20.7.14&amp;layout=21.2.3','./132-vc1642-video-studio-pro.js?v=18.4.5&amp;rev=20.7.14'],
-  ['./vc20241-data-volley-layout-refinement.css?v=20.7.2&amp;rev=21.2.6','./vc20241-data-volley-layout-refinement.css?v=20.7.2'],
-  ['./216-vc20241-data-volley-layout-refinement.js?v=20.7.2&amp;rev=21.2.6','./216-vc20241-data-volley-layout-refinement.js?v=20.7.2'],
-  ['./117-vc1610-smart-video-core.js?v=16.1.0&amp;rev=21.2.6','./117-vc1610-smart-video-core.js?v=16.1.0']
+  ['./vc20241-data-volley-layout-refinement.css?v=20.7.2&amp;rev=21.2.7','./vc20241-data-volley-layout-refinement.css?v=20.7.2'],
+  ['./216-vc20241-data-volley-layout-refinement.js?v=20.7.2&amp;rev=21.2.7','./216-vc20241-data-volley-layout-refinement.js?v=20.7.2'],
+  ['./vc2073-diagnostics-unified.js?v=20.7.3&amp;rev=21.2.7','./vc2073-diagnostics-unified.js?v=20.7.3&amp;rev=20.7.28'],
+  ['./117-vc1610-smart-video-core.js?v=16.1.0&amp;rev=21.2.7','./117-vc1610-smart-video-core.js?v=16.1.0']
  ];
  for(const [active,original] of nativeLayoutRevisions){
   assert.equal(restored.split(active).length,2,`Expected exactly one approved native layout URL: ${active}`);

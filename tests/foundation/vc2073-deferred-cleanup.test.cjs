@@ -13,7 +13,7 @@ const manifest=JSON.parse(read('scripts/retained-legacy-assets.json'));
 const names=manifest.groups.flatMap(group=>group.files);
 const originals=[
  ['230-vc2050-release-health.js','67d575e9d58333a0b216dc0652d10edb6337fb72c1d315bbcde042ab1b81a8e0'],
- ['231-vc2051-scouting-expert.js','95c024c0177ea212f2fcdbe41ac833498cd7f3f4672057d2ebc5dbef1e22ae46'],
+ ['231-vc2051-scouting-expert.js','6dbdcfd99d5708d303eed9ba21681024cf5f584d400e9033ab6f23f56ea02b01'],
  ['232-vc2052-architecture-foundation.js','95716315ea56eed715df1ea5e40849f986e43ff48fae5ec3e1933e1bbbcb8661']
 ];
 const bundleName='vc2073-diagnostics-unified.js';

@@ -14,7 +14,7 @@
  else api.boot();
 })(typeof window!=='undefined'?window:null,function(root){
  'use strict';
- const VERSION='21.2.6';
+ const VERSION='21.2.7';
  const KEY='vc20241.suggestedWorkspace';
  const defaults=Object.freeze({leftHidden:true,globalLeftHidden:false,right:'full',sourceOpen:false,elite:false,panelWidth:380});
  const safeWidth=x=>[320,380,460].includes(x)?x:380;
@@ -192,9 +192,9 @@
   const tools=d.createElement('div');tools.id='vc223-float-tools';for(const name of floatNames){const b=d.createElement('button');b.type='button';b.id='vc223-toggle-'+name;b.setAttribute('aria-controls',floatPanel(name).id);b.setAttribute('aria-label','Mostrar u ocultar '+floatLabels[name].toLowerCase());b.addEventListener('click',()=>changeFloating(name,'toggle'));tools.append(b);}const head=drawer.querySelector('.v112-video-card>.v800-card-head');const reset=d.createElement('button');reset.type='button';reset.textContent='Restaurar';reset.title='Restaurar la distribución original';reset.addEventListener('click',()=>{videoOnlySnapshot=null;floating=floatDefaults();updateVideoOnlyButton();placeStudioPanel();saveFloating();});tools.append(reset);const clean=d.createElement('button');clean.type='button';clean.id='vc226-video-only';clean.textContent='Solo vídeo';clean.setAttribute('aria-pressed','false');clean.addEventListener('click',()=>{if(videoOnlySnapshot){floating=videoOnlySnapshot;videoOnlySnapshot=null;}else{videoOnlySnapshot=normalizeFloating(floating);for(const name of floatNames)floating[name].hidden=name!=='score';}updateVideoOnlyButton();placeStudioPanel();});tools.append(clean);head?.append(tools);
   const entry=panel.querySelector('.v113-video-code-entry');const quick=d.createElement('div');quick.id='vc225-quickbar';entry?.prepend(quick);
   const commands=d.createElement('div');commands.id='vc226-console-tools';commands.setAttribute('role','group');commands.setAttribute('aria-label','Comandos de scouting');
-  commands.innerHTML='<strong>SCOUTING</strong><button type="button" data-vc226-command="focus" title="Alt+K">Código · Alt+K</button><button type="button" data-vc226-command="court" title="Alt+Shift+Z">Pista</button><button type="button" data-vc226-command="history" title="Alt+Shift+H">Historial</button><button type="button" data-vc226-command="help" title="Abrir la chuleta original">Ayuda</button>';
+  commands.innerHTML='<strong>SCOUTING</strong><button type="button" data-vc226-command="focus" title="Alt+K">Código · Alt+K</button><button type="button" data-vc226-command="court" title="Alt+Shift+Z">Pista</button><button type="button" data-vc226-command="history" title="Alt+Shift+H">Historial</button><button type="button" data-vc226-command="sequence" aria-controls="vc2021-sequence-check">Revisar rally</button><button type="button" data-vc226-command="help" title="Abrir la chuleta original">Ayuda</button>';
   panel.prepend(commands);
-  commands.addEventListener('click',e=>{const action=e.target.closest('[data-vc226-command]')?.dataset.vc226Command;if(action==='focus')focusCode();else if(action==='court'||action==='history')changeFloating(action,'toggle');else if(action==='help')panel.querySelector('.v113-video-code-label button')?.click();});
+  commands.addEventListener('click',e=>{const action=e.target.closest('[data-vc226-command]')?.dataset.vc226Command;if(action==='focus')focusCode();else if(action==='court'||action==='history')changeFloating(action,'toggle');else if(action==='sequence'){const check=byId('vc2021-sequence-check');if(check){check.open=!check.open;if(check.open)byId('vc2021-sequence-input')?.focus();}}else if(action==='help')panel.querySelector('.v113-video-code-label button')?.click();});
   bindFloating('court',courtBar);root.addEventListener?.('resize',placeStudioPanel);if(root.ResizeObserver){const o=new root.ResizeObserver(placeStudioPanel);for(const name of floatNames){const el=floatPanel(name);if(el)o.observe(el);}const frame=byId('v800-video-frame');if(frame)o.observe(frame);}
  }
  function syncStudio(){const drawer=byId('v112-video-drawer');if(!drawer)return;

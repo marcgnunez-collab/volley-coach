@@ -82,7 +82,7 @@ test('V20.14.0 emits 23 byte-exact workspace assets without tracked duplicates',
   "028-v740-live-scout-video-module.js": "d648dc5d18d224c5522187e32a3e588a72e48ae6fa8daabed8b63504f57517a9",
   "162-vc1830-video-workspaces.js": "cc69299f4ee33113b217f06fdb4a3d06f7bfcca6a152a1983bd4eea6e356ba9c",
   "vc2075-review-tools-unified.js": "2d440d38342af69496e12de122a8edee01d4447f1a99232351c3e5782c69081c",
-  "vc2073-diagnostics-unified.js": "70aaf1976b70376fb56547c31797b088f53859553ae1a9be659c139f888da62b",
+  "vc2073-diagnostics-unified.js": "5572c0d34e7bf7bfc5b5fe8384fa803de5fead5ab6e8256c7c45a4206d14f0b9",
   "vc20722-sync-bridge-unified.js": "254a9632e0de637578b460b66e18e6d72d8c2b1375ce00362f2f785125c7d3a3"
 };
  assert.deepEqual([...BUILD_ONLY_WORKSPACES].sort(),Object.keys(expected).sort());

@@ -8,9 +8,10 @@ const digest=s=>crypto.createHash('sha256').update(s).digest('hex');
 // approved V21.2.2–21.2.5 cache-key changes before the usual release normalization.
 const nativeLayoutUrls=[
  ['./132-vc1642-video-studio-pro.js?v=18.4.5&amp;rev=20.7.14&amp;layout=21.2.3','./132-vc1642-video-studio-pro.js?v=18.4.5&amp;rev=20.7.14'],
- ['./vc20241-data-volley-layout-refinement.css?v=20.7.2&amp;rev=21.2.6','./vc20241-data-volley-layout-refinement.css?v=20.7.2'],
- ['./216-vc20241-data-volley-layout-refinement.js?v=20.7.2&amp;rev=21.2.6','./216-vc20241-data-volley-layout-refinement.js?v=20.7.2'],
-  ['./117-vc1610-smart-video-core.js?v=16.1.0&amp;rev=21.2.6','./117-vc1610-smart-video-core.js?v=16.1.0']
+ ['./vc20241-data-volley-layout-refinement.css?v=20.7.2&amp;rev=21.2.7','./vc20241-data-volley-layout-refinement.css?v=20.7.2'],
+ ['./216-vc20241-data-volley-layout-refinement.js?v=20.7.2&amp;rev=21.2.7','./216-vc20241-data-volley-layout-refinement.js?v=20.7.2'],
+  ['./vc2073-diagnostics-unified.js?v=20.7.3&amp;rev=21.2.7','./vc2073-diagnostics-unified.js?v=20.7.3&amp;rev=20.7.28'],
+  ['./117-vc1610-smart-video-core.js?v=16.1.0&amp;rev=21.2.7','./117-vc1610-smart-video-core.js?v=16.1.0']
 ];
 function normalizeHistoricalHtml(html,version){
  for(const [active,original] of nativeLayoutUrls){

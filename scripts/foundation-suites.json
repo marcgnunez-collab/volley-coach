@@ -172,5 +172,6 @@
   "vc20170-html-source.test.cjs",
   "vc20180-deferred-dialogs.test.cjs",
   "vc20181-lazy-dialog-chunks.test.cjs",
-  "vc2100-elite-workspace.test.cjs"
+  "vc2100-elite-workspace.test.cjs",
+  "vc2127-contextual-preflight.test.cjs"
 ]

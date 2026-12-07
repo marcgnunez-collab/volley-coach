@@ -423,3 +423,16 @@ body.v11-shell.vc212-studio.vc54-match-active.vc1644-theater-lock #scout-match-m
 body.v11-shell.vc212-studio.vc54-match-active.vc1644-theater-lock #scout-match-mode #v800-shell.v112-video-open #v112-video-drawer.vc1644-theater[data-vc226-console] .v112-video-card>#vc54-video-settings:not([open]){grid-column:3!important;grid-row:3!important;align-self:center!important;max-height:none!important;}
 body.v11-shell.vc212-studio.vc54-match-active.vc1644-theater-lock #scout-match-mode #v800-shell.v112-video-open #v112-video-drawer.vc1644-theater[data-vc226-console] .v112-video-card>#vc54-video-settings[open]{grid-column:1/-1!important;grid-row:4!important;max-height:24dvh!important;}
 }
+
+/* V21.2.7 · Inline advisory validation. No duplicate parser or scorer. */
+#scout-match-mode .vc2051-preflight{flex-wrap:wrap}
+#scout-match-mode .vc2051-context:not([hidden]){display:block;flex:0 0 100%;font-size:10px;overflow-wrap:anywhere;}
+body.vc212-studio #scout-match-mode #v112-video-drawer[data-vc226-console] #vc2051-v113-video-code{display:flex!important;gap:3px 5px!important;align-items:center!important;padding:3px 5px!important;margin:0!important;min-height:20px!important;background:#102b40!important;border:1px solid #44657d!important;color:#d4e4f2!important;font-size:10px!important;line-height:1.3!important;}
+body.vc212-studio #scout-match-mode #v112-video-drawer[data-vc226-console] #vc2051-v113-video-code .vc2051-engine{display:none!important;}
+body.vc212-studio #scout-match-mode #v112-video-drawer[data-vc226-console] #vc2051-v113-video-code[data-state=ok]{border-color:#367a60!important;color:#a6e5c4!important;}
+body.vc212-studio #scout-match-mode #v112-video-drawer[data-vc226-console] #vc2051-v113-video-code:is([data-state=caution],[data-state=warning],[data-state=draft]){border-color:#a88b4a!important;color:#f5d490!important;}
+body.vc212-studio #scout-match-mode #v112-video-drawer[data-vc226-console] #vc2051-v113-video-code[data-state=error]{border-color:#b65a60!important;color:#ffb6ba!important;}
+body.vc212-studio #scout-match-mode #v112-video-drawer[data-vc226-console] #vc2051-v113-video-code .vc2051-context:not([hidden]){max-height:42px;overflow:auto;}
+body.vc212-studio #scout-match-mode #v112-video-drawer[data-vc226-console] #vc2021-dock .vc2021-sequence[open]{display:block!important;max-height:110px;overflow:auto;}
+body.vc212-studio #scout-match-mode #v112-video-drawer[data-vc226-console] #vc2021-dock .vc2021-sequence-row{grid-template-columns:1fr!important;gap:3px;}
+body.vc212-studio #scout-match-mode #v112-video-drawer[data-vc226-console] #vc2021-dock .vc2021-sequence :is(summary,label,#vc2021-sequence-status){color:#d4e4f2!important;}
