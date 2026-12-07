@@ -182,7 +182,7 @@
     <button type="button" data-vc2021-command="sequence">Comprobar secuencia</button></div>
     <p id="vc2021-sequence-status" role="status" aria-live="polite">Usa a para rival y * opcional para propio. No registra acciones ni aplica puntos.</p>
    </details>
-   <p id="vc2021-status" role="status" aria-live="polite">Alt+1–8: macros existentes · Alt+↑: recuperar código · Alt+.: siguiente valoración.</p>
+   <p id="vc2021-status" role="status" aria-live="polite">Compuestos DV: 5SQ1.3-5 · a3AQ.4# (bloqueo) · 7AH.12D# (defensa). Enter registra los dos contactos; punto manual.</p>
   </section>`;}
  function checkSequence(){
   const field=byId('vc2021-sequence-input'),status=byId('vc2021-sequence-status');

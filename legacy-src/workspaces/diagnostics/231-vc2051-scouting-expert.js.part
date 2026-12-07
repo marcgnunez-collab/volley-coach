@@ -102,7 +102,12 @@
   }
   return warnings;
  }
- function previewWithContext(raw,match,parser,validator){
+ function previewWithContext(raw,match,parser,validator,compoundPreview){
+  if(typeof compoundPreview==='function'&&String(raw??'').includes('.')){
+   let pair;
+   try{pair=compoundPreview(raw,match);}catch(_){lastEngine='classic';return {result:{code:clean(raw),state:'warning',message:'No se pudo comprobar el compuesto; revisa el código.'},warnings:[],details:'Código compuesto DV',state:'warning'};}
+   if(pair){lastEngine='classic';const state=pair.error?'error':'ok';return {result:{code:clean(raw),state,message:pair.error||pair.codes.join('  →  ')+' · dos contactos; punto manual.'},warnings:[],details:'Código compuesto DV · contexto a revisar',state};}
+  }
   let action=null;
   const capture=typeof parser==='function'?(...args)=>{const parsed=parser(...args);if(!parsed?.error)action=parsed?.action;return parsed;}:null;
   const result=inspect(raw,match,capture);
@@ -143,7 +148,7 @@
     const input=byId(id),status=byId('vc2051-'+id);
     if(!input||!status)continue;
     const validator=typeof root.scoutV680ValidateAction==='function'?root.scoutV680ValidateAction:null;
-    const {result,warnings,details,state}=previewWithContext(input.value,match,parser,validator);
+    const {result,warnings,details,state}=previewWithContext(input.value,match,parser,validator,root.VC_SCOUT_CORE?.previewCompound);
     status.dataset.state=state;
     status.dataset.vc227Warnings=String(warnings.length);
     status.dataset.vc20534Engine=lastEngine;

@@ -12,7 +12,8 @@ const directEnd=source.indexOf('function v857RegisterRaw',directStart);
 assert.ok(directStart>=0&&directEnd>directStart);
 const directCode=source.slice(directStart,directEnd);
 const registrationEnd=source.indexOf('function v857StampVideo',directEnd);
-const registrationCode=source.slice(directEnd,registrationEnd);
+const compoundStart=source.indexOf('/* V21.2.10 · Data Volley dot coding',directStart);
+const registrationCode=source.slice(compoundStart,registrationEnd);
 
 function directHarness(bridge,options={}){
  const match={id:12,status:'live',liveRally:{actions:[]}};

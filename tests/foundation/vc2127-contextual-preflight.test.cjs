@@ -46,3 +46,13 @@ test('console keeps advisory checker within native layout and preserves original
  assert.match(expert,/status.dataset.state='pending'/);assert.match(expert,/const \{result,warnings,details,state\}=previewWithContext/);
  assert.doesNotMatch(expert,/scoutPushAction\(|scoutSave\(|awardPoint\(|\.click\(\).*registr/);
 });
+
+test('compound preflight uses one read-only expansion and retains the original single-code advisory path',()=>{
+ const m=match();const before=JSON.stringify(m);let compounds=0,parses=0;
+ const compound=(raw,current)=>{compounds++;assert.equal(current,m);return raw==='5SQ.3-'?{codes:['*05SQ+','a03RQ-']}:raw==='5SQ.0#'?{error:'Dorsal inválido'}:null;};
+ const parse=()=>{parses++;return {action:action()};};
+ const pair=api.previewWithContext('5SQ.3-',m,parse,native,compound);assert.equal(pair.state,'ok');assert.match(pair.result.message,/05SQ.*03RQ/);assert.equal(parses,0);
+ assert.equal(api.previewWithContext('5SQ.0#',m,parse,native,compound).state,'error');assert.equal(parses,0);
+ assert.equal(api.previewWithContext('7A#.4',m,parse,native,compound).state,'ok');assert.equal(parses,1);assert.equal(compounds,3);
+ assert.equal(api.previewWithContext('5SQ.3-',m,parse,native,()=>{throw Error('offline')}).state,'warning');assert.equal(parses,1);assert.equal(JSON.stringify(m),before);
+});

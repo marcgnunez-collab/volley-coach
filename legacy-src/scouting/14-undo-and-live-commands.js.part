@@ -191,7 +191,70 @@ function dispatchNativeDirectAction(input) {
   }});
 /* VC2092_COMMAND_DIRECT_END */
 }
+/* V21.2.10 · Data Volley dot coding. Expand a documented subset into two
+ * ordinary codes. No fabricated player, automatic point or alternate writer. */
+function v230ExpandCompound(raw){
+  const original=String(raw||'').trim();
+  const code=original.toUpperCase();
+  const m=code.match(/^([*A]?)(\d{1,2})(S|A)?([HMQTUNO]?)([1-9]?)\.(\d{1,2})([RBD]?)([#+!\-/=])([1-9][A-D]?)?$/);
+  if(!m)return null;
+  const [,side,n,firstSkill,typed,origin,other,explicit,grade,dest='']=m;
+  // The documented shorthand omits A when an attack type is written.
+  if(!firstSkill&&!typed)return null;
+  const skill=firstSkill||'A',type=typed||'H',related=skill==='S'?'R':explicit||'B';
+  if(skill==='A'&&!explicit&&grade!=='#')return {error:'Indica B (bloqueo) o D (defensa) para evitar una acción ambigua.'};
+  if(Number(n)<1||Number(other)<1)return {error:'Dorsal inválido en código compuesto.'};
+  if(skill==='S'&&(!'HMQ'.includes(type)||(explicit&&explicit!=='R')))return {error:'El saque compuesto debe continuar con recepción H, M o Q.'};
+  if(skill==='A'&&!['B','D'].includes(related))return {error:'El ataque compuesto debe continuar con bloqueo o defensa.'};
+  if(related==='B'&&(origin||dest))return {error:'Para ataque-bloqueo con zonas, registra los contactos por separado.'};
+  // Reception is the explicit observation. Infer the complementary service.
+  const maps={R:{'#':'-','+':'!','!':'+','-':'+','/':'/','=':'#'},B:{'#':'/','+':'-','!':'!','-':'+','=':'#'},D:{'#':'-','-':'+','=':'#'}};
+  const inferred=maps[related][grade];
+  if(!inferred)return {error:'Esta equivalencia no está definida. Introduce los dos contactos por separado.'};
+  const a=(side==='A'?'a':'*')+String(Number(n)).padStart(2,'0')+skill+type+inferred;
+  const b=(side==='A'?'*':'a')+String(Number(other)).padStart(2,'0')+related+type+grade;
+  // Only preserve complete trajectories, never invent a missing origin/end.
+  const first=a+(origin&&dest?origin+dest:'');
+  const second=b+(related==='B'?'':(origin&&dest?origin+dest:dest));
+  return {codes:[first,second],origin,dest,related,raw:original};
+}
+function v230PrepareCompound(raw,m){
+  const expanded=v230ExpandCompound(raw);if(!expanded||expanded.error)return expanded;
+  if(!m||m.status==='finished'||!scoutSet(m)||scoutSet(m).finished)return {error:'Abre un set activo.'};
+  const actions=[];
+  for(const code of expanded.codes){const parsed=scoutV6108ParseRaw(code,m,null);if(parsed?.error||!parsed?.action)return {error:code+': '+(parsed?.error||'Código inválido.')};actions.push(parsed.action);}
+  if(expanded.origin&&!expanded.dest)actions[0].startZone=expanded.origin;
+  if(expanded.dest&&!expanded.origin)actions[0].endZone=expanded.dest;
+  if(['R','D'].includes(expanded.related)){actions[1].sourceZone=expanded.origin||'';actions[1].sourceActionId=null;actions[1].zoneInferred=false;}
+  // Preserve the actual compound expression even when a partial zone cannot be normalized.
+  for(const action of actions)action.dvCompoundInput=expanded.raw;
+  return {...expanded,actions};
+}
+function v230RegisterCompound(raw,m,s){
+  const pair=v230PrepareCompound(raw,m);if(!pair)return null;
+  if(pair.error)return {ok:false,error:pair.error};
+  const before=v857LiveCount(m),rally=m.liveRally;
+  if(!rally||!Array.isArray(rally.actions))return {ok:false,error:'No hay un rally activo.'};
+  let done=0,interrupted=false;
+  // Two prevalidated actions through the existing direct-action lane. Never retry
+  // a write after an exception or an uncertain result. Points remain manual.
+  for(const action of pair.actions){
+    if(scoutActive()!==m||scoutSet(m)!==s||s.finished||m.liveRally!==rally||v857LiveCount(m)!==before+done)break;
+    if(done===1&&['R','D'].includes(pair.related)){
+      const first=scoutArr(m.liveRally.actions).slice(-1)[0];
+      action.sourceZone=first?.startZone||'';action.sourceActionId=first?.id??null;
+    }
+    try{
+      const accepted=v20576CommitDirectAction(action,m,s);
+      if(v857LiveCount(m)===before+done+1){done++;v857StampVideo(scoutArr(m.liveRally.actions).slice(-1)[0]);}
+      if(accepted===false||v857LiveCount(m)!==before+done){interrupted=true;break;}
+    }catch(_){if(v857LiveCount(m)===before+done+1)done++;interrupted=true;break;}
+  }
+  if(done!==2||interrupted)return {ok:false,error:`Compuesto interrumpido: ${done}/2 contactos. Revisa el rally antes de continuar; no repitas el compuesto.`,clearDraft:true};
+  return {ok:true,before,after:before+2,match:m,action:scoutArr(m.liveRally.actions).slice(-1)[0],raw:pair.raw,compound:true};
+}
 function v857RegisterRaw(raw,m=scoutActive()){
+  const compoundRaw=String(raw||'').trim();
   raw=v857Preprocess(raw);
   if(!raw)return {ok:false,error:v857CheckedGuard('Código vacío.',
     {hasCode:false,hasMatch:!!m,matchFinished:false,hasSet:false,setFinished:false})};
@@ -202,6 +265,7 @@ function v857RegisterRaw(raw,m=scoutActive()){
   const guard=v857CheckedGuard(!s||setFinished?'El set está cerrado.':null,
     {hasCode:true,hasMatch:true,matchFinished:false,hasSet:!!s,setFinished});
   if(guard)return {ok:false,error:guard};
+  if(compoundRaw.includes('.')){const compound=v230RegisterCompound(compoundRaw,m,s);if(compound)return compound;}
 
   const before=v857LiveCount(m);
   const stillCurrent=()=>scoutActive()===m&&
@@ -293,6 +357,7 @@ window.scoutAddCode=function(){
   const input=document.getElementById('scout-code-input');
   const result=v857RegisterRaw(input?.value||'',scoutActive());
   if(!result.ok){
+    if(result.clearDraft&&input)input.value='';
     if(result.error!=='Código vacío.'){
       alert(result.error+'\n\nAbre “Chuleta” para revisar la sintaxis.');
     }
@@ -324,13 +389,14 @@ window.v857AddCode=function(){
     const m=v857SelectedMatch();
     const result=v857RegisterRaw(raw,m);
     if(!result.ok){
+      if(result.clearDraft&&input){input.value='';const video=document.getElementById('v113-video-code');if(video&&String(video.value).trim()===raw.trim())video.value='';}
       v857CodeStatus('✕ '+result.error,'bad');
       input?.focus();
       v857Refresh();
       return false;
     }
 
-    v857StampVideo(result.action);
+    if(!result.compound)v857StampVideo(result.action);
     if(input)input.value='';
     v857CodeStatus(`✓ ${result.raw} guardado · rally actual: ${result.after} ${result.after===1?'acción':'acciones'}.`,'ok');
     v857Status(`Acción guardada: ${result.raw}`,'ok');
@@ -579,6 +645,7 @@ window.VC_SCOUT_CORE={
   build:(action)=>scoutBuildCode(action),
   push:(action)=>v20576CommitDirectAction(action),
   commitDirect:(action,m=scoutActive(),s=scoutSet(m))=>v20576CommitDirectAction(action,m,s),
+  previewCompound:(raw,m=scoutActive())=>{const pair=v230PrepareCompound(raw,m);return pair?{error:pair.error,codes:pair.codes}:null;},
   register:(raw,m=scoutActive())=>v857RegisterRaw(raw,m),
   addFromFull:()=>window.scoutAddCode(),
   addFromMatch:()=>window.v857AddCode(),

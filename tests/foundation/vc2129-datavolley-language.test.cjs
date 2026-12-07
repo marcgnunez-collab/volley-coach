@@ -66,3 +66,9 @@ test('historical native codes remain unchanged',()=>{
  const modern=createParser(),legacy=createParser(true);
  for(const code of ['12A#.4B>5D::K1~T','R7R+.6A','12A#.4B>C5','3B#.4&12','7E+::31~Q|F%RAP?S1$X','12S#~U','BAD'])assert.deepStrictEqual(modern.parse(code),legacy.parse(code),code);
 });
+
+test('expanded DV compound contacts are accepted by the native parser with both zones',()=>{
+ const {parse}=createParser();
+ for(const c of ['*05SQ+15','a03RQ-15','a04SQ-','*08RQ#','*05SH-17','a02RH#17','a03AQ/','*04BQ#','*07AH-','a12DH#'])assert.ok(parse(c).action,c+': '+JSON.stringify(parse(c)));
+ const r=parse('a03RQ-15').action;assert.equal(r.startZone,'1');assert.equal(r.endZone,'5');assert.equal(r.dvHitType,'Q');
+});

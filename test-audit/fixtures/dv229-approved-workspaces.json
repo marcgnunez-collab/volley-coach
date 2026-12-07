@@ -1,6 +1,14 @@
 {
   "231-vc2051-scouting-expert.js": [
     {
+      "active": " }\n function previewWithContext(raw,match,parser,validator,compoundPreview){\n  if(typeof compoundPreview==='function'&&String(raw??'').includes('.')){\n   let pair;\n   try{pair=compoundPreview(raw,match);}catch(_){lastEngine='classic';return {result:{code:clean(raw),state:'warning',message:'No se pudo comprobar el compuesto; revisa el código.'},warnings:[],details:'Código compuesto DV',state:'warning'};}\n   if(pair){lastEngine='classic';const state=pair.error?'error':'ok';return {result:{code:clean(raw),state,message:pair.error||pair.codes.join('  →  ')+' · dos contactos; punto manual.'},warnings:[],details:'Código compuesto DV · contexto a revisar',state};}\n  }\n  let action=null;\n",
+      "original": " }\n function previewWithContext(raw,match,parser,validator){\n  let action=null;\n"
+    },
+    {
+      "active": "    const validator=typeof root.scoutV680ValidateAction==='function'?root.scoutV680ValidateAction:null;\n    const {result,warnings,details,state}=previewWithContext(input.value,match,parser,validator,root.VC_SCOUT_CORE?.previewCompound);\n    status.dataset.state=state;\n",
+      "original": "    const validator=typeof root.scoutV680ValidateAction==='function'?root.scoutV680ValidateAction:null;\n    const {result,warnings,details,state}=previewWithContext(input.value,match,parser,validator);\n    status.dataset.state=state;\n"
+    },
+    {
       "active": " const SKILLS={S:'Saque',R:'Recepción',E:'Colocación',A:'Ataque',B:'Bloqueo',D:'Defensa',F:'Freeball',C:'Cobertura'};\n const GRADES=new Set(['#','+','!','-','/','=']);\n const HEAD=/^([RA*]?)(\\d{1,3})([SREABDFC])?(?:[HMQTUNO~])?([#+!\\-/=])?(.*)$/;\n const IDS=['v800-code','v113-video-code'];\n const clean=x=>String(x??'').trim().toUpperCase().replace(/\\s+/g,'');\n",
       "original": " const SKILLS={S:'Saque',R:'Recepción',E:'Colocación',A:'Ataque',B:'Bloqueo',D:'Defensa',F:'Freeball',C:'Cobertura'};\n const GRADES=new Set(['#','+','!','-','/','=']);\n const HEAD=/^(R?)(\\d{1,3})([SREABDFC])?([#+!\\-/=])?(.*)$/;\n const IDS=['v800-code','v113-video-code'];\n const clean=x=>String(x??'').trim().toUpperCase().replace(/\\s+/g,'');\n"
     },
