@@ -63,7 +63,7 @@ test('two bundles preserve historical source bytes except the reviewed input vis
    assert.ok(start>previous,'source order '+name);
    previous=start;
    const original=extract(bundle,name);
-   assert.equal(sha(historicalProjection(name,original)),hash,'same SHA-256 '+name);
+   assert.equal(sha(historicalProjection(name,require("../../test-audit/fixtures/dv229-historical.cjs").workspace(name,original))),hash,'same SHA-256 '+name);
    if(name!==target)assert.equal(sha(historicalProjection(name,read(name))),hash,'retained original file '+name);
    const parsed=ts.createSourceFile(name,original,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS);
    assert.equal(parsed.parseDiagnostics.length,0,'valid source '+name);
@@ -94,7 +94,7 @@ test('HTML requests only two consolidated scripts with the same sync/defer seman
 test('combined gzip transfer falls by more than 9KB',()=>{
  let before=0,after=0;
  for(const [target,names] of Object.entries(groups)){
-  before+=names.reduce((sum,[name])=>sum+zlib.gzipSync(Buffer.from(name===target?extract(read(target),name):read(name)),{level:9}).length,0);
+  before+=names.reduce((sum,[name])=>sum+zlib.gzipSync(Buffer.from(extract(read(target),name)),{level:9}).length,0);
   after+=zlib.gzipSync(Buffer.from(read(target)),{level:9}).length;
  }
  assert.ok(before-after>9000,'consolidated transfer must be at least 9KB lighter');

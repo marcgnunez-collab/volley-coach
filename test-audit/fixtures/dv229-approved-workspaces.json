@@ -1,0 +1,36 @@
+{
+  "231-vc2051-scouting-expert.js": [
+    {
+      "active": " const SKILLS={S:'Saque',R:'Recepción',E:'Colocación',A:'Ataque',B:'Bloqueo',D:'Defensa',F:'Freeball',C:'Cobertura'};\n const GRADES=new Set(['#','+','!','-','/','=']);\n const HEAD=/^([RA*]?)(\\d{1,3})([SREABDFC])?(?:[HMQTUNO~])?([#+!\\-/=])?(.*)$/;\n const IDS=['v800-code','v113-video-code'];\n const clean=x=>String(x??'').trim().toUpperCase().replace(/\\s+/g,'');\n",
+      "original": " const SKILLS={S:'Saque',R:'Recepción',E:'Colocación',A:'Ataque',B:'Bloqueo',D:'Defensa',F:'Freeball',C:'Cobertura'};\n const GRADES=new Set(['#','+','!','-','/','=']);\n const HEAD=/^(R?)(\\d{1,3})([SREABDFC])?([#+!\\-/=])?(.*)$/;\n const IDS=['v800-code','v113-video-code'];\n const clean=x=>String(x??'').trim().toUpperCase().replace(/\\s+/g,'');\n"
+    },
+    {
+      "active": " function inspectLegacy(raw,match,nativeParser){\n  const code=clean(raw);\n  if(!code)return {state:'idle',message:'Escribe un código: 7AH# · 3RM+ · a12SQ=.',code};\n  if(code.length>140)return {state:'error',message:'Código demasiado largo para previsualizar.',code};\n  if(!match)return {state:'warning',message:'Abre un scouting activo.',code};\n  if(match.status==='finished')return {state:'warning',message:'El scouting está finalizado. Reábrelo para editar.',code};\n  const m=code.match(HEAD);\n  if(!m)return {state:'error',message:'Empieza por el dorsal (7AH#) o a+dorsal rival (a7AH#).',code};\n  if(!m[3])return {state:'draft',message:`Dorsal ${m[2]} reconocido · falta fundamento (S/R/E/A/B/D/F/C).`,code};\n  const side=/^[RA]$/.test(m[1])?'Rival':'Nuestro',skill=SKILLS[m[3]],rating=m[4];\n  const summary=`${side} · #${m[2]} · ${skill}${rating?' · '+rating:''}`;\n  if(typeof nativeParser!=='function')return {state:'warning',message:`${summary} · motor de validación no disponible.`,code};\n",
+      "original": " function inspectLegacy(raw,match,nativeParser){\n  const code=clean(raw);\n  if(!code)return {state:'idle',message:'Escribe un código: 7A# · 3R+ · R12S=.',code};\n  if(code.length>140)return {state:'error',message:'Código demasiado largo para previsualizar.',code};\n  if(!match)return {state:'warning',message:'Abre un scouting activo.',code};\n  if(match.status==='finished')return {state:'warning',message:'El scouting está finalizado. Reábrelo para editar.',code};\n  const m=code.match(HEAD);\n  if(!m)return {state:'error',message:'Empieza por el dorsal (7A#) o R+dorsal rival (R7A#).',code};\n  if(!m[3])return {state:'draft',message:`Dorsal ${m[2]} reconocido · falta fundamento (S/R/E/A/B/D/F/C).`,code};\n  const side=m[1]?'Rival':'Nuestro',skill=SKILLS[m[3]],rating=m[4];\n  const summary=`${side} · #${m[2]} · ${skill}${rating?' · '+rating:''}`;\n  if(typeof nativeParser!=='function')return {state:'warning',message:`${summary} · motor de validación no disponible.`,code};\n"
+    },
+    {
+      "active": "    // head drafts are relevant; reset the dedupe key when an input is emptied.\n    if(!result.code){published.delete(id);continue;}\n    if(!/^[RA*]?\\d+[SREABDFC]/.test(result.code)||result.code.length>140)continue;\n    const signature=JSON.stringify([match?.id??null,result.code,result.state,result.nativeShape||null]);\n    if(signature===published.get(id))continue;\n",
+      "original": "    // head drafts are relevant; reset the dedupe key when an input is emptied.\n    if(!result.code){published.delete(id);continue;}\n    if(!/^(?:R)?\\d+[SREABDFC]/.test(result.code)||result.code.length>140)continue;\n    const signature=JSON.stringify([match?.id??null,result.code,result.state,result.nativeShape||null]);\n    if(signature===published.get(id))continue;\n"
+    }
+  ],
+  "120-vc1613-zone-board.js": [
+    {
+      "active": " return $('v800-code')||input||$('scout-code-input')||null;\n}\nfunction skillOf(code){return String(code||'').trim().toUpperCase().match(/^[RA*]?\\d+([SRAEBDFC])/)?.[1]||''}\nfunction labelForMode(){\n const skill=skillOf(codeInput()?.value);\n",
+      "original": " return $('v800-code')||input||$('scout-code-input')||null;\n}\nfunction skillOf(code){return String(code||'').trim().toUpperCase().match(/^(?:R)?\\d+([SRAEBDFC])/)?.[1]||''}\nfunction labelForMode(){\n const skill=skillOf(codeInput()?.value);\n"
+    },
+    {
+      "active": " const raw=String(code||'').trim().toUpperCase().replace(/\\s+/g,'');\n if(!raw||!zone)return raw;\n const dv=raw.match(/^([A*]?\\d{1,2}([SREABDF])([HMQTUNO~]?)[#+!\\-/=])(.*)$/);\n if(dv&&(/^[A*]/.test(dv[1])||dv[3]||/^[1-9]/.test(dv[4]))){\n  const [,head,skill,,tail]=dv;\n  const fixed=tail.match(/^([A-Z][A-Z0-9]|~~)([FCBPS~])([1-9~])([1-9~])([A-D~])([A-Z1-5~])([0-9~])([A-Z~])([A-Z0-9~]{0,5})$/);\n  if(fixed){const fields=tail.split('');if(mode==='origin'&&['S','A'].includes(skill)){fields[3]=zone[0];}else{fields[4]=zone[0];fields[5]=zone[1]||'~';}return head+fields.join('');}\n  if(!['S','A'].includes(skill)){\n   if(!tail||/^[1-9][A-D]?$/.test(tail)||/^\\.[1-9][A-D]?$/.test(tail))return head+zone;\n   return raw; // no destructive rewrite of a combination or unknown suffix\n  }\n  const pair=tail.match(/^([1-9])([1-9][A-D]?)$/),native=tail.match(/^\\.([1-9][A-D]?)(?:>([1-9][A-D]?))?$/);\n  if(tail&&!pair&&!native)return raw;\n  let origin=pair?.[1]||native?.[1]||'',dest=pair?.[2]||native?.[2]||'';\n  if(native&&!native[2]&&previousMode==='destination'){dest=origin;origin='';}\n  if(mode==='origin')origin=zone;else dest=zone;\n  if(origin&&dest)return head+(origin.length===1?origin+dest:'.'+origin+'>'+dest);\n  return head+'.'+(origin||dest);\n }\n const idx=raw.search(/[~:%|*^@&?$]/);\n const head=idx<0?raw:raw.slice(0,idx),tail=idx<0?'':raw.slice(idx);\n",
+      "original": " const raw=String(code||'').trim().toUpperCase().replace(/\\s+/g,'');\n if(!raw||!zone)return raw;\n const idx=raw.search(/[~:%|*^@&?$]/);\n const head=idx<0?raw:raw.slice(0,idx),tail=idx<0?'':raw.slice(idx);\n"
+    }
+  ],
+  "131-vc1641-code-assistant.js": [
+    {
+      "active": "  const code=compact(raw);\n  if(!code)return {kind:'empty',code,message:'Escribe dorsal y fundamento. Los botones no registran acciones.'};\n  const dv=code.match(/^([A*]?)(\\d{1,2})([SREABDF])([HMQTUNO~]?)([#+!\\-/=])(.*)$/);\n  if(dv&&(dv[1]||dv[4]||/^[1-9]/.test(dv[6]))){return {kind:'ready',code,team:dv[1]==='A'?'opponent':'ours',number:dv[2],skill:dv[3],evaluation:dv[5],message:'Formato DV · '+skillNames[dv[3]]+' · '+dv[5]+' · consulta la validación de la consola.'};}\n  const p=code.match(pattern);\n  if(!p){\n",
+      "original": "  const code=compact(raw);\n  if(!code)return {kind:'empty',code,message:'Escribe dorsal y fundamento. Los botones no registran acciones.'};\n  const p=code.match(pattern);\n  if(!p){\n"
+    },
+    {
+      "active": " function withEvaluation(raw,value){\n  if(!Object.prototype.hasOwnProperty.call(evalNames,value))return null;\n  const code=compact(raw),p=code.match(/^([RA*]?\\d{1,3}[SREABDFC][HMQTUNO~]?)([#+!\\-/=])?/);\n  if(!p)return null;\n  return p[1]+value+code.slice(p[0].length);\n",
+      "original": " function withEvaluation(raw,value){\n  if(!Object.prototype.hasOwnProperty.call(evalNames,value))return null;\n  const code=compact(raw),p=code.match(/^(R?\\d{1,3}[SREABDFC])([#+!\\-/=])?/);\n  if(!p)return null;\n  return p[1]+value+code.slice(p[0].length);\n"
+    }
+  ]
+}

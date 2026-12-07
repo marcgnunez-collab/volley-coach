@@ -22,7 +22,7 @@ const same=(a,b)=>assert.equal(JSON.stringify(a),JSON.stringify(b));
 function classicWithBridge(bridge){
  const document={readyState:'loading',addEventListener(){},getElementById:()=>null};
  const window={document,VC_SCOUT_PREFLIGHT_20534:bridge};
- vm.runInNewContext(read('231-vc2051-scouting-expert.js'),{window},{timeout:2000});
+ vm.runInNewContext(read('vc2073-diagnostics-unified.js'),{window},{timeout:2000});
  return window.VC_SCOUT_EXPERT_2051;
 }
 

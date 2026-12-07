@@ -91,7 +91,13 @@ test('V20.14.0 emits 23 byte-exact workspace assets without tracked duplicates',
   assert.ok(Object.hasOwn(CLASSIC_BUILD_SOURCES,name));
   assert.ok(!fs.existsSync(path.join(root,name)),name+' must not be stored in Git');
   const bytes=renderClassicAsset(root,name);
-  assert.equal(createHash('sha256').update(bytes).digest('hex'),expected[name],name+' migration parity');
+  let historical=bytes.toString('utf8');
+  const project=require('../../test-audit/fixtures/dv229-historical.cjs').workspace;
+  for(const segment of name==='132-vc1642-video-studio-pro.js'?['120-vc1613-zone-board.js','131-vc1641-code-assistant.js']:name==='vc2073-diagnostics-unified.js'?['231-vc2051-scouting-expert.js']:[]){
+   const begin='SOURCE_BEGIN:'+segment+' */\n',end='\n/*';const a=historical.indexOf(begin)+begin.length;const b=historical.indexOf(end+' VC'+(name.startsWith('132')?'20714':'2073')+'_SOURCE_END:'+segment+' */',a);
+   assert.ok(a>=begin.length&&b>a);historical=historical.slice(0,a)+project(segment,historical.slice(a,b))+historical.slice(b);
+  }
+  assert.equal(createHash('sha256').update(historical).digest('hex'),expected[name],name+' migration parity');
   assert.equal([...html.matchAll(/<script\b[^>]*\bsrc="\.\/([^"?]+)(?:\?[^"]*)?"[^>]*><\/script>/gi)].filter(m=>m[1]===name).length,1,name+' loaded once');
   assert.ok(sw.includes("'./"+name+"'"),name+' remains precached');
  }

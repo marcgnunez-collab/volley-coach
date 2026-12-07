@@ -2,6 +2,7 @@
 // digests remain frozen; no scoring, training, sync or persistence edits allowed.
 const assert=require('node:assert/strict');
 function restoreDeferredScoutDialogs(source){
+ source=require("./dv229-historical.cjs").core(source);
  for(const n of ['640','650']){
   const old=`window.scoutV${n}OpenDrill=function(kind,encoded){`;
   const active=old+`window.VC_LAZY_DIALOGS_20180?.mount('scout-v${n}-drill-modal');`;

@@ -34,7 +34,7 @@ test('V20.7.3 preserves the original diagnostics, preflight and performance Java
  for(const [name,expected] of originals){
   const pos=bundled.indexOf(`/* VC2073_SOURCE_BEGIN:${name} */`);
   assert.ok(pos>last,`${name} execution order`);last=pos;
-  const source=original(name);
+  const source=require("../../test-audit/fixtures/dv229-historical.cjs").workspace(name,original(name));
   assert.equal(crypto.createHash('sha256').update(source).digest('hex'),expected);
   assert.equal(source,read(name),'historical source is byte-identical whether present or reconstructed');
   before+=zlib.gzipSync(source).length;

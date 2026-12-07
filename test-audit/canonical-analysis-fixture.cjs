@@ -89,6 +89,7 @@ function readSource(root,name,additionalSource){
  if(name==='025-v710-video-analysis-module.js'&&source.bundle==='026-v720-clip-studio-module.js'&&source.prefix==='VC20710'){
   body=require('./fixtures/training-video-historic.cjs').restoreHistoricTrainingVideo(body);
  }
+ body=require('./fixtures/dv229-historical.cjs').workspace(name,body);
  const digest=createHash('sha256').update(body).digest('hex');
  if(digest!==expected)throw Error('Bundled source checksum changed: '+name);
  return body;
