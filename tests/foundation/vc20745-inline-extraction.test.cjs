@@ -20,7 +20,7 @@ test('ten approved inline scripts are now exact classic external sources in orig
   assert.match(row.path,/^inline-v20745-\d\d-[\w-]+\.js$/);
   assert.ok(html.includes(`<script id="${row.id}" src="./${row.path}?v=20.7.45"></script>`),row.id);
   assert.ok(sw.includes(`'./${row.path}'`),row.path);
-  assert.equal(fs.statSync(path.join(root,row.path)).size,row.bytes,row.path);
+  const body=read(row.path);const original=row.id==='v841-code-cheat-module'?require('../../scripts/verify-dv229-ui.mjs').restoreDv229Inline(body):body;assert.equal(Buffer.byteLength(original),row.bytes,row.path);
  }
  assert.ok(sw.includes(`const CACHE_NAME='volley-coach-v${version}';`));
 });

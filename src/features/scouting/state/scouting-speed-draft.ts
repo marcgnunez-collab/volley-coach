@@ -5,7 +5,7 @@
 
 export interface DraftHead{
  readonly code:string;readonly side:string;readonly number:string;
- readonly skill:string|undefined;readonly rating:string|undefined;readonly tail:string;
+ readonly skill:string|undefined;readonly hitType?:string;readonly rating:string|undefined;readonly tail:string;
 }
 export interface DraftContext{readonly number?:unknown;readonly team?:unknown}
 interface RecordedAction{readonly code?:unknown}
@@ -17,7 +17,7 @@ export interface RecordedMatch{
 
 const SKILLS=['S','R','E','A','B','D','F','C'] as const;
 const RATINGS=['#','+','!','-','/','='] as const;
-const CODE=/^(R?)(\d{1,3})([SREABDFC])?([#+!\-/=])?(.*)$/;
+const CODE=/^([RA*]?)(\d{1,3})([SREABDFC])?([HMQTUNO~])?([#+!\-/=])?(.*)$/;
 const VALID_START=/^[.:~^@|*%&?$]/;
 const string=(value:unknown)=>String(value??'');
 const clean=(value:unknown)=>string(value).trim().toUpperCase().replace(/\s+/g,'');
@@ -26,15 +26,15 @@ const clean=(value:unknown)=>string(value).trim().toUpperCase().replace(/\s+/g,'
 export function parseScoutingDraftHead(raw:unknown):DraftHead|null{
  const code=clean(raw),match=code.match(CODE);
  if(!match)return null;
- if(match[5]&&!VALID_START.test(match[5]))return null;
- return {code,side:match[1],number:match[2],skill:match[3],rating:match[4],tail:match[5]};
+ if(match[6]&&!VALID_START.test(match[6])&&!(match[5]&&(match[4]||/[A*]/.test(match[1])||/^[1-9]/.test(match[6]))))return null;
+ return {code,side:match[1],number:match[2],skill:match[3],rating:match[5],tail:match[6],...(match[4]?{hitType:match[4]}:{})};
 }
 
 function contextPrefix(context:DraftContext|null|undefined):string|null{
  const number=string(context?.number||'').trim();
  if(!/^\d{1,3}$/.test(number))return null;
  if(context?.team!=='ours'&&context?.team!=='opponent')return null;
- return (context.team==='opponent'?'R':'')+number;
+ return (context.team==='opponent'&&number.length<=2?'A':context.team==='opponent'?'R':'')+number;
 }
 
 export function applyScoutingDraftSkill(raw:unknown,skill:unknown,context?:DraftContext|null):string|null{
@@ -42,13 +42,13 @@ export function applyScoutingDraftSkill(raw:unknown,skill:unknown,context?:Draft
  const code=clean(raw);
  if(!code){const prefix=contextPrefix(context);return prefix?prefix+skill:null;}
  const head=parseScoutingDraftHead(code);if(!head)return null;
- return head.side+head.number+skill+(head.rating||'')+head.tail;
+ return head.side+head.number+skill+(head.skill===skill?head.hitType||'':'')+(head.rating||'')+head.tail;
 }
 
 export function applyScoutingDraftRating(raw:unknown,rating:unknown):string|null{
  if(!RATINGS.some(value=>value===rating))return null;
  const head=parseScoutingDraftHead(raw);if(!head||!head.skill)return null;
- return head.side+head.number+head.skill+rating+head.tail;
+ return head.side+head.number+head.skill+(head.hitType||'')+rating+head.tail;
 }
 
 export function cycleScoutingDraftRating(raw:unknown,step=1):string|null{

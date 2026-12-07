@@ -32,8 +32,8 @@ window.v841FilterCheatSheet=function(q){
   if(c)c.textContent=q||v841Category!=='all'?`${shown} sección(es) encontradas.`:'Mostrando toda la chuleta.';
 };
 window.v841UseCode=function(code){
-  const input=document.getElementById('v800-code');
-  if(input){input.value=String(code||'');v841CloseCheatSheet();setTimeout(()=>{input.focus();input.select()},30)}
+  const input=['v113-video-code','v800-code','scout-code-input'].map(id=>document.getElementById(id)).find(el=>el&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden');
+  if(input){input.value=String(code||'');input.dispatchEvent(new Event('input',{bubbles:true}));v841CloseCheatSheet();setTimeout(()=>{input.focus();input.select()},30)}
 };
 document.getElementById('v841-cheat-modal')?.addEventListener('click',e=>{if(e.target?.id==='v841-cheat-modal')v841CloseCheatSheet()});
 document.addEventListener('keydown',e=>{

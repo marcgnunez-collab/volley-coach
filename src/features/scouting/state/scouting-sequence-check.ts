@@ -64,8 +64,8 @@ export function inspectScoutingSequence(raw:unknown):Readonly<SequenceInspection
  let prior:SequenceContact|null=null;
  for(const [index,token] of words.entries()){
   const position=index+1,marker=token[0];
-  const side:SequenceTeam=marker==='.'||marker==='R'?'opponent':'ours';
-  const nativePreview=marker==='*'?token.slice(1):marker==='.'?'R'+token.slice(1):token;
+  const side:SequenceTeam=marker==='.'||marker==='R'||marker==='A'?'opponent':'ours';
+  const nativePreview=marker==='*'?token.slice(1):marker==='.'?'R'+token.slice(1):marker==='A'?'A'+token.slice(1):token;
   const head=parseScoutingDraftHead(nativePreview);
   if(!head||!head.skill){
    error(position,`Código ${position}: falta dorsal/fundamento o el prefijo no es válido.`);

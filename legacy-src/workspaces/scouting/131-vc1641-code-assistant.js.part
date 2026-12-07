@@ -25,6 +25,8 @@
  function parse(raw){
   const code=compact(raw);
   if(!code)return {kind:'empty',code,message:'Escribe dorsal y fundamento. Los botones no registran acciones.'};
+  const dv=code.match(/^([A*]?)(\d{1,2})([SREABDF])([HMQTUNO~]?)([#+!\-/=])(.*)$/);
+  if(dv&&(dv[1]||dv[4]||/^[1-9]/.test(dv[6]))){return {kind:'ready',code,team:dv[1]==='A'?'opponent':'ours',number:dv[2],skill:dv[3],evaluation:dv[5],message:'Formato DV · '+skillNames[dv[3]]+' · '+dv[5]+' · consulta la validación de la consola.'};}
   const p=code.match(pattern);
   if(!p){
    const partial=/^(R)?\d{0,3}$/.test(code)||/^(R)?\d{1,3}[SREABDFC]?\.[1-9]?$/.test(code);
@@ -43,7 +45,7 @@
  }
  function withEvaluation(raw,value){
   if(!Object.prototype.hasOwnProperty.call(evalNames,value))return null;
-  const code=compact(raw),p=code.match(/^(R?\d{1,3}[SREABDFC])([#+!\-/=])?/);
+  const code=compact(raw),p=code.match(/^([RA*]?\d{1,3}[SREABDFC][HMQTUNO~]?)([#+!\-/=])?/);
   if(!p)return null;
   return p[1]+value+code.slice(p[0].length);
  }

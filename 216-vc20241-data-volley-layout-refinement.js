@@ -214,7 +214,7 @@
   const text=v=>typeof v==='string'||typeof v==='number'?String(v):'';
   function add(actions,set,rally,winner){if(!Array.isArray(actions))return;actions.forEach((a,i)=>{
    if(!a||typeof a!=='object')return;
-   rows.push({set,rally,ordinal:i+1,code:text(a.code)||text(a.raw),team:a.team==='ours'||a.team==='opponent'?a.team:'unknown',number:text(a.playerNumberSnapshot??a.number),skill:text(a.skill),evaluation:text(a.evaluation),start:text(a.startZone),end:text(a.endZone),contact:text(a.contactZone),winner});
+   rows.push({set,rally,ordinal:i+1,code:text(a.dvInputCode)||text(a.code)||text(a.raw),team:a.team==='ours'||a.team==='opponent'?a.team:'unknown',number:text(a.playerNumberSnapshot??a.number),skill:text(a.skill),evaluation:text(a.evaluation),start:text(a.startZone),end:text(a.endZone),contact:text(a.contactZone),winner});
   });}
   for(const set of sets){const n=Number(set?.number)||null;if(scope!=='all'&&n!==current)continue;
    (Array.isArray(set?.rallies)?set.rallies:[]).forEach((r,i)=>add(r?.actions,n,i+1,r?.winner==='ours'||r?.winner==='opponent'?r.winner:'unknown'));

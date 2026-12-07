@@ -1,7 +1,7 @@
 <!-- V20.7.6 · Seven immutable exercise catalogs load in the same synchronous slot before the native core. -->
 <script id="vc2076-training-catalog-data" src="./vc2076-training-catalog-data.js?v=20.7.6" data-vc-module="true"></script>
 <script id="vc20101-training-menu" src="./vc20101-training-menu.js?v=20.10.3" data-vc-module="true"></script>
-<script id="core-training-v150-monolithic" src="./002-core-training-v150-monolithic.js?v=20.7.6&amp;rev=21.2.8" data-vc-module="true"></script>
+<script id="core-training-v150-monolithic" src="./002-core-training-v150-monolithic.js?v=20.7.6&amp;rev=21.2.9" data-vc-module="true"></script>
 
 
 <script id="players-pro-v2-script" src="./003-players-pro-v2-script.js?v=16.0.2.1" data-vc-module="true"></script>
@@ -39,7 +39,7 @@
 
 <script id="vc59-pwa-update-guard" src="./inline-v20746-08-vc59-pwa-update-guard.js?v=20.7.46"></script>
 \n<script id="planning-match-v5112-script" src="./inline-v20746-09-planning-match-v5112-script.js?v=20.7.46"></script>\n
-<script id="v5115-pdf-rosters-script" src="./011-v5115-pdf-rosters-script.js?v=16.0.2.1&amp;rev=21.2.8" data-vc-module="true"></script>
+<script id="v5115-pdf-rosters-script" src="./011-v5115-pdf-rosters-script.js?v=16.0.2.1&amp;rev=21.2.9" data-vc-module="true"></script>
 
 
 <script id="v5116-pdf-summary-patch" src="./012-v5116-pdf-summary-patch.js?v=19.1.0" data-vc-module="true"></script>
@@ -126,12 +126,7 @@
 <div id="scout-code-reference-modal" class="pro-modal" onclick="if(event.target===this)scoutCloseCodeReference()">
   <div class="pro-modal-card scout-reference-card">
     <div class="pro-modal-head"><div><span class="pro-kicker">REFERENCIA DE SCOUT</span><h2>Chuleta de códigos</h2><p>Referencia rápida para codificar sin memorizar todo desde el primer día.</p></div><button class="modal-close" onclick="scoutCloseCodeReference()">×</button></div>
-    <div class="scout-reference-grid">
-      <section class="scout-reference-section"><div class="scout-reference-title">Fundamentos</div><div class="scout-reference-body"><table class="scout-reference-table"><tbody><tr><td><code>S</code></td><td>Saque</td><td><code>4S+</code></td></tr><tr><td><code>R</code></td><td>Recepción</td><td><code>7R#</code></td></tr><tr><td><code>E</code></td><td>Colocación</td><td><code>3E!</code></td></tr><tr><td><code>A</code></td><td>Ataque</td><td><code>12A#</code></td></tr><tr><td><code>B</code></td><td>Bloqueo</td><td><code>6B#</code></td></tr><tr><td><code>D</code></td><td>Defensa</td><td><code>5D+</code></td></tr><tr><td><code>F</code></td><td>Freeball</td><td><code>8F!</code></td></tr><tr><td><code>C</code></td><td>Cobertura</td><td><code>9C+</code></td></tr></tbody></table></div></section>
-      <section class="scout-reference-section"><div class="scout-reference-title">Valoraciones</div><div class="scout-reference-body"><div class="scout-eval-guide"><div><b>#</b><span>Máxima valoración / acción perfecta / punto según el fundamento.</span></div><div><b>+</b><span>Acción positiva que genera ventaja.</span></div><div><b>!</b><span>Acción neutra o continuidad.</span></div><div><b>-</b><span>Acción negativa; limita las opciones.</span></div><div><b>/</b><span>Muy negativa; gran ventaja para el rival.</span></div><div><b>=</b><span>Error directo.</span></div></div></div></section>
-      <section class="scout-reference-section"><div class="scout-reference-title">Sintaxis</div><div class="scout-reference-body"><div class="scout-example-list"><div class="scout-example"><code>4S+.1&gt;5</code>Dorsal 4 · saque positivo · origen zona 1 · destino zona 5.</div><div class="scout-example"><code>12A#</code>Dorsal 12 · ataque con valoración máxima/punto.</div><div class="scout-example"><code>7R-</code>Dorsal 7 · recepción negativa.</div><div class="scout-example"><code>R7S=</code><b>R</b> inicial = rival · dorsal 7 · error de saque.</div><div class="scout-example"><code>R11A#.4&gt;1</code>Rival #11 · ataque máximo · de zona 4 hacia zona 1.</div></div></div></section>
-      <section class="scout-reference-section"><div class="scout-reference-title">Reglas rápidas</div><div class="scout-reference-body"><table class="scout-reference-table"><tbody><tr><td><code>R</code> antes del dorsal</td><td>La acción pertenece al rival.</td></tr><tr><td><code>.1&gt;5</code></td><td>Zona de origen 1 → zona de destino 5.</td></tr><tr><td>Sin valoración</td><td>Volley Coach usa <code>!</code> por defecto.</td></tr><tr><td>Enter</td><td>Guarda el código escrito en la consola.</td></tr></tbody></table><div class="small" style="margin-top:10px">En V6.2 puedes combinar el código básico con información táctica. Los desplegables de la consola construyen esta información sin necesidad de memorizarla.</div></div></section>
-      <section class="scout-reference-section wide"><div class="scout-reference-title">Sintaxis avanzada V6.2</div><div class="scout-reference-body"><div class="scout-reference-advanced"><p>Los sufijos son opcionales y pueden combinarse. El código básico sigue funcionando exactamente igual.</p><div class="scout-advanced-syntax"><code>4S+.1&gt;5~JF</code><span>Saque positivo #4, de Z1 a Z5, flotante en salto.</span><code>12A#.4&gt;5:Z4^K1@2</code><span>Ataque punto #12 desde Z4 a Z5, combinación Z4, K1 y bloqueo doble.</span><code>3E+:PIPE^K1</code><span>Colocación positiva #3 hacia pipe dentro de K1.</span><code>12A#.4&gt;5:Z4*DL^K1@2</code><span>Ataque punto #12 desde Z4 a Z5, diagonal larga, K1 y bloqueo doble.</span><code>7R#.6~JF</code><span>Recepción perfecta #7 en Z6 ante saque flotante en salto.</span><code>R11A/:Z2*LIN^K2@3</code><span>Ataque rival #11 bloqueado, por Z2 y línea, en K2 contra triple bloqueo.</span></div><div class="scout-token-key"><span><b>~F/JF/JP</b> tipo de saque; en R = saque recibido</span><span><b>:Z4/Z2/Z1/Z6/1T/31/BACK/PIPE/2T</b> destino colocación</span><span><b>*LIN/DC/DL</b> dirección de ataque</span><span><b>^K1/K2/FB/TR</b> fase</span><span><b>@0–3</b> bloqueadores</span></div></div></div></section>
+    <div class="scout-reference-grid"><section class="scout-reference-section"><div class="scout-reference-title">Sintaxis principal</div><div class="scout-reference-body"><div class="scout-example"><code>7AH#</code> · Nuestro 7: ataque de balón alto que consigue punto.</div><div class="scout-example"><code>a7AT#</code> · Rival 7: ataque tenso que consigue punto.</div><div class="scout-example"><code>*07AH#</code> · Prefijo explícito de nuestro equipo; el cero inicial es opcional.</div><div class="scout-example"><code>a12SQ=</code> · Rival 12: error en saque en salto.</div><div class="scout-example"><code>7A#</code> · Sin tipo: atajo compatible histórico, no se inventa el tipo.</div></div></section><section class="scout-reference-section"><div class="scout-reference-title">Saque · S</div><div class="scout-reference-body"><div class="scout-example"><code>4SH#</code> · Saque flotante directo.</div><div class="scout-example"><code>4SM+</code> · Flotante en salto que dificulta la recepción.</div><div class="scout-example"><code>4SQ=</code> · Error de saque en salto.</div><div class="scout-example"><code>4SM+15B</code> · Saque desde 1 hacia 5B.</div></div></section><section class="scout-reference-section"><div class="scout-reference-title">Recepción · R</div><div class="scout-reference-body"><div class="scout-example"><code>7RH#</code> · Recepción perfecta de flotante.</div><div class="scout-example"><code>7RM+6</code> · Recepción positiva de flotante en salto en zona 6.</div><div class="scout-example"><code>a12RQ/5</code> · Recepción rival de saque en salto; sin ataque organizado.</div></div></section><section class="scout-reference-section"><div class="scout-reference-title">Colocación · E</div><div class="scout-reference-body"><div class="scout-example"><code>3EQ+K1</code> · Colocación rápida positiva, llamada K1 (definida por el equipo).</div><div class="scout-example"><code>3EH#</code> · Colocación alta perfecta.</div><div class="scout-example"><code>3EQ+K1F~4A2~~</code> · Llamada K1, destino delantero F, zona de ejecución 4A, dos manos.</div></div></section><section class="scout-reference-section"><div class="scout-reference-title">Ataque · A</div><div class="scout-reference-body"><div class="scout-example"><code>12AH#45D</code> · Balón alto, punto, de 4 hacia 5D.</div><div class="scout-example"><code>12AQ#X5</code> · Ataque rápido ganador, combinación X5 (según catálogo).</div><div class="scout-example"><code>12AN+41</code> · Ataque rápido positivo de 4 a 1.</div><div class="scout-example"><code>12AT/</code> · Ataque tenso bloqueado para punto rival.</div></div></section><section class="scout-reference-section"><div class="scout-reference-title">Bloqueo · B</div><div class="scout-reference-body"><div class="scout-example"><code>6BH#3</code> · Bloqueo punto en 3.</div><div class="scout-example"><code>6BH+</code> · Toque de bloqueo que facilita defensa.</div><div class="scout-example"><code>6BH/</code> · Invasión, según criterio estándar DV.</div></div></section><section class="scout-reference-section"><div class="scout-reference-title">Defensa · D y freeball · F</div><div class="scout-reference-body"><div class="scout-example"><code>5DH+6</code> · Defensa positiva en 6.</div><div class="scout-example"><code>5DH!~~~~6~C~~</code> · Cobertura positiva, zona 6.</div><div class="scout-example"><code>8FH#5</code> · Freeball controlada en 5, todas las opciones de ataque.</div></div></section><section class="scout-reference-section"><div class="scout-reference-title">Zonas y precisión</div><div class="scout-reference-body"><div class="scout-example"><code>12AH#41B</code> · Origen 4; destino 1, subzona B.</div><div class="scout-example"><code>7RM#6C</code> · Recepción en 6C.</div><div class="scout-example"><code>6BH#3</code> · Bloqueo en zona 3.</div></div></section><section class="scout-reference-section"><div class="scout-reference-title">Campos avanzados DV</div><div class="scout-reference-body"><div class="scout-example"><code>12AH#X5~45DH2X</code> · X5; zona 4→5D; golpe fuerte H; dos bloqueadores; punto directo X.</div><div class="scout-example"><code>3EQ+K1F~4A2~~</code> · K1; delante F; contacto 4A; dos manos.</div><div class="scout-example"><code>5DH!~~~~6~C~~</code> · Defensa de cobertura C.</div></div></section><section class="scout-reference-section"><div class="scout-reference-title">Secuencia de rally</div><div class="scout-reference-body"><div class="scout-example"><code>a4SM+</code> · Saque rival.</div><div class="scout-example"><code>7RM#6</code> · Recepción propia.</div><div class="scout-example"><code>3EQ+K1</code> · Colocación propia.</div><div class="scout-example"><code>12AH#45D</code> · Ataque propio ganador. Registra cada contacto por separado.</div></div></section><section class="scout-reference-section wide"><div class="scout-reference-title">Valoración por fundamento y campos</div><div class="scout-reference-body"><table class="scout-reference-table"><thead><tr><th>Fundamento</th><th>#</th><th>+</th><th>!</th><th>-</th><th>/</th><th>=</th></tr></thead><tbody><tr><td>Saque</td><td>Ace</td><td>Dificulta ataque</td><td>Sin primer tiempo</td><td>Ataque rival libre</td><td>Sin ataque rival</td><td>Error</td></tr><tr><td>Recepción</td><td>Todas las opciones</td><td>Positiva</td><td>Limitada sin primer tiempo</td><td>Solo ataque limitado</td><td>Sin ataque</td><td>Error</td></tr><tr><td>Colocación</td><td>Sin bloqueo o uno</td><td>Dos/tres bloqueadores</td><td>Criterio configurable</td><td>Imprecisa</td><td>Pasa al rival</td><td>Error</td></tr><tr><td>Ataque</td><td>Punto</td><td>Difícil de defender</td><td>Bloqueado y cubierto</td><td>Fácil de defender</td><td>Bloqueo punto rival</td><td>Error</td></tr><tr><td>Bloqueo</td><td>Punto</td><td>Facilita defensa</td><td>Cubierto por rival</td><td>Defensa difícil</td><td>Invasión</td><td>Error</td></tr><tr><td>Defensa</td><td>Defensa difícil controlada</td><td>Defensa positiva</td><td>Cobertura positiva</td><td>Sin ataque</td><td>Devuelta al rival</td><td>Error</td></tr><tr><td>Freeball</td><td>Todas las opciones</td><td>Buena</td><td>Opciones limitadas</td><td>Ataque único</td><td>Sin ataque estructurado</td><td>Error</td></tr></tbody></table><p><b>Fundamentos:</b> S saque, R recepción, E colocación, A ataque, B bloqueo, D defensa, F freeball. La cobertura se registra como D con subtipo C. C solo es un fundamento histórico de VC.</p><p><b>Tipos:</b> H alto/flotante, M medio/flotante en salto, Q rápido/saque en salto, T tenso, U super, N fast, O otro. En S/R usa H/M/Q.</p><p><b>Campos completos:</b> combinación (2), objetivo (1), origen (1), destino/contacto (1), subzona (1), subtipo (1), jugadores (1), especial (1), personal (hasta 5). Escribe ~ en un campo vacío. Los códigos de combinación y llamadas dependen de la plantilla del equipo; no tienen significado universal.</p><p><b>Subtipos:</b> A H fuerte/P suave/T finta; B A asistencia/T intento; R L izquierda/R derecha/W bajo/O dedos/M centro; E 1 una mano/2 dos manos/3 antebrazos/4 otro/5 bajo; D S ataque/C cobertura/B tras bloqueo/E emergencia. A/B jugadores 0–3 o 4 hueco; R 1–9 posición en formación. Especial A: X directo, S/O block-out o error según valoración, N red/let; B I red; S O largo/L izquierda/R derecha/N red/Z árbitro; E U no atacable/I red/Z árbitro; R/D/F U no jugable/X cuerpo/P posición/Z árbitro.</p><p>El motor conserva los códigos históricos y almacena el DV escrito como metadato. Los campos extendidos sin equivalente exacto quedan como referencia. Las reglas de puntuación y los atajos automáticos propios de Data Volley no se sustituyen en esta versión.</p></div></section>
     </div>
   </div>
 </div>
@@ -155,7 +150,7 @@
 <div id="scout-export-status" class="scout-export-status hidden">Preparando archivo…</div>
 
 <script id="vc2095-scout-workspace" src="./vc2095-scout-workspace.js?v=20.9.5" data-vc-module="true"></script>
-<script id="core-scouting-v150-monolithic" src="./021-core-scouting-v150-monolithic.js?v=20.7.0&amp;rev=21.2.8" data-vc-module="true"></script>
+<script id="core-scouting-v150-monolithic" src="./021-core-scouting-v150-monolithic.js?v=20.7.0&amp;rev=21.2.9" data-vc-module="true"></script>
 
 
 
@@ -267,7 +262,7 @@
   <div class="v841-cheat-card">
     <div class="v841-cheat-head">
       <div>
-        <span class="pro-kicker">V8.7 · CHULETA DATAVOLLEY PRO + VOLLEY COACH</span>
+        <span class="pro-kicker">V21.2.9 · DATA VOLLEY SCOUTING LANGUAGE</span>
         <h2 id="v841-cheat-title">Código completo de scouting</h2>
         <p>Busca por fundamento, símbolo o ejemplo. Puedes copiar cualquier código directamente al cuadro de Modo Partido.</p>
       </div>
@@ -275,7 +270,7 @@
     </div>
 
     <div class="v841-cheat-search">
-      <input id="v841-cheat-search" type="search" placeholder="Buscar: recepción, diagonal, bloqueo doble, K1, JF..." oninput="v841FilterCheatSheet(this.value)">
+      <input id="v841-cheat-search" type="search" placeholder="Buscar: recepción, saque, bloqueo, K1, X5..." oninput="v841FilterCheatSheet(this.value)">
       <div class="v841-cheat-tabs">
         <button class="active" data-cat="all" onclick="v841CheatTab('all',this)">Todo</button>
         <button data-cat="base" onclick="v841CheatTab('base',this)">Base</button>
@@ -291,214 +286,17 @@
     </div>
 
     <div id="v841-cheat-content" class="v841-cheat-content">
-
-      <section class="v841-cheat-section" data-cat="base" data-search="base estructura dorsal fundamento valoracion simbolos">
-        <h3>1. Estructura base</h3>
-        <div class="v841-rule"><code>DORSAL + FUNDAMENTO + VALORACIÓN</code><span>Ejemplo: <b>7R#</b></span></div>
-        <div class="v841-grid">
-          <article><b>Fundamentos</b><span><code>S</code> Saque · <code>R</code> Recepción · <code>E</code> Colocación · <code>A</code> Ataque · <code>B</code> Bloqueo · <code>D</code> Defensa</span></article>
-          <article><b>Valoraciones</b><span><code>#</code> máxima/punto · <code>+</code> positiva · <code>!</code> neutra · <code>-</code> negativa · <code>/</code> muy negativa/bloqueado · <code>=</code> error</span></article>
-        </div>
-        <div class="v841-order">
-          <b>Orden recomendado de sufijos</b>
-          <code>.zonas → :destino VC → ::código DV → ~tipo/tempo → %subtype → |set type → *dirección VC → ^fase VC → @bloqueadores → &objetivo VC → ?special → $custom</code>
-        </div>
-      </section>
-
-      <section class="v841-cheat-section v860-subzone-section" data-cat="base" data-search="subzonas a b c d 36 zonas precision origen destino 1a 9d">
-        <h3>Subzonas A–D · 36 ubicaciones</h3>
-        <div class="v841-rule"><code>ZONA + LETRA</code><span>La letra es opcional. <b>4B</b> es más preciso que Z4; <b>5D</b> es más preciso que Z5.</span></div>
-        <div class="v860-subzone-key">
-          <span><b>A</b> subzona A</span><span><b>B</b> subzona B</span><span><b>C</b> subzona C</span><span><b>D</b> subzona D</span>
-        </div>
-        <div class="v841-grid">
-          <article><b>Trayectoria precisa</b><span><code>.4B&gt;5D</code> = origen Z4B → destino Z5D.</span></article>
-          <article><b>Contacto único</b><span><code>.6C</code> = recepción/defensa en Z6C.</span></article>
-          <article><b>Compatibilidad</b><span><code>.4&gt;5</code> continúa siendo válido si no quieres usar subzonas.</span></article>
-        </div>
-        <div class="v841-grid">
-          <article><b>Tempo DataVolley</b><span><code>~Q</code> Quick · <code>~U</code> Super · <code>~T</code> Fast · <code>~M</code> Medium · <code>~H</code> High · <code>~O</code> Other.</span></article>
-          <article><b>Setter call DV</b><span><code>::K1</code>, <code>::KF</code>… El código es configurable en el archivo/equipo DataVolley.</span></article>
-          <article><b>Tipo de gesto</b><span><code>%1H</code> una mano · <code>%2H</code> dos manos · <code>%BUMP</code> antebrazos · <code>%UND</code> underhand · <code>%OTH</code> otro.</span></article>
-        </div>
-        <div class="v841-example" data-code="3E+.2B>4C:Z4::K1~T%2H^K1"><code>3E+.2B&gt;4C:Z4::K1~T%2H^K1</code><span>#3 coloca desde 2B hacia 4C, destino VC Z4, setter call DV K1, tempo Fast y colocación a dos manos.</span><button onclick="v841UseCode('3E+.2B>4C:Z4::K1~T%2H^K1')">Usar</button></div>
-        <div class="v841-example" data-code="3E+.2B>4C:Z4^K1"><code>3E+.2B&gt;4C:Z4^K1</code><span>#3 coloca desde Z2B hacia Z4C, opción Z4, en K1.</span><button onclick="v841UseCode('3E+.2B>4C:Z4^K1')">Usar</button></div>
-        <div class="v841-example" data-code="12A#.4B>5D:Z4*DL^K1@2"><code>12A#.4B&gt;5D:Z4*DL^K1@2</code><span>#12 ataca desde Z4B y finaliza en Z5D, diagonal larga, K1, doble bloqueo.</span><button onclick="v841UseCode('12A#.4B>5D:Z4*DL^K1@2')">Usar</button></div>
-        <div class="v841-tip"><b>Regla:</b> solo se admite <code>A</code>, <code>B</code>, <code>C</code> o <code>D</code> inmediatamente después del número de zona.</div>
-      </section>
-
-      <section class="v841-cheat-section v880-court-cheat" data-cat="court" data-search="zonas datavolley 1 2 3 4 5 6 7 8 9 subzonas a b c d coordenadas conos contacto recepcion defensa">
-        <h3>Pista DataVolley · 9 zonas</h3>
-        <div class="v841-rule"><code>4-3-2 / 7-8-9 / 5-6-1</code><span>Mirando nuestro campo desde el fondo hacia la red.</span></div>
-        <div class="v880-cheat-court" aria-label="Distribución de zonas DataVolley">
-          <b>4</b><b>3</b><b>2</b><b>7</b><b>8</b><b>9</b><b>5</b><b>6</b><b>1</b>
-        </div>
-        <div class="v841-grid">
-          <article><b>Nivel 1 · Zona</b><span><code>.4&gt;5</code>. Cada zona representa aproximadamente 3×3 m.</span></article>
-          <article><b>Nivel 2 · Subzona</b><span><code>.4B&gt;5D</code>. Cada zona se divide en cuatro subzonas de aproximadamente 1,5×1,5 m.</span></article>
-          <article><b>Nivel 3 · Coordenada</b><span>Pulsa un punto exacto. Volley Coach conserva X/Y y calcula automáticamente zona y subzona.</span></article>
-        </div>
-        <div class="v880-subzone-diagram">
-          <div><b>C</b><span>arriba<br>izquierda</span></div><div><b>B</b><span>arriba<br>derecha</span></div>
-          <div><b>D</b><span>abajo<br>izquierda</span></div><div><b>A</b><span>abajo<br>derecha</span></div>
-        </div>
-        <div class="v841-tip"><b>Muy importante:</b> en recepción y defensa, DataVolley usa normalmente la trayectoria del saque/ataque correspondiente como <code>start_zone/end_zone</code>. Volley Coach conserva además <code>contact_zone</code> para saber dónde tocó físicamente el balón la receptora o defensora.</div>
-      </section>
-
-      <section class="v841-cheat-section v880-court-cheat" data-cat="court" data-search="ataque zonas conos end cone">
-        <h3>Ataque · zonas o conos</h3>
-        <div class="v841-grid">
-          <article><b>Zonas</b><span>Registra dónde termina el balón: <code>12A#.4B&gt;5D</code>.</span></article>
-          <article><b>Conos</b><span>Registra dirección. En Volley Coach <code>&gt;C5</code> representa <i>end_cone = 5</i>.</span></article>
-          <article><b>Regla</b><span>Conviene mantener el mismo sistema de destino de ataque durante un análisis: zonas o conos.</span></article>
-        </div>
-        <div class="v880-cone-cheat"><span>C1</span><span>C2</span><span>C3</span><span>C4</span><span>C5</span><span>C6</span><span>C7</span><span>C8 · central</span></div>
-        <div class="v841-example" data-code="12A#.4B>C5::X5~T%HSP@2"><code>12A#.4B&gt;C5::X5~T%HSP@2</code><span>#12 ataca desde 4B, dirección cono 5, X5, Fast, hard spike y bloqueo doble.</span><button onclick="v841UseCode('12A#.4B>C5::X5~T%HSP@2')">Usar</button></div>
-      </section>
-
-      <section class="v841-cheat-section v880-court-cheat" data-cat="court" data-search="contact zone start zone end zone reception dig recepcion defensa">
-        <h3>Contacto físico vs trayectoria DataVolley</h3>
-        <div class="v841-grid">
-          <article><b>Recepción</b><span><code>7R#.6C~JF</code> = contacto físico en 6C. <code>dv_start_zone/dv_end_zone</code> se heredan del saque rival anterior.</span></article>
-          <article><b>Defensa</b><span><code>6D+.5A</code> = contacto físico en 5A. La trayectoria DV se hereda del ataque rival anterior.</span></article>
-          <article><b>Saque / ataque / freeball</b><span>La trayectoria marcada es también la trayectoria DV, salvo ataques por conos.</span></article>
-        </div>
-      </section>
-
-      <section class="v841-cheat-section" data-cat="serve" data-search="saque flotante salto potente seguridad origen destino zonas ace error">
-        <h3>2. Saque</h3>
-        <div class="v841-grid">
-          <article><b>Tipo</b><span><code>~F</code> flotante · <code>~JF</code> flotante en salto · <code>~JP</code> salto potente · <code>~U</code> seguridad</span></article>
-          <article><b>Zonas</b><span><code>.1&gt;5</code> = saca desde Z1 hacia Z5.</span></article>
-        </div>
-        <div class="v841-example" data-code="4S#.1>5~JF"><code>4S#.1&gt;5~JF</code><span>#4 hace ace desde Z1 a Z5 con flotante en salto.</span><button onclick="v841UseCode('4S#.1>5~JF')">Usar</button></div>
-        <div class="v841-example" data-code="4S=.1>6~JP"><code>4S=.1&gt;6~JP</code><span>#4 error de saque desde Z1 a Z6 con salto potente.</span><button onclick="v841UseCode('4S=.1>6~JP')">Usar</button></div>
-        <div class="v841-example" data-code="R8S+.1>6~F"><code>R8S+.1&gt;6~F</code><span>Rival #8 saca positivo desde Z1 a Z6 con flotante.</span><button onclick="v841UseCode('R8S+.1>6~F')">Usar</button></div>
-      </section>
-
-      <section class="v841-cheat-section" data-cat="reception" data-search="recepcion profesional tipo saque recibido jf jp flotante positiva perfecta side out zona contacto">
-        <h3>3. Recepción profesional</h3>
-        <div class="v841-rule"><code>.ZONA = zona de contacto · ~TIPO = tipo de saque recibido</code></div>
-        <div class="v841-example" data-code="7R#.6C~JF"><code>7R#.6C~JF</code><span>#7 recepción perfecta en Z6C ante flotante en salto.</span><button onclick="v841UseCode('7R#.6C~JF')">Usar</button></div>
-        <div class="v841-example" data-code="7R+.5~JP"><code>7R+.5~JP</code><span>#7 recepción positiva en Z5 ante salto potente.</span><button onclick="v841UseCode('7R+.5~JP')">Usar</button></div>
-        <div class="v841-example" data-code="7R-.1~F"><code>7R-.1~F</code><span>#7 recepción negativa en Z1 ante flotante.</span><button onclick="v841UseCode('7R-.1~F')">Usar</button></div>
-        <div class="v841-tip"><b>Automático:</b> si antes has puesto <code>R4S+.1&gt;6~JF</code> y luego escribes <code>7R#.6</code>, Volley Coach intenta inferir que el saque venía de Z1 y era JF.</div>
-      </section>
-
-      <section class="v841-cheat-section" data-cat="set" data-search="colocacion colocador distribucion z1 z2 z4 z6 pipe primer tiempo 31 back k1 k2 tempo quick super fast medium high setter call datavolley">
-        <h3>4. Colocación / distribución</h3>
-        <div class="v841-rule"><code>:DESTINO VC · ::SET CALL DV · ~TEMPO DV</code><span>Separa el destino táctico de Volley Coach del setter call y del tempo compatibles conceptualmente con DataVolley.</span></div>
-        <div class="v841-grid">
-          <article><b>Destinos</b><span><code>Z4</code> · <code>Z2</code> · <code>Z1</code> · <code>Z6</code> · <code>1T</code> · <code>31</code> · <code>BACK</code> · <code>PIPE</code> · <code>2T</code></span></article>
-          <article><b>Fase</b><span><code>^K1</code> recepción/side-out · <code>^K2</code> saque/break point</span></article>
-        </div>
-        <div class="v841-example" data-code="3E+.2B>4C:Z4^K1"><code>3E+.2B&gt;4C:Z4^K1</code><span>#3 coloca desde Z2B hacia Z4C, opción táctica Z4, en K1.</span><button onclick="v841UseCode('3E+.2B>4C:Z4^K1')">Usar</button></div>
-        <div class="v841-example" data-code="3E#:PIPE^K1"><code>3E#:PIPE^K1</code><span>#3 colocación perfecta a pipe en K1.</span><button onclick="v841UseCode('3E#:PIPE^K1')">Usar</button></div>
-        <div class="v841-example" data-code="3E+:1T^K2"><code>3E+:1T^K2</code><span>#3 coloca a primer tiempo en K2.</span><button onclick="v841UseCode('3E+:1T^K2')">Usar</button></div>
-      </section>
-
-      <section class="v841-cheat-section" data-cat="attack" data-search="ataque direccion linea diagonal corta larga zonas origen destino bloqueo kill eficiencia">
-        <h3>5. Ataque · DataVolley + dirección Volley Coach</h3>
-        <div class="v841-grid">
-          <article><b>Trayectoria</b><span><code>.4&gt;5</code> = ataque desde Z4 hacia Z5.</span></article>
-          <article><b>Dirección</b><span><code>*LIN</code> línea · <code>*DC</code> diagonal corta · <code>*DL</code> diagonal larga</span></article>
-          <article><b>Bloqueo rival</b><span><code>@0</code> sin bloqueo · <code>@1</code> individual · <code>@2</code> doble · <code>@3</code> triple; equivale al número de bloqueadores registrado.</span></article>
-          <article><b>Attack code DV</b><span><code>::X1</code>, <code>::X5</code>, <code>::V5</code>, <code>::PP</code>… Son códigos de combinación configurables en DataVolley.</span></article>
-          <article><b>Tempo DV</b><span><code>~Q</code> Quick · <code>~U</code> Super · <code>~T</code> Fast · <code>~M</code> Medium · <code>~H</code> High · <code>~O</code> Other.</span></article>
-          <article><b>Skill subtype DV</b><span><code>%HSP</code> Hard spike · <code>%SSP</code> Soft spike/topspin · <code>%TIP</code> Tip.</span></article>
-        </div>
-        <div class="v841-example" data-code="12A#.4B>5D:Z4*DL^K1@2"><code>12A#.4B&gt;5D:Z4*DL^K1@2</code><span>#12 punto desde Z4B a Z5D, diagonal larga, K1, doble bloqueo.</span><button onclick="v841UseCode('12A#.4B>5D:Z4*DL^K1@2')">Usar</button></div>
-        <div class="v841-example" data-code="12A+.4>1*LIN^K1@1"><code>12A+.4&gt;1*LIN^K1@1</code><span>#12 ataque positivo por línea en K1 contra bloqueo individual.</span><button onclick="v841UseCode('12A+.4>1*LIN^K1@1')">Usar</button></div>
-        <div class="v841-example" data-code="12A/.4>4*DC^K2@3"><code>12A/.4&gt;4*DC^K2@3</code><span>#12 ataque bloqueado, diagonal corta, K2, triple bloqueo.</span><button onclick="v841UseCode('12A/.4>4*DC^K2@3')">Usar</button></div>
-      </section>
-
-      <section class="v841-cheat-section v870-dv-section" data-cat="dv" data-search="datavolley attack code set code setter call tempo quick super fast medium high other set type front centre back pipe setter dump">
-        <h3>DataVolley Pro · attack code, setter call y tempo</h3>
-        <div class="v841-rule"><code>::CÓDIGO · ~TEMPO · |SETTYPE</code><span>Volley Coach guarda estos conceptos por separado para acercarse a DataVolley sin perder nuestra sintaxis legible.</span></div>
-        <div class="v841-grid">
-          <article><b>Attack code</b><span>En ataque: <code>::X1</code>, <code>::X5</code>, <code>::V5</code>, <code>::PP</code>… Son códigos configurables por archivo/equipo.</span></article>
-          <article><b>Setter call</b><span>En colocación: <code>::K1</code>, <code>::KF</code>… Se guarda como concepto <i>set_code</i>.</span></article>
-          <article><b>Tempo</b><span><code>Q</code> Quick · <code>U</code> Super · <code>T</code> Fast · <code>M</code> Medium · <code>H</code> High · <code>O</code> Other.</span></article>
-          <article><b>Set type</b><span><code>|F</code> Front · <code>|C</code> Centre · <code>|B</code> Back · <code>|P</code> Pipe · <code>|S</code> Setter dump.</span></article>
-        </div>
-        <div class="v841-example" data-code="12A#.4B>5D::X5~T%HSP|F*DL^K1@2"><code>12A#.4B&gt;5D::X5~T%HSP|F*DL^K1@2</code><span>Ataque #12, 4B→5D, X5, Fast, hard spike, Front, diagonal larga, K1, doble bloqueo.</span><button onclick="v841UseCode('12A#.4B>5D::X5~T%HSP|F*DL^K1@2')">Usar</button></div>
-        <div class="v841-example" data-code="3E+.2B>4C::K1~T%2H|F^K1"><code>3E+.2B&gt;4C::K1~T%2H|F^K1</code><span>Colocación #3, setter call K1, Fast, dos manos, Front, fase K1.</span><button onclick="v841UseCode('3E+.2B>4C::K1~T%2H|F^K1')">Usar</button></div>
-      </section>
-
-      <section class="v841-cheat-section v870-dv-section" data-cat="dv" data-search="skill subtype hard spike soft topspin tip reception left right low overhand middle line set one hand two hands bump underhand dig emergency cover block attempt assist">
-        <h3>DataVolley Pro · skill_subtype</h3>
-        <div class="v841-rule"><code>%SUBTYPE</code><span><code>%</code> es nuestra sintaxis; el dato representa el concepto skill_subtype de DataVolley.</span></div>
-        <div class="v841-grid">
-          <article><b>Ataque</b><span><code>%HSP</code> Hard spike · <code>%SSP</code> Soft spike/topspin · <code>%TIP</code> Tip.</span></article>
-          <article><b>Colocación</b><span><code>%1H</code> 1 hand · <code>%2H</code> 2 hands · <code>%BUMP</code> bump · <code>%UND</code> underhand · <code>%OTH</code> other.</span></article>
-          <article><b>Recepción</b><span><code>%L</code> On left · <code>%R</code> On right · <code>%LOW</code> Low · <code>%OH</code> Overhand · <code>%MID</code> Middle line.</span></article>
-          <article><b>Defensa</b><span><code>%COV</code> Spike cover · <code>%AB</code> After block · <code>%EMG</code> Emergency · <code>%TIP</code> Tip · <code>%SOFT</code> Soft spike.</span></article>
-          <article><b>Bloqueo</b><span><code>%AST</code> Block assist · <code>%ATT</code> Block attempt · <code>%SOFT</code> Block on soft spike.</span></article>
-        </div>
-      </section>
-
-      <section class="v841-cheat-section v870-dv-section" data-cat="dv" data-search="special code error net antenna out long out side referee body unplayable custom code data volley">
-        <h3>DataVolley Pro · special_code y custom_code</h3>
-        <div class="v841-rule"><code>?SPECIAL · $CUSTOM</code><span>Los mnemónicos de special son legibles de Volley Coach; custom admite hasta 5 caracteres.</span></div>
-        <div class="v841-grid">
-          <article><b>Saque</b><span><code>?OL</code> fuera largo · <code>?OLE</code> fuera izquierda · <code>?ORI</code> fuera derecha · <code>?NET</code> red · <code>?REF</code> árbitro · <code>?LET</code> let.</span></article>
-          <article><b>Ataque</b><span><code>?OS</code> fuera lateral · <code>?OL</code> fuera largo · <code>?NET</code> red · <code>?NTC</code> contacto red · <code>?ANT</code> antena · <code>?BOS</code>/<code>?BOL</code> block-out · <code>?BF</code> block al suelo · <code>?DF</code> directo al suelo · <code>?BC</code> block control.</span></article>
-          <article><b>Recepción / Freeball</b><span><code>?UNP</code> unplayable · <code>?BODY</code> body error · <code>?POS</code> position error · <code>?REF</code> referee · <code>?EFF</code> lack of effort.</span></article>
-          <article><b>Colocación</b><span><code>?NOH</code> no se puede atacar · <code>?NET</code> toque de red · <code>?REF</code> doble/decisión arbitral.</span></article>
-          <article><b>Defensa</b><span><code>?UNP</code> unplayable · <code>?FLOOR</code> al suelo · <code>?OUT</code> fuera · <code>?EFF</code> falta de esfuerzo.</span></article>
-          <article><b>Custom</b><span><code>$ABC</code>, máximo 5 caracteres. El significado lo defines tú.</span></article>
-        </div>
-      </section>
-
-      <section class="v841-cheat-section v870-dv-section" data-cat="dv" data-search="diferencias volley coach datavolley phase k1 k2 direction target block video">
-        <h3>Qué es DataVolley y qué sigue siendo Volley Coach</h3>
-        <div class="v841-grid">
-          <article><b>DataVolley-like</b><span>Fundamento, evaluación, zonas/subzonas, attack_code, set_code, tempo, set_type, skill_subtype, nº bloqueadores, special_code, custom_code y tiempo de vídeo.</span></article>
-          <article><b>Volley Coach</b><span><code>*LIN/*DC/*DL</code> dirección legible · <code>^K1/^K2/^FB/^TR</code> fase táctica · <code>&amp;12</code> atacante objetivo del bloqueo · origen→destino explícito.</span></article>
-          <article><b>DataVolley real</b><span>Puede usar coordenadas continuas y conos de ataque. Volley Coach mantiene las 36 subzonas porque son más rápidas para scouting en directo.</span></article>
-        </div>
-      </section>
-
-      <section class="v841-cheat-section" data-cat="block" data-search="bloqueo profesional individual doble triple block out objetivo atacante rival toque positivo continuidad error">
-        <h3>6. Bloqueo profesional</h3>
-        <div class="v841-rule"><code>DORSAL + B + EVAL + .ZONA + @TAMAÑO + &amp;ATACANTE</code></div>
-        <div class="v841-grid">
-          <article><b>Tamaño</b><span><code>@1</code> individual · <code>@2</code> doble · <code>@3</code> triple</span></article>
-          <article><b>Objetivo</b><span><code>&amp;12</code> = bloqueo sobre la atacante rival #12.</span></article>
-          <article><b>Resultado</b><span><code>#</code> punto · <code>+</code> toque positivo · <code>!</code> continuidad · <code>-</code> negativo · <code>/</code> block-out · <code>=</code> error</span></article>
-        </div>
-        <div class="v841-example" data-code="4B#.3C@2&12"><code>4B#.3C@2&amp;12</code><span>#4 punto de bloqueo doble en tu Z3C sobre #12.</span><button onclick="v841UseCode('4B#.3C@2&12')">Usar</button></div>
-        <div class="v841-example" data-code="4B+.3@2&12"><code>4B+.3@2&amp;12</code><span>#4 toque positivo con bloqueo doble sobre #12.</span><button onclick="v841UseCode('4B+.3@2&12')">Usar</button></div>
-        <div class="v841-example" data-code="4B/.4@1&9"><code>4B/.4@1&amp;9</code><span>#4 block-out en Z4 con bloqueo individual sobre #9.</span><button onclick="v841UseCode('4B/.4@1&9')">Usar</button></div>
-      </section>
-
-      <section class="v841-cheat-section" data-cat="defense" data-search="defensa zona positiva negativa continuidad">
-        <h3>7. Defensa</h3>
-        <div class="v841-rule"><code>.ZONA = zona donde se produce la defensa</code></div>
-        <div class="v841-example" data-code="6D+.5A"><code>6D+.5A</code><span>#6 defensa positiva en Z5A.</span><button onclick="v841UseCode('6D+.5A')">Usar</button></div>
-        <div class="v841-example" data-code="6D!.6"><code>6D!.6</code><span>#6 defensa de continuidad en Z6.</span><button onclick="v841UseCode('6D!.6')">Usar</button></div>
-        <div class="v841-example" data-code="6D=.1"><code>6D=.1</code><span>#6 error defensivo en Z1.</span><button onclick="v841UseCode('6D=.1')">Usar</button></div>
-      </section>
-
-      <section class="v841-cheat-section" data-cat="base" data-search="fase k1 k2 fb tr break point side out">
-        <h3>8. Fases</h3>
-        <div class="v841-grid">
-          <article><b><code>^K1</code></b><span>Fase de recepción / side-out.</span></article>
-          <article><b><code>^K2</code></b><span>Fase de saque / break point.</span></article>
-          <article><b><code>^FB</code></b><span>Freeball.</span></article>
-          <article><b><code>^TR</code></b><span>Transición.</span></article>
-        </div>
-      </section>
-
-      <section class="v841-cheat-section" data-cat="base" data-search="ejemplo rally completo secuencia">
-        <h3>9. Ejemplo de rally completo</h3>
-        <div class="v841-rally-seq">
-          <div><code>R4S+.1&gt;6~JF</code><span>Saque rival #4, positivo, Z1→Z6, flotante salto.</span></div>
-          <div><code>7R#.6~JF</code><span>#7 recepción perfecta en Z6.</span></div>
-          <div><code>3E+.2B&gt;4C:Z4::K1~T%2H|F^K1</code><span>#3 coloca 2B→4C, setter call K1, Fast, dos manos, Front, fase K1.</span></div>
-          <div><code>12A#.4B&gt;5D:Z4::X5~T%HSP|F*DL^K1@2</code><span>#12 punto 4B→5D, X5, Fast, hard spike, Front, diagonal larga, doble bloqueo.</span></div>
-        </div>
-      </section>
+<section class="v841-cheat-section" data-cat="base" data-search="equipo dorsal fundamento tipo valoración"><h3>Sintaxis principal</h3><div class="v841-rally-seq"><div><button type="button" class="ghost" onclick="v841UseCode('7AH#')"><code>7AH#</code></button><span>Nuestro 7: ataque de balón alto que consigue punto.</span></div><div><button type="button" class="ghost" onclick="v841UseCode('a7AT#')"><code>a7AT#</code></button><span>Rival 7: ataque tenso que consigue punto.</span></div><div><button type="button" class="ghost" onclick="v841UseCode('*07AH#')"><code>*07AH#</code></button><span>Prefijo explícito de nuestro equipo; el cero inicial es opcional.</span></div><div><button type="button" class="ghost" onclick="v841UseCode('a12SQ=')"><code>a12SQ=</code></button><span>Rival 12: error en saque en salto.</span></div><div><button type="button" class="ghost" onclick="v841UseCode('7A#')"><code>7A#</code></button><span>Sin tipo: atajo compatible histórico, no se inventa el tipo.</span></div></div></section>
+<section class="v841-cheat-section" data-cat="serve" data-search="saque flotante salto potente ace"><h3>Saque · S</h3><div class="v841-rally-seq"><div><button type="button" class="ghost" onclick="v841UseCode('4SH#')"><code>4SH#</code></button><span>Saque flotante directo.</span></div><div><button type="button" class="ghost" onclick="v841UseCode('4SM+')"><code>4SM+</code></button><span>Flotante en salto que dificulta la recepción.</span></div><div><button type="button" class="ghost" onclick="v841UseCode('4SQ=')"><code>4SQ=</code></button><span>Error de saque en salto.</span></div><div><button type="button" class="ghost" onclick="v841UseCode('4SM+15B')"><code>4SM+15B</code></button><span>Saque desde 1 hacia 5B.</span></div></div></section>
+<section class="v841-cheat-section" data-cat="reception" data-search="recepción tipo saque recibido"><h3>Recepción · R</h3><div class="v841-rally-seq"><div><button type="button" class="ghost" onclick="v841UseCode('7RH#')"><code>7RH#</code></button><span>Recepción perfecta de flotante.</span></div><div><button type="button" class="ghost" onclick="v841UseCode('7RM+6')"><code>7RM+6</code></button><span>Recepción positiva de flotante en salto en zona 6.</span></div><div><button type="button" class="ghost" onclick="v841UseCode('a12RQ/5')"><code>a12RQ/5</code></button><span>Recepción rival de saque en salto; sin ataque organizado.</span></div></div></section>
+<section class="v841-cheat-section" data-cat="set" data-search="colocador setter call K1 destino"><h3>Colocación · E</h3><div class="v841-rally-seq"><div><button type="button" class="ghost" onclick="v841UseCode('3EQ+K1')"><code>3EQ+K1</code></button><span>Colocación rápida positiva, llamada K1 (definida por el equipo).</span></div><div><button type="button" class="ghost" onclick="v841UseCode('3EH#')"><code>3EH#</code></button><span>Colocación alta perfecta.</span></div><div><button type="button" class="ghost" onclick="v841UseCode('3EQ+K1F~4A2~~')"><code>3EQ+K1F~4A2~~</code></button><span>Llamada K1, destino delantero F, zona de ejecución 4A, dos manos.</span></div></div></section>
+<section class="v841-cheat-section" data-cat="attack" data-search="ataque tiempo combinación dirección"><h3>Ataque · A</h3><div class="v841-rally-seq"><div><button type="button" class="ghost" onclick="v841UseCode('12AH#45D')"><code>12AH#45D</code></button><span>Balón alto, punto, de 4 hacia 5D.</span></div><div><button type="button" class="ghost" onclick="v841UseCode('12AQ#X5')"><code>12AQ#X5</code></button><span>Ataque rápido ganador, combinación X5 (según catálogo).</span></div><div><button type="button" class="ghost" onclick="v841UseCode('12AN+41')"><code>12AN+41</code></button><span>Ataque rápido positivo de 4 a 1.</span></div><div><button type="button" class="ghost" onclick="v841UseCode('12AT/')"><code>12AT/</code></button><span>Ataque tenso bloqueado para punto rival.</span></div></div></section>
+<section class="v841-cheat-section" data-cat="block" data-search="bloqueo invasión toque"><h3>Bloqueo · B</h3><div class="v841-rally-seq"><div><button type="button" class="ghost" onclick="v841UseCode('6BH#3')"><code>6BH#3</code></button><span>Bloqueo punto en 3.</span></div><div><button type="button" class="ghost" onclick="v841UseCode('6BH+')"><code>6BH+</code></button><span>Toque de bloqueo que facilita defensa.</span></div><div><button type="button" class="ghost" onclick="v841UseCode('6BH/')"><code>6BH/</code></button><span>Invasión, según criterio estándar DV.</span></div></div></section>
+<section class="v841-cheat-section" data-cat="defense" data-search="defensa cobertura freeball"><h3>Defensa · D y freeball · F</h3><div class="v841-rally-seq"><div><button type="button" class="ghost" onclick="v841UseCode('5DH+6')"><code>5DH+6</code></button><span>Defensa positiva en 6.</span></div><div><button type="button" class="ghost" onclick="v841UseCode('5DH!~~~~6~C~~')"><code>5DH!~~~~6~C~~</code></button><span>Cobertura positiva, zona 6.</span></div><div><button type="button" class="ghost" onclick="v841UseCode('8FH#5')"><code>8FH#5</code></button><span>Freeball controlada en 5, todas las opciones de ataque.</span></div></div></section>
+<section class="v841-cheat-section" data-cat="court" data-search="zonas 1 2 3 4 5 6 7 8 9 subzonas"><h3>Zonas y precisión</h3><div class="v841-rally-seq"><div><button type="button" class="ghost" onclick="v841UseCode('12AH#41B')"><code>12AH#41B</code></button><span>Origen 4; destino 1, subzona B.</span></div><div><button type="button" class="ghost" onclick="v841UseCode('7RM#6C')"><code>7RM#6C</code></button><span>Recepción en 6C.</span></div><div><button type="button" class="ghost" onclick="v841UseCode('6BH#3')"><code>6BH#3</code></button><span>Bloqueo en zona 3.</span></div></div></section>
+<section class="v841-cheat-section" data-cat="dv" data-search="combinación llamada tipo subtipo bloqueadores especial personalizado"><h3>Campos avanzados DV</h3><div class="v841-rally-seq"><div><button type="button" class="ghost" onclick="v841UseCode('12AH#X5~45DH2X')"><code>12AH#X5~45DH2X</code></button><span>X5; zona 4→5D; golpe fuerte H; dos bloqueadores; punto directo X.</span></div><div><button type="button" class="ghost" onclick="v841UseCode('3EQ+K1F~4A2~~')"><code>3EQ+K1F~4A2~~</code></button><span>K1; delante F; contacto 4A; dos manos.</span></div><div><button type="button" class="ghost" onclick="v841UseCode('5DH!~~~~6~C~~')"><code>5DH!~~~~6~C~~</code></button><span>Defensa de cobertura C.</span></div></div></section>
+<section class="v841-cheat-section" data-cat="base" data-search="rally completo orden"><h3>Secuencia de rally</h3><div class="v841-rally-seq"><div><button type="button" class="ghost" onclick="v841UseCode('a4SM+')"><code>a4SM+</code></button><span>Saque rival.</span></div><div><button type="button" class="ghost" onclick="v841UseCode('7RM#6')"><code>7RM#6</code></button><span>Recepción propia.</span></div><div><button type="button" class="ghost" onclick="v841UseCode('3EQ+K1')"><code>3EQ+K1</code></button><span>Colocación propia.</span></div><div><button type="button" class="ghost" onclick="v841UseCode('12AH#45D')"><code>12AH#45D</code></button><span>Ataque propio ganador. Registra cada contacto por separado.</span></div></div></section>
+<section class="v841-cheat-section" data-cat="base" data-search="valoraciones criterios símbolos"><h3>Valoración por fundamento</h3><table class="scout-reference-table"><thead><tr><th>Fundamento</th><th>#</th><th>+</th><th>!</th><th>-</th><th>/</th><th>=</th></tr></thead><tbody><tr><td>Saque</td><td>Ace</td><td>Dificulta ataque</td><td>Sin primer tiempo</td><td>Ataque rival libre</td><td>Sin ataque rival</td><td>Error</td></tr><tr><td>Recepción</td><td>Todas las opciones</td><td>Positiva</td><td>Limitada sin primer tiempo</td><td>Solo ataque limitado</td><td>Sin ataque</td><td>Error</td></tr><tr><td>Colocación</td><td>Sin bloqueo o uno</td><td>Dos/tres bloqueadores</td><td>Criterio configurable</td><td>Imprecisa</td><td>Pasa al rival</td><td>Error</td></tr><tr><td>Ataque</td><td>Punto</td><td>Difícil de defender</td><td>Bloqueado y cubierto</td><td>Fácil de defender</td><td>Bloqueo punto rival</td><td>Error</td></tr><tr><td>Bloqueo</td><td>Punto</td><td>Facilita defensa</td><td>Cubierto por rival</td><td>Defensa difícil</td><td>Invasión</td><td>Error</td></tr><tr><td>Defensa</td><td>Defensa difícil controlada</td><td>Defensa positiva</td><td>Cobertura positiva</td><td>Sin ataque</td><td>Devuelta al rival</td><td>Error</td></tr><tr><td>Freeball</td><td>Todas las opciones</td><td>Buena</td><td>Opciones limitadas</td><td>Ataque único</td><td>Sin ataque estructurado</td><td>Error</td></tr></tbody></table></section><section class="v841-cheat-section" data-cat="dv" data-search="tipos campos especiales sintaxis"><p><b>Fundamentos:</b> S saque, R recepción, E colocación, A ataque, B bloqueo, D defensa, F freeball. La cobertura se registra como D con subtipo C. C solo es un fundamento histórico de VC.</p><p><b>Tipos:</b> H alto/flotante, M medio/flotante en salto, Q rápido/saque en salto, T tenso, U super, N fast, O otro. En S/R usa H/M/Q.</p><p><b>Campos completos:</b> combinación (2), objetivo (1), origen (1), destino/contacto (1), subzona (1), subtipo (1), jugadores (1), especial (1), personal (hasta 5). Escribe ~ en un campo vacío. Los códigos de combinación y llamadas dependen de la plantilla del equipo; no tienen significado universal.</p><p><b>Subtipos:</b> A H fuerte/P suave/T finta; B A asistencia/T intento; R L izquierda/R derecha/W bajo/O dedos/M centro; E 1 una mano/2 dos manos/3 antebrazos/4 otro/5 bajo; D S ataque/C cobertura/B tras bloqueo/E emergencia. A/B jugadores 0–3 o 4 hueco; R 1–9 posición en formación. Especial A: X directo, S/O block-out o error según valoración, N red/let; B I red; S O largo/L izquierda/R derecha/N red/Z árbitro; E U no atacable/I red/Z árbitro; R/D/F U no jugable/X cuerpo/P posición/Z árbitro.</p><p>El motor conserva los códigos históricos y almacena el DV escrito como metadato. Los campos extendidos sin equivalente exacto quedan como referencia. Las reglas de puntuación y los atajos automáticos propios de Data Volley no se sustituyen en esta versión.</p></section>
     </div>
 
     <div class="v841-cheat-foot">
@@ -1270,7 +1068,7 @@
 <script id="vc2072-tactical-insights" src="./vc2072-tactical-intelligence-unified.js?v=20.7.2" defer data-vc-module="true"></script>
 <!-- V20.5.0.3: no requests for 11 CSS paths never committed to GitHub. -->
 <link rel="stylesheet" href="./vc2050-release-health.css?v=20.5.0.3">
-<script id="vc2050-release-health" src="./vc2073-diagnostics-unified.js?v=20.7.3&amp;rev=21.2.7" defer data-vc-module="true"></script>
+<script id="vc2050-release-health" src="./vc2073-diagnostics-unified.js?v=20.7.3&amp;rev=21.2.9" defer data-vc-module="true"></script>
 <!-- V20.5.1 · Read-only code preflight and native substitution access. -->
 <link rel="stylesheet" href="./vc2051-scouting-expert.css?v=20.5.34">
 <!-- V20.5.2: read-only architecture and performance baseline. -->

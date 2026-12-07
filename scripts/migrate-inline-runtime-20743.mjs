@@ -6,6 +6,7 @@
  * Does not touch application data, Supabase or IndexedDB.
  */
 import {readIndexHtml} from './html-source.mjs';
+import {restoreDv229Html,restoreDv229Inline} from './verify-dv229-ui.mjs';
 import {readFileSync,existsSync,writeFileSync} from 'node:fs';
 import {join,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -15,7 +16,7 @@ import assert from 'node:assert/strict';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const manifest=JSON.parse(readFileSync(join(root,'scripts/inline-runtime-manifest-20743.json'),'utf8'));
 const digest=s=>createHash('sha256').update(s).digest('hex');
-const html=readIndexHtml(root);
+const html=restoreDv229Html(readIndexHtml(root));
 const scriptRE=/<script\b(?<attrs>[^>]*)>(?<body>[\s\S]*?)<\/script\s*>/gi;
 const idRE=/\bid="([^"]+)"/;
 const refs=Array.from(html.matchAll(scriptRE)).map(match=>({match,id:match.groups.attrs.match(idRE)?.[1]}));
@@ -49,6 +50,7 @@ export function verifyInlineRuntime(){
    assert.equal(body.split(active).length,2,'Exactly one authorized floating player mount');
    body=body.replace(active,original);
   }
+  if(row.id==='v841-code-cheat-module')body=restoreDv229Inline(body);
   assert.equal(Buffer.byteLength(body),row.bytes,`Incorrect body length ${row.id}`);
   assert.equal(digest(body),row.sha256,`Changed script contents ${row.id}`);
   new Script(body,{filename:row.path});
@@ -108,7 +110,7 @@ export function verifyInlineRuntime(){
   ['./132-vc1642-video-studio-pro.js?v=18.4.5&amp;rev=20.7.14&amp;layout=21.2.3','./132-vc1642-video-studio-pro.js?v=18.4.5&amp;rev=20.7.14'],
   ['./vc20241-data-volley-layout-refinement.css?v=20.7.2&amp;rev=21.2.7','./vc20241-data-volley-layout-refinement.css?v=20.7.2'],
   ['./216-vc20241-data-volley-layout-refinement.js?v=20.7.2&amp;rev=21.2.7','./216-vc20241-data-volley-layout-refinement.js?v=20.7.2'],
-  ['./vc2073-diagnostics-unified.js?v=20.7.3&amp;rev=21.2.7','./vc2073-diagnostics-unified.js?v=20.7.3&amp;rev=20.7.28'],
+  ['./vc2073-diagnostics-unified.js?v=20.7.3&amp;rev=21.2.9','./vc2073-diagnostics-unified.js?v=20.7.3&amp;rev=20.7.28'],
   ['./117-vc1610-smart-video-core.js?v=16.1.0&amp;rev=21.2.7','./117-vc1610-smart-video-core.js?v=16.1.0']
  ];
  for(const [active,original] of nativeLayoutRevisions){

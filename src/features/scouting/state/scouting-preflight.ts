@@ -25,7 +25,7 @@ export interface PreflightResult{
 const SKILLS:Readonly<Record<string,string>>={S:'Saque',R:'Recepción',E:'Colocación',
  A:'Ataque',B:'Bloqueo',D:'Defensa',F:'Freeball',C:'Cobertura'};
 const GRADES=new Set(['#','+','!','-','/','=']);
-const HEAD=/^(R?)(\d{1,3})([SREABDFC])?([#+!\-/=])?(.*)$/;
+const HEAD=/^([RA*]?)(\d{1,3})([SREABDFC])?(?:[HMQTUNO~])?([#+!\-/=])?(.*)$/;
 const clean=(value:unknown)=>String(value??'').trim().toUpperCase().replace(/\s+/g,'');
 const label=(value:unknown)=>String(value??'').slice(0,180);
 
@@ -34,14 +34,14 @@ export function classifyScoutingPreflight(
  raw:unknown,matchPresent:boolean,matchStatus:unknown,parserAvailable:boolean,
  nativeResult?:PreflightNativeResult|null,parserThrew=false):PreflightResult{
  const code=clean(raw);
- if(!code)return {state:'idle',message:'Escribe un código: 7A# · 3R+ · R12S=.',code};
+ if(!code)return {state:'idle',message:'Escribe un código: 7AH# · 3RM+ · a12SQ=.',code};
  if(code.length>140)return {state:'error',message:'Código demasiado largo para previsualizar.',code};
  if(!matchPresent)return {state:'warning',message:'Abre un scouting activo.',code};
  if(matchStatus==='finished')return {state:'warning',message:'El scouting está finalizado. Reábrelo para editar.',code};
  const match=code.match(HEAD);
- if(!match)return {state:'error',message:'Empieza por el dorsal (7A#) o R+dorsal rival (R7A#).',code};
+ if(!match)return {state:'error',message:'Empieza por el dorsal (7AH#) o a+dorsal rival (a7AH#).',code};
  if(!match[3])return {state:'draft',message:`Dorsal ${match[2]} reconocido · falta fundamento (S/R/E/A/B/D/F/C).`,code};
- const side=match[1]?'Rival':'Nuestro',skill=SKILLS[match[3]],rating=match[4];
+ const side=/^[RA]$/.test(match[1])?'Rival':'Nuestro',skill=SKILLS[match[3]],rating=match[4];
  const summary=`${side} · #${match[2]} · ${skill}${rating?' · '+rating:''}`;
  if(!parserAvailable)return {state:'warning',message:`${summary} · motor de validación no disponible.`,code};
  if(parserThrew)return {state:'warning',message:'No se pudo comprobar el borrador. El registro original sigue disponible.',code,summary};

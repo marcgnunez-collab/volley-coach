@@ -1,0 +1,68 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const crypto=require('node:crypto');
+
+const read=name=>require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(require('node:path').resolve(__dirname,'../..'),name);
+const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
+const json=x=>JSON.parse(JSON.stringify(x));
+
+/* Compare the final parser against the verbatim V20.5.38 wrapper fixture.
+ * Only roster lookup and unrelated action normalization are stubbed. */
+function createParser(legacy=false,lexer,extensions){
+ const source=read('021-core-scouting-v150-monolithic.js');
+ const part=(a,b)=>{
+  const i=source.indexOf(a),j=source.indexOf(b,i+a.length);
+  assert.ok(i>=0&&j>i,'native fragment '+a);return source.slice(i,j);
+ };
+ const bits=[
+  part('function v6108NativeLex(raw){','function scoutV6108ParseRaw(raw,m,oldAction=null){'),
+  part('function scoutV6108ParseRaw(raw,m,oldAction=null){','// Quick-code console'),
+  legacy?read('test-audit/fixtures/v20539-direction-block-wrappers.txt'):
+   part('const v20540ParserBase=scoutV6108ParseRaw;','window.v680ParseCode'),
+  part('const v20538ExtensionStats=','/* V20.5.39 · This former V8.6 parser wrapper'),
+  part('function v870LegacyExtension(original){','/* V20.5.39 · This former V8.7 parser wrapper'),
+  part('function v880LegacyExtension(original){','/* V20.5.39 · One canonical extension wrapper'),
+  legacy?read('test-audit/fixtures/v20538-parser-extensions.txt'):
+   part('const v20539ParserBase=scoutV6108ParseRaw;','window.v680ParseCode')
+ ].join('\n');
+ const count={normalize:0,code:0};
+ const context={
+  window:{...(lexer?{VC_SCOUT_LEXER_20537:lexer}:{}),
+   ...(extensions?{VC_SCOUT_EXTENSIONS_20538:extensions}:{})},
+  scoutV6108IsContactSkill:skill=>skill==='R'||skill==='D',
+  scoutV6108NormalizeZoneInput:(skill,start,end)=>({
+   startZone:start||'',endZone:end||'',contactZone:end||start||''}),
+  scoutV6108InferSource:()=>{},
+  scoutFindOwnByNumber:n=>n==='99'?null:{id:Number(n),number:n,name:'TEST'},
+  scoutFindOpponentByNumber:n=>String(n),
+  scoutNormalizeAction:action=>{count.normalize++;return action;},
+  scoutBuildCode:action=>{count.code++;return action.code||'';},
+  v830InferReceptionMeta:()=>{},v840InferBlockTarget:()=>{},
+  v870SkillFromRaw:s=>s.match(/^(?:R)?\d+([SREABDFC])/)?.[1]||'',
+  v880DataVolleyFields:()=>({})
+ };
+ vm.runInNewContext(bits+'\nthis.parseNative=scoutV6108ParseRaw;',context,{timeout:2000});
+ return {parse:(raw,oldAction=null)=>json(context.parseNative(raw,{id:42,status:'live'},oldAction)),
+  count,context};
+}
+
+test('all new Data Volley cheat sheet examples parse with the native engine',()=>{
+ const {parse}=createParser();
+ const examples=[...read('src/app/html/runtime.html').matchAll(/v841UseCode\('([^']+)'\)/g)].map(m=>m[1]);
+ assert.ok(examples.length>=25);
+ for(const code of examples){const result=parse(code);assert.ok(result.action&&!result.error,code+': '+JSON.stringify(result));}
+});
+test('DV team, type and zones retain their typed semantics',()=>{
+ const {parse}=createParser();
+ const a=parse('a12AH#41B').action;assert.equal(a.dvInputCode,'a12AH#41B');assert.equal(a.dvHitType,'H');assert.equal(a.startZone,'4');assert.equal(a.endZone,'1B');
+ assert.equal(parse('7RM#6').action.dvHitType,'M');assert.equal(parse('7AT#').action.attackTempo,'O');assert.equal(parse('7AN#').action.attackTempo,'T');assert.equal(parse('3EQ+K1').action.setterCall,'K1');
+ assert.ok(parse('a12SX#').error);assert.ok(parse('7AH#99Z').error);
+});
+test('historical native codes remain unchanged',()=>{
+ const modern=createParser(),legacy=createParser(true);
+ for(const code of ['12A#.4B>5D::K1~T','R7R+.6A','12A#.4B>C5','3B#.4&12','7E+::31~Q|F%RAP?S1$X','12S#~U','BAD'])assert.deepStrictEqual(modern.parse(code),legacy.parse(code),code);
+});

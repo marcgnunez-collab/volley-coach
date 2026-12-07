@@ -16,7 +16,7 @@ function codeInput(){
  if(state.lastInput?.isConnected&&state.lastInput.getClientRects().length)return state.lastInput;
  return $('v800-code')||input||$('scout-code-input')||null;
 }
-function skillOf(code){return String(code||'').trim().toUpperCase().match(/^(?:R)?\d+([SRAEBDFC])/)?.[1]||''}
+function skillOf(code){return String(code||'').trim().toUpperCase().match(/^[RA*]?\d+([SRAEBDFC])/)?.[1]||''}
 function labelForMode(){
  const skill=skillOf(codeInput()?.value);
  return state.mode==='origin'?'Origen':(['R','D'].includes(skill)?'Contacto':'Destino');
@@ -31,6 +31,23 @@ function setStatus(msg,kind=''){const el=$('vc1613-board-status');if(el){if(el.t
 function replaceLocation(code,zone,mode='destination',previousMode=''){
  const raw=String(code||'').trim().toUpperCase().replace(/\s+/g,'');
  if(!raw||!zone)return raw;
+ const dv=raw.match(/^([A*]?\d{1,2}([SREABDF])([HMQTUNO~]?)[#+!\-/=])(.*)$/);
+ if(dv&&(/^[A*]/.test(dv[1])||dv[3]||/^[1-9]/.test(dv[4]))){
+  const [,head,skill,,tail]=dv;
+  const fixed=tail.match(/^([A-Z][A-Z0-9]|~~)([FCBPS~])([1-9~])([1-9~])([A-D~])([A-Z1-5~])([0-9~])([A-Z~])([A-Z0-9~]{0,5})$/);
+  if(fixed){const fields=tail.split('');if(mode==='origin'&&['S','A'].includes(skill)){fields[3]=zone[0];}else{fields[4]=zone[0];fields[5]=zone[1]||'~';}return head+fields.join('');}
+  if(!['S','A'].includes(skill)){
+   if(!tail||/^[1-9][A-D]?$/.test(tail)||/^\.[1-9][A-D]?$/.test(tail))return head+zone;
+   return raw; // no destructive rewrite of a combination or unknown suffix
+  }
+  const pair=tail.match(/^([1-9])([1-9][A-D]?)$/),native=tail.match(/^\.([1-9][A-D]?)(?:>([1-9][A-D]?))?$/);
+  if(tail&&!pair&&!native)return raw;
+  let origin=pair?.[1]||native?.[1]||'',dest=pair?.[2]||native?.[2]||'';
+  if(native&&!native[2]&&previousMode==='destination'){dest=origin;origin='';}
+  if(mode==='origin')origin=zone;else dest=zone;
+  if(origin&&dest)return head+(origin.length===1?origin+dest:'.'+origin+'>'+dest);
+  return head+'.'+(origin||dest);
+ }
  const idx=raw.search(/[~:%|*^@&?$]/);
  const head=idx<0?raw:raw.slice(0,idx),tail=idx<0?'':raw.slice(idx);
  const p=head.indexOf('.'),base=p<0?head:head.slice(0,p);

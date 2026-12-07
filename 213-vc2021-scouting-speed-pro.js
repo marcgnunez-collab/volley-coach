@@ -19,7 +19,7 @@
  const EVALS=Object.freeze(['#','+','!','-','/','=']);
  const INPUTS=Object.freeze([{input:'v800-code',team:'v800-code-team',number:'v800-code-number',keyboard:'vc1645-direct'},
   {input:'v113-video-code',team:'v113-video-team-select',number:'v113-video-number',keyboard:'vc1645-video'}]);
- const CODE=/^(R?)(\d{1,3})([SREABDFC])?([#+!\-/=])?(.*)$/;
+ const CODE=/^([RA*]?)(\d{1,3})([SREABDFC])?([HMQTUNO~])?([#+!\-/=])?(.*)$/;
  const VALID_START=/^[.:~^@|*%&?$]/;
  const doc=()=>root?.document;
  const byId=id=>doc()?.getElementById(id)||null;
@@ -51,26 +51,26 @@
   const code=clean(raw),m=code.match(CODE);
   if(!m)return null;
   // Never rewrite unknown/malformed text following the recognized header.
-  if(m[5]&&!VALID_START.test(m[5]))return null;
-  return {code,side:m[1],number:m[2],skill:m[3],rating:m[4],tail:m[5]};
+  if(m[6]&&!VALID_START.test(m[6])&&!(m[5]&&(m[4]||/[A*]/.test(m[1])||/^[1-9]/.test(m[6]))))return null;
+  return {code,side:m[1],number:m[2],skill:m[3],rating:m[5],tail:m[6],...(m[4]?{hitType:m[4]}:{})};
  }
  function contextPrefixLegacy(context){
   const number=text(context?.number||'').trim();
   if(!/^\d{1,3}$/.test(number))return null;
   if(context?.team!=='ours'&&context?.team!=='opponent')return null;
-  return (context.team==='opponent'?'R':'')+number;
+  return (context.team==='opponent'&&number.length<=2?'A':context.team==='opponent'?'R':'')+number;
  }
  function applySkillLegacy(raw,skill,context){
   if(!SKILLS.some(x=>x[0]===skill))return null;
   const code=clean(raw);
   if(!code){const prefix=contextPrefixLegacy(context);return prefix?prefix+skill:null;}
   const head=parseHeadLegacy(code);if(!head)return null;
-  return head.side+head.number+skill+(head.rating||'')+head.tail;
+  return head.side+head.number+skill+(head.skill===skill?head.hitType||'':'')+(head.rating||'')+head.tail;
  }
  function applyRatingLegacy(raw,rating){
   if(!EVALS.includes(rating))return null;
   const head=parseHeadLegacy(raw);if(!head||!head.skill)return null;
-  return head.side+head.number+head.skill+rating+head.tail;
+  return head.side+head.number+head.skill+(head.hitType||'')+rating+head.tail;
  }
  function cycleRatingLegacy(raw,step=1){
   const head=parseHeadLegacy(raw);if(!head||!head.skill)return null;
@@ -172,15 +172,15 @@
  function markup(){return `<section id="vc2021-dock" class="vc2021-dock" aria-label="Scouting Speed Pro">
    <div class="vc2021-head"><div><strong>SCOUTING SPEED PRO</strong><small>Completar borrador · nunca registra automáticamente</small><small id="vc2021-draft-engine">Borrador clásico (respaldo)</small><small id="vc2021-register-guard">Precondiciones clásicas</small><small id="vc2021-preparation-engine">Preparación nativa</small><small id="vc2021-lexer-engine">Sintaxis nativa</small><small id="vc2021-extensions-engine">Extensiones nativas</small></div>
    <div class="vc2021-head-actions"><button type="button" data-vc2021-command="focus">Foco código</button><button type="button" data-vc2021-command="court">Ir a pista</button><button type="button" data-vc2021-command="macros">Atajos</button></div></div>
-   <div class="vc2021-grid"><div class="vc2021-group" role="group" aria-label="Fundamentos rápidos"><span>FUNDAMENTO</span><div>${SKILLS.map(([id,label])=>`<button type="button" data-vc2021-skill="${id}" title="${safeHtml(label)} · Solo borrador">${id}</button>`).join('')}</div></div>
+   <div class="vc2021-grid"><div class="vc2021-group" role="group" aria-label="Fundamentos rápidos"><span>FUNDAMENTO · <label for="vc229-hit-type">Tipo DV</label> <select id="vc229-hit-type" aria-label="Tipo de golpe Data Volley"><option value="">—</option><option value="H">H · Alto/flotante</option><option value="M">M · Medio/flotante salto</option><option value="Q">Q · Rápido/saque salto</option><option value="T">T · Tenso</option><option value="U">U · Super</option><option value="N">N · Fast</option><option value="O">O · Otro</option></select></span><div>${SKILLS.filter(([id])=>id!=='C').map(([id,label])=>`<button type="button" data-vc2021-skill="${id}" title="${safeHtml(label)} · Solo borrador">${id}</button>`).join('')}</div></div>
    <div class="vc2021-group" role="group" aria-label="Valoraciones rápidas"><span>VALORACIÓN</span><div>${EVALS.map(code=>`<button type="button" data-vc2021-rating="${code}" title="Valorar como ${code} · Solo borrador">${code}</button>`).join('')}</div></div></div>
    <div class="vc2021-bottom"><button type="button" data-vc2021-command="repeat">Repetir último código</button><button type="button" data-vc2021-command="undo">Deshacer borrador</button>
     <span id="vc2021-target">Código directo</span><code id="vc2021-preview">—</code></div>
    <details class="vc2021-sequence" id="vc2021-sequence-check"><summary>Comprobar secuencia de rally · experimental · solo lectura</summary>
     <div class="vc2021-sequence-row"><label for="vc2021-sequence-input">Códigos separados por espacios</label>
-    <input id="vc2021-sequence-input" type="text" maxlength="512" autocomplete="off" spellcheck="false" placeholder="*12S+ .04R+ *10A#">
+    <input id="vc2021-sequence-input" type="text" maxlength="512" autocomplete="off" spellcheck="false" placeholder="a12SM+ 4RM#6 10AH#45D">
     <button type="button" data-vc2021-command="sequence">Comprobar secuencia</button></div>
-    <p id="vc2021-sequence-status" role="status" aria-live="polite">Usa * para equipo propio y . para rival. No registra acciones ni aplica puntos.</p>
+    <p id="vc2021-sequence-status" role="status" aria-live="polite">Usa a para rival y * opcional para propio. No registra acciones ni aplica puntos.</p>
    </details>
    <p id="vc2021-status" role="status" aria-live="polite">Alt+1–8: macros existentes · Alt+↑: recuperar código · Alt+.: siguiente valoración.</p>
   </section>`;}
@@ -217,7 +217,8 @@
    if(b.dataset.vc2021Command==='undo')b.disabled=!ready||!revision||revision.input!==target?.input||revision.matchId!==text(getMatch()?.id)||revision.after!==input?.value;
    else b.disabled=!ready;
   });
-  const val=clean(input?.value);const label=target?.input==='v113-video-code'?'Vídeo + código':'Código directo';
+  const val=clean(input?.value);const typeSelect=byId('vc229-hit-type'),head=parseHeadLegacy(val);if(typeSelect){typeSelect.disabled=!ready||!head?.skill||head.side==='R'||head.skill==='C'||head.number.length>2;typeSelect.value=head?.hitType||'';for(const opt of typeSelect.options||[])opt.disabled=!!opt.value&&['S','R'].includes(head?.skill)&&!['H','M','Q'].includes(opt.value);}
+  const label=target?.input==='v113-video-code'?'Vídeo + código':'Código directo';
   const preview=byId('vc2021-preview'),at=byId('vc2021-target');
   const engine=byId('vc2021-draft-engine'),typed=!!draftBridge();
   dock.dataset.vc20532Draft=typed?'typescript':'classic';
@@ -322,6 +323,15 @@
   else if(button.dataset.vc2021Command==='sequence')checkSequence();
  }
  function onInput(event){
+  if(event.target?.id==='vc229-hit-type'){
+   const target=selectedTarget(),head=parseHeadLegacy(target&&byId(target.input)?.value),type=event.target.value;
+   if(head?.skill&&head.side!=='R'&&head.skill!=='C'&&head.number.length<=2&&/^[HMQTUNO]?$/.test(type)&&(!['S','R'].includes(head.skill)||!type||['H','M','Q'].includes(type))){
+    // Do not strip a type from compact advanced notation; keep the explicit empty slot.
+    const next=(head.side||'')+head.number+head.skill+(type||'~')+(head.rating||'')+head.tail;
+    setDraft(target,next,'Tipo DV '+(type||'sin especificar'));
+   }
+   return;
+  }
   if(event.target?.id==='vc2021-sequence-input'){
    const status=byId('vc2021-sequence-status');
    if(status){status.dataset.state='empty';status.textContent='Secuencia modificada. Pulsa Comprobar secuencia para revisar.';}

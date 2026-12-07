@@ -16,7 +16,7 @@
  const VERSION='20.5.1';
  const SKILLS={S:'Saque',R:'Recepción',E:'Colocación',A:'Ataque',B:'Bloqueo',D:'Defensa',F:'Freeball',C:'Cobertura'};
  const GRADES=new Set(['#','+','!','-','/','=']);
- const HEAD=/^(R?)(\d{1,3})([SREABDFC])?([#+!\-/=])?(.*)$/;
+ const HEAD=/^([RA*]?)(\d{1,3})([SREABDFC])?(?:[HMQTUNO~])?([#+!\-/=])?(.*)$/;
  const IDS=['v800-code','v113-video-code'];
  const clean=x=>String(x??'').trim().toUpperCase().replace(/\s+/g,'');
  const escape=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -26,14 +26,14 @@
  let lastEngine='classic';
  function inspectLegacy(raw,match,nativeParser){
   const code=clean(raw);
-  if(!code)return {state:'idle',message:'Escribe un código: 7A# · 3R+ · R12S=.',code};
+  if(!code)return {state:'idle',message:'Escribe un código: 7AH# · 3RM+ · a12SQ=.',code};
   if(code.length>140)return {state:'error',message:'Código demasiado largo para previsualizar.',code};
   if(!match)return {state:'warning',message:'Abre un scouting activo.',code};
   if(match.status==='finished')return {state:'warning',message:'El scouting está finalizado. Reábrelo para editar.',code};
   const m=code.match(HEAD);
-  if(!m)return {state:'error',message:'Empieza por el dorsal (7A#) o R+dorsal rival (R7A#).',code};
+  if(!m)return {state:'error',message:'Empieza por el dorsal (7AH#) o a+dorsal rival (a7AH#).',code};
   if(!m[3])return {state:'draft',message:`Dorsal ${m[2]} reconocido · falta fundamento (S/R/E/A/B/D/F/C).`,code};
-  const side=m[1]?'Rival':'Nuestro',skill=SKILLS[m[3]],rating=m[4];
+  const side=/^[RA]$/.test(m[1])?'Rival':'Nuestro',skill=SKILLS[m[3]],rating=m[4];
   const summary=`${side} · #${m[2]} · ${skill}${rating?' · '+rating:''}`;
   if(typeof nativeParser!=='function')return {state:'warning',message:`${summary} · motor de validación no disponible.`,code};
   try{
@@ -157,7 +157,7 @@
     // Publish a bounded preflight fact, not a scouting action. Only complete
     // head drafts are relevant; reset the dedupe key when an input is emptied.
     if(!result.code){published.delete(id);continue;}
-    if(!/^(?:R)?\d+[SREABDFC]/.test(result.code)||result.code.length>140)continue;
+    if(!/^[RA*]?\d+[SREABDFC]/.test(result.code)||result.code.length>140)continue;
     const signature=JSON.stringify([match?.id??null,result.code,result.state,result.nativeShape||null]);
     if(signature===published.get(id))continue;
     published.set(id,signature);
