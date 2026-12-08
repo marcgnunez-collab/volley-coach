@@ -185,5 +185,6 @@
   "vc21216-match-setup.test.cjs",
   "vc21217-professional-code-list.test.cjs",
   "vc21218-match-control.test.cjs",
-  "vc21219-keyboard.test.cjs"
+  "vc21219-keyboard.test.cjs",
+  "vc21220-rally-verification.test.cjs"
 ]
