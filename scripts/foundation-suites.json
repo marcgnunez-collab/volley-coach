@@ -194,5 +194,6 @@
   "vc2131-dv-reference-statistics.test.cjs",
   "vc2132-setter-reference.test.cjs",
   "vc2133-setter-parity.test.cjs",
-  "vc2134-video-court-calibration.test.cjs"
+  "vc2134-video-court-calibration.test.cjs",
+  "vc2140-design-system.test.cjs"
 ]

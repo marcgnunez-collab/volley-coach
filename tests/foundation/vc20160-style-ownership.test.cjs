@@ -48,6 +48,7 @@ test('all 35 canonical stylesheets retain their historical cascade and stable pu
  for(const [name,source] of Object.entries(STYLE_SOURCES)){
   assert.equal(fs.existsSync(path.join(root,name)),false,name);
   let original=read(source);
+  if(name==='vc2071-professional-workspaces-unified.css')original=Buffer.from(require('../../test-audit/fixtures/dv229-historical.cjs').designStyle(original.toString('utf8')));
   if(name==='vc193161-distribution-intelligence.css'){
    const at=original.indexOf(Buffer.from('\n/* VC2130_ROTATION_ATLAS_BEGIN */'));assert.ok(at>0);
    assert.equal(crypto.createHash('sha256').update(original.subarray(at)).digest('hex'),'6b05f5fdaa191acc9e3541347c36701ed5b4b1ae4b91fea6bf0dd1f7fcf8d877','approved rotation atlas CSS');original=original.subarray(0,at);
@@ -82,5 +83,7 @@ test('root cleanup does not hide stylesheet bytes or omit initial assets',async(
  const added=Buffer.byteLength(elite.slice(elite.indexOf('/* VC210_ELITE_PREVIEW_BEGIN')));
  const setup=read(STYLE_SOURCES['vc2023-professional-scouting-workspace.css']);
  const setupAt=setup.indexOf(Buffer.from('\n/* VC216_MATCH_SETUP_BEGIN */'));assert.ok(setupAt>0);
- assert.equal(metrics.totalStylesheetBytes,1335059+added+setup.length-setupAt+2489);
+ const design=read(STYLE_SOURCES['vc2071-professional-workspaces-unified.css']);
+ const delta=design.length-Buffer.byteLength(require('../../test-audit/fixtures/dv229-historical.cjs').designStyle(design.toString('utf8')));
+ assert.equal(metrics.totalStylesheetBytes,1335059+added+setup.length-setupAt+2489+delta);
 });

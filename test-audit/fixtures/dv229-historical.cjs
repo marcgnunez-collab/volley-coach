@@ -6,4 +6,5 @@ function reverse(source,rows){
 }
 function core(source){return reverse(source,require('./dv229-approved-core.json'));}
 function workspace(name,source){const rows=require('./dv229-approved-workspaces.json')[name];return rows?reverse(source,rows):source;}
-module.exports={core,workspace};
+function designStyle(source){return reverse(source,require('./vc2140-style-migration.json'));}
+module.exports={core,workspace,designStyle};

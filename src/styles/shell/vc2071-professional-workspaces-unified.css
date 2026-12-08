@@ -5,22 +5,37 @@
  * Loaded LAST, scoped to vc-design-v1 so it is reversible.
  */
 body.v11-shell.vc-design-v1 {
-  --vc-ui-font: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
-  --vc-ui-navy: #102a46;
-  --vc-ui-navy-deep: #081d35;
-  --vc-ui-blue: #146bcb;
+  --vc-ui-font: "Segoe UI", ui-sans-serif, system-ui, -apple-system, Arial, sans-serif;
+  --vc-ui-mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  --vc-ui-navy: #10283f;
+  --vc-ui-navy-deep: #081d30;
+  --vc-ui-blue: #1268cf;
   --vc-ui-electric: #1682ef;
-  --vc-ui-blue-soft: #eaf3ff;
-  --vc-ui-ink: #15314d;
-  --vc-ui-muted: #617b95;
-  --vc-ui-bg: #f3f6fb;
+  --vc-ui-blue-soft: #e8f1fb;
+  --vc-ui-ink: #172e44;
+  --vc-ui-muted: #526779;
+  --vc-ui-bg: #f4f6f9;
   --vc-ui-surface: #ffffff;
-  --vc-ui-surface-subtle: #f8fafd;
-  --vc-ui-line: #dce6f0;
-  --vc-ui-line-strong: #c2d4e7;
-  --vc-ui-shadow: 0 3px 14px rgba(14, 43, 73, .055);
-  --vc-ui-radius: 12px;
-  --vc-ui-radius-sm: 8px;
+  --vc-ui-surface-subtle: #f7f9fb;
+  --vc-ui-line: #dce4ec;
+  --vc-ui-line-strong: #b7c8d8;
+  --vc-ui-shadow: none;
+  --vc-ui-radius: 9px;
+  --vc-ui-radius-sm: 6px;
+  --vc-ui-space-1: 4px;
+  --vc-ui-space-2: 8px;
+  --vc-ui-space-3: 12px;
+  --vc-ui-space-4: 16px;
+  --vc-ui-space-5: 24px;
+  --vc-ui-text-xs: 11px;
+  --vc-ui-text-sm: 12px;
+  --vc-ui-text: 13px;
+  --vc-ui-title: 22px;
+  --vc-ui-control: 34px;
+  --vc-ui-focus: #1268cf;
+  --vc-ui-success: #198459;
+  --vc-ui-warning: #8f5c13;
+  --vc-ui-danger: #b42338;
   --vc17-navy: var(--vc-ui-navy);
   --vc17-blue: var(--vc-ui-blue);
   --vc17-muted: var(--vc-ui-muted);
@@ -34,7 +49,7 @@ body.v11-shell.vc-design-v1 {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
-body.v11-shell.vc-design-v1 :is(h1,h2,h3,h4,h5,h6,p,small,label,button,input,select,textarea,th,td,summary,a,b,strong,code,output) {
+body.v11-shell.vc-design-v1 :is(h1,h2,h3,h4,h5,h6,p,small,label,button,input,select,textarea,th,td,summary,a,b,strong,output) {
   font-family: var(--vc-ui-font) !important;
 }
 body.v11-shell.vc-design-v1 :is(button,select,input,textarea) { letter-spacing: normal; }
@@ -47,8 +62,8 @@ body.v11-shell.vc-design-v1 :is(button:disabled,select:disabled,input:disabled) 
 
 /* The shell remains the same navigation; identity and visual rhythm converge. */
 body.v11-shell.vc-design-v1 #v11-sidebar {
-  background: linear-gradient(180deg,#091c34 0%,#102f53 100%) !important;
-  border-right: 1px solid #24415f !important;
+  background: var(--vc-ui-navy) !important;
+  border-right: 1px solid #29445c !important;
   scrollbar-color: #365672 transparent;
 }
 body.v11-shell.vc-design-v1 #v11-sidebar .vc17-brand-mark {
@@ -73,9 +88,9 @@ body.v11-shell.vc-design-v1 #v11-sidebar .vc17-subnav button.active {
   background: #244b78 !important; border-left: 3px solid #7dc0ff !important;
 }
 body.v11-shell.vc-design-v1 #v11-topbar {
-  background: rgba(255,255,255,.985) !important;
+  background: var(--vc-ui-surface) !important;
   border-bottom: 1px solid var(--vc-ui-line) !important;
-  box-shadow: 0 2px 12px rgba(16,42,70,.05) !important;
+  box-shadow: none !important;
 }
 body.v11-shell.vc-design-v1 .v11-topbar-left h1 { color: var(--vc-ui-navy) !important; font-size: 18px !important; font-weight: 800 !important; }
 body.v11-shell.vc-design-v1 .v11-topbar-left span { color: var(--vc-ui-muted) !important; font-size: 10px !important; }
@@ -255,8 +270,8 @@ body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc157-toolbar{
   margin:0!important;box-shadow:0 5px 18px rgba(12,47,80,.035)!important;
 }
 body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc157-toolbar::before{
-  content:'CONTEXTO COMPARTIDO · PARTIDO / EQUIPO / SET / ROTACIÓN / COMPLEJO';
-  display:block;color:#4c6f90;font-size:10px;font-weight:850;letter-spacing:.065em;margin:0 0 8px;
+  content:'Filtros del análisis';
+  display:block;color:var(--vc-ui-muted);font-size:var(--vc-ui-text-sm);font-weight:600;letter-spacing:normal;margin:0 0 6px;
 }
 body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc157-toolbar .vc157-filterbar{
   display:grid!important;grid-template-columns:minmax(200px,2fr) auto repeat(4,minmax(118px,1fr))!important;
@@ -277,49 +292,58 @@ body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193194-workspace{
   border-radius:0 0 12px 12px!important;background:#f2f6fb!important;
   box-shadow:0 8px 20px rgba(13,47,82,.035);
 }
-body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193194-head{
-  background:#fff!important;border-bottom:1px solid #e2eaf3!important;padding:15px 18px!important;
-  color:#122e4c!important;
+/* VC21.4 · Shared workspace components. Explicit opt-in; no rules target native video or scoring controls. */
+body.v11-shell.vc-design-v1 .vc-ds-page-head {
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  gap:var(--vc-ui-space-3);padding:var(--vc-ui-space-3) var(--vc-ui-space-4);
+  color:var(--vc-ui-ink);background:var(--vc-ui-surface);
+  border-bottom:1px solid var(--vc-ui-line);min-width:0;
 }
-body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193194-head small{
-  color:#2875b4!important;font-size:10px!important;letter-spacing:.08em!important;
+body.v11-shell.vc-design-v1 .vc-ds-page-title {min-width:0;flex:1 1 190px}
+body.v11-shell.vc-design-v1 .vc-ds-page-title h2 {
+  color:var(--vc-ui-ink);font:650 var(--vc-ui-title)/1.2 var(--vc-ui-font)!important;
+  letter-spacing:-.025em;margin:0!important;
 }
-body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193194-head h2{
-  color:#102b49!important;font-size:20px!important;font-weight:850!important;letter-spacing:-.03em!important;
+body.v11-shell.vc-design-v1 .vc-ds-page-title p {
+  color:var(--vc-ui-muted);font-size:var(--vc-ui-text-sm);margin:var(--vc-ui-space-1) 0 0!important;
 }
-body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193194-head p{
-  color:#678098!important;font-size:12px!important;
+body.v11-shell.vc-design-v1 .vc-ds-actions {display:flex;align-items:center;flex-wrap:wrap;gap:var(--vc-ui-space-2);min-width:0}
+body.v11-shell.vc-design-v1 .vc-ds-actions .vc-ds-button {
+  font:600 var(--vc-ui-text-sm)/1.3 var(--vc-ui-font)!important;
+  min-height:var(--vc-ui-control);padding:7px 12px;
+  color:var(--vc-ui-ink)!important;background:var(--vc-ui-surface)!important;
+  border:1px solid var(--vc-ui-line-strong)!important;border-radius:var(--vc-ui-radius-sm)!important;
+  box-shadow:none!important;text-transform:none!important;letter-spacing:normal!important;
 }
-body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193194-head .vc19310-actions button{
-  background:#f5f9fe!important;color:#285a88!important;border:1px solid #cfdfed!important;
-  border-radius:7px!important;min-height:35px!important;font-size:11px!important;
+body.v11-shell.vc-design-v1 .vc-ds-actions .vc-ds-button:hover:not(:disabled) {background:var(--vc-ui-blue-soft)!important}
+body.v11-shell.vc-design-v1 .vc-ds-actions .vc-ds-button:disabled {opacity:.55;cursor:not-allowed}
+body.v11-shell.vc-design-v1 .vc-ds-actions .vc-ds-button[data-variant="primary"] {color:white!important;background:var(--vc-ui-blue)!important;border-color:var(--vc-ui-blue)!important}
+body.v11-shell.vc-design-v1 .vc-ds-actions .vc-ds-button[data-variant="primary"]:hover:not(:disabled) {background:#0b57b4!important}
+body.v11-shell.vc-design-v1 .vc-ds-tabs {
+  display:flex;align-items:stretch;gap:var(--vc-ui-space-4);overflow-x:auto;
+  padding:0 var(--vc-ui-space-4);background:var(--vc-ui-surface);border-bottom:1px solid var(--vc-ui-line);
+  min-width:0;scrollbar-width:thin;
 }
-body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193194-head .vc19310-actions button:first-child{
-  background:#166bc8!important;color:#fff!important;border-color:#166bc8!important;
+body.v11-shell.vc-design-v1 .vc-ds-tabs button[role="tab"] {
+  flex:0 0 auto;min-height:42px;padding:8px 2px;
+  color:var(--vc-ui-muted)!important;background:transparent!important;
+  border:0!important;border-bottom:2px solid transparent!important;border-radius:0!important;
+  box-shadow:none!important;font:600 var(--vc-ui-text)/1.25 var(--vc-ui-font)!important;
+  letter-spacing:normal!important;text-transform:none!important;white-space:nowrap;
 }
-/* Five main workspaces. Keep all eight engines reachable in contextual sub-tabs. */
-body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193194-main-nav{
-  display:grid!important;grid-template-columns:repeat(5,minmax(132px,1fr))!important;
-  gap:4px!important;background:#fff!important;padding:8px 10px!important;
-  border-bottom:1px solid #dce6f1!important;overflow-x:auto!important;
-}
-body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193194-main-nav button{
-  border:1px solid transparent!important;border-radius:8px!important;background:#fff!important;
-  padding:10px 12px!important;min-height:62px!important;display:flex!important;
-  gap:4px!important;align-items:flex-start!important;text-align:left!important;
-  white-space:normal!important;
-}
-body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193194-main-nav button strong{
-  font-size:12px!important;line-height:1.2!important;color:#345775!important;
-}
-body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193194-main-nav button small{
-  font-size:10px!important;color:#7b91a7!important;line-height:1.2!important;
-}
-body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193194-main-nav button[aria-selected="true"]{
-  background:#eaf3ff!important;border-color:#bdd5ee!important;box-shadow:inset 3px 0 #146bcb!important;
-}
-body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193194-main-nav button[aria-selected="true"] strong{
-  color:#165894!important;
+body.v11-shell.vc-design-v1 .vc-ds-tabs button[role="tab"] strong {font-weight:inherit;color:inherit}
+body.v11-shell.vc-design-v1 .vc-ds-tabs button[aria-selected="true"] {color:var(--vc-ui-blue)!important;border-bottom-color:var(--vc-ui-blue)!important;font-weight:700!important}
+body.v11-shell.vc-design-v1 .vc-ds-tabs button[role="tab"]:hover {color:var(--vc-ui-blue)!important}
+body.v11-shell.vc-design-v1 :is(.vc-ds-tabs,.vc-ds-actions) button:focus-visible {outline:2px solid var(--vc-ui-focus)!important;outline-offset:-3px}
+/* Reusable surfaces, numeric values and density; future modules adopt these classes explicitly. */
+body.v11-shell.vc-design-v1 .vc-ds-panel {background:var(--vc-ui-surface);border:1px solid var(--vc-ui-line);border-radius:var(--vc-ui-radius);padding:var(--vc-ui-space-4);min-width:0}
+body.v11-shell.vc-design-v1 .vc-ds-number {font-variant-numeric:tabular-nums}
+body.v11-shell.vc-design-v1 .vc-ds-code {font-family:var(--vc-ui-mono)!important;font-variant-numeric:tabular-nums}
+body.v11-shell.vc-design-v1 .vc-ds-muted {color:var(--vc-ui-muted);font-size:var(--vc-ui-text-sm)}
+@media(max-width:650px){
+ body.v11-shell.vc-design-v1 .vc-ds-page-head {padding:var(--vc-ui-space-3)}
+ body.v11-shell.vc-design-v1 .vc-ds-page-title h2 {font-size:19px!important}
+ body.v11-shell.vc-design-v1 .vc-ds-tabs {gap:var(--vc-ui-space-3);padding:0 var(--vc-ui-space-3)}
 }
 body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193194-subnav{
   display:flex;flex-wrap:wrap;gap:6px;padding:9px 16px;background:#f7faff;
@@ -426,23 +450,22 @@ body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193194-eval-row b{
 }
 @media(max-width:1300px){
  body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc157-toolbar .vc157-filterbar{grid-template-columns:repeat(3,minmax(0,1fr))!important}
- body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193194-main-nav{grid-template-columns:repeat(5,minmax(132px,1fr))!important}
+ /* VC2140 retired 140 */
 }
 @media(max-width:950px){
  body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193194-data-grid{grid-template-columns:minmax(0,1fr)}
- body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193194-head{align-items:flex-start!important;flex-direction:column!important}
+ /* VC2140 retired 141 */
  body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193194-contextbar{align-items:flex-start!important;flex-direction:column!important}
 }
 @media(max-width:650px){
  body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc157-toolbar{padding:10px!important}
  body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc157-toolbar .vc157-filterbar{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
  body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc157-match-field{grid-column:1/-1}
- body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193194-main-nav{display:flex!important;gap:5px!important;scroll-snap-type:x mandatory}
- body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193194-main-nav button{flex:0 0 143px!important;scroll-snap-align:start}
+ /* VC2140 retired 286 */
  body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193194-selection-dock{flex-wrap:wrap}
  body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193194-selection-dock button{width:100%!important}
  body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active #vc19310-body{padding:9px!important}
- body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193194-head h2{font-size:18px!important}
+ /* VC2140 retired 104 */
 }
 /* VC2071_SOURCE_END:vc193194-analysis-workspace.css */
 /* VC2071_SOURCE_BEGIN:vc193195-tactical-tables.css */
