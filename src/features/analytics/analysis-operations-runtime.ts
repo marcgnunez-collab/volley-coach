@@ -1,3 +1,4 @@
+import {summarizeDVReference,type DVSkill,type DVRule,type DVReferenceSummary} from '../../domain/dv-reference-statistics';
 /* V20.5.25 · Read-only bridge for Data Engine filtering, evaluation and coverage.
  * Instrumentation contains numbers only; it never keeps native scouting data.
  */
@@ -22,6 +23,7 @@ export interface AnalysisOperationsBridge{
  readonly points:(rallies:readonly NormalizedRally[]|null|undefined,teamId:unknown)=>PointsSummary|null;
  readonly coverage:(data:NormalizedAnalysis)=>CoverageSummary;
  readonly reconcile:(data:Pick<NormalizedAnalysis,'rallies'>,previous:unknown,teamId:unknown)=>PointsReconciliation|null;
+ readonly reference:(contacts:readonly NormalizedContact[],skill:DVSkill,rule?:DVRule)=>DVReferenceSummary;
  readonly diagnostics:()=>Readonly<AnalysisOperationDiagnostics>;
 }
 export type AnalysisOperationsWindow=Window&{
@@ -63,6 +65,7 @@ export function installAnalysisOperationsBridge(win:AnalysisOperationsWindow):Re
   coverage:(data:NormalizedAnalysis)=>measure('coverage',()=>inspectAnalysisCoverage(data)),
   reconcile:(data:Pick<NormalizedAnalysis,'rallies'>,previous:unknown,teamId:unknown)=>
    measure('reconcile',()=>reconcileAnalysisPoints(data,previous,teamId)),
+  reference:(contacts:readonly NormalizedContact[],skill:DVSkill,rule?:DVRule)=>summarizeDVReference(contacts,skill,rule),
   diagnostics:()=>Object.freeze({readOnly:true as const,operations,filters,evaluations,points,
    coverage,reconciliations,failures,slowOperations,lastMs,
    averageMs:Math.round(averageMs*100)/100,maxMs,budgetMs:16 as const})

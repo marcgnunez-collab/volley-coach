@@ -151,6 +151,7 @@ export {installMultiDeviceAPI,mountMultiDevicePanel};
 export {mountRallyShadowPanel};
 export {attackEfficiency,sideOutBreakPoint} from './domain/statistics';
 export {wholePercent,tenthPercent,attackRate} from './domain/statistical-rates';
+export {summarizeDVReference,validDVRule,DV_REFERENCE_PROFILE,DV_GRADES} from './domain/dv-reference-statistics';
 export {inspectSubstitution} from './domain/substitutions';
 export {inspectMatchDomain,mountDomainDiagnostic};
 export {classifyPreflight,createShadowSession} from './domain/shadow-validation';
