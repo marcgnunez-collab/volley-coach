@@ -10,10 +10,10 @@
  if(root){root.VC_PRO_ANALYSIS_19310=api;if(root.document)api.mount(root);}
 })(typeof window!=='undefined'?window:null,function(){
  'use strict';
- const VERSION='19.3.19.4',WORKSPACE_VERSION='19.3.19.5';
- const SPACES=[['skills','Fundamentos','Acciones y jugadores'],['match','Match Analysis','Tablas y K1/K2'],['distribution','Distribution','Colocador y ataque'],['court','Court Analysis','Zonas y trayectorias'],['search','Rally Search','Búsquedas tácticas'],['video','Video Analysis','Rallies y vídeo'],['montage','Video Montage','Clips y anotaciones'],['worksheets','Worksheets','Hojas e informes']];
+ const VERSION='19.3.19.4',WORKSPACE_VERSION='21.3.0';
+ const SPACES=[['skills','Fundamentos','Acciones y jugadores'],['match','Match Analysis','Tablas y K1/K2'],['atlas','Rotaciones','Seis pistas por fundamento'],['distribution','Distribution','Colocador y ataque'],['court','Court Analysis','Zonas y trayectorias'],['search','Rally Search','Búsquedas tácticas'],['video','Video Analysis','Rallies y vídeo'],['montage','Video Montage','Clips y anotaciones'],['worksheets','Worksheets','Hojas e informes']];
  const GROUPS=[
-  {id:'overview',title:'Resumen',description:'Partido y rotaciones',spaces:['match']},
+  {id:'overview',title:'Resumen',description:'Partido y rotaciones',spaces:['match','atlas']},
   {id:'skills',title:'Fundamentos',description:'Jugadores y acciones',spaces:['skills']},
   {id:'tactics',title:'Análisis táctico',description:'Colocadores y pistas',spaces:['distribution','court']},
   {id:'review',title:'Búsqueda y vídeo',description:'Rallies y clips',spaces:['search','video','montage']},
@@ -21,7 +21,7 @@
  ];
  const GROUP_DEFAULT={overview:'match',skills:'skills',tactics:'distribution',review:'search',reports:'worksheets'};
  const GROUP_FOR_SPACE=Object.fromEntries(GROUPS.flatMap(group=>group.spaces.map(space=>[space,group.id])));
- const SUBTAB_LABELS={distribution:'Distribución',court:'Análisis de pista',search:'Buscar rallies',video:'Vídeo y contactos',montage:'Video Montage'};
+ const SUBTAB_LABELS={match:'Resumen del partido',atlas:'Seis rotaciones',distribution:'Distribución',court:'Análisis de pista',search:'Buscar rallies',video:'Vídeo y contactos',montage:'Video Montage'};
  const SKILLS={S:'Saque',R:'Recepción',E:'Colocación',A:'Ataque',B:'Bloqueo',D:'Defensa',F:'Freeball',C:'Control'};
  const val=x=>String(x??'').trim();
  const esc=x=>val(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -82,7 +82,7 @@
  }
  function createShell(doc){
   const node=doc.createElement('section');node.id='vc19310-workspace';node.className='vc19310-workspace vc193194-workspace';
-  node.innerHTML=`<header class="vc19310-head vc193194-head"><div class="vc193194-heading"><small>VOLLEY COACH PRO · V${WORKSPACE_VERSION}</small><h2>Centro de análisis</h2><p>El mismo scouting, del resumen al vídeo y a los informes.</p></div><div class="vc19310-actions"><button type="button" data-vc19310-command="refresh">Actualizar datos</button><button type="button" data-vc19310-command="official">PDF oficial</button><button type="button" data-vc19310-command="advanced">Herramientas anteriores</button></div></header>
+  node.innerHTML=`<header class="vc19310-head vc193194-head"><div class="vc193194-heading"><small>VOLLEY COACH PRO · V${WORKSPACE_VERSION}</small><h2>Analysis Professional</h2><p>Partido · fundamentos · rotaciones · táctica · vídeo · informes.</p></div><div class="vc19310-actions"><button type="button" data-vc19310-space="atlas">Seis rotaciones</button><button type="button" data-vc19310-command="refresh">Actualizar datos</button><button type="button" data-vc19310-command="official">PDF oficial</button><button type="button" data-vc19310-command="advanced">Herramientas anteriores</button></div></header>
    <nav class="vc19310-nav vc193194-main-nav" role="tablist" aria-label="Áreas del centro de análisis">${GROUPS.map((group,i)=>`<button type="button" role="tab" data-vc193194-group="${group.id}" aria-selected="${i===0}" aria-controls="vc19310-body"><strong>${group.title}</strong><small>${group.description}</small></button>`).join('')}</nav>
    <nav class="vc193194-subnav" role="tablist" aria-label="Herramientas del área" hidden></nav>
    <div class="vc19310-subbar vc193194-contextbar"><div><strong id="vc19310-match-label">Sin scouting seleccionado</strong><span id="vc19310-sample" aria-live="polite">Selecciona un partido para comenzar</span></div><span class="vc193194-readonly">Consulta en vivo del scouting · sin copias de estadísticas</span></div>
@@ -90,7 +90,7 @@
    <div id="vc19310-body" role="tabpanel"></div><div class="vc19310-status" role="status" aria-live="polite"></div>`;
   return node;
  }
- function initialState(){return {space:'match',skill:'A',lastByGroup:{},selections:{},advanced:false,zone:null,courtSkill:'A',courtMode:'destination',searchMode:'codes',search:{status:'closed'},searchPreset:'',searchResults:[],selected:null,sort:'count'};}
+ function initialState(){return {atlas:atlasDefaults(),space:'match',skill:'A',lastByGroup:{},selections:{},advanced:false,zone:null,courtSkill:'A',courtMode:'destination',searchMode:'codes',search:{status:'closed'},searchPreset:'',searchResults:[],selected:null,sort:'count'};}
  function tableHtml(columns,rows){return `<div class="vc19310-scroll"><table><thead><tr>${columns.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.join('')||`<tr><td colspan="${columns.length}">Sin datos codificados para este filtro</td></tr>`}</tbody></table></div>`;}
  function filterCourtRallies(rallies,contacts,skill,kind,zoneNo){if(!zoneNo)return rallies;const zoneField=kind==='origin'?'startZone':kind==='destination'?'endZone':skill==='E'?'setTarget':skill==='R'?'contactZone':'endZone';const keys=new Set(contacts.filter(c=>c.skill===skill&&c.fields?.[zoneField]?.zone===zoneNo).map(c=>c.rallyKey));return rallies.filter(r=>keys.has(r.key));}
  function evidenceHtml(rallies){const subset=rallies.slice(-80).reverse();return `<aside class="vc19310-panel vc19310-evidence"><div class="vc19310-panelhead"><strong>JUGADAS Y EVIDENCIA</strong><span>${rallies.length} rallies</span></div><div class="vc19310-rallies">${subset.map(r=>`<button type="button" class="vc19310-rally" data-vc19310-rally="${esc(r.key)}"><b>S${r.set} · #${r.index}</b><span>${r.winner==='ours'?'Punto propio':r.winner==='opponent'?'Punto rival':'Sin cerrar'} · ${r.serving==='ours'?'Saque propio':r.serving==='opponent'?'Saque rival':'Saque desconocido'}</span></button>`).join('')||'<p class="vc19310-note">No hay rallies con estos filtros.</p>'}</div><div class="vc19310-video-box"><div class="vc19310-screen"><span>▶</span><strong>VÍDEO VINCULADO</strong><small>Se abre en el reproductor de Video Studio</small></div><p data-vc19310-detail>Selecciona una jugada.</p><button type="button" data-vc19310-command="play" disabled>Abrir rally en vídeo</button></div></aside>`;}
@@ -146,6 +146,34 @@
  function worksheetsView(ctx,projection){const base=projection.base,contacts=base.contacts.filter(c=>c.team===ctx.team),rows=Object.keys(SKILLS).map(skill=>{const r=contacts.filter(c=>c.skill===skill);const rated=r.filter(c=>c.evaluation);return `<tr><th>${esc(SKILLS[skill])}</th><td>${r.length}</td><td>${rated.length}</td><td>${r.filter(c=>['#','+'].includes(c.evaluation)).length}</td><td>${format(pct(r.filter(c=>['#','+'].includes(c.evaluation)).length,rated.length))}</td></tr>`});
   return `<div class="vc19310-grid vc19310-grid-worksheets"><section class="vc19310-panel"><div class="vc19310-panelhead"><strong>HOJAS DE ANÁLISIS</strong><span>Vista compacta · solo lectura</span></div>${tableHtml(['Fundamento','Acciones','Evaluadas','Positivas','% positivo'],rows)}<p class="vc19310-note">Las hojas configurables y el editor de informes existentes siguen disponibles sin modificar su almacenamiento.</p><div class="vc19310-work-buttons"><button type="button" data-vc19310-legacy-page="players:builder">Abrir hojas configurables</button><button type="button" data-vc19310-legacy-page="players:sheet">Hoja oficial</button><button type="button" data-vc19310-legacy-page="reports:">Informes Pro</button><button type="button" data-vc19310-command="official">PDF oficial</button></div></section><section class="vc19310-panel"><h3>Base de las hojas</h3><p>Equipo: ${ctx.team==='ours'?'nuestro':'rival'}</p><p>${base.rallies.length} rallies · ${contacts.length} contactos</p><p>Los cálculos heredados se conservan para comparación y se validarán antes de sustituirlos por fórmulas configurables.</p></section></div>`;
  }
+ // V21.3.0: read-only cross-foundation rotation atlas, on the same projection.
+ const ATLAS_ROTATIONS=[1,6,5,4,3,2],ATLAS_ZONES=[4,3,2,7,8,9,5,6,1];
+ const atlasDefaults=()=>({skill:'A',player:'',evaluation:'',field:'auto',selection:null});
+ const atlasField=(skill,field)=>field==='origin'?'startZone':field==='destination'?'endZone':field==='contact'?'contactZone':skill==='E'?'setTarget':['R','D','B','C','F'].includes(skill)?'contactZone':'endZone';
+ function rotationAtlas(base,team,filters={}){
+  const skill=Object.hasOwn(SKILLS,filters.skill)?filters.skill:'A',field=atlasField(skill,filters.field),rallies=arr(base?.rallies),byKey=new Map(),duplicate=new Set();
+  for(const r of rallies){if(byKey.has(r.key))duplicate.add(r.key);else byKey.set(r.key,r);}
+  const available=arr(base?.contacts).filter(c=>c.team===team&&c.skill===skill&&byKey.has(c.rallyKey));
+  const players=[...new Set(available.map(c=>c.player).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));
+  const contacts=available.filter(c=>(!filters.player||c.player===filters.player)&&(!filters.evaluation||c.evaluation===filters.evaluation));
+  const rows=ATLAS_ROTATIONS.map(rotation=>({rotation,total:0,located:0,missing:0,zones:ATLAS_ZONES.map(zone=>({zone,count:0,quadrants:{A:0,B:0,C:0,D:0}}))}));
+  const rotationMap=new Map(rows.map(r=>[r.rotation,r])),items=[];let unknown=0;
+  for(const c of contacts){const r=byKey.get(c.rallyKey),rotation=duplicate.has(c.rallyKey)?null:(team==='ours'?r.ownRotation:r.rivalRotation),row=rotationMap.get(rotation);if(!row){unknown++;continue;}
+   row.total++;const z=c.fields?.[field],cell=row.zones.find(x=>x.zone===z?.zone);
+   if(cell){row.located++;cell.count++;if(Object.hasOwn(cell.quadrants,z.quadrant))cell.quadrants[z.quadrant]++;}else row.missing++;
+   items.push({contact:c,rotation,zone:cell?.zone??null});
+  }
+  const selection=filters.selection,selected=selection?items.filter(x=>x.rotation===selection.rotation&&(selection.zone==null||x.zone===selection.zone)):items;
+  const keys=new Set(selected.map(x=>x.contact.rallyKey));
+  return {skill,field,players,total:contacts.length,unknown,rows,selected:selected.length,rallies:rallies.filter(r=>keys.has(r.key)&&!duplicate.has(r.key))};
+ }
+ function atlasView(ctx,projection,state){
+  const f=state.atlas||(state.atlas=atlasDefaults()),model=rotationAtlas(projection.base,ctx.team,f),label={startZone:'Origen',endZone:'Destino',contactZone:'Contacto',setTarget:'Destino de colocación'}[model.field];
+  const select=(key,title,options)=>`<label>${title}<select data-vc2130-filter="${key}">${options.map(([value,name])=>`<option value="${esc(value)}"${String(f[key])===String(value)?' selected':''}>${esc(name)}</option>`).join('')}</select></label>`;
+  const options=[['','Todos'],...model.players.map(x=>[x,x])];if(f.player&&!model.players.includes(f.player))options.push([f.player,f.player+' (sin muestra)']);
+  const courts=model.rows.map(row=>`<section class="vc2130-card"><header><button type="button" data-vc2130-cell="${row.rotation}:0" aria-pressed="${f.selection?.rotation===row.rotation&&f.selection.zone==null}"${row.total?'':' disabled'}>P${row.rotation}</button><span>N=${row.total} · ${row.located} con zona</span></header><div class="vc2130-net">RED</div><div class="vc2130-court">${row.zones.map(z=>{const share=pct(z.count,row.located),active=f.selection?.rotation===row.rotation&&f.selection.zone===z.zone;return `<button type="button" data-vc2130-cell="${row.rotation}:${z.zone}" aria-pressed="${active}" aria-label="P${row.rotation}, zona ${z.zone}: ${z.count} contactos" style="--vc2130-heat:${share==null?0:Math.min(1,share/100)}"${z.count?'':' disabled'}><span>Z${z.zone}</span><b>${format(share)}</b><small>${z.count}</small></button>`;}).join('')}</div><footer>${row.missing} sin zona · % sobre ${row.located} localizados</footer></section>`).join('');
+  return {html:`<section class="vc2130-atlas"><header class="vc193194-section-heading"><div><small>ANALYSIS PROFESSIONAL · ROTATION ATLAS</small><h3>Comparativa de las seis rotaciones</h3><p>Una misma escala de porcentaje para todas las pistas. Selecciona P o una zona para revisar sus rallies.</p></div><button type="button" data-vc2130-reset>Restablecer filtros locales</button></header><div class="vc2130-filters">${select('skill','Fundamento',Object.entries(SKILLS))}${select('player','Jugador',options)}${select('evaluation','Valoración',ratings)}${select('field','Mapa',[['auto','Según fundamento'],['origin','Origen'],['destination','Destino'],['contact','Contacto']])}</div><div class="vc2130-summary"><strong>${esc(SKILLS[model.skill])} · ${label}</strong><span>${model.total} contactos · ${model.unknown} sin rotación fiable · ${model.selected} en selección · ${model.rallies.length} rallies</span>${f.selection?'<button type="button" data-vc2130-clear>Quitar selección de pista</button>':''}</div><div class="vc2130-grid">${courts}</div><p class="vc19310-note">Solo rallies cerrados del filtro superior. P1–P6 representan las rotaciones registradas del equipo elegido; no se deducen a partir de la alineación. Las zonas ausentes y las rotaciones desconocidas se contabilizan aparte. Si N localizado es cero, el porcentaje no está definido.</p>${evidenceHtml(model.rallies)}</section>`,rallies:model.rallies};
+ }
  function mount(win){const doc=win.document;const view=doc.getElementById('scout-analysis');if(!view||view.dataset.vc19310Mounted)return;
   view.dataset.vc19310Mounted='1';const state=initialState();let node=null,initialized=false,paintTimer=null,ctx=null,projection=null,filteredRallies=[],legacyRallies=[],watcher=null;
   const delay=()=>{win.clearTimeout(paintTimer);paintTimer=win.setTimeout(paint,80)};
@@ -190,10 +218,12 @@
    const source=doc.getElementById('vc157-sample');if(source){watcher=new win.MutationObserver(delay);watcher.observe(source,{childList:true,subtree:true,characterData:true});}
    return true;}
   function paint(){if(!view.classList.contains('active')){win.VC_VIDEO_MONTAGE_19317?.unmount?.(win);win.VC_INTEGRATED_VIDEO_19314?.park?.(win);return;}if(!build())return;if(state.advanced||view.classList.contains('vc1930-active')){win.VC_VIDEO_MONTAGE_19317?.unmount?.(win);win.VC_INTEGRATED_VIDEO_19314?.park?.(win);return;}
-   ctx=findContext();if(!ctx||!ctx.match){win.VC_VIDEO_MONTAGE_19317?.unmount?.(win);win.VC_INTEGRATED_VIDEO_19314?.park?.(win);node.querySelector('#vc19310-body').innerHTML='<div class="vc19310-panel"><p>Selecciona un scouting en la barra superior para comenzar.</p></div>';filteredRallies=[];state.selected=null;selectionDock();showNavigation();return;}
+   ctx=findContext();if(!ctx||!ctx.match){win.VC_VIDEO_MONTAGE_19317?.unmount?.(win);win.VC_INTEGRATED_VIDEO_19314?.park?.(win);node.querySelector('#vc19310-body').innerHTML='<div class="vc19310-panel"><p>Selecciona un scouting en la barra superior para comenzar.</p></div>';filteredRallies=[];legacyRallies=[];state.selected=null;state.selections={};state.analysisIdentity=null;state.atlas=atlasDefaults();node._vc19310VideoKeys=[];node.querySelector('#vc19310-match-label').textContent='Sin scouting seleccionado';node.querySelector('#vc19310-sample').textContent='Selecciona un partido para comenzar';selectionDock();showNavigation();return;}
    projection=baseProjection(win.VC_DATA_ENGINE_1938,ctx.match,ctx);if(!projection){setStatus('Motor de datos no disponible');return;}
+   const identity=JSON.stringify([ctx.match.id,ctx.team,ctx.set,ctx.rotation,ctx.phase]);
+   if(state.analysisIdentity!==identity){state.analysisIdentity=identity;state.atlas=atlasDefaults();state.selected=null;state.selections={};}
    const opts=ctx.team==='ours'?'Nuestro equipo':'Rival';node.querySelector('#vc19310-match-label').textContent=`${val(ctx.match.name||ctx.match.title||ctx.match.opponentName||ctx.match.id)} · ${opts}`;
-   node.querySelector('#vc19310-sample').textContent=`${projection.base.rallies.length} rallies · ${projection.base.contacts.length} contactos · sin alterar el scouting`;
+   node.querySelector('#vc19310-sample').textContent=`${projection.base.rallies.length} rallies cerrados · ${projection.base.contacts.length} contactos · Set ${ctx.set||"todos"} · Rot. ${ctx.rotation||"todas"} · ${ctx.phase||"todas las fases"}`;
    showNavigation();
    const body=node.querySelector('#vc19310-body');
    // Avoid undocking an active player on unrelated re-renders or clocks.
@@ -216,7 +246,8 @@
    }
    // Only render the legacy tactical view if the new one is unavailable.
    // Avoid calculating two full court/statistical surfaces per refresh.
-   if(!tactical)try{enhanced=(state.space==='distribution'?win.VC_DISTRIBUTION_193161?.render?.({space:state.space,ctx,projection,state,win}):null)||(state.space==='worksheets'?win.VC_WORKSHEETS_19318?.render?.({space:state.space,ctx,projection,state,win}):null)||win.VC_ANALYSIS_SCREENS_19311?.render?.({space:state.space,ctx,projection,state,win})||null;}
+   if(state.space==='atlas')enhanced=atlasView(ctx,projection,state);
+   if(!tactical&&!enhanced)try{enhanced=(state.space==='distribution'?win.VC_DISTRIBUTION_193161?.render?.({space:state.space,ctx,projection,state,win}):null)||(state.space==='worksheets'?win.VC_WORKSHEETS_19318?.render?.({space:state.space,ctx,projection,state,win}):null)||win.VC_ANALYSIS_SCREENS_19311?.render?.({space:state.space,ctx,projection,state,win})||null;}
    catch(e){setStatus('La vista profesional no ha podido cargarse; se utiliza la vista anterior.');}
    const skills=state.space==='skills'?skillsView(ctx,projection,state):null;
    if(tactical)body.innerHTML=tactical.html;
@@ -249,6 +280,12 @@
    if(state.space==='video'){win.VC_VIDEO_SCORE_19312?.updatePreview?.(node,r);if(win.VC_INTEGRATED_VIDEO_19314){const result=win.VC_INTEGRATED_VIDEO_19314.select?.(win,ctx?.match,r,{play:autoplay});win.VC_INTEGRATED_VIDEO_19314.selectionFeedback?.(node,r,result||{ok:false});}}
   }
   view.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!node?.contains(b))return;
+   if(state.space==='atlas'){
+    const current=findContext();if(!current?.match||JSON.stringify([current.match.id,current.team,current.set,current.rotation,current.phase])!==state.analysisIdentity){paint();setStatus('El contexto de análisis ha cambiado. Selecciona de nuevo.');return;}
+    if(b.dataset.vc2130Reset!==undefined){state.atlas=atlasDefaults();paint();return;}
+    if(b.dataset.vc2130Clear!==undefined){state.atlas.selection=null;paint();return;}
+    if(b.dataset.vc2130Cell){const [rotation,zone]=b.dataset.vc2130Cell.split(':').map(Number);if(ATLAS_ROTATIONS.includes(rotation)&&(zone===0||ATLAS_ZONES.includes(zone))){const old=state.atlas.selection;state.atlas.selection=old?.rotation===rotation&&old.zone===(zone||null)?null:{rotation,zone:zone||null};state.selected=null;paint();}return;}
+   }
    if(state.space==='montage'&&b.dataset.vc19317Act!==undefined){win.VC_VIDEO_MONTAGE_19317?.click?.(win,b);return;}
    if(state.space==='video'){
     const editing=win.VC_SCOUTING_EDITOR_19315?.handleAnalysisClick?.(win,b,{ctx,projection,node,state});
@@ -330,6 +367,7 @@
   }},true);
   view.addEventListener('input',e=>{if(state.space==='video'&&e.target?.matches?.('[data-vc19314-search]'))win.VC_INTEGRATED_VIDEO_19314?.filterCodes?.(node,e.target.value);});
   view.addEventListener('change',e=>{const t=e.target;if(!t)return;
+   if(node?.contains(t)&&state.space==='atlas'&&['skill','player','evaluation','field'].includes(t.dataset?.vc2130Filter)){const key=t.dataset.vc2130Filter;state.atlas[key]=t.value;if(key==='skill')state.atlas.player='';state.atlas.selection=null;state.selected=null;paint();return;}
    if(node?.contains(t)&&state.space==='worksheets'&&t.dataset?.vc19318Import!==undefined){win.VC_WORKSHEETS_19318?.handleFile?.({target:t,state,win,status:setStatus});return;}
    if(['vc157-match','vc157-team','vc157-set','vc157-phase','vc157-rotation'].includes(t.id)){state.zone=null;state.selected=null;delay();return;}
    if(t.dataset?.vc19310Preset!==undefined&&node?.contains(t)){state.searchPreset=t.value;return;}
@@ -349,5 +387,5 @@
   if(view.classList.contains('active'))delay();
   win.VC_PRO_ANALYSIS_19310_STATE={get space(){return state.space},get mounted(){return initialized},show:space=>{if(SPACES.some(x=>x[0]===space)){state.space=space;toggleLegacy(false);paint();}},refresh:delay};
  }
- return {VERSION,SPACES,GROUPS,GROUP_DEFAULT,GROUP_FOR_SPACE,skillsView,initialState,baseProjection,pointSummary,rotationReport,groupContacts,attackEff,collectZones,distribution,filterCourtRallies,evidenceCandidates,reportTable,distributionSvg,createShell,mount};
+ return {VERSION,SPACES,GROUPS,GROUP_DEFAULT,GROUP_FOR_SPACE,skillsView,rotationAtlas,atlasView,initialState,baseProjection,pointSummary,rotationReport,groupContacts,attackEff,collectZones,distribution,filterCourtRallies,evidenceCandidates,reportTable,distributionSvg,createShell,mount};
 });

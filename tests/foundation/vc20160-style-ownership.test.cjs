@@ -48,6 +48,10 @@ test('all 35 canonical stylesheets retain their historical cascade and stable pu
  for(const [name,source] of Object.entries(STYLE_SOURCES)){
   assert.equal(fs.existsSync(path.join(root,name)),false,name);
   let original=read(source);
+  if(name==='vc193161-distribution-intelligence.css'){
+   const at=original.indexOf(Buffer.from('\n/* VC2130_ROTATION_ATLAS_BEGIN */'));assert.ok(at>0);
+   assert.equal(crypto.createHash('sha256').update(original.subarray(at)).digest('hex'),'6b05f5fdaa191acc9e3541347c36701ed5b4b1ae4b91fea6bf0dd1f7fcf8d877','approved rotation atlas CSS');original=original.subarray(0,at);
+  }
   if(name==='vc2023-professional-scouting-workspace.css'){
    const profilesAt=original.indexOf(Buffer.from('\n/* VC222_TACTICAL_PROFILES_BEGIN */'));assert.ok(profilesAt>0);
    assert.equal(crypto.createHash('sha256').update(original.subarray(profilesAt)).digest('hex'),'bd277b7b938dbdd1b9e09a9ba7a2ee347c5c6fa7272c9da93fae1c6f3641a098','approved tactical profile CSS');original=original.subarray(0,profilesAt);
@@ -78,5 +82,5 @@ test('root cleanup does not hide stylesheet bytes or omit initial assets',async(
  const added=Buffer.byteLength(elite.slice(elite.indexOf('/* VC210_ELITE_PREVIEW_BEGIN')));
  const setup=read(STYLE_SOURCES['vc2023-professional-scouting-workspace.css']);
  const setupAt=setup.indexOf(Buffer.from('\n/* VC216_MATCH_SETUP_BEGIN */'));assert.ok(setupAt>0);
- assert.equal(metrics.totalStylesheetBytes,1335059+added+setup.length-setupAt);
+ assert.equal(metrics.totalStylesheetBytes,1335059+added+setup.length-setupAt+2489);
 });

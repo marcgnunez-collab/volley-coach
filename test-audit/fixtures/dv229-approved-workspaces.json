@@ -156,5 +156,71 @@
       "active": " return Object.freeze({VERSION,reference,locate,signature,parseCode,applyAdvanced,withGrade,linkedPreview,stageLinked,validateDraft,draftFrom,scoreGuard,stats,calculate,exactMark,videoTime,open,openNative,close,commit,install,handleAnalysisClick});\n",
       "original": " return Object.freeze({VERSION,reference,locate,signature,parseCode,applyAdvanced,validateDraft,draftFrom,scoreGuard,stats,calculate,exactMark,videoTime,open,openNative,close,commit,install,handleAnalysisClick});\n"
     }
+  ],
+  "191-vc19310-professional-analysis-architecture.js": [
+    {
+      "active": "   if(state.space==='atlas'){\n    const current=findContext();if(!current?.match||JSON.stringify([current.match.id,current.team,current.set,current.rotation,current.phase])!==state.analysisIdentity){paint();setStatus('El contexto de análisis ha cambiado. Selecciona de nuevo.');return;}\n    if(b.dataset.vc2130Reset",
+      "original": "   if(state.space==='atlas'){\n    if(b.dataset.vc2130Reset"
+    },
+    {
+      "active": "filteredRallies=[];legacyRallies=[];state.selected=null;state.selections={};state.analysisIdentity=null;state.atlas=atlasDefaults();node._vc19310VideoKeys=[];node.querySelector('#vc19310-match-label').textContent='Sin scouting seleccionado';node.querySelector('#vc19310-sample').textContent='Selecciona un partido para comenzar';selectionDock();showNavigation();return;}",
+      "original": "filteredRallies=[];state.selected=null;selectionDock();showNavigation();return;}"
+    },
+    {
+      "active": "return {VERSION,SPACES,GROUPS,GROUP_DEFAULT,GROUP_FOR_SPACE,skillsView,rotationAtlas,atlasView,",
+      "original": "return {VERSION,SPACES,GROUPS,GROUP_DEFAULT,GROUP_FOR_SPACE,skillsView,"
+    },
+    {
+      "active": "   if(node?.contains(t)&&state.space==='atlas'&&['skill','player','evaluation','field'].includes(t.dataset?.vc2130Filter)){const key=t.dataset.vc2130Filter;state.atlas[key]=t.value;if(key==='skill')state.atlas.player='';state.atlas.selection=null;state.selected=null;paint();return;}\n   if(node?.contains(t)&&state.space==='worksheets'&&t.dataset?.vc19318Import",
+      "original": "   if(node?.contains(t)&&state.space==='worksheets'&&t.dataset?.vc19318Import"
+    },
+    {
+      "active": "   if(state.space==='atlas'){\n    if(b.dataset.vc2130Reset!==undefined){state.atlas=atlasDefaults();paint();return;}\n    if(b.dataset.vc2130Clear!==undefined){state.atlas.selection=null;paint();return;}\n    if(b.dataset.vc2130Cell){const [rotation,zone]=b.dataset.vc2130Cell.split(':').map(Number);if(ATLAS_ROTATIONS.includes(rotation)&&(zone===0||ATLAS_ZONES.includes(zone))){const old=state.atlas.selection;state.atlas.selection=old?.rotation===rotation&&old.zone===(zone||null)?null:{rotation,zone:zone||null};state.selected=null;paint();}return;}\n   }\n   if(state.space==='montage'&&b.dataset.vc19317Act",
+      "original": "   if(state.space==='montage'&&b.dataset.vc19317Act"
+    },
+    {
+      "active": "   if(state.space==='atlas')enhanced=atlasView(ctx,projection,state);\n   if(!tactical&&!enhanced)try{enhanced=",
+      "original": "   if(!tactical)try{enhanced="
+    },
+    {
+      "active": "`${projection.base.rallies.length} rallies cerrados · ${projection.base.contacts.length} contactos · Set ${ctx.set||\"todos\"} · Rot. ${ctx.rotation||\"todas\"} · ${ctx.phase||\"todas las fases\"}`",
+      "original": "`${projection.base.rallies.length} rallies · ${projection.base.contacts.length} contactos · sin alterar el scouting`"
+    },
+    {
+      "active": "   const identity=JSON.stringify([ctx.match.id,ctx.team,ctx.set,ctx.rotation,ctx.phase]);\n   if(state.analysisIdentity!==identity){state.analysisIdentity=identity;state.atlas=atlasDefaults();state.selected=null;state.selections={};}\n   const opts=ctx.team==='ours'?'Nuestro equipo':'Rival';",
+      "original": "   const opts=ctx.team==='ours'?'Nuestro equipo':'Rival';"
+    },
+    {
+      "active": " // V21.3.0: read-only cross-foundation rotation atlas, on the same projection.\n const ATLAS_ROTATIONS=[1,6,5,4,3,2],ATLAS_ZONES=[4,3,2,7,8,9,5,6,1];\n const atlasDefaults=()=>({skill:'A',player:'',evaluation:'',field:'auto',selection:null});\n const atlasField=(skill,field)=>field==='origin'?'startZone':field==='destination'?'endZone':field==='contact'?'contactZone':skill==='E'?'setTarget':['R','D','B','C','F'].includes(skill)?'contactZone':'endZone';\n function rotationAtlas(base,team,filters={}){\n  const skill=Object.hasOwn(SKILLS,filters.skill)?filters.skill:'A',field=atlasField(skill,filters.field),rallies=arr(base?.rallies),byKey=new Map(),duplicate=new Set();\n  for(const r of rallies){if(byKey.has(r.key))duplicate.add(r.key);else byKey.set(r.key,r);}\n  const available=arr(base?.contacts).filter(c=>c.team===team&&c.skill===skill&&byKey.has(c.rallyKey));\n  const players=[...new Set(available.map(c=>c.player).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));\n  const contacts=available.filter(c=>(!filters.player||c.player===filters.player)&&(!filters.evaluation||c.evaluation===filters.evaluation));\n  const rows=ATLAS_ROTATIONS.map(rotation=>({rotation,total:0,located:0,missing:0,zones:ATLAS_ZONES.map(zone=>({zone,count:0,quadrants:{A:0,B:0,C:0,D:0}}))}));\n  const rotationMap=new Map(rows.map(r=>[r.rotation,r])),items=[];let unknown=0;\n  for(const c of contacts){const r=byKey.get(c.rallyKey),rotation=duplicate.has(c.rallyKey)?null:(team==='ours'?r.ownRotation:r.rivalRotation),row=rotationMap.get(rotation);if(!row){unknown++;continue;}\n   row.total++;const z=c.fields?.[field],cell=row.zones.find(x=>x.zone===z?.zone);\n   if(cell){row.located++;cell.count++;if(Object.hasOwn(cell.quadrants,z.quadrant))cell.quadrants[z.quadrant]++;}else row.missing++;\n   items.push({contact:c,rotation,zone:cell?.zone??null});\n  }\n  const selection=filters.selection,selected=selection?items.filter(x=>x.rotation===selection.rotation&&(selection.zone==null||x.zone===selection.zone)):items;\n  const keys=new Set(selected.map(x=>x.contact.rallyKey));\n  return {skill,field,players,total:contacts.length,unknown,rows,selected:selected.length,rallies:rallies.filter(r=>keys.has(r.key)&&!duplicate.has(r.key))};\n }\n function atlasView(ctx,projection,state){\n  const f=state.atlas||(state.atlas=atlasDefaults()),model=rotationAtlas(projection.base,ctx.team,f),label={startZone:'Origen',endZone:'Destino',contactZone:'Contacto',setTarget:'Destino de colocación'}[model.field];\n  const select=(key,title,options)=>`<label>${title}<select data-vc2130-filter=\"${key}\">${options.map(([value,name])=>`<option value=\"${esc(value)}\"${String(f[key])===String(value)?' selected':''}>${esc(name)}</option>`).join('')}</select></label>`;\n  const options=[['','Todos'],...model.players.map(x=>[x,x])];if(f.player&&!model.players.includes(f.player))options.push([f.player,f.player+' (sin muestra)']);\n  const courts=model.rows.map(row=>`<section class=\"vc2130-card\"><header><button type=\"button\" data-vc2130-cell=\"${row.rotation}:0\" aria-pressed=\"${f.selection?.rotation===row.rotation&&f.selection.zone==null}\"${row.total?'':' disabled'}>P${row.rotation}</button><span>N=${row.total} · ${row.located} con zona</span></header><div class=\"vc2130-net\">RED</div><div class=\"vc2130-court\">${row.zones.map(z=>{const share=pct(z.count,row.located),active=f.selection?.rotation===row.rotation&&f.selection.zone===z.zone;return `<button type=\"button\" data-vc2130-cell=\"${row.rotation}:${z.zone}\" aria-pressed=\"${active}\" aria-label=\"P${row.rotation}, zona ${z.zone}: ${z.count} contactos\" style=\"--vc2130-heat:${share==null?0:Math.min(1,share/100)}\"${z.count?'':' disabled'}><span>Z${z.zone}</span><b>${format(share)}</b><small>${z.count}</small></button>`;}).join('')}</div><footer>${row.missing} sin zona · % sobre ${row.located} localizados</footer></section>`).join('');\n  return {html:`<section class=\"vc2130-atlas\"><header class=\"vc193194-section-heading\"><div><small>ANALYSIS PROFESSIONAL · ROTATION ATLAS</small><h3>Comparativa de las seis rotaciones</h3><p>Una misma escala de porcentaje para todas las pistas. Selecciona P o una zona para revisar sus rallies.</p></div><button type=\"button\" data-vc2130-reset>Restablecer filtros locales</button></header><div class=\"vc2130-filters\">${select('skill','Fundamento',Object.entries(SKILLS))}${select('player','Jugador',options)}${select('evaluation','Valoración',ratings)}${select('field','Mapa',[['auto','Según fundamento'],['origin','Origen'],['destination','Destino'],['contact','Contacto']])}</div><div class=\"vc2130-summary\"><strong>${esc(SKILLS[model.skill])} · ${label}</strong><span>${model.total} contactos · ${model.unknown} sin rotación fiable · ${model.selected} en selección · ${model.rallies.length} rallies</span>${f.selection?'<button type=\"button\" data-vc2130-clear>Quitar selección de pista</button>':''}</div><div class=\"vc2130-grid\">${courts}</div><p class=\"vc19310-note\">Solo rallies cerrados del filtro superior. P1–P6 representan las rotaciones registradas del equipo elegido; no se deducen a partir de la alineación. Las zonas ausentes y las rotaciones desconocidas se contabilizan aparte. Si N localizado es cero, el porcentaje no está definido.</p>${evidenceHtml(model.rallies)}</section>`,rallies:model.rallies};\n }\n function mount(win){",
+      "original": " function mount(win){"
+    },
+    {
+      "active": "function initialState(){return {atlas:atlasDefaults(),space:",
+      "original": "function initialState(){return {space:"
+    },
+    {
+      "active": "data-vc19310-space=\"atlas\">Seis rotaciones</button><button type=\"button\" data-vc19310-command=\"refresh\">Actualizar datos",
+      "original": "data-vc19310-command=\"refresh\">Actualizar datos"
+    },
+    {
+      "active": "<h2>Analysis Professional</h2><p>Partido · fundamentos · rotaciones · táctica · vídeo · informes.</p>",
+      "original": "<h2>Centro de análisis</h2><p>El mismo scouting, del resumen al vídeo y a los informes.</p>"
+    },
+    {
+      "active": "const SUBTAB_LABELS={match:'Resumen del partido',atlas:'Seis rotaciones',distribution:",
+      "original": "const SUBTAB_LABELS={distribution:"
+    },
+    {
+      "active": "spaces:['match','atlas']",
+      "original": "spaces:['match']"
+    },
+    {
+      "active": "['match','Match Analysis','Tablas y K1/K2'],['atlas','Rotaciones','Seis pistas por fundamento'],",
+      "original": "['match','Match Analysis','Tablas y K1/K2'],"
+    },
+    {
+      "active": "WORKSPACE_VERSION='21.3.0'",
+      "original": "WORKSPACE_VERSION='19.3.19.5'"
+    }
   ]
 }

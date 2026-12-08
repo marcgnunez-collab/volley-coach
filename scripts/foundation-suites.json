@@ -189,5 +189,6 @@
   "vc21220-rally-verification.test.cjs",
   "vc21221-video-sync.test.cjs",
   "vc21222-tactical-profiles.test.cjs",
-  "vc21224-studio-audit.test.cjs"
+  "vc21224-studio-audit.test.cjs",
+  "vc2130-analysis-workspace.test.cjs"
 ]

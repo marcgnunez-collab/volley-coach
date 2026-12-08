@@ -59,12 +59,13 @@ test('V20.7.5 bundles five unchanged UI sources in their original execution orde
   for(const [filename,expected] of spec.sources){
    const next=bundle.indexOf(`/* VC2075_SOURCE_BEGIN:${filename} */`);
    assert.ok(next>index,`${filename}: original order`);index=next;
-   const source=original(bundle,filename);
+   const source=require('../../test-audit/fixtures/dv229-historical.cjs').workspace(filename,original(bundle,filename));
    assert.equal(source,read(filename),`${filename}: original kept intact`);
    assert.equal(crypto.createHash('sha256').update(source).digest('hex'),expected);
    before+=zlib.gzipSync(source).length;
   }
-  const after=zlib.gzipSync(bundle).length;
+  let historical=bundle;for(const [filename] of spec.sources){const active=original(bundle,filename),restored=require('../../test-audit/fixtures/dv229-historical.cjs').workspace(filename,active);historical=historical.replace(active,()=>restored);}
+  const after=zlib.gzipSync(historical).length;
   assert.ok(after<before,`${spec.bundle}: gzip improvement`);
   savings+=before-after;
  }
@@ -74,7 +75,7 @@ test('V20.7.5 bundles five unchanged UI sources in their original execution orde
 test('V20.7.5 browser APIs and DOM-ready hooks match the former five scripts',()=>{
  for(const spec of specs){
   const merged=browserRun(read(spec.bundle));
-  const native=browserRun(spec.sources.map(([name])=>read(name)).join('\n;\n'));
+  const native=browserRun(spec.sources.map(([name])=>original(read(spec.bundle),name)).join('\n;\n'));
   assert.deepEqual(merged.registered,native.registered,`${spec.bundle}: event order`);
   const keys=Object.keys(native.win).filter(key=>key.startsWith('VC_'));
   assert.ok(keys.length>=spec.sources.length-1);
