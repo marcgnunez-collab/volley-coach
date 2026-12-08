@@ -14,12 +14,12 @@
  }
 })(typeof window!=='undefined'?window:null,function(root){
  'use strict';
- const VERSION='21.2.20';
+ const VERSION='21.2.21';
  // V21.2.15: one workspace, grouped by the five jobs performed during a match.
  const MENUS=[
   {name:'Partido',items:[['setup','Preparación del partido'],['control','Control profesional del partido'],['open','Abrir o reabrir scouting'],['new','Nuevo scouting'],['save','Guardar ahora'],['lineup','Alineación'],['changes','Sustituciones y líberos'],['rotation','Control de rotación'],['event','Añadir evento / tiempo muerto'],['newset','Nuevo set'],['finishset','Finalizar set'],['result','Resultado final'],['backup','Copia JSON'],['recovery','Recuperación de datos']]},
   {name:'Scouting',items:[['home','Scouting con vídeo'],['focus','Enfocar código rápido'],['direct','Código sin vídeo'],['visual','Codificación visual'],['court','Pista interactiva'],['list','Lista profesional de códigos'],['codes','Editor de códigos Pro'],['cheatsheet','Chuleta de códigos'],['macros','Macros Alt+1–8'],['keyboard','Teclado y mandos DV']]},
-  {name:'Revisión',items:[['verify','Verificación de rallies (VER)'],['reviewmode','Revisión del partido'],['history','Historial de contactos'],['advanced','Editor avanzado de contactos'],['rallyedit','Editor de rallies'],['review','Revisión de vídeo'],['note','Nota de vídeo']]},
+  {name:'Revisión',items:[['verify','Verificación de rallies (VER)'],['reviewmode','Revisión del partido'],['history','Historial de contactos'],['advanced','Editor avanzado de contactos'],['rallyedit','Editor de rallies'],['review','Revisión de vídeo'],['videosync','Sincronización profesional'],['note','Nota de vídeo']]},
   {name:'Estadísticas',items:[['statsmode','Datos del partido activo'],['intelligence','Inteligencia táctica (ventana)'],['analysis','Análisis completo']]},
   {name:'Paneles',items:[['fullscreen','Pantalla completa / flotantes'],['source','Cámara / archivo / Delay'],['delay','Configurar Delay'],['balanced','Vídeo y código equilibrados'],['bigvideo','Vídeo más grande'],['bigcode','Código más grande'],['history','Ventana de historial'],['intelligence','Ventana de inteligencia'],['closeall','Cerrar ventanas auxiliares']]}
  ];
@@ -325,12 +325,73 @@
  function auditMarkup(report,filter='all'){const esc=escapeHtml;const items=report.issues.map((x,i)=>({...x,i})).filter(x=>filter==='all'||x.level===filter||x.kind===filter);return `<header><div><h2>Verificación profesional de rallies</h2><p>Solo lectura · revisa los avisos antes de corregir.</p></div><button type="button" data-vc220="close">Cerrar</button></header><div class="vc220-tools"><label>Cobertura <select id="vc220-mode"><option value="partial"${report.mode==='partial'?' selected':''}>Scouting parcial / un equipo</option><option value="both"${report.mode==='both'?' selected':''}>Ambos equipos · completo</option></select></label><label>Mostrar <select id="vc220-filter">${[['all','Todos'],['error','Errores'],['warning','Avisos'],['score','Marcador'],['rotation','Rotaciones'],['lineup','Alineación'],['sequence','Secuencias'],['linked','Valoraciones DV'],['result','Resultado'],['zone','Zonas'],['code','Códigos']].map(([v,l])=>`<option value="${v}"${filter===v?' selected':''}>${l}</option>`).join('')}</select></label><button type="button" data-vc220="refresh">Volver a verificar</button></div><div class="vc220-summary"><b>${report.rallies} rallies cerrados</b><b>${report.contacts} contactos (${report.openContacts} en curso)</b><b>${report.errors} errores · ${report.warnings} avisos</b></div><p>Los avisos no prueban una infracción: pueden deberse a scouting parcial, sanciones o correcciones. No se asignan puntos.</p><div class="vc220-list">${items.length?items.map(x=>`<article tabindex="0" class="vc220-${x.level}"><small>${x.level==='error'?'ERROR':'REVISAR'} · Set ${esc(x.set)} · Rally ${esc(x.rally)}${x.ai===null?'':' · Contacto '+(x.ai+1)}</small><b>${esc(x.message)}</b><span>${esc(x.code)}</span>${x.ri>=0&&x.ai!==null?`<button type="button" data-vc220-edit="${x.i}">Abrir contacto</button>`:''}</article>`).join(''):'<p>'+(!report.id?'No hay partido activo.':report.contacts||report.rallies?'No hay incidencias en este filtro.':'Todavía no hay contactos para verificar.')+'</p>'}</div><p id="vc220-status" role="status" aria-live="polite"></p>`;}
  function renderAudit(){const d=byId('vc220-audit'),m=match();if(!d)return false;const mode=byId('vc220-mode')?.value||'partial',filter=byId('vc220-filter')?.value||'all';auditReport=rallyAudit(m,mode);auditKeys=auditReport.issues.map(row=>auditFingerprint(m,row));d.innerHTML=auditMarkup(auditReport,filter);return true;}
  function openAudit(){if(!visible()||!doc()?.body)return false;let d=byId('vc220-audit');if(!d){d=doc().createElement('dialog');d.id='vc220-audit';d.setAttribute('aria-label','Verificación profesional de rallies');doc().body.appendChild(d);d.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();d.close();}});d.addEventListener('change',e=>{if(['vc220-mode','vc220-filter'].includes(e.target.id))renderAudit();});d.addEventListener('click',e=>{const b=e.target.closest?.('[data-vc220],[data-vc220-edit]');if(!b)return;if(b.dataset.vc220==='close'){d.close();return;}if(b.dataset.vc220==='refresh'){renderAudit();return;}if(b.dataset.vc220Edit!==undefined){const i=Number(b.dataset.vc220Edit),row=auditReport?.issues[i],m=match();if(!row||!auditKeys[i]||auditKeys[i]!==auditFingerprint(m,row)){renderAudit();byId('vc220-status').textContent='El rally ha cambiado. Revisa el informe actualizado.';return;}d.close();openAdvanced(row.si,row.ri,row.ai);}});}renderAudit();if(!d.open)d.showModal();return true;}
+ // V21.2.21: source-bound review panel. Canonical review and editor own all writes.
+ function syncNumber(value){return value==null||value===''||typeof value==='boolean'?null:Number.isFinite(Number(value))?Number(value):null;}
+ function syncContext(m,d,mediaIdentity,stream=false){
+  const id=text(m?.id),source=text(m?.video?.sourceKey),duration=syncNumber(d?.duration);
+  if(stream||!id||!source||!d?.videoLoaded||text(d.match)!==id||text(d.fileMatchId)!==id||duration===null||duration<=0||!mediaIdentity)return null;
+  if(d.mediaType==='youtube'){if(source!=='youtube:'+text(d.youtubeId))return null;}
+  else if(d.mediaType==='local'){if(d.recording!=null?source!=='recording:'+text(d.recording):!source.startsWith('file:'))return null;}
+  else return null;
+  return {id,source,duration,recording:d.recording!=null,token:JSON.stringify([id,source,mediaIdentity,duration,m.updatedAt??null,m.video.syncOffset??null])};
+ }
+ function syncRows(m){const out=[];for(const [si,s] of auditArray(m?.sets).entries())for(const [ri,r] of auditArray(s?.rallies).entries()){
+  if(s?.number==null||r?.id==null)continue;const actions=auditArray(r.actions);
+  for(const [ai,a] of actions.entries()){if(a?.id==null)continue;const ms=syncNumber(a.scoutMs);out.push({key:`a:${s.number}:${r.id}:${a.id}`,rallyKey:`r:${s.number}:${r.id}`,si,ri,ai,set:s.number,rally:ri+1,code:text(a.dvInputCode||a.code||a.raw),ms:ms!==null&&ms>=0?ms:null,signature:JSON.stringify([r.id,a])});}
+ }const counts=new Map();for(const r of out)counts.set(r.key,(counts.get(r.key)||0)+1);return out.filter(r=>counts.get(r.key)===1);}
+ function syncCapture(ctx,row,time){const t=syncNumber(time);if(!ctx||!row||row.ms===null||t===null||t<0||t>ctx.duration)return null;return {token:ctx.token,key:row.key,signature:row.signature,ms:row.ms,time:t};}
+ function syncProposal(ctx,rows,first,second){
+  if(!ctx||ctx.recording)return {error:'El ajuste global de REC se mantiene en el asistente nativo (respeta las pausas de grabación).'};
+  if(!first||!second||first.key===second.key)return {error:'Marca dos contactos distintos.'};
+  for(const mark of [first,second]){const r=rows.find(x=>x.key===mark.key);if(mark.token!==ctx.token||!r||r.signature!==mark.signature||r.ms!==mark.ms||!Number.isFinite(mark.time)||mark.time<0||mark.time>ctx.duration)return {error:'La fuente o los contactos han cambiado. Captura de nuevo.'};}
+  const span=(second.ms-first.ms)/1000;if(Math.abs(span)<10)return {error:'Selecciona dos contactos separados al menos 10 segundos en el reloj de scouting.'};
+  const offset=first.time-first.ms/1000,errorSec=second.time-(second.ms/1000+offset);
+  return {offset,errorSec,span:Math.abs(span),ok:Math.abs(errorSec)<=1.5};
+ }
+ function syncView(){const m=match(),d=root?.v780Diagnostics?.()||{},v=byId('v780-player-video');const identity=d.mediaType==='youtube'?text(d.youtubeId):text(v?.currentSrc||v?.src);const ctx=syncContext(m,d,identity,!!doc()?.body?.classList.contains('v117-review-stream-mode'));return {m,d,ctx,rows:syncRows(m),api:root?.VC_VIDEO_REVIEW_API};}
+ let syncMarks=[null,null],syncToken=null;
+ function syncMessage(message){const el=byId('vc221-message');if(el)el.textContent=message;}
+ function renderSync(reset=false){const select=byId('vc221-contact');if(!select)return;const {ctx,rows,d}=syncView();const selected=select.value,q=text(byId('vc221-search')?.value).toUpperCase();
+  if(reset||syncToken!==ctx?.token){syncMarks=[null,null];syncToken=ctx?.token??null;}
+  const visibleRows=rows.filter(r=>!q||`${r.code} S${r.set} R${r.rally}`.toUpperCase().includes(q)).slice(0,200);
+  select.replaceChildren(new root.Option('Selecciona un contacto',''));for(const r of visibleRows)select.add(new root.Option(`S${r.set} · Rally ${r.rally} · ${r.code||'Contacto '+(r.ai+1)}`,r.key));if(visibleRows.some(r=>r.key===selected))select.value=selected;
+  byId('vc221-source').textContent=ctx?`${ctx.source} · ${ctx.duration.toFixed(1)} s · Desfase actual ${syncNumber(d.syncOffset)?.toFixed(3)??'sin sincronizar'}`:'Selecciona y carga el vídeo del scouting activo (archivo, REC o YouTube).';
+  renderSyncStatus();
+ }
+ function renderSyncStatus(){const {ctx,rows}=syncView(),p=syncProposal(ctx,rows,...syncMarks);const a=byId('vc221-marks');if(!a)return;
+  a.textContent=syncMarks.map((x,i)=>`Referencia ${i+1}: ${x?x.time.toFixed(3)+' s':'—'}`).join(' · ');
+  byId('vc221-proposal').textContent=p.error||`Desfase propuesto ${p.offset.toFixed(3)} s · Residuo ${p.errorSec.toFixed(3)} s · ${p.ok?'Compatible con ajuste constante':'Posible corte/desfase variable: ajuste global bloqueado'}`;
+  byId('vc221-apply').disabled=!p.ok;
+ }
+ function syncAction(cmd){const {m,d,ctx,rows,api}=syncView(),key=byId('vc221-contact')?.value,row=rows.find(r=>r.key===key);
+  if(cmd==='refresh'){renderSync(true);syncMessage('Lista actualizada; referencias descartadas.');return;}
+  if(cmd==='close'){byId('vc221-panel').hidden=true;return;}
+  if(cmd==='guided'){root?.VC_VIDEO_SYNC_ASSISTANT?.open?.();return;}
+  if(!ctx||!api?.loaded?.()){renderSyncStatus();syncMessage('Carga el vídeo del partido activo.');return;}
+  if(cmd==='apply'){const p=syncProposal(ctx,rows,...syncMarks);if(!p.ok){renderSyncStatus();syncMessage(p.error||'Las referencias no admiten un desfase constante.');return;}
+   if(!root.confirm?.(`¿Aplicar un desfase global de ${p.offset.toFixed(3)} s a este vídeo? Las marcas exactas ya guardadas tienen prioridad.`))return;
+   const fresh=syncView();if(fresh.ctx?.token!==ctx.token||!syncProposal(fresh.ctx,fresh.rows,...syncMarks).ok){syncMessage('El contexto ha cambiado.');return;}
+   const result=root.v780SyncFromAnchor?.({key:syncMarks[0].key,videoTime:syncMarks[0].time});renderSync(true);syncMessage(result?.ok?'Sincronización guardada mediante el reproductor original.':result?.error||'No se pudo guardar.');return;
+  }
+  if(cmd.startsWith('jump:')){const t=syncNumber(d.currentTime),delta=Number(cmd.slice(5));if(t!==null&&[-1,-.1,.1,1].includes(delta)){root.v780StopPlaylist?.();root.v780Jump?.(Math.max(0,Math.min(ctx.duration,t+delta))-t);}return;}
+  if(!row){syncMessage('Selecciona un contacto registrado.');return;}
+  if(cmd==='first'||cmd==='second'){const player=byId('v780-player-video');if(d.mediaType==='local'&&(player?.seeking||Number(player?.readyState)<2)){syncMessage('Espera a que el fotograma esté cargado antes de capturar.');return;}root.v780StopPlaylist?.();const fresh=syncView(),current=fresh.rows.find(x=>x.key===row.key);if(fresh.ctx?.token!==ctx.token||current?.signature!==row.signature){syncMessage('El contacto o la fuente ha cambiado.');return;}const cap=syncCapture(fresh.ctx,current,fresh.d.currentTime);if(!cap){syncMessage('No hay tiempo de scouting o vídeo válido para esta referencia.');return;}syncMarks[cmd==='first'?0:1]=cap;renderSyncStatus();syncMessage('Referencia capturada. No se ha modificado el partido.');return;}
+  if(cmd==='contact'||cmd==='rally'){const target=cmd==='contact'?row.key:row.rallyKey,range=api.rangeForKey?.(target),center=syncNumber(range?.center);if(center===null||center<0||center>ctx.duration){syncMessage('No existe una marca de vídeo válida. Sincroniza primero o vincula el fotograma.');return;}const start=syncNumber(range.start),end=syncNumber(range.end);const pre=cmd==='rally'&&start!==null?Math.max(0,center-start):8,post=cmd==='rally'&&end!==null?Math.max(0,Math.min(ctx.duration,end)-center):Math.min(5,ctx.duration-center);api.openAt?.(center,target,{pre,post});return;}
+  if(cmd==='exact'){const player=byId('v780-player-video');if(d.mediaType==='local'&&(player?.seeking||Number(player?.readyState)<2)){syncMessage('Espera a que el fotograma esté cargado.');return;}root.v780StopPlaylist?.();const fresh=syncView(),current=fresh.rows.find(x=>x.key===row.key);if(fresh.ctx?.token!==ctx.token||current?.signature!==row.signature){syncMessage('El contacto o vídeo ha cambiado.');return;}const result=root.VC_SCOUTING_EDITOR_19315?.openNative?.(root,fresh.m,row.si,row.ri,row.ai);if(!result?.ok){syncMessage(result?.error||'Editor no disponible.');return;}byId('vc19315-modal')?.querySelector('[data-vc19315-tab="video"]')?.click();}
+ }
+ function mountSync(){const hub=byId('scout-video-hub'),host=hub?.querySelector('.v780-video-panel'),tools=hub?.querySelector('.v780-sync-actions');if(!host||!tools)return false;
+  if(!byId('vc221-open')){const b=doc().createElement('button');b.id='vc221-open';b.type='button';b.className='ghost';b.textContent='Sincronización Pro';b.onclick=()=>openSync(false);tools.append(b);}
+  if(!byId('vc221-panel')){const p=doc().createElement('section');p.id='vc221-panel';p.className='vc221-panel';p.hidden=true;p.innerHTML='<header class="vc1611-head"><div><h3>Video Synchronization Professional</h3><p>Dos referencias del mismo vídeo · ajuste global o fotograma por contacto</p></div><button type="button" data-vc221="close">Cerrar</button></header><p id="vc221-source"></p><label class="vc1611-field">Buscar contacto (máx. 200 resultados)<input type="search" id="vc221-search" placeholder="Código, set o rally"></label><label class="vc1611-field">Contacto<select id="vc221-contact"></select></label><div class="v780-sync-actions"><button type="button" data-vc221="contact">Ver contacto</button><button type="button" data-vc221="rally">Ver rally</button><button type="button" data-vc221="exact">Editar marca exacta</button><button type="button" data-vc221="jump:-1">−1 s</button><button type="button" data-vc221="jump:-0.1">−0,1 s</button><button type="button" data-vc221="jump:0.1">+0,1 s</button><button type="button" data-vc221="jump:1">+1 s</button></div><p>Pausa en una acción reconocible, selecciona su código y captura la referencia. Repite con otra acción separada al menos 10 s.</p><div class="v780-sync-actions"><button type="button" data-vc221="first">Capturar referencia 1</button><button type="button" data-vc221="second">Capturar referencia 2</button><button type="button" data-vc221="refresh">Actualizar / limpiar</button></div><p id="vc221-marks"></p><p id="vc221-proposal" role="status"></p><div class="v780-sync-actions"><button type="button" id="vc221-apply" data-vc221="apply" disabled>Guardar desfase global</button><button type="button" data-vc221="guided">Asistente nativo / REC</button></div><p id="vc221-message" role="status" aria-live="polite"></p>';host.append(p);p.addEventListener('click',e=>{const b=e.target.closest?.('[data-vc221]');if(b)syncAction(b.dataset.vc221);});p.addEventListener('input',e=>{if(e.target.id==='vc221-search')renderSync();});byId('v780-match')?.addEventListener('change',()=>{if(!p.hidden)renderSync(true);});const v=byId('v780-player-video');for(const ev of ['loadedmetadata','emptied'])v?.addEventListener(ev,()=>{if(!p.hidden)renderSync(true);});}
+  return true;
+ }
+ function openSync(navigate=true){if(navigate){if(!safeFunction('v117OpenVideoReview'))return false;root?.VC_VIDEO_WORKSPACES_1830?.setScreen?.('revision');}if(!mountSync()){status('Reproductor de revisión no disponible.');return false;}const p=byId('vc221-panel');p.hidden=false;renderSync(true);p.scrollIntoView?.({block:'nearest'});return true;}
  function runAction(id){if(!Object.hasOwn(ACTIONS,id))return false;
   if(!visible())return false;
   if(id==='setup')return openSetup();
   if(id==='control')return openControl();
   if(id==='keyboard')return openKeyboard();
   if(id==='verify')return openAudit();
+  if(id==='videosync')return openSync();
   if(id==='home')return ensureHome();
   if(Object.hasOwn(STUDIO_MODES,id)){
    if(!live()||typeof root?.vc52SetMode!=='function')return false;
@@ -385,6 +446,7 @@
    score.after(...nodes);
   }
   mountSetupEntry();
+  mountSync();
   if(!mounted){mounted=true;doc().addEventListener('click',onClick);doc().addEventListener('keydown',onKey);doc().addEventListener('keydown',keyboardKey,true);
    if(root?.MutationObserver){const observer=new root.MutationObserver(refresh);const v=byId('scout-match-mode');if(v)observer.observe(v,{attributes:true,attributeFilter:['class']});observer.observe(shell,{attributes:true,attributeFilter:['data-vc52-mode']});}
    if(typeof root?.setInterval==='function')clock=root.setInterval(()=>{if(visible()&&!doc().hidden)refresh()},2500);
@@ -393,5 +455,5 @@
   refresh();return true;
  }
  function diagnostics(){return {version:VERSION,mounted,active:visible(),mode:byId('v800-shell')?.dataset?.vc52Mode||null,windows:[...windows.keys()],menu:activeMenu,video:!!byId('v800-live-video'),code:!!byId('v113-video-code'),zoneBoard:!!byId('vc1613-board'),score:!!byId('v800-score-us'),deviceCount:!!byId('vc52-peer-count'),timer:!!clock};}
- return {VERSION,MENUS,ALLOWED_WINDOWS,collectHistory,setupSnapshot,setupMarkup,controlSnapshot,controlMarkup,canOpenChange,normalizeKeyboard,completeDraft,parseMatchCommand,substitutionTarget,commandPreview,commandOptions,keyboardMarkup,rallyAudit,auditMarkup,auditFingerprint,markup,boot,refresh,openWindow,closeWindow,closeAll,runAction,ensureHome,diagnostics};
+ return {VERSION,MENUS,ALLOWED_WINDOWS,collectHistory,setupSnapshot,setupMarkup,controlSnapshot,controlMarkup,canOpenChange,normalizeKeyboard,completeDraft,parseMatchCommand,substitutionTarget,commandPreview,commandOptions,keyboardMarkup,rallyAudit,auditMarkup,auditFingerprint,syncContext,syncRows,syncCapture,syncProposal,markup,boot,refresh,openWindow,closeWindow,closeAll,runAction,ensureHome,diagnostics};
 });

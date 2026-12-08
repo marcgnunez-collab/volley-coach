@@ -49,6 +49,8 @@ test('all 35 canonical stylesheets retain their historical cascade and stable pu
   assert.equal(fs.existsSync(path.join(root,name)),false,name);
   let original=read(source);
   if(name==='vc2023-professional-scouting-workspace.css'){
+   const syncAt=original.indexOf(Buffer.from('\n/* VC221_VIDEO_SYNC_BEGIN */'));assert.ok(syncAt>0);
+   assert.equal(crypto.createHash('sha256').update(original.subarray(syncAt)).digest('hex'),'03ee587758a0f1781fddfb9c46101df36e79ce6a793d9ffe8b07b6585e563ebf','approved video sync CSS');original=original.subarray(0,syncAt);
    const marker=Buffer.from('\n/* VC216_MATCH_SETUP_BEGIN */'),at=original.indexOf(marker);assert.ok(at>0);
    assert.equal(crypto.createHash('sha256').update(original.subarray(at)).digest('hex'),'48a7b48bc428087a07d1f8e7e1d6bbf5759b0e225b5fa51ee58d1fe8bd39fc4d','approved Match Setup CSS');original=original.subarray(0,at);
   }

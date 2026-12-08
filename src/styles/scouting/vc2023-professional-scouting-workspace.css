@@ -105,3 +105,17 @@ body.v11-shell #scout-match-mode #vc2023-menubar :is(button,[role="menuitem"]):f
 #vc216-setup .vc216-actions{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}#vc216-setup footer{justify-content:flex-end;border-top:1px solid #38566d;padding-top:12px}
 @media(max-width:600px){#vc216-setup .vc216-courts,#vc216-setup .vc216-checks{grid-template-columns:1fr}#vc216-setup{padding:10px}}
 /* VC216_MATCH_SETUP_END */
+
+/* VC221_VIDEO_SYNC_BEGIN */
+#scout-video-hub #vc221-panel[hidden]{display:none!important}
+#scout-video-hub #vc221-panel{display:grid;gap:8px;min-width:0;margin:10px 0;padding:14px;border:1px solid #456782;border-radius:8px;background:#10273c;color:#ecf5ff}
+#scout-video-hub #vc221-panel h3{margin:0;color:#ecf5ff!important;font-size:16px!important}
+#scout-video-hub #vc221-panel p{margin:3px 0;color:#c5d9ea!important;font-size:12px;overflow-wrap:anywhere}
+#scout-video-hub #vc221-panel label{display:grid;gap:4px;color:#c5d9ea;font-size:12px}
+#scout-video-hub #vc221-panel input,#scout-video-hub #vc221-panel select{width:100%;min-width:0;background:#18364e;color:#edf5ff;border:1px solid #527b9c;border-radius:4px;padding:7px}
+#scout-video-hub #vc221-panel .v780-sync-actions{display:flex!important;flex-wrap:wrap;gap:5px}
+#scout-video-hub #vc221-panel button{background:#234b6b!important;color:#edf5ff!important;border:1px solid #527b9c!important;border-radius:4px;padding:6px 9px!important;cursor:pointer}
+#scout-video-hub #vc221-panel button:disabled{opacity:.45;cursor:not-allowed}
+#scout-video-hub #vc221-panel button:focus-visible{outline:2px solid #f7c66d;outline-offset:2px}
+#scout-video-hub #vc221-panel #vc221-apply{background:#176bc1!important;font-weight:700}
+/* VC221_VIDEO_SYNC_END */
