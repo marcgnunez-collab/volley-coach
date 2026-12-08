@@ -14,7 +14,7 @@
  else api.boot();
 })(typeof window!=='undefined'?window:null,function(root){
  'use strict';
- const VERSION='21.2.7';
+ const VERSION='21.2.17';
  const KEY='vc20241.suggestedWorkspace';
  const defaults=Object.freeze({leftHidden:true,globalLeftHidden:false,right:'full',sourceOpen:false,elite:false,panelWidth:380});
  const safeWidth=x=>[320,380,460].includes(x)?x:380;
@@ -203,24 +203,24 @@
   doc().body.classList.toggle('vc222-native',native);
   if(native){const controls=byId('vc20241-workspace-controls');if(controls)for(const id of ['vc222-more','vc222-code-tools']){const tool=byId(id);if(tool&&tool.parentElement!==controls)controls.append(tool);}
    const assistant=byId('vc2043-assistant');if(assistant&&!assistant.dataset.vc222Seen){assistant.open=false;assistant.dataset.vc222Seen='1';}renderStudioHistory(root?.VC_SCOUT_VIDEO_BRIDGE?.getActive?.()??studioMatch);}const full=byId('vc212-full');if(full){full.textContent=theater?'Salir · Esc':'Pantalla completa';full.setAttribute('aria-pressed',String(theater));}
-  doc().body.classList.toggle('vc212-studio',on);syncFloating(theater);
+  doc().body.classList.toggle('vc212-studio',on);syncFloating(theater);if(theater)renderStudioHistory(root?.VC_SCOUT_VIDEO_BRIDGE?.getActive?.());
   if(!native){doc().body.classList.remove('vc222-tools');const more=byId('vc222-more');if(more)more.setAttribute('aria-expanded','false');}
   if(!theater){const panel=byId('v113-video-code-panel');if(panel&&settings.right==='hidden'&&on){panel.setAttribute('inert','');panel.setAttribute('aria-hidden','true');}}
   const panel=byId('v113-video-code-panel');if(theater&&panel){panel.removeAttribute('inert');panel.removeAttribute('aria-hidden');placeStudioPanel();}
  }
  // Read-only projection of registered actions. Never infer a team, score or code.
- function projectStudioCodes(match,scope='current',team='all',query=''){
+ function projectStudioCodes(match,scope='current',team='all',query='',skill='all',grade='all'){
   const rows=[],sets=Array.isArray(match?.sets)?match.sets:[],current=Number(match?.currentSet)||null;
   const text=v=>typeof v==='string'||typeof v==='number'?String(v):'';
   function add(actions,set,rally,winner){if(!Array.isArray(actions))return;actions.forEach((a,i)=>{
    if(!a||typeof a!=='object')return;
-   rows.push({set,rally,ordinal:i+1,code:text(a.dvInputCode)||text(a.code)||text(a.raw),team:a.team==='ours'||a.team==='opponent'?a.team:'unknown',number:text(a.playerNumberSnapshot??a.number),skill:text(a.skill),evaluation:text(a.evaluation),start:text(a.startZone),end:text(a.endZone),contact:text(a.contactZone),winner});
+   rows.push({set,rally,ordinal:i+1,code:text(a.dvInputCode)||text(a.code)||text(a.raw),team:a.team==='ours'||a.team==='opponent'?a.team:'unknown',number:text(a.playerNumberSnapshot??a.number),skill:text(a.skill),evaluation:text(a.evaluation),start:text(a.startZone),end:text(a.endZone),contact:text(a.contactZone),winner,actionId:text(a.id),revision:JSON.stringify(a)});
   });}
-  for(const set of sets){const n=Number(set?.number)||null;if(scope!=='all'&&n!==current)continue;
+  for(const set of sets){const n=Number(set?.number)||null;if(scope==='current'&&n!==current||scope!=='all'&&scope!=='current'&&n!==Number(scope))continue;
    (Array.isArray(set?.rallies)?set.rallies:[]).forEach((r,i)=>add(r?.actions,n,i+1,r?.winner==='ours'||r?.winner==='opponent'?r.winner:'unknown'));
   }
-  add(match?.liveRally?.actions,current,null,'pending');
-  const q=String(query??'').trim().toUpperCase();return rows.filter(r=>(team==='all'||r.team===team)&&(!q||[r.code,r.number,r.skill,r.evaluation,r.start,r.end,r.contact].some(x=>x.toUpperCase().includes(q))));
+  if(scope==='all'||scope==='current'||Number(scope)===current)add(match?.liveRally?.actions,current,null,'pending');
+  const q=String(query??'').trim().toUpperCase();return rows.filter(r=>(team==='all'||r.team===team)&&(skill==='all'||r.skill===skill)&&(grade==='all'||r.evaluation===grade)&&(!q||[r.code,r.number,r.skill,r.evaluation,r.start,r.end,r.contact].some(x=>x.toUpperCase().includes(q))));
  }
  // V21.2.14: open the existing protected editor, never write from the list.
  function studioCodeRef(match,row){
@@ -228,7 +228,7 @@
   const sets=Array.isArray(match.sets)?match.sets:[],matches=sets.map((s,i)=>[s,i]).filter(([s])=>Number(s?.number)===row.set);
   if(matches.length!==1)return null;
   const [set,si]=matches[0],ri=row.rally-1,ai=row.ordinal-1,r=set.rallies?.[ri],a=r?.actions?.[ai];
-  if(!r||!a||r.id==null||a.id==null||String(a.dvInputCode||a.code||a.raw||'')!==row.code)return null;
+  if(!r||!a||r.id==null||a.id==null||String(a.dvInputCode||a.code||a.raw||'')!==row.code||JSON.stringify(a)!==row.revision)return null;
   return {matchId:match.id,si,ri,ai,rallyId:r.id,actionId:a.id,fingerprint:JSON.stringify(a)};
  }
  function openStudioCode(ref){
@@ -237,29 +237,53 @@
   const editor=root?.VC_SCOUTING_EDITOR_19315;if(!editor?.openNative)return {ok:false,error:'Editor profesional no disponible.'};
   return editor.openNative(root,m,ref.si,ref.ri,ref.ai);
  }
+ // Read-only review routing. The existing editor owns all record writes.
+ function studioVideo(ref){
+  const m=root?.VC_SCOUT_VIDEO_BRIDGE?.getActive?.(),r=m?.sets?.[ref?.si]?.rallies?.[ref?.ri],a=r?.actions?.[ref?.ai];
+  if(!ref||!m||m.id!==ref.matchId||r?.id!==ref.rallyId||a?.id!==ref.actionId||JSON.stringify(a)!==ref.fingerprint)return {ok:false,error:'El contacto ha cambiado. Actualiza la lista.'};
+  const api=root?.VC_VIDEO_REVIEW_API,diag=root?.v780Diagnostics?.();
+  if(!api?.loaded?.()||String(diag?.match)!==String(m.id)||String(diag?.fileMatchId)!==String(m.id))return {ok:false,error:'Carga el vídeo de este partido en Video Review.'};
+  const key=`a:${m.sets[ref.si].number}:${r.id}:${a.id}`,range=api.rangeForKey?.(key);
+  if(!range||!Number.isFinite(range.center)||range.center<0||!Number.isFinite(diag.duration)||diag.duration<=0||range.center>diag.duration)return {ok:false,error:'Contacto sin sincronización válida para este vídeo.'};
+  if(typeof root.v117OpenVideoReview!=='function'||typeof api.openAt!=='function')return {ok:false,error:'Reproductor de revisión no disponible.'};
+  if(byId('v112-video-drawer')?.hasAttribute('data-vc223-float'))root?.VC_SCOUT_VIDEO_UX_1644?.setTheater?.(false);
+  root.v117OpenVideoReview();return api.openAt(range.center,key,{pre:8,post:5})?{ok:true}:{ok:false,error:'No se pudo abrir el vídeo.'};
+ }
+ function nextCodeIndex(index,length,key,page=10){if(!length)return -1;if(index<0)return key==='Home'?0:length-1;const i=index;return Math.max(0,Math.min(length-1,({ArrowUp:i-1,ArrowDown:i+1,PageUp:i-page,PageDown:i+page,Home:0,End:length-1})[key]??i));}
+ function focusCodeList(search=false){if(!studioActive())return false;const drawer=byId('v112-video-drawer'),host=byId('vc212-code-history');if(!host||!drawer)return false;
+  if(drawer.hasAttribute('data-vc223-float'))changeFloating('history','show');else{if(settings.right==='hidden')setRight('full');byId('vc212-court-tabs')?.querySelector('[data-studio-court=codes]')?.click();}
+  renderStudioHistory(root?.VC_SCOUT_VIDEO_BRIDGE?.getActive?.());const list=byId('vc212-code-list');if(!search&&list){const rows=[...list.querySelectorAll('.vc212-code-row')];const row=rows.find(x=>x.getAttribute('aria-pressed')==='true')||rows.at(-1);if(row){row.click();row.focus({preventScroll:true});row.scrollIntoView({block:'nearest'});return true;}}const target=search?byId('vc212-code-search'):list;target?.focus();return !!target;
+ }
  let studioMatch=null,studioSelected=null,studioMatchKey=null;
  function renderStudioHistory(match){const host=byId('vc212-code-history');if(!host||!studioActive())return false;
-  studioMatch=match;if(!byId('v112-video-drawer')?.hasAttribute('data-studio-native')&&byId('v112-video-drawer')?.dataset.studioCourt!=='codes')return false;const key=JSON.stringify([match?.id??null,match?.currentSet??null]);
+  studioMatch=match;if(!byId('v112-video-drawer')?.hasAttribute('data-studio-native')&&!byId('v112-video-drawer')?.hasAttribute('data-vc223-float')&&byId('v112-video-drawer')?.dataset.studioCourt!=='codes')return false;const key=JSON.stringify([match?.id??null,match?.currentSet??null]);
   if(studioMatchKey!==key){studioSelected=null;studioMatchKey=key;}
   const list=byId('vc212-code-list'),detail=byId('vc212-code-detail');if(!list||!detail)return false;
-  const scope=byId('vc212-code-scope').value,team=byId('vc212-code-team').value,query=byId('vc212-code-search').value;
-  const rows=projectStudioCodes(match,scope,team,query),signature=JSON.stringify([key,scope,team,query,rows]);
+  const scopeEl=byId('vc212-code-scope'),setNumbers=[...new Set((Array.isArray(match?.sets)?match.sets:[]).map(s=>Number(s?.number)).filter(n=>Number.isInteger(n)&&n>0))];
+  const setKey=JSON.stringify(setNumbers);if(scopeEl.dataset.sets!==setKey){const old=scopeEl.value;scopeEl.replaceChildren(...[['current','Set actual'],['all','Partido'],...setNumbers.map(n=>[String(n),'Set '+n])].map(([value,label])=>{const o=doc().createElement('option');o.value=value;o.textContent=label;return o;}));scopeEl.value=[...scopeEl.options].some(o=>o.value===old)?old:'current';scopeEl.dataset.sets=setKey;}
+  const scope=scopeEl.value,team=byId('vc212-code-team').value,query=byId('vc212-code-search').value,skill=byId('vc217-skill').value,grade=byId('vc217-grade').value;
+  const rows=projectStudioCodes(match,scope,team,query,skill,grade),signature=JSON.stringify([key,scope,team,query,skill,grade,rows]);
   if(studioHistorySignature===signature)return true;studioHistorySignature=signature;
   const d=doc(),make=(tag,copy)=>{const el=d.createElement(tag);el.textContent=copy;return el;};
-  const rowKey=r=>JSON.stringify([r.set,r.rally,r.ordinal,r.code,r.team]);
+  const rowKey=r=>JSON.stringify([r.set,r.rally,r.ordinal,r.actionId,r.code,r.team]);
   if(!rows.some(r=>rowKey(r)===studioSelected))studioSelected=null;
   const selected=()=>rows.find(r=>rowKey(r)===studioSelected);
-  const edit=byId('vc214-edit-contact');
-  function updateDetail(){const r=selected();detail.textContent=r?`Dorsal ${r.number||'—'} · ${r.team==='ours'?'Propio':r.team==='opponent'?'Rival':'Equipo no registrado'} · ${r.skill||'—'} ${r.evaluation||''} · Origen ${r.start||'—'} / Destino ${r.end||'—'}${r.contact?' · Contacto '+r.contact:''}`:'Selecciona un contacto para consultar sus datos.';if(edit){const ref=studioCodeRef(match,r);edit.disabled=!ref;edit.onclick=()=>openSelected(ref);}}
+  const edit=byId('vc214-edit-contact'),video=byId('vc217-video-contact');
+  function updateDetail(){const r=selected();detail.textContent=r?`Dorsal ${r.number||'—'} · ${r.team==='ours'?'Propio':r.team==='opponent'?'Rival':'Equipo no registrado'} · ${r.skill||'—'} ${r.evaluation||''} · Origen ${r.start||'—'} / Destino ${r.end||'—'}${r.contact?' · Contacto '+r.contact:''}`:'Selecciona un contacto para consultar sus datos.';if(edit){const ref=studioCodeRef(match,r);edit.disabled=!ref;edit.onclick=()=>openSelected(ref);if(video){video.disabled=!ref;video.onclick=()=>{const result=studioVideo(ref);if(!result.ok)detail.textContent=result.error;};}}}
   function openSelected(ref){const result=openStudioCode(ref);if(!result?.ok)detail.textContent=result?.error||'No se puede editar el contacto.';}
-  byId('vc212-code-count').textContent=`${rows.length} contactos · ${scope==='all'?'Partido':'Set '+(match?.currentSet??'—')}`;
+  byId('vc212-code-count').textContent=`${rows.length} contactos · ${scope==='all'?'Partido':'Set '+(scope==='current'?(match?.currentSet??'—'):scope)}`;
   const fragment=d.createDocumentFragment();let group=null;
   for(const r of rows){const next=JSON.stringify([r.set,r.rally]);if(next!==group){group=next;const heading=make('div',`Set ${r.set??'—'} · ${r.rally===null?'Rally en curso':'Rally '+r.rally} · ${r.winner==='pending'?'Pendiente':r.winner==='ours'?'Punto propio':r.winner==='opponent'?'Punto rival':'Sin resultado'}`);heading.className='vc212-code-group';fragment.append(heading);}
-   const line=make('button','');line.type='button';line.className='vc212-code-row';line.dataset.team=r.team;line.setAttribute('aria-pressed',String(rowKey(r)===studioSelected));line.append(make('small',String(r.ordinal)),make('code',r.code||'Sin código'),make('span',r.team==='ours'?'PRO':r.team==='opponent'?'RIV':'—'));
+   const line=make('button','');line.type='button';line.className='vc212-code-row';line.dataset.team=r.team;line.setAttribute('aria-pressed',String(rowKey(r)===studioSelected));line.append(make('small',String(r.ordinal)),make('code',r.code||'Sin código'),make('span',r.team==='ours'?'PRO':r.team==='opponent'?'RIV':'—'));line.dataset.grade=r.evaluation;line.setAttribute('aria-label',`${r.code||'Sin código'} · ${r.team==='ours'?'Propio':r.team==='opponent'?'Rival':'Sin equipo'}`);
    line.addEventListener('click',()=>{studioSelected=rowKey(r);list.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===line)));updateDetail();});const ref=studioCodeRef(match,r);if(ref){line.title='Doble clic para editar el contacto';line.addEventListener('dblclick',e=>{e.preventDefault();openSelected(ref);});}fragment.append(line);
   }
   if(!rows.length)fragment.append(make('p','No hay contactos para estos filtros.'));
-  const wasBottom=list.scrollHeight-list.scrollTop-list.clientHeight<24;list.replaceChildren(fragment);if(wasBottom)list.scrollTop=list.scrollHeight;updateDetail();return true;
+  const wasBottom=list.scrollHeight-list.scrollTop-list.clientHeight<24,hadFocus=list.contains(d.activeElement);list.replaceChildren(fragment);if(wasBottom)list.scrollTop=list.scrollHeight;updateDetail();
+  const buttons=()=>[...list.querySelectorAll('.vc212-code-row')];
+  list.onkeydown=e=>{if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;const b=buttons();if(!b.length)return;const index=b.findIndex(x=>x.getAttribute('aria-pressed')==='true');
+   if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(e.key)){e.preventDefault();e.stopPropagation();const next=b[nextCodeIndex(index,b.length,e.key,Math.max(1,Math.floor(list.clientHeight/30)))];next.click();next.focus({preventScroll:true});next.scrollIntoView({block:'nearest'});}
+   else if(e.key==='Enter'){e.preventDefault();e.stopPropagation();if(index<0){b.at(-1).click();b.at(-1).focus();}else edit?.click();}
+  };if(hadFocus){(buttons().find(x=>x.getAttribute('aria-pressed')==='true')||list).focus({preventScroll:true});}return true;
  }
  function installStudio(){const panel=byId('v113-video-code-panel'),drawer=byId('v112-video-drawer');if(!panel||!drawer||byId('vc212-drag'))return;
   const full=doc().createElement('button');full.type='button';full.id='vc212-full';full.textContent='Pantalla completa';full.addEventListener('click',()=>root?.VC_SCOUT_VIDEO_UX_1644?.setTheater?.(!drawer.classList.contains('vc1644-theater')));drawer.querySelector('.v112-video-card .v800-card-head')?.append(full);
@@ -269,9 +293,14 @@
   panel.querySelector('.v113-video-code-entry')?.after(tabs);
   tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Vista de pista');
   byId('v113-video-code')?.setAttribute('aria-label','Código rápido de scouting');
-  const history=doc().createElement('section');history.id='vc212-code-history';history.setAttribute('aria-label','Lista de contactos registrados');history.innerHTML='<header><strong>Lista de códigos</strong><small id="vc212-code-count" aria-live="polite"></small></header><div class="vc212-code-filters"><input id="vc212-code-search" type="search" placeholder="Buscar código o dorsal" aria-label="Buscar código o dorsal"><select id="vc212-code-scope" aria-label="Ámbito"><option value="current">Set actual</option><option value="all">Partido</option></select><select id="vc212-code-team" aria-label="Equipo"><option value="all">Ambos</option><option value="ours">Propio</option><option value="opponent">Rival</option><option value="unknown">Sin equipo</option></select></div><div id="vc212-code-list" tabindex="0" aria-label="Contactos por rally"></div><p id="vc212-code-detail" aria-live="polite"></p><button type="button" id="vc214-edit-contact" disabled>Editar contacto seleccionado</button><button type="button" data-vc2023-action="rallyedit">Abrir editor de rallies</button>';panel.append(history);
-  history.addEventListener('input',e=>{if(e.target.id==='vc212-code-search')renderStudioHistory(studioMatch);});
-  history.addEventListener('change',e=>{if(e.target.matches('select'))renderStudioHistory(studioMatch);});
+  const history=doc().createElement('section');history.id='vc212-code-history';history.setAttribute('aria-label','Lista de contactos registrados');history.innerHTML='<header><strong>Lista de códigos</strong><small id="vc212-code-count" aria-live="polite"></small></header><div class="vc212-code-filters"><input id="vc212-code-search" type="search" placeholder="Buscar código o dorsal" aria-label="Buscar código o dorsal"><select id="vc212-code-scope" aria-label="Ámbito"><option value="current">Set actual</option><option value="all">Partido</option></select><select id="vc212-code-team" aria-label="Equipo"><option value="all">Ambos</option><option value="ours">Propio</option><option value="opponent">Rival</option><option value="unknown">Sin equipo</option></select><select id="vc217-skill" aria-label="Fundamento"><option value="all">Fundamento</option><option>S</option><option>R</option><option>E</option><option>A</option><option>B</option><option>D</option><option>F</option></select><select id="vc217-grade" aria-label="Valoración"><option value="all">Valoración</option><option>#</option><option>+</option><option>!</option><option>-</option><option>/</option><option>=</option></select></div><div id="vc212-code-list" tabindex="0" aria-label="Contactos por rally"></div><p id="vc212-code-detail" aria-live="polite"></p><button type="button" id="vc214-edit-contact" disabled>Editar contacto · Enter</button><button type="button" id="vc217-video-contact" disabled>Ver contacto en vídeo</button><button type="button" data-vc2023-action="rallyedit">Editor de rallies</button><small class="vc217-keyhint">Re Pág · ↑ ↓ · Av Pág · Enter · Ctrl+R buscar · Alt+K código</small>';panel.append(history);
+  history.addEventListener('input',e=>{if(e.target.id==='vc212-code-search')renderStudioHistory(root?.VC_SCOUT_VIDEO_BRIDGE?.getActive?.());});
+  history.addEventListener('change',e=>{if(e.target.matches('select'))renderStudioHistory(root?.VC_SCOUT_VIDEO_BRIDGE?.getActive?.());});
+  doc().addEventListener('keydown',e=>{if(!studioActive()||e.defaultPrevented||e.isComposing||e.altKey||e.metaKey||doc().querySelector('dialog[open],#vc19315-modal:not([hidden])'))return;
+   const fromCode=e.target===byId('v113-video-code'),inside=history.contains(e.target);if(!fromCode&&!inside)return;
+   if(e.ctrlKey&&e.key.toLowerCase()==='r'){if(focusCodeList(true)){e.preventDefault();e.stopPropagation();}}
+   else if(!e.ctrlKey&&fromCode&&e.key==='PageUp'){if(focusCodeList()){e.preventDefault();e.stopPropagation();}}
+  },true);
   drawer.dataset.studioCourt='zones';
   const more=doc().createElement('button');more.type='button';more.id='vc222-more';more.textContent='Herramientas';more.setAttribute('aria-expanded','false');
   more.addEventListener('click',()=>{const show=doc().body.classList.toggle('vc222-tools');more.setAttribute('aria-expanded',String(show));});
@@ -354,5 +383,5 @@
   return true;
  }
  function diagnostics(){return {version:VERSION,active:active(),desktop:desktop(),leftHidden:desktop()&&leftHidden(),settings:{...settings},mounted:!!byId('vc20241-workspace-controls'),hasVideo:!!byId('v800-video-frame'),hasCode:!!byId('v113-video-code'),hasCourt:!!byId('vc1613-board'),hasOriginalScore:!!byId('v800-score-us'),changesScouting:false,changesSync:false}}
- return {VERSION,normalize,boot,inject,sync,setLeftHidden,setRight,cycleRight,toggleMax,setSourceOpen,setElite,setPanelWidth,setPreset,projectTimeline,projectStudioCodes,studioCodeRef,openStudioCode,renderTimeline,focusCode,clampPanel,normalizeFloating,diagnostics};
+ return {VERSION,normalize,boot,inject,sync,setLeftHidden,setRight,cycleRight,toggleMax,setSourceOpen,setElite,setPanelWidth,setPreset,projectTimeline,projectStudioCodes,studioCodeRef,openStudioCode,studioVideo,nextCodeIndex,focusCodeList,renderTimeline,focusCode,clampPanel,normalizeFloating,diagnostics};
 });

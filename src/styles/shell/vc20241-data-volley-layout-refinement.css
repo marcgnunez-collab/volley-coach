@@ -447,3 +447,11 @@ body.vc212-studio #scout-match-mode #v112-video-drawer[data-vc226-console] #vc20
 #vc231-catalog textarea{width:100%;box-sizing:border-box;resize:vertical;font-family:monospace}
 #vc231-catalog button{background:#24577d;color:white;border:1px solid #527d9d;border-radius:5px;padding:7px 10px;font-size:12px;cursor:pointer}
 #vc231-catalog #vc231-status{min-height:18px;color:#a6d7ff}
+
+/* VC217 Professional Code List */
+#scout-match-mode #vc212-code-list .vc212-code-row{min-height:27px;padding:3px 6px;font-size:12px;border-radius:2px}
+#scout-match-mode #vc212-code-list .vc212-code-row:focus-visible{outline:2px solid #1689fa;outline-offset:-2px}
+#scout-match-mode #vc212-code-list .vc212-code-row[data-grade="#"] code{color:#17643e!important;font-weight:700}
+#scout-match-mode #vc212-code-list .vc212-code-row[data-grade="="] code{color:#9e3038!important;font-weight:700}
+#scout-match-mode .vc217-keyhint{display:block;color:#a8bed1;font-size:10px;line-height:1.4;margin-top:4px}
+#scout-match-mode #vc212-code-history>button{margin:2px 2px 2px 0}

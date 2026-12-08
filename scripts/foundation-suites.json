@@ -182,5 +182,6 @@
   "vc21213-setter-calls.test.cjs",
   "vc21214-linked-editor.test.cjs",
   "vc21215-studio-navigation.test.cjs",
-  "vc21216-match-setup.test.cjs"
+  "vc21216-match-setup.test.cjs",
+  "vc21217-professional-code-list.test.cjs"
 ]
