@@ -95,3 +95,11 @@ test('catalog shorthand uses the same native parser, freezes its actual definiti
  const b=parse('K1',null,m).action;assert.equal(b.evaluation,'+');assert.ok(!b.contactZone);assert.ok(!b.startZone);
  assert.ok(parse('K1+',a,m).error);assert.ok(parse('K1',null,{...m,liveRally:{actions:[a]}}).error);
 });
+
+test('linked edit uses actual native parser and preserves DV hit type and source metadata',()=>{
+ const {parse}=createParser(),box={exports:{}};vm.runInNewContext(read('legacy-src/workspaces/scouting/196-vc19315-scouting-editor-pro.js.part'),{module:box});const editor=box.exports;
+ const original=[{...parse('*05SQ+15').action,id:1,code:'5S+.1>5~JP',dvCompoundInput:'5SQ1.3-5',videoTime:11},{...parse('a03RQ-15').action,id:2,code:'R3R-.1>5~JP',dvCompoundInput:'5SQ1.3-5',sourceActionId:1,videoTime:12}];
+ const win={VC_SCOUT_CORE:{parse:(code,match,old)=>parse(code,old,match)}},match={id:1};const draft=editor.draftFrom(original);draft[1].code='a03RQ#15';
+ const preview=editor.linkedPreview(win,match,original,draft,1);assert.equal(preview.options?.[0]?.display,'*05SQ-15',JSON.stringify(preview));assert.ok(editor.stageLinked(win,match,original,draft,1,'-').ok);
+ const result=editor.validateDraft(win,match,original,draft);assert.ok(result.actions,result.error);assert.deepEqual(json(result.actions.map(x=>x.dvInputCode)),['*05SQ-15','a03RQ#15']);assert.deepEqual(json(result.actions.map(x=>x.videoTime)),[11,12]);assert.equal(result.actions[1].sourceActionId,1);
+});
