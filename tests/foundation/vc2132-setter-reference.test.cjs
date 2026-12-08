@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const api=require('../../legacy-src/workspaces/tactical/198-vc193161-distribution-intelligence.js.part');
 const engine=require('../../legacy-src/workspaces/analytics/189-vc1938-professional-data-engine.js.part');
 const a=(skill,evaluation,extra={})=>({team:'ours',skill,evaluation,playerId:skill==='E'?'s1':skill==='A'?'a1':'r1',playerNameSnapshot:skill==='A'?'Same <name>':'Player',playerNumber:skill==='E'?3:skill==='A'?12:7,...extra});
-const r=(id,rotationBefore,actions,extra={})=>({id,rotationBefore,opponentRotationBefore:6,servingBefore:'opponent',winner:'ours',lineupBefore:{ours:{p2:'a1',p3:'a2',p1:'s1'},opponent:{p4:'#9 · Rival'}},actions,...extra});
+const r=(id,rotationBefore,actions,extra={})=>({id,rotationBefore,opponentRotationBefore:6,servingBefore:'opponent',winner:'ours',lineupBefore:{ours:{p2:'a1',p3:'a2',p1:'s1'},opponent:{p4:'#9 · Rival'}},lineupRolesBefore:{ours:{p1:'Colocador'},opponent:{}},actions,...extra});
 const match={id:'M',sets:[{number:1,rallies:[
  r('one',1,[a('R','#'),a('E','+',{setterCall:'K1'}),a('A','#',{startZone:'3',dvSetType:'F',attackCode:'X5',attackTempo:'Q'})]),
  r('two',1,[a('R','+'),a('A','/',{startZone:'4',playerId:'a2',dvSetType:'C'})]),

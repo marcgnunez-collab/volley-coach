@@ -192,5 +192,6 @@
   "vc21224-studio-audit.test.cjs",
   "vc2130-analysis-workspace.test.cjs",
   "vc2131-dv-reference-statistics.test.cjs",
-  "vc2132-setter-reference.test.cjs"
+  "vc2132-setter-reference.test.cjs",
+  "vc2133-setter-parity.test.cjs"
 ]

@@ -104,7 +104,7 @@ export function verifyInlineRuntime(){
  // Reverse only the exact approved URL changes; all other historical markup
  // and script body hashes remain subject to the original frozen digest.
  const nativeLayoutRevisions=[
-  ['./198-vc193161-distribution-intelligence.js?v=19.3.19.3&amp;rev=20.7.18&amp;setter=21.3.2','./198-vc193161-distribution-intelligence.js?v=19.3.19.3&amp;rev=20.7.18'],
+  ['./198-vc193161-distribution-intelligence.js?v=19.3.19.3&amp;rev=20.7.18&amp;setter=21.3.3','./198-vc193161-distribution-intelligence.js?v=19.3.19.3&amp;rev=20.7.18'],
   ['./vc2075-analysis-ui-unified.js?v=20.7.5&amp;rev=21.3.1','./vc2075-analysis-ui-unified.js?v=20.7.5'],
   ['./vc193161-distribution-intelligence.css?v=19.3.19.3&amp;rev=21.3.0','./vc193161-distribution-intelligence.css?v=19.3.19.3'],
   ['./208-vc19320-compatibility-audit.js?v=20.5.0.3&amp;rev=21.2.23','./208-vc19320-compatibility-audit.js?v=20.5.0.3'],
