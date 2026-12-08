@@ -588,5 +588,5 @@
   refresh();return true;
  }
  function diagnostics(){return {version:VERSION,mounted,target:codeInputId,updates,stats:{...stats},draftEngine:draftBridge()?'typescript':'classic',draftBridge:{...draftBridgeStats},legacyKeyboardPresent:!!byId('vc1645-video'),originalCourtPresent:!!byId('vc1613-board')}}
- return {VERSION,SKILLS,EVALS,parseHead,applySkill,applyRating,cycleRating,recentCodes,markup,boot,refresh,changeSkill,changeRating,repeatCode,undoDraft,checkSequence,parseCatalog,readCatalog,saveCatalog,expandCatalogCode,withSetterCall,parseCalls,readCalls,saveCalls,resolveCall,diagnostics};
+ return {VERSION,SKILLS,EVALS,parseHead,applySkill,applyRating,cycleRating,recentCodes,markup,boot,refresh,changeSkill,changeRating,repeatCode,undoDraft,checkSequence,parseCatalog,formatCatalog,formatCalls,catalogKey,callKey,readCatalog,saveCatalog,expandCatalogCode,withSetterCall,parseCalls,readCalls,saveCalls,resolveCall,diagnostics};
 });

@@ -119,3 +119,14 @@ body.v11-shell #scout-match-mode #vc2023-menubar :is(button,[role="menuitem"]):f
 #scout-video-hub #vc221-panel button:focus-visible{outline:2px solid #f7c66d;outline-offset:2px}
 #scout-video-hub #vc221-panel #vc221-apply{background:#176bc1!important;font-weight:700}
 /* VC221_VIDEO_SYNC_END */
+
+/* VC222_TACTICAL_PROFILES_BEGIN */
+#vc222-profiles{width:min(650px,94vw);max-height:90dvh;overflow:auto;box-sizing:border-box;background:#10263b;color:#e8f2fc;border:1px solid #55738b;border-radius:10px;padding:18px;font:inherit;color-scheme:dark}
+#vc222-profiles::backdrop{background:rgba(4,13,24,.75)}
+#vc222-profiles header,#vc222-profiles .vc222-actions{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
+#vc222-profiles h2{color:#e8f2fc;margin:0}#vc222-profiles p,#vc222-profiles label{color:#b7cde0;font-size:13px;overflow-wrap:anywhere}
+#vc222-profiles label{display:block;margin:10px 0}#vc222-profiles input:not([type=checkbox]),#vc222-profiles select,#vc222-profiles textarea{display:block;width:100%;box-sizing:border-box;background:#18364e;color:#edf5ff;border:1px solid #527b9c;border-radius:4px;padding:8px;margin-top:4px;font:inherit}
+#vc222-profiles textarea{font-family:monospace;resize:vertical}#vc222-profiles button{background:#234b6b;color:#edf5ff;border:1px solid #527b9c;border-radius:4px;padding:8px 12px;cursor:pointer;font:inherit;font-size:13px}
+#vc222-profiles button:disabled{opacity:.45;cursor:not-allowed}#vc222-profiles button:focus-visible{outline:2px solid #f7c66d;outline-offset:2px}#vc222-profiles [data-vc222=apply]{background:#176bc1;font-weight:700}
+#vc222-profiles #vc222-message{min-height:1.5em;color:#e9d39f}
+/* VC222_TACTICAL_PROFILES_END */
