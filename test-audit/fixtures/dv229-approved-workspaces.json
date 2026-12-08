@@ -163,6 +163,30 @@
   ],
   "191-vc19310-professional-analysis-architecture.js": [
     {
+      "active": "<button class=\"vc-ds-button\" type=\"button\" data-vc193194-action=\"open-video\" disabled>",
+      "original": "<button type=\"button\" data-vc193194-action=\"open-video\" disabled>"
+    },
+    {
+      "active": "<div class=\"vc2130-filters vc-ds-filterbar\">",
+      "original": "<div class=\"vc2130-filters\">"
+    },
+    {
+      "active": "function tableHtml(columns,rows){return `<div class=\"vc19310-scroll vc-ds-table-scroll\"><table class=\"vc-ds-table\">",
+      "original": "function tableHtml(columns,rows){return `<div class=\"vc19310-scroll\"><table>"
+    },
+    {
+      "active": "function reportTable(rows){return `<div class=\"vc19310-scroll vc-ds-table-scroll\"><table class=\"vc-ds-table\">",
+      "original": "function reportTable(rows){return `<div class=\"vc19310-scroll\"><table>"
+    },
+    {
+      "active": "<label class=\"vc-ds-field\">${title}<select class=\"vc-ds-control\" data-vc2130-filter=",
+      "original": "<label>${title}<select data-vc2130-filter="
+    },
+    {
+      "active": "<label class=\"vc-ds-field\">${esc(key)}<select class=\"vc-ds-control\" data-vc19310-filter=",
+      "original": "<label>${esc(key)}<select data-vc19310-filter="
+    },
+    {
       "active": "  node.innerHTML=`<header class=\"vc-ds-page-head\"><div class=\"vc-ds-page-title\"><h2>Análisis profesional</h2><p>Estadísticas, táctica y revisión del partido.</p></div><div class=\"vc-ds-actions\"><button class=\"vc-ds-button\" type=\"button\" data-vc19310-command=\"refresh\">Actualizar datos</button><button class=\"vc-ds-button\" type=\"button\" data-vc19310-command=\"official\">PDF oficial</button><button class=\"vc-ds-button\" type=\"button\" data-vc19310-command=\"advanced\">Herramientas anteriores</button></div></header>\n   <nav class=\"vc-ds-tabs\" role=\"tablist\" aria-label=\"Áreas del centro de análisis\">${GROUPS.map((group,i)=>`<button type=\"button\" role=\"tab\" data-vc193194-group=\"${group.id}\" aria-selected=\"${i===0}\" aria-controls=\"vc19310-body\" title=\"${group.description}\"><strong>${group.title}</strong></button>`).join('')}</nav>\n",
       "original": "  node.innerHTML=`<header class=\"vc19310-head vc193194-head\"><div class=\"vc193194-heading\"><small>VOLLEY COACH PRO · V${WORKSPACE_VERSION}</small><h2>Analysis Professional</h2><p>Partido · fundamentos · rotaciones · táctica · vídeo · informes.</p></div><div class=\"vc19310-actions\"><button type=\"button\" data-vc19310-space=\"atlas\">Seis rotaciones</button><button type=\"button\" data-vc19310-command=\"refresh\">Actualizar datos</button><button type=\"button\" data-vc19310-command=\"official\">PDF oficial</button><button type=\"button\" data-vc19310-command=\"advanced\">Herramientas anteriores</button></div></header>\n   <nav class=\"vc19310-nav vc193194-main-nav\" role=\"tablist\" aria-label=\"Áreas del centro de análisis\">${GROUPS.map((group,i)=>`<button type=\"button\" role=\"tab\" data-vc193194-group=\"${group.id}\" aria-selected=\"${i===0}\" aria-controls=\"vc19310-body\"><strong>${group.title}</strong><small>${group.description}</small></button>`).join('')}</nav>\n"
     },
@@ -249,6 +273,114 @@
     {
       "active": "WORKSPACE_VERSION='21.3.0'",
       "original": "WORKSPACE_VERSION='19.3.19.5'"
+    }
+  ],
+  "170-vc1900-unified-workflow.js": [
+    {
+      "active": "Siete áreas operativas y configuración. Esta comprobación no modifica datos ni sincronización.",
+      "original": "Seis áreas operativas y configuración. Esta comprobación no modifica datos ni sincronización."
+    },
+    {
+      "active": "matches: 'Calendario y preparación', studio: 'Scouting y banquillo', video:",
+      "original": "matches: 'Preparación, directo y registro', video:"
+    },
+    {
+      "active": "['scouting', 'studio'], ['scout-workspace-v900','studio']",
+      "original": "['scouting', 'matches'], ['scout-workspace-v900','matches']"
+    },
+    {
+      "active": "['v11-management', 'General']",
+      "original": "['v11-management', 'Gestión y arquitectura']"
+    },
+    {
+      "active": "['scout-video-hub', 'Vídeo']",
+      "original": "['scout-video-hub', 'Grabación, Delay y videoteca']"
+    },
+    {
+      "active": "['scout-analysis', 'Análisis táctico']",
+      "original": "['scout-analysis', 'Análisis táctico y Worksheets']"
+    },
+    {
+      "active": "['scout-dashboard', 'Partidos'], ['competicion', 'Calendario'],\n      ['scout-plan', 'Preparación']\n    ] },\n    { id: 'studio', label: 'Scouting Studio', icon: '⌁', defaultView: 'scout-match-mode', items: [\n      ['scout-match-mode', 'Scouting'], ['vc155-bench', 'Banquillo']\n    ] },",
+      "original": "['scout-dashboard', 'Centro de partidos'], ['competicion', 'Calendario'],\n      ['scout-plan', 'Preparar partido'], ['scout-match-mode', 'Match Workspace · Scouting'],\n      ['vc155-bench', 'Banquillo y Bench Client']\n    ] },"
+    },
+    {
+      "active": "['planificacion', 'Calendario'], ['entrenamiento', 'Sesión actual'],\n      ['ejercicios', 'Biblioteca'], ['historial', 'Evaluación'], ['estadisticas', 'Seguimiento']",
+      "original": "['planificacion', 'Planificación'], ['entrenamiento', 'Sesión actual'],\n      ['ejercicios', 'Biblioteca'], ['historial', 'Historial y evaluación'], ['estadisticas', 'Seguimiento']"
+    },
+    {
+      "active": "['jugadores', 'Plantilla'], ['scout-season', 'Temporada y rendimiento']",
+      "original": "['jugadores', 'Centro del club y plantilla'], ['scout-season', 'Temporada y rendimiento']"
+    }
+  ],
+  "143-vc1700-professional-workspace.js": [
+    {
+      "active": "if(e.key==='Enter'&&!$('vc17-command')?.hidden&&doc.activeElement?.id==='vc17-command-input'){e.preventDefault();$('vc17-command-results')?.querySelector('button')?.click()}",
+      "original": "if(e.key==='Enter'&&!$('vc17-command')?.hidden&&doc.activeElement?.id==='vc17-command-input'){$('vc17-command-results')?.querySelector('button')?.click()}"
+    },
+    {
+      "active": "matches:'Calendario y preparación',studio:'Scouting y banquillo',analysis:",
+      "original": "matches:'Scouting, partido y banquillo',analysis:"
+    },
+    {
+      "active": "function closeSearch(){const el=$('vc17-command');if(!el||el.hidden)return;el.hidden=true;searchLastFocus?.focus?.();searchLastFocus=null;}",
+      "original": "function closeSearch(){const el=$('vc17-command');if(el)el.hidden=true;searchLastFocus?.focus?.()}"
+    },
+    {
+      "active": "   txt('vc17-cloud-title',s.cloud.text);txt('vc17-feature-cloud',s.cloud.text);\n   const sync=$('vc17-sync-button');if(sync){sync.title=s.cloud.text;sync.setAttribute('aria-label','Estado de nube: '+s.cloud.text+' · Abrir detalles');}",
+      "original": "   txt('vc17-cloud-title',s.cloud.text);txt('vc17-feature-cloud',s.cloud.text);"
+    },
+    {
+      "active": "previous==='training'?'training':['matches','studio'].includes(previous)?'matches':",
+      "original": "previous==='training'||previous==='matches'?previous:"
+    },
+    {
+      "active": "   const links=$('vc17-context-links');if(links){\n    const nav=meta.items.length>1?meta.items:[];\n    $('vc17-context').hidden=!nav.length;\n    const title=$('v11-page-title'),crumb=$('v11-breadcrumb');\n    if(title)title.textContent=navTitle(view);\n    if(crumb){crumb.textContent=meta.label;crumb.hidden=meta.label===navTitle(view);}",
+      "original": "   const links=$('vc17-context-links');if(links){\n    const nav=meta.items.length?meta.items:[[meta.defaultView,meta.label]];"
+    },
+    {
+      "active": "doc.querySelectorAll('[data-vc17-group]').forEach(node=>{const selected=node.dataset.vc17Group===group;node.classList.toggle('active',selected);node.querySelector('.vc17-nav-main')?.setAttribute('aria-current',selected?'true':'false')});",
+      "original": "doc.querySelectorAll('[data-vc17-group]').forEach(node=>{const selected=node.dataset.vc17Group===group;node.classList.toggle('active',selected);node.classList.toggle('expanded',selected);node.querySelector('.vc17-nav-main')?.setAttribute('aria-expanded',String(selected))});"
+    },
+    {
+      "active": "['matches','studio'].includes(VIEW_GROUP[prior])?'matches':null",
+      "original": "VIEW_GROUP[prior]==='matches'?'matches':null"
+    },
+    {
+      "active": "model.GROUPS.length!==8",
+      "original": "model.GROUPS.length!==7"
+    },
+    {
+      "active": "class=\"vc17-context-title\" hidden><span",
+      "original": "class=\"vc17-context-title\"><span"
+    },
+    {
+      "active": "class=\"vc17-sync-copy\"><b id=\"vc17-cloud-title\">Nube</b><small id=\"vc17-peer-label\" hidden>Dispositivos: sin comprobar</small>",
+      "original": "class=\"vc17-sync-copy\"><b id=\"vc17-cloud-title\">Nube</b><small id=\"vc17-peer-label\">Dispositivos: sin comprobar</small>"
+    },
+    {
+      "active": "class=\"vc17-search-button vc-ds-button\" aria-label=",
+      "original": "class=\"vc17-search-button\" aria-label="
+    },
+    {
+      "active": "class=\"vc1741-devices-button vc-ds-button\" aria-label=",
+      "original": "class=\"vc1741-devices-button\" aria-label="
+    },
+    {
+      "active": "class=\"vc17-sync-button vc-ds-button\" aria-label=\"Abrir estado de nube\"",
+      "original": "class=\"vc17-sync-button\" aria-label=\"Abrir estado de nube\""
+    },
+    {
+      "active": "if(footer){footer.classList.add('vc17-footer');footer.hidden=true;aside.appendChild(footer)}",
+      "original": "if(footer){footer.classList.add('vc17-footer');aside.appendChild(footer)}"
+    },
+    {
+      "active": "  <button type=\"button\" class=\"vc17-nav-main\" data-vc17-main=\"${g.id}\" aria-current=\"false\"><span class=\"vc17-nav-icon\" aria-hidden=\"true\">${navIcon(g.id)}</span><span>${g.label}</span></button></div>`).join('')}",
+      "original": "  <button type=\"button\" class=\"vc17-nav-main\" data-vc17-main=\"${g.id}\" aria-expanded=\"false\"><span class=\"vc17-nav-icon\" aria-hidden=\"true\">${navIcon(g.id)}</span><span>${g.label}</span>${g.items.length?'<span class=\"vc17-chevron\" aria-hidden=\"true\">⌄</span>':''}</button>\n  ${g.items.length?`<div class=\"vc17-subnav\" role=\"group\" aria-label=\"${g.label}\">${g.items.map(x=>`<button type=\"button\" data-vc17-view=\"${x[0]}\">${x[1]}</button>`).join('')}</div>`:''}</div>`).join('')}"
+    },
+    {
+      "active": " studio:'<path d=\"M3 9V4h5M16 4h5v5M21 15v5h-5M8 20H3v-5M8 12h8\"/>',\n settings:'<circle",
+      "original": " settings:'<circle"
     }
   ]
 }

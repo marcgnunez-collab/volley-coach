@@ -97,6 +97,11 @@ test('V20.14.0 emits 23 byte-exact workspace assets without tracked duplicates',
    const begin='SOURCE_BEGIN:'+segment+' */\n',end='\n/*';const a=historical.indexOf(begin)+begin.length;const b=historical.indexOf(end+' VC'+(name.startsWith('132')?'20714':name.startsWith('198')?'20718':name==='vc2075-analysis-ui-unified.js'?'2075':'2073')+'_SOURCE_END:'+segment+' */',a);
    assert.ok(a>=begin.length&&b>a);historical=historical.slice(0,a)+project(segment,historical.slice(a,b))+historical.slice(b);
   }
+  if(name==='147-vc1730-analysis-workspace.js')for(const segment of ['143-vc1700-professional-workspace.js','170-vc1900-unified-workflow.js']){
+   const a=historical.indexOf('SOURCE_BEGIN:'+segment+' */\n')+('SOURCE_BEGIN:'+segment+' */\n').length;
+   const b=historical.indexOf('\n/* VC20716_SOURCE_END:'+segment+' */',a);assert.ok(b>a);
+   historical=historical.slice(0,a)+project(segment,historical.slice(a,b))+historical.slice(b);
+  }
   assert.equal(createHash('sha256').update(historical).digest('hex'),expected[name],name+' migration parity');
   assert.equal([...html.matchAll(/<script\b[^>]*\bsrc="\.\/([^"?]+)(?:\?[^"]*)?"[^>]*><\/script>/gi)].filter(m=>m[1]===name).length,1,name+' loaded once');
   assert.ok(sw.includes("'./"+name+"'"),name+' remains precached');

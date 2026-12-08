@@ -18,35 +18,37 @@
   const GROUPS = Object.freeze([
     { id: 'home', label: 'Inicio', icon: '⌂', defaultView: 'dashboard', items: [] },
     { id: 'team', label: 'Club y equipos', icon: '◎', defaultView: 'jugadores', items: [
-      ['jugadores', 'Centro del club y plantilla'], ['scout-season', 'Temporada y rendimiento']
+      ['jugadores', 'Plantilla'], ['scout-season', 'Temporada y rendimiento']
     ] },
     { id: 'training', label: 'Entrenamientos', icon: '◇', defaultView: 'planificacion', items: [
-      ['planificacion', 'Planificación'], ['entrenamiento', 'Sesión actual'],
-      ['ejercicios', 'Biblioteca'], ['historial', 'Historial y evaluación'], ['estadisticas', 'Seguimiento']
+      ['planificacion', 'Calendario'], ['entrenamiento', 'Sesión actual'],
+      ['ejercicios', 'Biblioteca'], ['historial', 'Evaluación'], ['estadisticas', 'Seguimiento']
     ] },
     { id: 'matches', label: 'Partidos', icon: '◈', defaultView: 'scout-dashboard', items: [
-      ['scout-dashboard', 'Centro de partidos'], ['competicion', 'Calendario'],
-      ['scout-plan', 'Preparar partido'], ['scout-match-mode', 'Match Workspace · Scouting'],
-      ['vc155-bench', 'Banquillo y Bench Client']
+      ['scout-dashboard', 'Partidos'], ['competicion', 'Calendario'],
+      ['scout-plan', 'Preparación']
+    ] },
+    { id: 'studio', label: 'Scouting Studio', icon: '⌁', defaultView: 'scout-match-mode', items: [
+      ['scout-match-mode', 'Scouting'], ['vc155-bench', 'Banquillo']
     ] },
     { id: 'analysis', label: 'Análisis', icon: '▥', defaultView: 'scout-analysis', items: [
-      ['scout-analysis', 'Análisis táctico y Worksheets'], ['v11-reports', 'Informes'],
+      ['scout-analysis', 'Análisis táctico'], ['v11-reports', 'Informes'],
       ['scout-matchup', 'Rivales']
     ] },
     { id: 'video', label: 'Video Studio', icon: '▷', defaultView: 'scout-video-hub', items: [
-      ['scout-video-hub', 'Grabación, Delay y videoteca']
+      ['scout-video-hub', 'Vídeo']
     ] },
     { id: 'settings', label: 'Configuración', icon: '⚙', defaultView: 'v11-management', items: [
-      ['v11-management', 'Gestión y arquitectura'], ['scout-safe', 'Copias y recuperación']
+      ['v11-management', 'General'], ['scout-safe', 'Copias y recuperación']
     ] }
   ].map(group => Object.freeze({ ...group, items: Object.freeze(group.items.map(item => Object.freeze(item))) })));
   const VIEW_GROUP = Object.freeze(Object.fromEntries(GROUPS.flatMap(g =>
     (g.items.length ? g.items : [[g.defaultView, g.label]]).map(([view]) => [view, g.id])
-  ).concat([['scouting', 'matches'], ['scout-workspace-v900','matches']])));
+  ).concat([['scouting', 'studio'], ['scout-workspace-v900','studio']])));
   const WORKFLOWS = Object.freeze(Object.fromEntries(GROUPS.map(g => [g.id, Object.freeze({
     label: g.label, description: {
       home: 'Vista general', training: 'Preparación, sesión y evaluación',
-      matches: 'Preparación, directo y registro', video: 'Grabación, Delay, clips y revisión',
+      matches: 'Calendario y preparación', studio: 'Scouting y banquillo', video: 'Grabación, Delay, clips y revisión',
       analysis: 'Datos, informes y evolución', team: 'Jugadores y plantilla',
       settings: 'Ajustes, integridad y recuperación'
     }[g.id], steps: g.items.length ? g.items : [[g.defaultView, g.label]]
@@ -119,7 +121,7 @@
     const heading = doc.createElement('h3');
     heading.textContent = 'V19 · Espacio de trabajo';
     const intro = doc.createElement('p');
-    intro.textContent = 'Seis áreas operativas y configuración. Esta comprobación no modifica datos ni sincronización.';
+    intro.textContent = 'Siete áreas operativas y configuración. Esta comprobación no modifica datos ni sincronización.';
     const btn = doc.createElement('button');
     btn.type = 'button'; btn.textContent = 'Comprobar estructura';
     const out = doc.createElement('p');

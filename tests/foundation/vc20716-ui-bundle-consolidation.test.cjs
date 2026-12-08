@@ -51,7 +51,7 @@ test('ten original UI scripts are byte-identical and keep their original executi
    assert.ok(at>last,'ordered script '+name);
    last=at;
    const source=section(bundle,name);
-   assert.equal(sha(source),hash,'frozen SHA-256 '+name);
+   assert.equal(sha(require('../../test-audit/fixtures/dv229-historical.cjs').workspace(name,source)),hash,'frozen SHA-256 '+name);
    if(name!==target)assert.equal(sha(read(name)),hash,'old source preserved '+name);
    const ast=ts.createSourceFile(name,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS);
    assert.equal(ast.parseDiagnostics.length,0,name+' syntax');
@@ -68,7 +68,7 @@ test('HTML requests exactly two bundles and preserves synchronous versus defer e
  assert.equal(html.split('id="vc1601-analysis-performance"').length-1,1);
  assert.equal(html.split('id="vc1730-analysis-workspace"').length-1,1);
  assert.match(html,/102-vc1601-analysis-performance\.js\?v=16\.0\.2\.1&amp;rev=20\.7\.16" data-vc-module/);
- assert.match(html,/147-vc1730-analysis-workspace\.js\?v=19\.1\.3&amp;rev=20\.7\.16" defer data-vc-module/);
+ assert.match(html,/147-vc1730-analysis-workspace\.js\?v=19\.1\.3&amp;rev=20\.7\.16&amp;shell=21\.4\.2" defer data-vc-module/);
  const first=html.indexOf('id="vc1601-analysis-performance"'),second=html.indexOf('id="vc1730-analysis-workspace"');
  assert.ok(first>0&&second>first);
  assert.ok(html.indexOf('id="vc16022-performance-loader"')>first);
