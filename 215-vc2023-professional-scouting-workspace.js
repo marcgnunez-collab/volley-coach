@@ -14,20 +14,20 @@
  }
 })(typeof window!=='undefined'?window:null,function(root){
  'use strict';
- const VERSION='21.2.22';
+ const VERSION='21.2.24';
  // V21.2.15: one workspace, grouped by the five jobs performed during a match.
  const MENUS=[
   {name:'Partido',items:[['setup','Preparación del partido'],['control','Control profesional del partido'],['open','Abrir o reabrir scouting'],['new','Nuevo scouting'],['save','Guardar ahora'],['lineup','Alineación'],['changes','Sustituciones y líberos'],['rotation','Control de rotación'],['event','Añadir evento / tiempo muerto'],['newset','Nuevo set'],['finishset','Finalizar set'],['result','Resultado final'],['backup','Copia JSON'],['recovery','Recuperación de datos']]},
   {name:'Scouting',items:[['home','Scouting con vídeo'],['focus','Enfocar código rápido'],['direct','Código sin vídeo'],['visual','Codificación visual'],['court','Pista interactiva'],['list','Lista profesional de códigos'],['codes','Editor de códigos Pro'],['cheatsheet','Chuleta de códigos'],['macros','Macros Alt+1–8'],['keyboard','Teclado y mandos DV'],['profiles','Perfiles tácticos']]},
   {name:'Revisión',items:[['verify','Verificación de rallies (VER)'],['reviewmode','Revisión del partido'],['history','Historial de contactos'],['advanced','Editor avanzado de contactos'],['rallyedit','Editor de rallies'],['review','Revisión de vídeo'],['videosync','Sincronización profesional'],['note','Nota de vídeo']]},
   {name:'Estadísticas',items:[['statsmode','Datos del partido activo'],['intelligence','Inteligencia táctica (ventana)'],['analysis','Análisis completo']]},
-  {name:'Paneles',items:[['fullscreen','Pantalla completa / flotantes'],['source','Cámara / archivo / Delay'],['delay','Configurar Delay'],['balanced','Vídeo y código equilibrados'],['bigvideo','Vídeo más grande'],['bigcode','Código más grande'],['history','Ventana de historial'],['intelligence','Ventana de inteligencia'],['closeall','Cerrar ventanas auxiliares']]}
+  {name:'Paneles',items:[['fullscreen','Pantalla completa / flotantes'],['source','Cámara / archivo / Delay'],['delay','Configurar Delay'],['balanced','Vídeo y código equilibrados'],['bigvideo','Vídeo más grande'],['bigcode','Código más grande'],['closeall','Cerrar ventanas auxiliares']]}
  ];
  const STUDIO_MODES=Object.freeze({direct:'directo',visual:'visual',reviewmode:'revisar',statsmode:'analizar'});
  const ACTIONS=Object.fromEntries(MENUS.flatMap(m=>m.items));
  const ALLOWED_WINDOWS=['history','intelligence'];
- let mounted=false,initializedFor='',clock=null,activeMenu='',lastHistory='',lastMatchRef=null,winZ=15020;
- const windows=new Map();
+ let mounted=false,initializedFor='',clock=null,activeMenu='',lastHistory='',winZ=15020;
+ const windows=new Map(),historyKeys=new WeakMap();
  const doc=()=>root?.document;
  const byId=id=>doc()?.getElementById(id)||null;
  const text=v=>String(v??'').trim();
@@ -52,7 +52,7 @@
  }
  function closeMenu(){activeMenu='';byId('vc2023-menubar')?.querySelectorAll('[data-vc2023-menu]').forEach(b=>{b.setAttribute('aria-expanded','false');b.parentElement?.querySelector('.vc2023-dropdown')?.setAttribute('hidden','');});}
  function safeFunction(name,...args){const fn=root?.[name];if(typeof fn!=='function'){status(`Herramienta no disponible: ${name}.`);return false;}
-  try{fn(...args);return true}catch(_){status(`No se pudo abrir esta herramienta. Comprueba que el scouting esté cargado.`);return false;}}
+  try{return fn(...args)!==false}catch(_){status(`No se pudo abrir esta herramienta. Comprueba que el scouting esté cargado.`);return false;}}
  function layout(choice){const api=root?.VC_MATCH_WORKSPACE_193196;
   if(typeof api?.setLayout!=='function'){status('El selector de distribución todavía no está disponible.');return false}
   const value={balanced:'balanced',bigvideo:'video',bigcode:'coding'}[choice];return !!api.setLayout(value);
@@ -83,13 +83,21 @@
   }
   return entries;
  }
+ // Only open an editor for the exact closed rally shown in the history. Indexes
+ // alone are unsafe after undo, correction, replacement or a synced match switch.
+ function historyFingerprint(m,si,ri,ai){
+  if(!text(m?.id)||![si,ri,ai].every(n=>Number.isSafeInteger(n)&&n>=0))return null;
+  const set=m.sets?.[si],r=set?.rallies?.[ri];
+  if(!r?.actions?.[ai])return null;
+  try{return JSON.stringify([text(m.id),set.number??null,si,ri,ai,r]);}catch(_){return null;}
+ }
  function renderHistory(force=false){const body=byId('vc2023-history-body');if(!body||!windows.has('history'))return false;
-  const m=match();const rows=collectHistory(m),signature=JSON.stringify([text(m?.id),rows]);if(!force&&lastHistory===signature)return true;lastHistory=signature;
+  const m=match();const rows=collectHistory(m),keys=rows.map(r=>r.editable?historyFingerprint(m,r.setIndex,r.rallyIndex,r.actionIndex):null),signature=JSON.stringify([text(m?.id),rows,keys]);if(!force&&lastHistory===signature)return true;lastHistory=signature;
   body.replaceChildren();const summary=doc().createElement('p');summary.className='vc2023-window-note';summary.textContent=`${rows.length} últimos contactos (máximo 80). Consulta y modifica los códigos con el editor original.`;body.appendChild(summary);
   if(!rows.length){const empty=doc().createElement('p');empty.textContent='No hay contactos registrados en este scouting.';body.appendChild(empty);return true;}
   const wrap=doc().createElement('div');wrap.className='vc2023-table-wrap';const table=doc().createElement('table');
   const head=doc().createElement('thead');const header=doc().createElement('tr');for(const title of ['Set','Rally','Nº','Código','Jugador','Resultado','Editar']){const cell=doc().createElement('th');cell.textContent=title;header.appendChild(cell);}head.appendChild(header);table.appendChild(head);
-  const tbody=doc().createElement('tbody');for(const r of rows){const tr=doc().createElement('tr');for(const value of [r.set,r.rally,r.ordinal,r.code||r.skill||'—',r.number||'—',r.winner]){const td=doc().createElement('td');td.textContent=String(value);tr.appendChild(td);}const edit=doc().createElement('td');if(r.editable){const button=doc().createElement('button');button.type='button';button.textContent='Editar';button.setAttribute('aria-label',`Editar set ${r.set}, rally ${r.rally}, contacto ${r.ordinal}`);button.dataset.vc2023Edit=`${r.setIndex}:${r.rallyIndex}:${r.actionIndex}`;edit.appendChild(button);}else edit.textContent='En curso';tr.appendChild(edit);tbody.appendChild(tr)}table.appendChild(tbody);wrap.appendChild(table);body.appendChild(wrap);return true;
+  const tbody=doc().createElement('tbody');for(const [i,r] of rows.entries()){const tr=doc().createElement('tr');for(const value of [r.set,r.rally,r.ordinal,r.code||r.skill||'—',r.number||'—',r.winner]){const td=doc().createElement('td');td.textContent=String(value);tr.appendChild(td);}const edit=doc().createElement('td');if(r.editable&&keys[i]){const button=doc().createElement('button');button.type='button';button.textContent='Editar';button.setAttribute('aria-label',`Editar set ${r.set}, rally ${r.rally}, contacto ${r.ordinal}`);button.dataset.vc2023Edit=`${r.setIndex}:${r.rallyIndex}:${r.actionIndex}`;historyKeys.set(button,keys[i]);edit.appendChild(button);}else edit.textContent=r.editable?'No verificable':'En curso';tr.appendChild(edit);tbody.appendChild(tr)}table.appendChild(tbody);wrap.appendChild(table);body.appendChild(wrap);return true;
  }
  function makeWindow(type){if(!ALLOWED_WINDOWS.includes(type)||!doc())return null;
   let node=byId(`vc2023-window-${type}`);if(node)return node;
@@ -449,14 +457,28 @@
  }
  function onClick(event){const nav=byId('vc2023-menubar');const button=event.target.closest?.('[data-vc2023-menu],[data-vc2023-action],[data-vc2023-edit],[data-vc2023-close],[data-vc2023-minimize]');
   if(!button){if(nav&&!nav.contains(event.target))closeMenu();return;}
-  if(button.dataset.vc2023Edit!==undefined){const nums=button.dataset.vc2023Edit.split(':').map(Number);if(nums.length===3&&nums.every(n=>Number.isInteger(n)&&n>=0))openAdvanced(...nums);return;}
+  if(button.dataset.vc2023Edit!==undefined){
+   if(!visible()||!windows.has('history'))return;
+   const nums=button.dataset.vc2023Edit.split(':').map(Number),key=historyKeys.get(button);
+   if(nums.length!==3||!key||key!==historyFingerprint(match(),...nums)){renderHistory(true);status('El historial ha cambiado. Selecciona de nuevo el contacto.');return;}
+   openAdvanced(...nums);return;
+  }
   if(button.dataset.vc2023Menu!==undefined){menu(button.dataset.vc2023Menu);return;}
   if(button.dataset.vc2023Close){closeWindow(button.dataset.vc2023Close);return;}
   if(button.dataset.vc2023Minimize){byId(`vc2023-window-${button.dataset.vc2023Minimize}`)?.classList.toggle('vc2023-minimized');return;}
   if(button.dataset.vc2023Action){closeMenu();runAction(button.dataset.vc2023Action);}
  }
- function onKey(e){if(e.key==='Escape'){closeMenu();return;}
-  const button=e.target.closest?.('[data-vc2023-menu]');if(button&&e.key==='ArrowDown'){e.preventDefault();menu(button.dataset.vc2023Menu);button.parentElement?.querySelector('[data-vc2023-action]')?.focus();}
+ function onKey(e){
+  const button=e.target.closest?.('[data-vc2023-menu]'),item=e.target.closest?.('.vc2023-dropdown [data-vc2023-action]');
+  if(e.key==='Escape'){if(activeMenu!==''&&item){const trigger=byId('vc2023-menu-'+activeMenu);closeMenu();trigger?.focus();}else closeMenu();return;}
+  if(button&&['ArrowDown','ArrowUp'].includes(e.key)){
+   e.preventDefault();if(activeMenu!==button.dataset.vc2023Menu)menu(button.dataset.vc2023Menu);
+   const items=button.parentElement?.querySelectorAll('[data-vc2023-action]');if(items?.length)items[e.key==='ArrowUp'?items.length-1:0].focus();return;
+  }
+  if(item&&['ArrowDown','ArrowUp','Home','End'].includes(e.key)){
+   const items=Array.from(item.parentElement?.querySelectorAll('[data-vc2023-action]')||[]),i=items.indexOf(item);if(i<0)return;
+   e.preventDefault();items[e.key==='Home'?0:e.key==='End'?items.length-1:(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length].focus();
+  }
  }
  function layoutComponents(){if(!visible())return;
   const panel=byId('v113-video-code-panel'),dock=byId('vc2021-dock');
@@ -488,5 +510,5 @@
   refresh();return true;
  }
  function diagnostics(){return {version:VERSION,mounted,active:visible(),mode:byId('v800-shell')?.dataset?.vc52Mode||null,windows:[...windows.keys()],menu:activeMenu,video:!!byId('v800-live-video'),code:!!byId('v113-video-code'),zoneBoard:!!byId('vc1613-board'),score:!!byId('v800-score-us'),deviceCount:!!byId('vc52-peer-count'),timer:!!clock};}
- return {VERSION,MENUS,ALLOWED_WINDOWS,collectHistory,setupSnapshot,setupMarkup,controlSnapshot,controlMarkup,canOpenChange,normalizeKeyboard,completeDraft,parseMatchCommand,substitutionTarget,commandPreview,commandOptions,keyboardMarkup,rallyAudit,auditMarkup,auditFingerprint,syncContext,syncRows,syncCapture,syncProposal,profileEligible,validateProfile,profileSnapshot,loadProfiles,saveProfile,applyProfile,profilesMarkup,markup,boot,refresh,openWindow,closeWindow,closeAll,runAction,ensureHome,diagnostics};
+ return {VERSION,MENUS,ALLOWED_WINDOWS,collectHistory,historyFingerprint,setupSnapshot,setupMarkup,controlSnapshot,controlMarkup,canOpenChange,normalizeKeyboard,completeDraft,parseMatchCommand,substitutionTarget,commandPreview,commandOptions,keyboardMarkup,rallyAudit,auditMarkup,auditFingerprint,syncContext,syncRows,syncCapture,syncProposal,profileEligible,validateProfile,profileSnapshot,loadProfiles,saveProfile,applyProfile,profilesMarkup,markup,boot,refresh,openWindow,closeWindow,closeAll,runAction,ensureHome,diagnostics};
 });
