@@ -53,5 +53,52 @@
     "<section class=\"v841-cheat-section\" data-cat=\"attack\" data-search=\"ataque combinación catálogo X5 X1 VP\"><h3>Combinaciones de ataque configurables</h3><p>Abre Combinaciones DV y guarda un catálogo por equipo. Si X5 es T, origen 4: <code>12X5#5D</code> → <code>*12AT#X545D</code>. Sin destino: <code>12X5#</code>. Rival: <code>a12X5#</code>. Los ejemplos requieren una definición previamente guardada.</p></section>\n",
     "<div class=\"scout-example\">Llamada K: escribe primero la acción E (ej. <code>3EQ+</code>) y pulsa Aplicar K, o escribe <code>3EQ+K1</code>. La llamada K1 no significa fase K1. También K1+3A: identifica al colocador tras R/D/F del mismo equipo, si es único en pista. K1 sin valoración exige un valor predeterminado en Setter Call Manager. Si ya hay E, edita esa acción.</div>",
     "<p>En la consola: escribe E con dorsal y valoración, elige K y pulsa Aplicar K. La llamada táctica no es la fase del juego. K1+3A admite colocador único tras recepción, defensa o freeball. K aislada sin valoración requiere un valor predeterminado configurado. No genera puntos ni duplica E.</p>"
+  ],
+  "studioReplacements": [
+    {
+      "active": "        <div><small>SCOUTING</small><h3>Registra el partido</h3><p>Scouting Studio: partido, vídeo, rotaciones y codificación Data Volley.</p></div>\n",
+      "original": "        <div><small>SCOUTING</small><h3>Registra el partido</h3><p>Scouting Pro, Modo Partido, rotaciones y codificación DataVolley.</p></div>\n",
+      "count": 1
+    },
+    {
+      "active": "<script src=\"./114-vc16052-scouting-unificado.js?rev=21.2.15\" data-vc-module=\"true\"></script>\n",
+      "original": "<script src=\"./114-vc16052-scouting-unificado.js\" data-vc-module=\"true\"></script>\n",
+      "count": 1
+    },
+    {
+      "active": "<script id=\"vc2023-professional-scouting-workspace\" src=\"./215-vc2023-professional-scouting-workspace.js?v=20.2.4&amp;rev=21.2.15\" defer data-vc-module=\"true\"></script>\n",
+      "original": "<script id=\"vc2023-professional-scouting-workspace\" src=\"./215-vc2023-professional-scouting-workspace.js?v=20.2.4\" defer data-vc-module=\"true\"></script>\n",
+      "count": 1
+    },
+    {
+      "active": "    <label>SCOUTING Y COMPETICIÓN</label>\n    <button data-v11-nav=\"scout-home\" onclick=\"v11Navigate('scout-home')\"><span>⌂</span><div><b>Partidos y preparación</b><small>Abrir · preparar · recuperar</small></div></button>\n\n    <button data-v11-nav=\"scouting\" onclick=\"v11Navigate('scouting')\"><span>⌁</span><div><b>Scouting Studio</b><small>Partido · código · revisión</small></div></button>\n    <button data-v11-nav=\"bench\" onclick=\"v11Navigate('bench')\"><span>▣</span><div><b>Banquillo Pro</b><small>Decisiones en directo</small></div></button>\n",
+      "original": "    <label>SCOUTING</label>\n    <button data-v11-nav=\"scout-home\" onclick=\"v11Navigate('scout-home')\"><span>⌂</span><div><b>Centro de scouting</b><small>Partido · análisis · gestión</small></div></button>\n\n    <button data-v11-nav=\"bench\" onclick=\"v11Navigate('bench')\"><span>▣</span><div><b>Banquillo Pro</b><small>Decisiones en directo</small></div></button>\n    <button data-v11-nav=\"scouting\" onclick=\"v11Navigate('scouting')\"><span>⌁</span><div><b>Scouting Pro</b><small>Partido · vídeo · código</small></div></button>\n",
+      "count": 1
+    },
+    {
+      "active": "        <span class=\"pro-kicker\">SCOUTING STUDIO / PARTIDO ACTIVO</span>\n",
+      "original": "        <span class=\"pro-kicker\">SCOUTING PRO / WORKSPACE</span>\n",
+      "count": 1
+    },
+    {
+      "active": "      <nav id=\"vc52-modes\" aria-label=\"Vistas internas de Scouting Studio\">\n",
+      "original": "      <nav id=\"vc52-modes\" aria-label=\"Modos del Scouting Pro unificado\">\n",
+      "count": 1
+    },
+    {
+      "active": "            <div class=\"v112-section-head\"><div><span>CONTROL DE RALLY</span><h3>Marcador y código rápido</h3></div><span id=\"v855-match-status\" class=\"v855-match-status\">Scouting Studio preparado.</span></div>\n",
+      "original": "            <div class=\"v112-section-head\"><div><span>CONTROL DE RALLY</span><h3>Marcador y código rápido</h3></div><span id=\"v855-match-status\" class=\"v855-match-status\">Modo Partido preparado.</span></div>\n",
+      "count": 1
+    },
+    {
+      "active": "        <h2>Partidos y preparación</h2>\n",
+      "original": "        <h2>Centro de scouting</h2>\n",
+      "count": 1
+    },
+    {
+      "active": "      <button class=\"v118-module coding\" onclick=\"v11Navigate('scouting')\"><span>01</span><div><small>PARTIDO Y SCOUTING</small><b>Scouting Studio</b><p>Codificación, marcador, pista, vídeo, rallies y estadísticas en una pantalla.</p></div><strong>→</strong></button>\n",
+      "original": "      <button class=\"v118-module coding\" onclick=\"v11Navigate('scouting')\"><span>01</span><div><small>PARTIDO Y SCOUTING</small><b>Scouting Pro Unificado</b><p>Codificación, marcador, pista, vídeo, rallies y estadísticas en una pantalla.</p></div><strong>→</strong></button>\n",
+      "count": 1
+    }
   ]
 }

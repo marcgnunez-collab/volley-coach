@@ -13,8 +13,8 @@ let mode='visual',switching=false,mounts=0,navigations=0;
 let viewObserver=null,peerObserver=null;
 function visible(){return !!$(MATCH)?.classList.contains('active')}
 function updateTitle(){
- const label=$('v11-page-title');if(label&&visible())label.textContent='Scouting Pro · Partido';
- const crumb=$('v11-breadcrumb');if(crumb&&visible())crumb.textContent='SCOUTING UNIFICADO';
+ const label=$('v11-page-title');if(label&&visible())label.textContent='Scouting Studio';
+ const crumb=$('v11-breadcrumb');if(crumb&&visible())crumb.textContent='SCOUTING / PARTIDO ACTIVO';
  document.querySelectorAll('#v11-sidebar [data-v11-nav="match"],#v11-sidebar [data-v11-nav="scouting"]').forEach(el=>{
   el.classList.toggle('active',el.dataset.v11Nav==='scouting'&&visible());
  });
@@ -143,7 +143,8 @@ if(typeof previousNavigate==='function'){
   if(target==='scouting'||target==='match'){
    navigations++;
    const out=previousNavigate.call(this,'match');
-   setMode(target==='scouting'?'video':'directo',{keepPosition:true});
+   // Both public entries resolve to the same Studio; direct mode stays available inside it.
+   setMode('video',{keepPosition:true});
    syncActive();return out;
   }
   return previousNavigate.apply(this,arguments);

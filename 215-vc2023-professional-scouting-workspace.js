@@ -14,15 +14,16 @@
  }
 })(typeof window!=='undefined'?window:null,function(root){
  'use strict';
- const VERSION='20.2.3';
+ const VERSION='21.2.15';
+ // V21.2.15: one workspace, grouped by the five jobs performed during a match.
  const MENUS=[
-  {name:'Archivo',items:[['open','Abrir o reabrir scouting'],['new','Nuevo scouting'],['save','Guardar ahora'],['backup','Copia JSON'],['recovery','Recuperación de datos']]},
-  {name:'Partido',items:[['lineup','Alineación'],['changes','Sustituciones y líberos'],['rotation','Control de rotación'],['event','Añadir evento'],['newset','Nuevo set'],['finishset','Finalizar set'],['result','Resultado final']]},
-  {name:'Scouting',items:[['focus','Enfocar código rápido'],['court','Pista interactiva'],['history','Historial de contactos'],['advanced','Editor avanzado de contactos'],['rallyedit','Editor de rallies'],['codes','Códigos Pro'],['cheatsheet','Chuleta de códigos'],['macros','Macros Alt+1–8']]},
-  {name:'Vídeo',items:[['source','Cámara / archivo / Delay'],['delay','Configurar Delay'],['review','Revisión de vídeo'],['note','Nota de vídeo']]},
-  {name:'Análisis',items:[['intelligence','Inteligencia táctica (ventana)'],['analysis','Análisis completo']]},
-  {name:'Vista',items:[['home','Pantalla principal'],['balanced','Vídeo y código equilibrados'],['bigvideo','Vídeo más grande'],['bigcode','Código más grande'],['history','Ventana de historial'],['intelligence','Ventana de inteligencia'],['closeall','Cerrar ventanas']]}
+  {name:'Partido',items:[['open','Abrir o reabrir scouting'],['new','Nuevo scouting'],['save','Guardar ahora'],['lineup','Alineación'],['changes','Sustituciones y líberos'],['rotation','Control de rotación'],['event','Añadir evento / tiempo muerto'],['newset','Nuevo set'],['finishset','Finalizar set'],['result','Resultado final'],['backup','Copia JSON'],['recovery','Recuperación de datos']]},
+  {name:'Scouting',items:[['home','Scouting con vídeo'],['focus','Enfocar código rápido'],['direct','Código sin vídeo'],['visual','Codificación visual'],['court','Pista interactiva'],['codes','Códigos Pro'],['cheatsheet','Chuleta de códigos'],['macros','Macros Alt+1–8']]},
+  {name:'Revisión',items:[['reviewmode','Revisión del partido'],['history','Historial de contactos'],['advanced','Editor avanzado de contactos'],['rallyedit','Editor de rallies'],['review','Revisión de vídeo'],['note','Nota de vídeo']]},
+  {name:'Estadísticas',items:[['statsmode','Datos del partido activo'],['intelligence','Inteligencia táctica (ventana)'],['analysis','Análisis completo']]},
+  {name:'Paneles',items:[['fullscreen','Pantalla completa / flotantes'],['source','Cámara / archivo / Delay'],['delay','Configurar Delay'],['balanced','Vídeo y código equilibrados'],['bigvideo','Vídeo más grande'],['bigcode','Código más grande'],['history','Ventana de historial'],['intelligence','Ventana de inteligencia'],['closeall','Cerrar ventanas auxiliares']]}
  ];
+ const STUDIO_MODES=Object.freeze({direct:'directo',visual:'visual',reviewmode:'revisar',statsmode:'analizar'});
  const ACTIONS=Object.fromEntries(MENUS.flatMap(m=>m.items));
  const ALLOWED_WINDOWS=['history','intelligence'];
  let mounted=false,initializedFor='',clock=null,activeMenu='',lastHistory='',lastMatchRef=null,winZ=15020;
@@ -35,11 +36,11 @@
  const live=()=>!!byId('v800-live')&&!byId('v800-live').classList.contains('hidden');
  function match(){try{return root?.VC_SCOUT_VIDEO_BRIDGE?.getActive?.()||null}catch(_){return null}}
  function markup(){
-  return `<nav id="vc2023-menubar" class="vc2023-menubar" aria-label="Menús profesionales de Scouting Pro">
-   <span class="vc2023-brand">VC <small>SCOUTING PRO</small></span>
+  return `<nav id="vc2023-menubar" class="vc2023-menubar" aria-label="Grupos de trabajo de Scouting Studio">
+   <span class="vc2023-brand">VC <small>SCOUTING STUDIO</small></span>
    <div class="vc2023-menulist" role="menubar">${MENUS.map((m,i)=>`<div class="vc2023-menu"><button type="button" id="vc2023-menu-${i}" role="menuitem" aria-haspopup="menu" aria-expanded="false" data-vc2023-menu="${i}">${m.name}<span aria-hidden="true">⌄</span></button><div class="vc2023-dropdown" role="menu" aria-labelledby="vc2023-menu-${i}" hidden>${m.items.map(([id,label])=>`<button type="button" role="menuitem" data-vc2023-action="${id}">${escapeHtml(label)}</button>`).join('')}</div></div>`).join('')}</div>
    <button type="button" class="vc2023-return" data-vc2023-action="home" title="Restaurar vídeo, código y pista">◩ Principal</button>
-   <span class="vc2023-readonly">V20.2.3</span></nav>
+   <span class="vc2023-readonly">V${VERSION}</span></nav>
    <div id="vc2023-status" class="vc2023-status" role="status" aria-live="polite" hidden></div>
    <div id="vc2023-windows" aria-label="Ventanas auxiliares del scouting"></div>`;
  }
@@ -142,6 +143,15 @@
  function runAction(id){if(!Object.hasOwn(ACTIONS,id))return false;
   if(!visible())return false;
   if(id==='home')return ensureHome();
+  if(Object.hasOwn(STUDIO_MODES,id)){
+   if(!live()||typeof root?.vc52SetMode!=='function')return false;
+   try{return root.vc52SetMode(STUDIO_MODES[id])!==false}catch(_){status('No se pudo cambiar de vista.');return false;}
+  }
+  if(id==='fullscreen'){
+   if(!ensureHome())return false;
+   const control=byId('vc212-full');if(!control){status('Pantalla completa no disponible todavía.');return false;}
+   control.click();return true;
+  }
   if(id==='focus')return focusCode();
   if(id==='court')return court();
   if(id==='history'||id==='intelligence')return openWindow(id);

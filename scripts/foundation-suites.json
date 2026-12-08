@@ -180,5 +180,6 @@
   "vc21211-attack-catalog.test.cjs",
   "vc21212-setter-distribution.test.cjs",
   "vc21213-setter-calls.test.cjs",
-  "vc21214-linked-editor.test.cjs"
+  "vc21214-linked-editor.test.cjs",
+  "vc21215-studio-navigation.test.cjs"
 ]
