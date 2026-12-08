@@ -1,6 +1,6 @@
 {
   "name": "volley-coach",
-  "version": "21.3.1",
+  "version": "21.3.2",
   "private": true,
   "scripts": {
     "dev": "vite --host 127.0.0.1",
