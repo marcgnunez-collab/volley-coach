@@ -8,7 +8,7 @@
  if(root)root.VC_COMPAT_AUDIT_19320=api;
 })(typeof window!=='undefined'?window:null,function(){
  'use strict';
- const VERSION='21.2.8',MAX_DVW=8*1024*1024,MAX_LINES=120000;
+ const VERSION='21.2.23',MAX_DVW=8*1024*1024,MAX_LINES=120000;
  const arr=x=>Array.isArray(x)?x:[];
  const str=x=>String(x??'').trim();
  const esc=x=>str(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -27,6 +27,7 @@
   m=code.match(/^([*a])(\d{1,2})([SREABDF])([A-Z~]?)([#+!\-/=])(.*)$/);
   if(m&&Number(m[2])>0)return {...base,kind:'contact',side:side(m[1]),player:Number(m[2]),skill:m[3],skillType:m[4]&&m[4]!=='~'?m[4]:null,evaluation:m[5],suffix:m[6]};
   if(/^([*a])\d{1,2}[SREABDFC]/.test(code))return {...base,kind:'incomplete',side:side(code[0])};
+  if(/^\*\*[1-5]set(?:~*)$/i.test(code))return {...base,kind:'administrative'};
   if(/^[*a][PpzT]/.test(code))return {...base,kind:'administrative',side:side(code[0])};
   return base;
  }
@@ -71,17 +72,77 @@
   return csvRows([['source_line','kind','side','player_number','skill','skill_type','evaluation','home_score','away_score','rotation','original_code','unmapped_suffix','original_row'],
    ...parsed.records.map(r=>[r.line,r.kind,r.side,r.player,r.skill,r.skillType,r.evaluation,r.homeScore,r.awayScore,r.rotation,r.code,r.suffix,r.raw])]);
  }
+ // DVW 2.0 positional columns, as documented by OpenVolley readers.
+ // Unknown or absent fields stay null. Never use a scout-clock value as video time.
+ const field=v=>{const s=str(v);return !s||/^(?:~+|\*+|-1|-1-1)$/u.test(s)?null:s;};
+ const integer=(v,min,max)=>{const s=field(v);return s!==null&&/^\d+$/.test(s)&&Number(s)>=min&&Number(s)<=max?Number(s):null;};
+ const number=(v,min,max)=>{const s=field(v);return s!==null&&/^\d+(?:\.\d+)?$/.test(s)&&Number(s)>=min&&Number(s)<=max?Number(s):null;};
+ function dvwRow(record){
+  const f=record.raw.split(';'),code=record.code;
+  const lineup=(start)=>Array.from({length:6},(_,i)=>integer(f[start+i],1,99));
+  const full=record.kind==='contact'&&/^([*a])\d{2}[SREABDF][A-Z~][#+!\-/=]/.test(code)&&code.length>=12;
+  const token=full&&/^[A-Z0-9]{2}$/.test(code.slice(6,8))?code.slice(6,8):null;
+  const z=v=>/^[1-9]$/.test(v||'')?v:null;
+  return {...record,set:integer(f[8],1,5),pointPhase:field(f[1]),attackPhase:field(f[2]),
+   clock:field(f[7]),homeSetterPosition:integer(f[9],1,6),awaySetterPosition:integer(f[10],1,6),
+   videoFileNumber:integer(f[11],1,9999),videoTime:number(f[12],0,1e8),
+   homeLineup:f.length>=26?lineup(14):null,awayLineup:f.length>=26?lineup(20):null,
+   coordinates:{start:field(f[4]),middle:field(f[5]),end:field(f[6])},
+   attackCode:full&&record.skill==='A'?token:null,setterCall:full&&record.skill==='E'?token:null,
+   setType:full&&record.skill==='E'&&/^[FCBPS]$/.test(code[8])?code[8]:null,
+   startZone:full?z(code[9]):null,endZone:full?z(code[10]):null,endSubzone:full&&/^[A-D]$/.test(code[11])?code[11]:null};
+ }
+ function dvwDetails(parsed){
+  const sections=parsed.sections,records=parsed.records.map(dvwRow);
+  const teams=arr(sections['3TEAMS']).slice(0,2).map((raw,i)=>({side:i?'away':'home',id:field(raw.split(';')[0]),name:field(raw.split(';')[1]),raw}));
+  const players=['H','V'].flatMap((key,i)=>arr(sections['3PLAYERS-'+key]).map(raw=>{
+   const f=raw.split(';');return {side:i?'away':'home',number:integer(f[1],1,99),id:field(f[8]),surname:field(f[9]),name:field(f[10]),nickname:field(f[11]),role:field(f[12]),startingPositions:Array.from({length:5},(_,i)=>integer(f[3+i],1,6)),raw};
+  }));
+  const videos=arr(sections['3VIDEO']).map(raw=>{const m=raw.match(/^Camera(\d+)=(.*)$/i);return {camera:m?integer(m[1],0,9999):null,reference:m?field(m[2]):null,raw};});
+  const catalogs={attacks:arr(sections['3ATTACKCOMBINATION']).map(raw=>({code:field(raw.split(';')[0]),description:field(raw.split(';')[4]),raw})),calls:arr(sections['3SETTERCALL']).map(raw=>({code:field(raw.split(';')[0]),raw}))};
+  // Only consecutive records with an explicit equal set can be grouped. A point
+  // closes the segment; gaps, a set boundary or a new set cannot inherit a winner.
+  const segments=[];let pending=[],active=null,lastScore=null,lastSet=null;
+  function flush(point=null){
+   if(!pending.length)return;
+   const score=point?{home:point.homeScore,away:point.awayScore}:null;
+   let scoreConsistent=null;
+   if(point&&lastScore&&lastSet===active){scoreConsistent=score.home-lastScore.home===(point.side==='home'?1:0)&&score.away-lastScore.away===(point.side==='away'?1:0);}
+   segments.push({set:active,firstLine:pending[0].line,lastLine:pending.at(-1).line,lines:pending.map(r=>r.line),contacts:pending.filter(r=>r.kind==='contact').length,winner:point?.side??null,scoreAfter:score,scoreConsistent,complete:!!point});
+   if(point){lastScore=score;lastSet=active;}else{lastScore=null;lastSet=null;}
+   pending=[];
+  }
+  for(const r of records){
+   if(r.set===null||/^\*\*[1-5]set(?:~*)$/i.test(r.code)){flush();active=null;lastScore=null;lastSet=null;continue;}
+   if(r.set!==active){flush();active=r.set;lastScore=null;lastSet=null;}
+   pending.push(r);if(r.kind==='point')flush(r);
+  }flush();
+  const sets=[...new Set(records.map(r=>r.set).filter(x=>x!==null))].sort((a,b)=>a-b).map(set=>{
+   const rows=records.filter(r=>r.set===set),groups=segments.filter(r=>r.set===set);
+   return {set,contacts:rows.filter(r=>r.kind==='contact').length,explicitPoints:rows.filter(r=>r.kind==='point').length,segments:groups.length,unclosed:groups.filter(r=>!r.complete).length,lastExplicitScore:groups.filter(r=>r.complete).at(-1)?.scoreAfter??null};
+  });
+  const coverage={contacts:records.filter(r=>r.kind==='contact').length,withSet:records.filter(r=>r.kind==='contact'&&r.set!==null).length,withVideo:records.filter(r=>r.kind==='contact'&&r.videoTime!==null&&r.videoFileNumber!==null).length,withLineups:records.filter(r=>r.kind==='contact'&&[r.homeLineup,r.awayLineup].every(l=>l&&l.every(n=>n!==null)&&new Set(l).size===6)).length,unassignedRows:records.filter(r=>r.set===null).length,scoreWarnings:segments.filter(s=>s.scoreConsistent===false).length};
+  return {format:'vc-dvw-exchange/2',readOnly:true,importable:false,teams,players,videos,catalogs,sets,segments,coverage,records,sections};
+ }
+ function dvwDetailedCSV(details,csvRows){
+  if(typeof csvRows!=='function')throw Error('Exportador CSV seguro no disponible.');
+  const header=['line','set','kind','side','player','skill','skill_type','evaluation','attack_code','setter_call','set_type','start_zone','end_zone','end_subzone','home_setter_position','away_setter_position','video_file_number','video_time','home_score','away_score',...Array.from({length:6},(_,i)=>'home_p'+(i+1)),...Array.from({length:6},(_,i)=>'away_p'+(i+1)),'original_code','original_row'];
+  return csvRows([header,...details.records.map(r=>[r.line,r.set,r.kind,r.side,r.player,r.skill,r.skillType,r.evaluation,r.attackCode,r.setterCall,r.setType,r.startZone,r.endZone,r.endSubzone,r.homeSetterPosition,r.awaySetterPosition,r.videoFileNumber,r.videoTime,r.homeScore,r.awayScore,...(r.homeLineup||Array(6).fill(null)),...(r.awayLineup||Array(6).fill(null)),r.code,r.raw])]);
+ }
  function matchDVProjection(match){
   // Export explicit native metadata without guessing the home/away mapping or
   // forcing the Volley Coach grade/tempo vocabulary into a foreign code.
-  const records=[];
-  for(const [si,s] of arr(match?.sets).entries())for(const [ri,r] of arr(s?.rallies).entries())for(const a of arr(r?.actions)){
+  const records=[],rallies=[];
+  const copy=v=>v==null?null:JSON.parse(JSON.stringify(v));
+  for(const [si,s] of arr(match?.sets).entries())for(const [ri,r] of arr(s?.rallies).entries()){
+   rallies.push({set:s.number??si+1,rally:ri+1,id:r?.id??null,winner:r?.winner??null,scoreBefore:copy(r?.scoreBefore),scoreAfter:copy(r?.scoreAfter),rotationBefore:r?.rotationBefore??null,opponentRotationBefore:r?.opponentRotationBefore??null,lineupBefore:copy(r?.lineupBefore)});
+   for(const a of arr(r?.actions)){
    if(!a)continue;
    records.push({set:s.number??si+1,rally:ri+1,side:a.team??null,player:a.playerNumberSnapshot??null,skill:a.skill??null,evaluation:a.evaluation??null,
     attackCode:a.attackCode??null,setterCall:a.setterCall??null,tempo:a.attackTempo||a.setTempo||null,setType:a.dvSetType??null,
-    startZone:a.dvStartZone||a.startZone||null,endZone:a.dvEndZone||a.endZone||null,endSubzone:a.dvEndSubzone||null,endCone:a.dvEndCone??a.endCone??null,code:a.code??null});
-  }
-  return {format:'vc-dv-metadata/1',matchId:match?.id??null,opponent:match?.opponent??null,records,readOnly:true};
+    startZone:a.dvStartZone||a.startZone||null,endZone:a.dvEndZone||a.endZone||null,endSubzone:a.dvEndSubzone||null,endCone:a.dvEndCone??a.endCone??null,code:a.code??null,dvInputCode:a.dvInputCode??null,dvHitType:a.dvHitType??null,videoTime:a.videoTime??null,videoExactTime:a.videoExactTime??null,videoSourceKey:a.videoSourceKey??null,videoSource:a.videoSource??null,scoutMs:a.scoutMs??null});
+  }}
+  return {format:'vc-dv-metadata/2',matchId:match?.id??null,opponent:match?.opponent??null,records,rallies,readOnly:true};
  }
  function inspectExchange(input){
   const data=typeof input==='string'?JSON.parse(input):input;
@@ -149,7 +210,7 @@
   ['Montaje y exportación de clips','parcial','WebM condicionado por navegador y fuente local'],
   ['Bench Client y datos en directo','parcial','No hay validación PC–móvil con Supabase real'],
   ['Importación y exportación VCX','implementado','Formato propio; copia de seguridad antes de importar'],
-  ['Importación de archivos Data Volley .dvw','parcial','Lectura estructurada y exportación de registros; no crea partidos VC'],
+  ['Importación de archivos Data Volley .dvw','parcial','Lectura de plantillas, sets, contactos y vídeo; exportación profesional, no crea partidos VC'],
   ['Exportación nativa DV4/2007 .dvw','no implementado','Se puede recuperar el DVW original sin cambios, no generar uno nuevo'],
   ['Exportación VIS de competición','no implementado','Requiere especificación y validación'],
   ['Compatibilidad vídeo entre dispositivos','no verificado','Las referencias de vídeo no transfieren necesariamente los archivos'],
@@ -172,22 +233,35 @@
  const assetIssues=[];
  function getMatch(win){try{return win.MatchState?.getActive?.()||win.VC_SCOUT_VIDEO_BRIDGE?.getActive?.()||win.VC_SCOUT_CORE?.getActive?.()||null}catch(_){return null}}
  function renderDVW(external){
-  const result=external.result,rows=external.parsed.records;
+  const result=external.result,details=external.details,rows=details.records;
   const fmt=v=>v==null?'—':esc(v);
-  const table=rows.slice(0,100).map(r=>`<tr><td>${r.line}</td><td>${fmt(r.kind)}</td><td>${fmt(r.side)}</td><td>${fmt(r.player)}</td><td>${fmt(r.skill)} ${fmt(r.skillType)}</td><td>${fmt(r.evaluation)}</td><td>${r.kind==='point'?`${r.homeScore}:${r.awayScore}`:fmt(r.rotation)}</td><td><code>${esc(r.code)}</code></td></tr>`).join('');
+  const table=rows.slice(0,100).map(r=>`<tr><td>${r.line}</td><td>${fmt(r.kind)}</td><td>${fmt(r.side)}</td><td>${fmt(r.player)}</td><td>${fmt(r.skill)} ${fmt(r.skillType)}</td><td>${fmt(r.evaluation)}</td><td>${r.kind==='point'?`${r.homeScore}:${r.awayScore}`:fmt(r.rotation)}</td><td>${fmt(r.set)}</td><td>${fmt(r.videoTime)}</td><td><code>${esc(r.code)}</code></td></tr>`).join('');
   return `<article class="vc19320-inspect"><strong>Data Volley · ${esc(external.filename)}</strong><p>${esc(result.teams.join(' / ')||'Equipos no identificados')}</p>
    <div class="vc19320-stats"><span><b>${result.counts.contact}</b>Contactos</span><span><b>${result.counts.point}</b>Puntos explícitos</span><span><b>${result.counts.rotation}</b>Rotaciones</span><span><b>${result.unclassified}</b>Sin interpretar</span></div>
-   <div class="vc19320-actions"><button type="button" data-vc2128-csv>CSV de registros</button><button type="button" data-vc2128-json>JSON estructurado</button><button type="button" data-vc2128-original>Descargar DVW original</button></div>
-   <p>Primeras ${Math.min(rows.length,100)} de ${rows.length} líneas; las descargas incluyen todas. No se asigna local/visitante a tu club automáticamente.</p>
-   <div class="vc19320-table"><table><thead><tr><th>Línea</th><th>Tipo</th><th>Equipo</th><th>Dorsal</th><th>Fundamento / tipo</th><th>Valoración</th><th>Puntos / rot.</th><th>Código</th></tr></thead><tbody>${table}</tbody></table></div>
+   <div class="vc19320-actions"><button type="button" data-vc2128-csv>CSV de registros</button><button type="button" data-vc2128-json>JSON estructurado</button><button type="button" data-vc223-details>JSON profesional</button><button type="button" data-vc223-csv>CSV profesional</button><button type="button" data-vc2128-original>Descargar DVW original</button></div>
+   ${renderDetails(details)}<p>Primeras ${Math.min(rows.length,100)} de ${rows.length} líneas; las descargas incluyen todas. No se asigna local/visitante a tu club automáticamente.</p>
+   <div class="vc19320-table"><table><thead><tr><th>Línea</th><th>Tipo</th><th>Equipo</th><th>Dorsal</th><th>Fundamento / tipo</th><th>Valoración</th><th>Puntos / rot.</th><th>Set</th><th>Vídeo (s)</th><th>Código</th></tr></thead><tbody>${table}</tbody></table></div>
    <details><summary>Cobertura y metadatos</summary><pre>${esc(JSON.stringify(result,null,2))}</pre></details></article>`;
+ }
+ function renderDetails(d){
+  const c=d.coverage,fmt=v=>v==null?'—':esc(v);
+  const setRows=d.sets.map(s=>`<tr><td>${s.set}</td><td>${s.contacts}</td><td>${s.explicitPoints}</td><td>${s.unclosed}</td><td>${s.lastExplicitScore?`${s.lastExplicitScore.home}:${s.lastExplicitScore.away}`:'—'}</td></tr>`).join('');
+  const playerRows=d.players.slice(0,100).map(p=>`<tr><td>${esc(p.side)}</td><td>${fmt(p.number)}</td><td>${fmt(p.name)} ${fmt(p.surname)}</td><td>${fmt(p.role)}</td><td>${esc(p.startingPositions.map(x=>x??'—').join(' / '))}</td></tr>`).join('');
+  const rallyRows=d.segments.slice(0,100).map(r=>`<tr><td>${r.set}</td><td>${r.firstLine}–${r.lastLine}</td><td>${r.contacts}</td><td>${fmt(r.winner)}</td><td>${r.scoreAfter?`${r.scoreAfter.home}:${r.scoreAfter.away}`:'—'}</td><td>${r.scoreConsistent===false?'Revisar':r.scoreConsistent===true?'Coherente':'Sin comprobar'}</td></tr>`).join('');
+  const cats=[...d.catalogs.attacks.map(x=>({kind:'Ataque',...x})),...d.catalogs.calls.map(x=>({kind:'Llamada',...x}))].slice(0,100).map(x=>`<tr><td>${esc(x.kind)}</td><td>${fmt(x.code)}</td><td>${fmt(x.description)}</td></tr>`).join('');
+  return `<h4>Intercambio profesional · cobertura de datos</h4><p>Contactos con set: ${c.withSet}/${c.contacts} · Con referencia de vídeo: ${c.withVideo}/${c.contacts} · Dos alineaciones completas: ${c.withLineups}/${c.contacts}. Filas sin set: ${c.unassignedRows}. Discrepancias entre puntos consecutivos: ${c.scoreWarnings}.</p>
+  <details open><summary>Sets y últimos tanteos explícitos</summary><div class="vc19320-table"><table><thead><tr><th>Set</th><th>Contactos</th><th>Puntos</th><th>Segmentos sin cierre</th><th>Último tanteo leído</th></tr></thead><tbody>${setRows}</tbody></table></div></details>
+  <details><summary>Plantillas (${d.players.length})</summary><div class="vc19320-table"><table><thead><tr><th>Equipo</th><th>Dorsal</th><th>Nombre</th><th>Rol DV</th><th>Posición inicial sets 1–5</th></tr></thead><tbody>${playerRows}</tbody></table></div></details>
+  <details><summary>Fuentes de vídeo (${d.videos.length})</summary><p>Referencias originales; no se abren ni se vinculan automáticamente.</p><div class="vc19320-table"><table><thead><tr><th>Cámara</th><th>Referencia DVW</th></tr></thead><tbody>${d.videos.slice(0,100).map(v=>`<tr><td>${fmt(v.camera)}</td><td>${fmt(v.reference)}</td></tr>`).join('')}</tbody></table></div></details>
+  <details><summary>Catálogos (${d.catalogs.attacks.length} ataques · ${d.catalogs.calls.length} llamadas)</summary><div class="vc19320-table"><table><thead><tr><th>Tipo</th><th>Código</th><th>Descripción</th></tr></thead><tbody>${cats}</tbody></table></div></details>
+  <details><summary>Segmentos de rally (${d.segments.length})</summary><p>Agrupación por set explícito y punto registrado; no es una reconstrucción certificada del partido. Primeros 100.</p><div class="vc19320-table"><table><thead><tr><th>Set</th><th>Líneas</th><th>Contactos</th><th>Ganador</th><th>Tanteo</th><th>Continuidad</th></tr></thead><tbody>${rallyRows}</tbody></table></div></details>`;
  }
  function renderSummary(win,box,external){
   const a=auditMatch(getMatch(win));
   const status=a.present?`<div class="vc19320-stats"><span><b>${a.sets}</b> Sets</span><span><b>${a.rallies}</b> Rallies</span><span><b>${a.contacts}</b> Contactos</span><span><b>${a.issues.length}</b> Avisos</span></div>`:'<p>No hay un scouting activo. Abre un partido para auditarlo.</p>';
   const features=CAPABILITIES.map(([name,state,detail])=>`<tr><td>${esc(name)}</td><td><span class="vc19320-status" data-state="${esc(state)}">${esc(state)}</span></td><td>${esc(detail)}</td></tr>`).join('');
   const ext=external?.parsed?renderDVW(external):external?`<article class="vc19320-inspect"><strong>Archivo analizado · ${esc(external.filename||'')}</strong><pre>${esc(JSON.stringify(external.result,null,2))}</pre></article>`:'';
-  box.innerHTML=`<div class="vc19320-head"><div><span>V21.2.8 · DATA VOLLEY EXCHANGE</span><h3>Centro de compatibilidad Data Volley</h3><p>Lectura solamente. No cambia el scouting, los puntos ni la nube.</p></div><button type="button" data-vc19320-refresh>Actualizar</button></div>
+  box.innerHTML=`<div class="vc19320-head"><div><span>V21.2.23 · DATA VOLLEY EXCHANGE PROFESSIONAL</span><h3>Centro de compatibilidad Data Volley</h3><p>Lectura solamente. No cambia el scouting, los puntos ni la nube.</p></div><button type="button" data-vc19320-refresh>Actualizar</button></div>
    ${status}<div class="vc19320-actions"><button type="button" data-vc19320-export>Descargar informe JSON</button>${a.present?'<button type="button" data-vc2128-native>Metadatos DV del partido VC (JSON)</button>':''}<label class="vc19320-file">Abrir DVW / VCX / CSV <input type="file" accept=".dvw,.vcx,.json,.csv,.txt" data-vc19320-file hidden></label></div>
    <p class="vc19320-note">TXT de códigos y CSV no son exportaciones nativas DVW. Este lector DVW conserva los registros y permite exportarlos, pero no importa partidos nativos.</p>
    <div class="vc19320-table"><table><thead><tr><th>Funcionalidad</th><th>Estado</th><th>Observación</th></tr></thead><tbody>${features}</tbody></table></div>
@@ -200,6 +274,13 @@
   body.appendChild(section);let external=null,readToken=0;
   const refresh=()=>renderSummary(win,section,external);
   section.addEventListener('click',e=>{
+   if(e.target.closest('[data-vc223-details], [data-vc223-csv]')){
+    try{if(!external?.details)return;const base=external.filename.replace(/\.dvw$/i,'').replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,80)||'scouting';
+     if(e.target.closest('[data-vc223-details]'))exportJSON(external.details,base+'_profesional.json',win);
+     else downloadBlob(new win.Blob([dvwDetailedCSV(external.details,win.VC_EXCHANGE_SAFETY_1633?.csvRows)],{type:'text/csv;charset=utf-8'}),base+'_profesional.csv',win);
+    }catch(err){section.querySelector('.vc19320-statusline').textContent=str(err?.message);}
+    return;
+   }
    const exportKind=['csv','json','original','native'].find(k=>e.target.closest(`[data-vc2128-${k}]`));
    if(exportKind){
     try{
@@ -229,7 +310,7 @@
     let next;
     if(/\.dvw$/i.test(f.name)){
      const parsed=parseDVW(decodeDVW(await f.arrayBuffer()));
-     next={filename:f.name,result:summarizeDVW(parsed),parsed,original:f};
+     next={filename:f.name,result:summarizeDVW(parsed),parsed,details:dvwDetails(parsed),original:f};
     }else if(/\.(vcx|json)$/i.test(f.name))next={filename:f.name,result:inspectExchange(await f.text())};
     else if(/\.(csv|txt)$/i.test(f.name))next={filename:f.name,result:inspectCSV(await f.text())};
     else throw Error('Solo DVW, VCX, JSON y CSV/TXT.');
@@ -248,5 +329,5 @@
  if(typeof window!=='undefined'){
   if(window.document.readyState==='loading')window.document.addEventListener('DOMContentLoaded',()=>boot(window),{once:true});else boot(window);
  }
- return Object.freeze({VERSION,parseDVWCode,parseDVW,summarizeDVW,dvwCSV,matchDVProjection,inspectDVW,inspectExchange,inspectCSV,decodeDVW,auditMatch,assetIssues,CAPABILITIES,mount});
+ return Object.freeze({VERSION,parseDVWCode,parseDVW,summarizeDVW,dvwCSV,dvwDetails,dvwDetailedCSV,matchDVProjection,inspectDVW,inspectExchange,inspectCSV,decodeDVW,auditMatch,assetIssues,CAPABILITIES,mount});
 });
