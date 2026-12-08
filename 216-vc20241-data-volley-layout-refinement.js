@@ -14,7 +14,7 @@
  else api.boot();
 })(typeof window!=='undefined'?window:null,function(root){
  'use strict';
- const VERSION='21.2.17';
+ const VERSION='21.3.4';
  const KEY='vc20241.suggestedWorkspace';
  const defaults=Object.freeze({leftHidden:true,globalLeftHidden:false,right:'full',sourceOpen:false,elite:false,panelWidth:380});
  const safeWidth=x=>[320,380,460].includes(x)?x:380;
@@ -198,7 +198,8 @@
   bindFloating('court',courtBar);root.addEventListener?.('resize',placeStudioPanel);if(root.ResizeObserver){const o=new root.ResizeObserver(placeStudioPanel);for(const name of floatNames){const el=floatPanel(name);if(el)o.observe(el);}const frame=byId('v800-video-frame');if(frame)o.observe(frame);}
  }
  function syncStudio(){const drawer=byId('v112-video-drawer');if(!drawer)return;
-  const on=studioActive(), theater=on&&drawer.classList.contains('vc1644-theater');
+  const on=studioActive();if(!on)courtUI?.close();
+  const theater=on&&drawer.classList.contains('vc1644-theater');
   const native=on&&!theater;drawer.toggleAttribute('data-studio-native',native);
   doc().body.classList.toggle('vc222-native',native);
   if(native){const controls=byId('vc20241-workspace-controls');if(controls)for(const id of ['vc222-more','vc222-code-tools']){const tool=byId(id);if(tool&&tool.parentElement!==controls)controls.append(tool);}
@@ -285,6 +286,79 @@
    else if(e.key==='Enter'){e.preventDefault();e.stopPropagation();if(index<0){b.at(-1).click();b.at(-1).focus();}else edit?.click();}
   };if(hadFocus){(buttons().find(x=>x.getAttribute('aria-pressed')==='true')||list).focus({preventScroll:true});}return true;
  }
+ // V21.3.4: perspective-correct floor grid. No media or match writes.
+ const courtZones=[4,3,2,7,8,9,5,6,1];
+ const corners=[[0,0],[1,0],[1,1],[0,1]];
+ function courtTransform(from,to){
+  if(!Array.isArray(from)||!Array.isArray(to)||from.length!==4||to.length!==4||![...from,...to].every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)))return null;
+  const a=[];for(let i=0;i<4;i++){const [x,y]=from[i],[u,v]=to[i];a.push([x,y,1,0,0,0,-u*x,-u*y,u],[0,0,0,x,y,1,-v*x,-v*y,v]);}
+  for(let c=0;c<8;c++){let k=c;for(let j=c+1;j<8;j++)if(Math.abs(a[j][c])>Math.abs(a[k][c]))k=j;if(Math.abs(a[k][c])<1e-10)return null;[a[c],a[k]]=[a[k],a[c]];const q=a[c][c];for(let j=c;j<=8;j++)a[c][j]/=q;for(let i=0;i<8;i++)if(i!==c){const f=a[i][c];for(let j=c;j<=8;j++)a[i][j]-=f*a[c][j];}}
+  return a.map(r=>r[8]);
+ }
+ function projectCourt(h,p){if(!h||!p)return null;const [x,y]=p,d=h[6]*x+h[7]*y+1;if(!Number.isFinite(d)||Math.abs(d)<1e-9)return null;const r=[(h[0]*x+h[1]*y+h[2])/d,(h[3]*x+h[4]*y+h[5])/d];return r.every(Number.isFinite)?r:null;}
+ function calibrateCourt(points){
+  if(!Array.isArray(points)||points.length!==4||!points.every(p=>Array.isArray(p)&&p.length===2&&p.every(v=>Number.isFinite(v)&&v>=0&&v<=1)))return null;
+  const cross=points.map((a,i)=>{const b=points[(i+1)%4],c=points[(i+2)%4];return (b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);});
+  if(!(cross.every(v=>v>1e-5)||cross.every(v=>v< -1e-5)))return null;
+  const area=Math.abs(points.reduce((sum,p,i)=>sum+p[0]*points[(i+1)%4][1]-p[1]*points[(i+1)%4][0],0))/2;if(area<.002)return null;
+  const forward=courtTransform(corners,points),inverse=courtTransform(points,corners);if(!forward||!inverse||corners.some(p=>1+forward[6]*p[0]+forward[7]*p[1]<=1e-8))return null;
+  return {points:points.map(p=>p.slice()),forward,inverse};
+ }
+ function courtToken(p,subzones=true){if(!Array.isArray(p)||p.length!==2||!p.every(x=>Number.isFinite(x)&&x>=-1e-7&&x<=1+1e-7))return null;const x=Math.max(0,Math.min(1-1e-10,p[0]))*3,y=Math.max(0,Math.min(1-1e-10,p[1]))*3,c=Math.floor(x),r=Math.floor(y);return {zone:courtZones[r*3+c],sub:subzones?['C','B','D','A'][(y-r>=.5?2:0)+(x-c>=.5?1:0)]:''};}
+ function locateCourt(calibrations,p,subzones=true){const hits=[];for(const [side,c] of Object.entries(calibrations||{})){const token=courtToken(projectCourt(c?.inverse,p),subzones);if(token)hits.push({...token,side});}return hits.length===1?hits[0]:null;}
+ function videoImageRect(box,w,h,fit='contain',position='50% 50%'){
+  if(!box||![box.left,box.top,box.width,box.height,w,h].every(Number.isFinite)||Math.min(box.width,box.height,w,h)<=0||!['contain','cover','fill'].includes(fit)||!['50% 50%','center center','center'].includes(position))return null;
+  const scale=fit==='cover'?Math.max(box.width/w,box.height/h):Math.min(box.width/w,box.height/h),width=fit==='fill'?box.width:w*scale,height=fit==='fill'?box.height:h*scale;
+  return {left:box.left+(box.width-width)/2,top:box.top+(box.height-height)/2,width,height};
+ }
+ const svgNS='http://www.w3.org/2000/svg';
+ let courtUI=null;
+ function installVideoCourt(){
+  const frame=byId('v800-video-frame'),head=byId('v112-video-drawer')?.querySelector('.v112-video-card>.v800-card-head');if(!frame||!head||courtUI||!doc()?.createElementNS)return;
+  const d=doc(),make=(tag,attrs={})=>{const el=d.createElement(tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);return el;};
+  const toggle=make('button',{type:'button',id:'vc2134-court-toggle','aria-pressed':'false'});toggle.textContent='Pista sobre vídeo';head.append(toggle);
+  const controls=make('div',{id:'vc2134-court-controls',hidden:'',role:'group','aria-label':'Calibración de pista sobre vídeo'});
+  controls.innerHTML='<div class="vc2134-row"><strong>Pista calibrada</strong><button type="button" data-court-action="close">Cerrar</button><button type="button" data-court-action="calibrate">Calibrar mitad</button><select aria-label="Mitad de pista" data-court-side><option value="near">Mitad cercana</option><option value="far">Mitad lejana</option></select><button type="button" data-court-action="clear">Borrar mitad</button><button type="button" data-court-action="undo">Deshacer punto</button><button type="button" data-court-action="cancel">Cancelar</button></div><div class="vc2134-row"><button type="button" data-court-action="view">Ver rejilla</button><button type="button" data-court-action="hide">Ocultar rejilla</button><button type="button" data-court-action="code">Codificar</button><select aria-label="Tipo de zona" data-court-mode><option value="origin">Origen</option><option value="destination" selected>Destino / contacto</option></select><label><input type="checkbox" data-court-sub checked> Subzonas</label></div><div class="vc2134-status" role="status" aria-live="polite"></div>';
+  const layer=d.createElementNS(svgNS,'svg');layer.id='vc2134-court-layer';layer.setAttribute('viewBox','0 0 1000 1000');layer.setAttribute('preserveAspectRatio','none');layer.setAttribute('aria-hidden','true');layer.style.display='none';frame.append(layer);head.append(controls);
+  let enabled=false,mode='view',pending=[],calibrations={},side='near',source=null,rect=null,signature='',timer=null,selected=null,message='';
+  const status=controls.querySelector('.vc2134-status'),selector=controls.querySelector('[data-court-side]'),sub=controls.querySelector('[data-court-sub]');
+  function updateStatus(text){if(status.textContent!==text)status.textContent=text;}
+  function svg(tag,attrs){const n=d.createElementNS(svgNS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);layer.append(n);return n;}
+  function line(a,b,cls){if(!a||!b)return;svg('line',{x1:a[0]*1000,y1:a[1]*1000,x2:b[0]*1000,y2:b[1]*1000,class:cls});}
+  function point(p,cls){svg('circle',{cx:p[0]*1000,cy:p[1]*1000,r:9,class:cls});}
+  function draw(){layer.replaceChildren();for(const [key,c] of Object.entries(calibrations)){const p=(x,y)=>projectCourt(c.forward,[x,y]);const steps=sub.checked?6:3;for(let i=0;i<=steps;i++){const z=i/steps,cls=i===0?'vc2134-net':i===steps||i%(steps/3)===0?'vc2134-major':'vc2134-minor';line(p(z,0),p(z,1),i===0?'vc2134-major':cls);line(p(0,z),p(1,z),cls);}
+    for(let i=0;i<9;i++){const q=p((i%3+.5)/3,(Math.floor(i/3)+.5)/3);if(!q)continue;const t=svg('text',{x:q[0]*1000,y:q[1]*1000,class:'vc2134-label'});t.textContent=String(courtZones[i]);if(sub.checked)for(let j=0;j<4;j++){const v=p((i%3+(j%2?.75:.25))/3,(Math.floor(i/3)+(j>=2?.75:.25))/3);if(v){const letter=svg('text',{x:v[0]*1000,y:v[1]*1000,class:'vc2134-sublabel'});letter.textContent=['C','B','D','A'][j];}}}
+    if(selected?.side===key){const i=courtZones.indexOf(selected.zone),x=i%3/3,y=Math.floor(i/3)/3,small=!!selected.sub,dx=small&&['B','A'].includes(selected.sub)?1/6:0,dy=small&&['D','A'].includes(selected.sub)?1/6:0,s=small?1/6:1/3;const poly=[[x+dx,y+dy],[x+dx+s,y+dy],[x+dx+s,y+dy+s],[x+dx,y+dy+s]].map(v=>p(...v)).filter(Boolean);if(poly.length===4)svg('polygon',{points:poly.map(q=>q.map(v=>v*1000).join(',')).join(' '),class:'vc2134-picked'});}}
+   pending.forEach(p=>point(p,'vc2134-anchor'));for(let i=1;i<pending.length;i++)line(pending[i-1],pending[i],'vc2134-net');
+  }
+  function current(){if(!studioActive())return null;const yt=byId('v802-youtube-wrap');if(yt&&!yt.classList.contains('hidden')&&yt.getClientRects().length)return null;
+   const match=root.VC_SCOUT_VIDEO_BRIDGE?.getActive?.();if(match?.id==null||String(match.id).trim()==='')return null;
+   const videos=['v800-live-video','v802-local-video'].map(byId).filter(v=>v&&!v.classList.contains('hidden')&&v.getClientRects().length&&root.getComputedStyle(v).visibility==='visible');if(videos.length!==1)return null;const video=videos[0];if(!video.videoWidth||!video.videoHeight||video.readyState<2||!(video.srcObject||video.currentSrc))return null;
+   const cs=root.getComputedStyle(video),b=video.getBoundingClientRect();if(cs.visibility!=='visible'||cs.transform!=='none'||[cs.paddingTop,cs.paddingRight,cs.paddingBottom,cs.paddingLeft,cs.borderTopWidth,cs.borderRightWidth,cs.borderBottomWidth,cs.borderLeftWidth].some(v=>parseFloat(v)>0))return null;
+   const image=videoImageRect(b,video.videoWidth,video.videoHeight,cs.objectFit,cs.objectPosition);if(!image)return null;
+   return {video,media:video.srcObject||video.currentSrc,tracks:video.srcObject?.getVideoTracks?.().map(t=>t.id).join(',')||'',w:video.videoWidth,h:video.videoHeight,match:String(match.id),image,box:b};
+  }
+  function resetCalibration(){calibrations={};pending=[];selected=null;mode='view';message='';signature='';}
+  function refresh(){if(!enabled)return false;const next=current();if(!next){if(source){resetCalibration();source=null;}rect=null;layer.style.display='none';controls.querySelector('[data-court-action=code]').disabled=true;updateStatus('Necesitas un partido y vídeo HTML5 visible. YouTube no está disponible en esta fase.');return false;}
+   if(!source||['video','media','tracks','w','h','match'].some(k=>source[k]!==next[k])){resetCalibration();source=next;message='Fuente nueva. Calibra la pista de nuevo.';}
+   rect=next.image;const b=frame.getBoundingClientRect();Object.assign(layer.style,{display:mode==='hide'?'none':'block',left:(rect.left-b.left-frame.clientLeft)+'px',top:(rect.top-b.top-frame.clientTop)+'px',width:rect.width+'px',height:rect.height+'px',clipPath:`inset(${Math.max(0,next.box.top-rect.top)}px ${Math.max(0,rect.left+rect.width-next.box.right)}px ${Math.max(0,rect.top+rect.height-next.box.bottom)}px ${Math.max(0,next.box.left-rect.left)}px)`,pointerEvents:['code','calibrate'].includes(mode)?'auto':'none'});
+   const key=JSON.stringify([calibrations,pending,selected,sub.checked]);if(key!==signature){signature=key;draw();}
+   for(const a of ['view','hide','code'])controls.querySelector(`[data-court-action="${a}"]`).setAttribute('aria-pressed',String(mode===a));
+   controls.querySelector('[data-court-action="code"]').disabled=!Object.keys(calibrations).length;controls.querySelector('[data-court-action="undo"]').disabled=mode!=='calibrate'||!pending.length;controls.querySelector('[data-court-action="cancel"]').disabled=mode!=='calibrate';
+   const instructions=['Esquina izquierda junto a la red','Esquina derecha junto a la red','Esquina derecha del fondo','Esquina izquierda del fondo'];updateStatus(mode==='calibrate'?`${side==='near'?'Cercana':'Lejana'} · ${pending.length+1}/4: ${instructions[pending.length]}. Izquierda/derecha desde el fondo de esa mitad mirando a la red.`:message||`${Object.keys(calibrations).length}/2 mitades calibradas. ${mode==='code'?'Pulsa una zona para editar solo el borrador.':mode==='hide'?'Rejilla oculta; calibración conservada.':'Rejilla visible; controles de vídeo libres.'}`);return true;
+  }
+  function setEnabled(on){if(enabled===on)return;enabled=on;controls.hidden=!on;toggle.setAttribute('aria-pressed',String(on));if(on){refresh();if(!timer)timer=root.setInterval(refresh,200);}else{root.clearInterval(timer);timer=null;layer.style.display='none';resetCalibration();source=null;rect=null;}}
+  toggle.addEventListener('click',()=>setEnabled(!enabled));
+  controls.addEventListener('click',e=>{const a=e.target.closest('[data-court-action]')?.dataset.courtAction;if(!a)return;if(a==='close'){setEnabled(false);return;}if(!refresh())return;message='';if(a==='calibrate'){side=selector.value;mode='calibrate';pending=[];selected=null;}else if(a==='clear'){delete calibrations[selector.value];pending=[];selected=null;mode='view';}else if(a==='undo'&&mode==='calibrate')pending.pop();else if(a==='cancel'){pending=[];mode='view';}else if(a==='view'||a==='hide'){pending=[];mode=a;}else if(a==='code'&&Object.keys(calibrations).length){pending=[];mode='code';}refresh();});
+  controls.addEventListener('change',()=>{selected=null;signature='';refresh();});
+  layer.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(!refresh()||!['calibrate','code'].includes(mode)||!rect)return;const p=[(e.clientX-rect.left)/rect.width,(e.clientY-rect.top)/rect.height];if(!p.every(v=>v>=0&&v<=1))return;
+   if(mode==='calibrate'){pending.push(p);if(pending.length===4){const c=calibrateCourt(pending);if(c){calibrations[side]=c;message='Mitad calibrada. Comprueba visualmente la red y los límites.';}else message='Cuatro puntos inválidos. Repite la calibración en el orden indicado.';pending=[];mode='view';}}
+   else if(mode==='code'){const hit=locateCourt(calibrations,p,sub.checked),input=byId('v113-video-code'),board=root.VC_1613_ZONE_BOARD,match=root.VC_SCOUT_VIDEO_BRIDGE?.getActive?.();if(!hit){message='Fuera de la pista calibrada o zona ambigua.';}
+    else if(!input?.getClientRects().length||input.closest('[inert]')||input.disabled||input.readOnly||!input.value.trim()||!board?.setMode||!board?.applyToken||match?.status==='finished'||String(match?.id)!==source.match||d.querySelector('dialog[open],#vc19315-modal:not([hidden])'))message='Abre la consola y escribe un código antes de marcar la zona.';
+    else{const before=input.value,locationMode=controls.querySelector('[data-court-mode]').value;board.setMode(locationMode);root.dispatchEvent(new root.CustomEvent('vc1752:zone-mode-manual',{detail:{mode:locationMode}}));const ok=board.applyToken(String(hit.zone),hit.sub);selected=hit;message=ok&&input.value!==before?`Zona ${hit.zone}${hit.sub} aplicada al borrador. Confirma con Enter.`:`Zona ${hit.zone}${hit.sub} seleccionada; borrador sin cambios. Revisa su sintaxis.`;}}
+   refresh();});
+  courtUI={refresh,close:()=>setEnabled(false)};
+ }
  function installStudio(){const panel=byId('v113-video-code-panel'),drawer=byId('v112-video-drawer');if(!panel||!drawer||byId('vc212-drag'))return;
   const full=doc().createElement('button');full.type='button';full.id='vc212-full';full.textContent='Pantalla completa';full.addEventListener('click',()=>root?.VC_SCOUT_VIDEO_UX_1644?.setTheater?.(!drawer.classList.contains('vc1644-theater')));drawer.querySelector('.v112-video-card .v800-card-head')?.append(full);
   const bar=doc().createElement('div');bar.id='vc212-drag';
@@ -338,7 +412,7 @@
    timeline.innerHTML='<header><strong>Rallies del partido</strong><span class="vc211-legend">■ Propio <span>■ Rival</span></span><button type="button" data-vc20241-review>Revisión de rallies</button></header><div id="vc211-rally-timeline-items" class="vc211-timeline-items"><span>Sin rallies cargados.</span></div>';
    card.append(timeline);
   }
-  installStudio();sync();return !!(menu&&card&&brand);
+  installStudio();installVideoCourt();sync();return !!(menu&&card&&brand);
  }
  function onClick(e){const action=e.target?.closest?.('[data-vc2023-action]')?.dataset?.vc2023Action;
   if(studioActive()&&(action==='focus'||action==='court'||action==='macros')){if(settings.right==='hidden')setRight('full');if(action==='court')byId('vc212-court-tabs')?.querySelector('[data-studio-court=zones]')?.click();if(action==='macros'&&!byId('v112-video-drawer')?.classList.contains('vc222-code-tools-open'))byId('vc222-code-tools')?.click();}
@@ -383,5 +457,5 @@
   return true;
  }
  function diagnostics(){return {version:VERSION,active:active(),desktop:desktop(),leftHidden:desktop()&&leftHidden(),settings:{...settings},mounted:!!byId('vc20241-workspace-controls'),hasVideo:!!byId('v800-video-frame'),hasCode:!!byId('v113-video-code'),hasCourt:!!byId('vc1613-board'),hasOriginalScore:!!byId('v800-score-us'),changesScouting:false,changesSync:false}}
- return {VERSION,normalize,boot,inject,sync,setLeftHidden,setRight,cycleRight,toggleMax,setSourceOpen,setElite,setPanelWidth,setPreset,projectTimeline,projectStudioCodes,studioCodeRef,openStudioCode,studioVideo,nextCodeIndex,focusCodeList,renderTimeline,focusCode,clampPanel,normalizeFloating,diagnostics};
+ return {VERSION,normalize,boot,inject,sync,setLeftHidden,setRight,cycleRight,toggleMax,setSourceOpen,setElite,setPanelWidth,setPreset,projectTimeline,projectStudioCodes,studioCodeRef,openStudioCode,studioVideo,nextCodeIndex,focusCodeList,renderTimeline,focusCode,clampPanel,normalizeFloating,calibrateCourt,projectCourt,courtToken,locateCourt,videoImageRect,diagnostics};
 });
