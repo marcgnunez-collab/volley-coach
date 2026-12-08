@@ -14,10 +14,10 @@
  }
 })(typeof window!=='undefined'?window:null,function(root){
  'use strict';
- const VERSION='21.2.15';
+ const VERSION='21.2.16';
  // V21.2.15: one workspace, grouped by the five jobs performed during a match.
  const MENUS=[
-  {name:'Partido',items:[['open','Abrir o reabrir scouting'],['new','Nuevo scouting'],['save','Guardar ahora'],['lineup','Alineación'],['changes','Sustituciones y líberos'],['rotation','Control de rotación'],['event','Añadir evento / tiempo muerto'],['newset','Nuevo set'],['finishset','Finalizar set'],['result','Resultado final'],['backup','Copia JSON'],['recovery','Recuperación de datos']]},
+  {name:'Partido',items:[['setup','Preparación del partido'],['open','Abrir o reabrir scouting'],['new','Nuevo scouting'],['save','Guardar ahora'],['lineup','Alineación'],['changes','Sustituciones y líberos'],['rotation','Control de rotación'],['event','Añadir evento / tiempo muerto'],['newset','Nuevo set'],['finishset','Finalizar set'],['result','Resultado final'],['backup','Copia JSON'],['recovery','Recuperación de datos']]},
   {name:'Scouting',items:[['home','Scouting con vídeo'],['focus','Enfocar código rápido'],['direct','Código sin vídeo'],['visual','Codificación visual'],['court','Pista interactiva'],['codes','Códigos Pro'],['cheatsheet','Chuleta de códigos'],['macros','Macros Alt+1–8']]},
   {name:'Revisión',items:[['reviewmode','Revisión del partido'],['history','Historial de contactos'],['advanced','Editor avanzado de contactos'],['rallyedit','Editor de rallies'],['review','Revisión de vídeo'],['note','Nota de vídeo']]},
   {name:'Estadísticas',items:[['statsmode','Datos del partido activo'],['intelligence','Inteligencia táctica (ventana)'],['analysis','Análisis completo']]},
@@ -140,8 +140,67 @@
   }
   status('No hay contactos en rallies finalizados. Registra primero un rally o edita el borrador con el código rápido.');return false;
  }
+ // VC216: read-only match preparation. Never starts a clock, awards a point,
+ // rewrites an alignment or treats a planned tactical route as an observation.
+ const SETUP_POS=['p4','p3','p2','p5','p6','p1'];
+ function setupSnapshot(m,players=[],catalogs={},video=''){
+  const roster=Array.isArray(players)?players:[], own=m?.baseLineup?.ours||m?.lineup?.ours||{}, rival=m?.baseLineup?.opponent||m?.lineup?.opponent||{};
+  const ownRows=SETUP_POS.map(pos=>{const id=text(own[pos]),p=id?roster.find(x=>text(x?.id)===id):null;return {pos,id,number:text(p?.number),name:text(p?.name),role:text(m?.lineupRoles?.ours?.[pos]),known:!!p};});
+  const rivalRows=SETUP_POS.map(pos=>{const label=text(rival[pos]),num=label.match(/^#?\s*(\d{1,2})(?:\D|$)/)?.[1]||'';return {pos,id:label,number:num,name:label,role:text(m?.lineupRoles?.opponent?.[pos])};});
+  const numberOk=n=>/^\d{1,2}$/.test(n)&&Number(n)>0;
+  const unique=arr=>new Set(arr).size===arr.length;
+  const ownReady=ownRows.every(r=>r.id&&r.known)&&unique(ownRows.map(r=>r.id));
+  const ownNumbers=ownReady&&ownRows.every(r=>numberOk(r.number))&&unique(ownRows.map(r=>Number(r.number)));
+  const rivalReady=rivalRows.every(r=>numberOk(r.number))&&unique(rivalRows.map(r=>Number(r.number)));
+  const rotationOk=n=>Number.isInteger(Number(n))&&Number(n)>=1&&Number(n)<=6;
+  const rotations=rotationOk(m?.rotationNo)&&rotationOk(m?.opponentRotationNo);
+  const setter=r=>/^(colocador(?:a)?|setter)$/i.test(r.role);
+  const libero=m?.libero||{},libIds=[libero.playerId,libero.secondPlayerId].map(text).filter(Boolean);
+  const liberoLabel=libIds.map(id=>{const p=roster.find(x=>text(x?.id)===id);return p?('#'+text(p.number)+' '+text(p.name)).trim():'Jugador no identificado';}).join(' / ');
+  const openActions=Array.isArray(m?.liveRally?.actions)?m.liveRally.actions.length:0;
+  const hasRallies=(Array.isArray(m?.sets)&&m.sets.some(s=>Array.isArray(s?.rallies)&&s.rallies.length>0))||openActions>0;
+  const checks=[
+   {label:'Alineación propia',ok:ownReady,detail:ownReady?'Seis jugadores rotacionales identificados':'Completa seis jugadores distintos de la plantilla.'},
+   {label:'Dorsales propios',ok:ownNumbers,detail:ownNumbers?'Seis dorsales únicos':'Revisa dorsales ausentes, repetidos o fuera de 1–99.'},
+   {label:'Alineación rival',ok:rivalReady,detail:rivalReady?'Seis dorsales distintos':'Completa los dorsales rivales si están disponibles.'},
+   {label:'Rotaciones',ok:rotations,detail:rotations?`R${m.rotationNo} · Rival R${m.opponentRotationNo}`:'Revisa las rotaciones iniciales.'},
+   {label:'Colocadores propios',ok:ownRows.some(r=>r.known&&setter(r)),detail:ownRows.filter(r=>r.known&&setter(r)).map(r=>r.pos.toUpperCase()).join(', ')||'Sin rol de colocador en la alineación.'},
+   {label:'Colocadores rivales (declarados)',ok:rivalRows.some(r=>r.number&&setter(r)),detail:(rivalRows.filter(r=>r.number&&setter(r)).map(r=>r.pos.toUpperCase()).join(', ')||'Sin rol declarado')+' · verificar en plantilla rival.'},
+   {label:'Líberos propios',ok:libIds.length>0&&unique(libIds)&&libIds.every(id=>roster.some(p=>text(p?.id)===id)&&!ownRows.some(r=>r.id===id)),detail:liberoLabel||'Sin líbero configurado (opcional).'},
+   ...[['ours','Propio'],['opponent','Rival']].flatMap(([side,label])=>[['attacks','Combinaciones'],['calls','Llamadas K']].map(([key,title])=>{const result=catalogs[side]?.[key],count=Array.isArray(result?.rows)?result.rows.length:0;return {label:title+' · '+label,ok:!result?.error&&count>0,detail:result?.error||(!result?'Catálogo no disponible':count+' definiciones locales')};})),
+   {label:'Fuente de vídeo',ok:false,detail:video?video+' · comprobar imagen y sincronía':'Sin confirmar · opcional si scoutas sin vídeo.'}
+  ];
+  return {id:text(m?.id),opponent:text(m?.opponent),date:text(m?.date),competition:text(m?.competition),serving:m?.servingTeam==='ours'?'Propio':m?.servingTeam==='opponent'?'Rival':'Sin confirmar',ownRows,rivalRows,checks,openActions,hasRallies,finished:m?.status==='finished',ready:!!m?.id&&ownReady&&rotations&&m?.status!=='finished'};
+ }
+ function setupCourt(rows,side){return `<section class="vc216-court-card"><h3>${side==='ours'?'Nuestro equipo':'Equipo rival'}</h3><div class="vc216-net">RED</div><div class="vc216-court">${rows.map(r=>`<div><small>${r.pos.toUpperCase()}</small><b>${escapeHtml(r.number?'#'+r.number:'—')}</b><span>${escapeHtml(r.name||'Sin asignar')}</span><small>${escapeHtml(r.role||'Rol sin confirmar')}</small></div>`).join('')}</div></section>`;}
+ function setupMarkup(s){const button=(id,label,disabled=false)=>`<button type="button" data-vc216-action="${id}"${disabled?' disabled':''}>${label}</button>`;
+  if(!s.id)return `<header><h2>Preparación del partido</h2>${button('close','Cerrar')}</header><p>Crea o abre un scouting para configurar el encuentro.</p><div class="vc216-actions">${button('new','Nuevo scouting')}${button('open','Abrir scouting')}</div>`;
+  return `<header><div><small>MATCH SETUP PROFESSIONAL</small><h2>${escapeHtml(s.opponent||'Partido activo')}</h2><p>${escapeHtml([s.date,s.competition,'Saque: '+s.serving].filter(Boolean).join(' · '))}</p></div>${button('close','Cerrar')}</header>
+  ${s.hasRallies?'<p class="vc216-warning">Partido iniciado. Los cambios se realizan mediante los editores originales; no se reinicia el marcador ni la alineación.</p>':''}
+  <div class="vc216-courts">${setupCourt(s.ownRows,'ours')}${setupCourt(s.rivalRows,'opponent')}</div>
+  <div class="vc216-actions">${button('lineup','Alineaciones y líberos',s.finished)}${button('rival','Plantilla rival')}${button('rotation','Rotaciones',s.finished)}</div>
+  <h3>Preparación táctica y técnica</h3><div class="vc216-checks">${s.checks.map(c=>`<div><b class="${c.ok?'vc216-ok':'vc216-pending'}">${c.ok?'✓':'·'} ${escapeHtml(c.label)}</b><small>${escapeHtml(c.detail)}</small></div>`).join('')}</div>
+  <div class="vc216-actions">${button('attacks','Combinaciones DV',s.finished)}${button('calls','Setter Call Manager',s.finished)}${button('source','Fuente de vídeo',s.finished)}${button('delay','Configurar Delay',s.finished)}${button('save','Guardar ahora')}${button('backup','Copia JSON')}${button('refresh','Actualizar comprobaciones')}</div>
+  <p>La lista es orientativa. Los catálogos se guardan en este dispositivo; la fuente seleccionada no confirma que la cámara funcione ni que exista copia en la nube.</p>
+  <footer>${button('direct','Scouting sin vídeo',!s.ready)}${button('start',s.hasRallies?'Volver al scouting':'Ir a Scouting Studio',!s.ready)}</footer>`;
+ }
+ function currentSetup(){const m=match(),bridge=root?.VC_SCOUT_VIDEO_BRIDGE,speed=root?.VC_SCOUT_SPEED_2021;let players=[];try{players=bridge?.getPlayers?.()||[]}catch(_){}const catalogs={};for(const side of ['ours','opponent']){catalogs[side]={};if(m)for(const [key,fn] of [['attacks','readCatalog'],['calls','readCalls']])try{catalogs[side][key]=speed?.[fn]?.(m,side)}catch(_){catalogs[side][key]={error:'No se pudo leer el catálogo.'}}}
+  return setupSnapshot(m,players,catalogs,text(byId('v116-source-label')?.textContent));}
+ let setupMatchId='';
+ function openSetup(){if(!visible()||!doc()?.body)return false;let d=byId('vc216-setup');if(!d){d=doc().createElement('dialog');d.id='vc216-setup';d.setAttribute('aria-label','Preparación del partido');doc().body.appendChild(d);d.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();d.close();}});d.addEventListener('click',e=>{const action=e.target.closest?.('[data-vc216-action]')?.dataset.vc216Action;if(action)setupAction(action);});}
+  const s=currentSetup();setupMatchId=s.id;d.innerHTML=setupMarkup(s);if(!d.open)d.showModal();return true;}
+ function setupAction(action){const d=byId('vc216-setup');if(!d?.open)return false;if(action==='close'){d.close();return true;}if(action==='refresh')return openSetup();
+  const s=currentSetup();if(s.id!==setupMatchId){openSetup();return false;}if(['start','direct'].includes(action)&&!s.ready)return false;
+  if(!['new','open','start','direct','lineup','rival','rotation','attacks','calls','source','delay','save','backup'].includes(action))return false;
+  if(!s.id&&!['new','open'].includes(action))return false;if(s.finished&&['lineup','rotation','attacks','calls','source','delay'].includes(action))return false;
+  d.close();if(action==='start')return focusCode();if(action==='direct')return runAction('direct');if(action==='rival')return safeFunction('scoutV6100OpenRivalProfile');
+  if(action==='attacks'||action==='calls'){if(!ensureHome())return false;const command=action==='attacks'?'catalog-open':'call-open',control=byId('vc2021-dock')?.querySelector(`[data-vc2021-command="${command}"]`);if(!control||control.disabled){status('Editor táctico no disponible todavía.');return false;}control.click();return true;}
+  return runAction(action);
+ }
+ function mountSetupEntry(){for(const [id,bar] of [['vc216-entry',byId('v800-shell')?.querySelector('.v800-top-actions')],['vc216-empty-entry',byId('v800-empty')?.querySelector('div')]]){if(!bar||byId(id))continue;const b=doc().createElement('button');b.id=id;b.type='button';b.className='ghost';b.dataset.vc2023Action='setup';b.textContent='Preparar partido';bar.prepend(b);}}
  function runAction(id){if(!Object.hasOwn(ACTIONS,id))return false;
   if(!visible())return false;
+  if(id==='setup')return openSetup();
   if(id==='home')return ensureHome();
   if(Object.hasOwn(STUDIO_MODES,id)){
    if(!live()||typeof root?.vc52SetMode!=='function')return false;
@@ -194,6 +253,7 @@
    const tmp=doc().createElement('div');tmp.innerHTML=markup();const nodes=Array.from(tmp.children);
    score.after(...nodes);
   }
+  mountSetupEntry();
   if(!mounted){mounted=true;doc().addEventListener('click',onClick);doc().addEventListener('keydown',onKey);
    if(root?.MutationObserver){const observer=new root.MutationObserver(refresh);const v=byId('scout-match-mode');if(v)observer.observe(v,{attributes:true,attributeFilter:['class']});observer.observe(shell,{attributes:true,attributeFilter:['data-vc52-mode']});}
    if(typeof root?.setInterval==='function')clock=root.setInterval(()=>{if(visible()&&!doc().hidden)refresh()},2500);
@@ -202,5 +262,5 @@
   refresh();return true;
  }
  function diagnostics(){return {version:VERSION,mounted,active:visible(),mode:byId('v800-shell')?.dataset?.vc52Mode||null,windows:[...windows.keys()],menu:activeMenu,video:!!byId('v800-live-video'),code:!!byId('v113-video-code'),zoneBoard:!!byId('vc1613-board'),score:!!byId('v800-score-us'),deviceCount:!!byId('vc52-peer-count'),timer:!!clock};}
- return {VERSION,MENUS,ALLOWED_WINDOWS,collectHistory,markup,boot,refresh,openWindow,closeWindow,closeAll,runAction,ensureHome,diagnostics};
+ return {VERSION,MENUS,ALLOWED_WINDOWS,collectHistory,setupSnapshot,setupMarkup,markup,boot,refresh,openWindow,closeWindow,closeAll,runAction,ensureHome,diagnostics};
 });

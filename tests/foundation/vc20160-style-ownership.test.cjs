@@ -48,6 +48,10 @@ test('all 35 canonical stylesheets retain their historical cascade and stable pu
  for(const [name,source] of Object.entries(STYLE_SOURCES)){
   assert.equal(fs.existsSync(path.join(root,name)),false,name);
   let original=read(source);
+  if(name==='vc2023-professional-scouting-workspace.css'){
+   const marker=Buffer.from('\n/* VC216_MATCH_SETUP_BEGIN */'),at=original.indexOf(marker);assert.ok(at>0);
+   assert.equal(crypto.createHash('sha256').update(original.subarray(at)).digest('hex'),'48a7b48bc428087a07d1f8e7e1d6bbf5759b0e225b5fa51ee58d1fe8bd39fc4d','approved Match Setup CSS');original=original.subarray(0,at);
+  }
   if(name==='vc20241-data-volley-layout-refinement.css'){
    // V20.16.1 adds eight match-scoped design tokens. Their literal fallbacks
    // are the previous values; undo only this explicit migration for parity.
@@ -68,5 +72,7 @@ test('root cleanup does not hide stylesheet bytes or omit initial assets',async(
  assert.equal(metrics.totalStylesheetBytes,Object.values(STYLE_SOURCES).reduce((n,f)=>n+read(f).length,0));
  const elite=read(STYLE_SOURCES['vc20241-data-volley-layout-refinement.css']).toString('utf8');
  const added=Buffer.byteLength(elite.slice(elite.indexOf('/* VC210_ELITE_PREVIEW_BEGIN')));
- assert.equal(metrics.totalStylesheetBytes,1335059+added);
+ const setup=read(STYLE_SOURCES['vc2023-professional-scouting-workspace.css']);
+ const setupAt=setup.indexOf(Buffer.from('\n/* VC216_MATCH_SETUP_BEGIN */'));assert.ok(setupAt>0);
+ assert.equal(metrics.totalStylesheetBytes,1335059+added+setup.length-setupAt);
 });
