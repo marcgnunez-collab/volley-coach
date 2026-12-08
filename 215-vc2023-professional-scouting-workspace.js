@@ -14,10 +14,10 @@
  }
 })(typeof window!=='undefined'?window:null,function(root){
  'use strict';
- const VERSION='21.2.17';
+ const VERSION='21.2.18';
  // V21.2.15: one workspace, grouped by the five jobs performed during a match.
  const MENUS=[
-  {name:'Partido',items:[['setup','Preparación del partido'],['open','Abrir o reabrir scouting'],['new','Nuevo scouting'],['save','Guardar ahora'],['lineup','Alineación'],['changes','Sustituciones y líberos'],['rotation','Control de rotación'],['event','Añadir evento / tiempo muerto'],['newset','Nuevo set'],['finishset','Finalizar set'],['result','Resultado final'],['backup','Copia JSON'],['recovery','Recuperación de datos']]},
+  {name:'Partido',items:[['setup','Preparación del partido'],['control','Control profesional del partido'],['open','Abrir o reabrir scouting'],['new','Nuevo scouting'],['save','Guardar ahora'],['lineup','Alineación'],['changes','Sustituciones y líberos'],['rotation','Control de rotación'],['event','Añadir evento / tiempo muerto'],['newset','Nuevo set'],['finishset','Finalizar set'],['result','Resultado final'],['backup','Copia JSON'],['recovery','Recuperación de datos']]},
   {name:'Scouting',items:[['home','Scouting con vídeo'],['focus','Enfocar código rápido'],['direct','Código sin vídeo'],['visual','Codificación visual'],['court','Pista interactiva'],['list','Lista profesional de códigos'],['codes','Editor de códigos Pro'],['cheatsheet','Chuleta de códigos'],['macros','Macros Alt+1–8']]},
   {name:'Revisión',items:[['reviewmode','Revisión del partido'],['history','Historial de contactos'],['advanced','Editor avanzado de contactos'],['rallyedit','Editor de rallies'],['review','Revisión de vídeo'],['note','Nota de vídeo']]},
   {name:'Estadísticas',items:[['statsmode','Datos del partido activo'],['intelligence','Inteligencia táctica (ventana)'],['analysis','Análisis completo']]},
@@ -198,9 +198,63 @@
   return runAction(action);
  }
  function mountSetupEntry(){for(const [id,bar] of [['vc216-entry',byId('v800-shell')?.querySelector('.v800-top-actions')],['vc216-empty-entry',byId('v800-empty')?.querySelector('div')]]){if(!bar||byId(id))continue;const b=doc().createElement('button');b.id=id;b.type='button';b.className='ghost';b.dataset.vc2023Action='setup';b.textContent='Preparar partido';bar.prepend(b);}}
+ // VC218: live match projection, not a second alignment or scoring writer.
+ function controlSnapshot(m,players=[]){
+  const arr=x=>Array.isArray(x)?x:[],roster=arr(players),lib=m?.libero||{};
+  const set=arr(m?.sets).find(s=>text(s?.number)===text(m?.currentSet));
+  const rows=side=>SETUP_POS.map(pos=>{
+   const base=text(m?.baseLineup?.[side]?.[pos]),actual=text(m?.lineup?.[side]?.[pos]);
+   const id=actual||base,p=side==='ours'&&id?roster.find(x=>text(x?.id)===id):null;
+   const isLib=side==='ours'&&!!id&&[lib.playerId,lib.secondPlayerId,lib.activePlayerId].map(text).includes(id);
+   return {pos,base,id,number:side==='ours'?text(p?.number):id.match(/^#?\s*(\d{1,2})(?:\D|$)/)?.[1]||'',name:side==='ours'?text(p?.name):id,
+    role:isLib?'Líbero':side==='ours'&&id===base?text(m?.lineupRoles?.ours?.[pos]):'',isLib,observed:!!actual};
+  });
+  const ours=rows('ours'),opponent=rows('opponent'),occupied=new Set(ours.flatMap(r=>[r.base,r.id]).filter(Boolean)),libIds=new Set([lib.playerId,lib.secondPlayerId,lib.activePlayerId].map(text).filter(Boolean));
+  const bench=roster.filter(p=>text(p?.id)&&!occupied.has(text(p.id))).map(p=>({id:text(p.id),number:text(p.number),name:text(p.name),libero:libIds.has(text(p.id))}));
+  const events=arr(m?.events).filter(e=>text(e?.setNumber)===text(set?.number)&&['substitution','libero','libero_auto'].includes(e?.type));
+  const counts=Object.fromEntries(['ours','opponent'].map(side=>[side,events.filter(e=>e.team===side&&e.type==='substitution').length]));
+  const pending=arr(m?.liveRally?.actions).length;
+  const warnings=[];
+  for(const [side,list] of [['Propio',ours],['Rival',opponent]]){
+   const nums=list.map(r=>r.number).filter(Boolean).map(Number);
+   if(nums.length!==6||nums.some(n=>!Number.isInteger(n)||n<1||n>99)||new Set(nums).size!==6)warnings.push(side+': revisa los seis dorsales efectivos.');
+   if(list.some(r=>!r.observed))warnings.push(side+': alguna posición no tiene alineación efectiva confirmada.');
+  }
+  if(lib.activePosition&&!ours.some(r=>r.pos===lib.activePosition&&r.isLib))warnings.push('Revisa la posición registrada del líbero activo.');
+  if(pending)warnings.push('Rally en curso: cierra el rally antes de registrar un cambio desde este panel.');
+  const closed=m?.status==='finished'||!!set?.finished;
+  const rotation=n=>/^[1-6]$/.test(text(n))?text(n):'—';
+  return {id:text(m?.id),set:text(set?.number),score:set?`${set.scoreUs??'—'} – ${set.scoreOpponent??'—'}`:'—',ours,opponent,bench,counts,pending,closed,rotation:rotation(m?.rotationNo),opponentRotation:rotation(m?.opponentRotationNo),serving:m?.servingTeam==='ours'?'Propio':m?.servingTeam==='opponent'?'Rival':'Sin confirmar',liberoPosition:text(lib.activePosition),autoLibero:lib.auto===true,events:events.slice(-12).reverse().map(e=>({team:e.team==='ours'?'Propio':e.team==='opponent'?'Rival':'—',type:e.type==='substitution'?'Cambio':e.type==='libero_auto'?'Líbero auto':'Líbero',pos:text(e.position).toUpperCase(),out:text(e.outLabel),in:text(e.inLabel),score:`${e.scoreUs??'—'}–${e.scoreOpponent??'—'}`})),warnings,canChange:!!m?.id&&!!set&&!closed&&!pending};
+ }
+ function controlMarkup(s){const esc=escapeHtml,button=(action,label,enabled=true)=>`<button type="button" data-vc218-action="${action}"${enabled?'':' disabled'}>${label}</button>`;
+  if(!s.id)return `<header><h2>Control profesional del partido</h2>${button('close','Cerrar')}</header><p>Abre un scouting para consultar la alineación.</p>`;
+  const court=(rows,side,rotation,count)=>`<section class="vc218-team"><h3>${side==='ours'?'Nuestro equipo':'Equipo rival'} · R${esc(rotation)}</h3><p>${count} sustituciones registradas en este set</p><div class="vc218-net">RED</div><div class="vc218-court">${rows.map(r=>`<button type="button" data-vc218-action="${side}:${r.pos}"${s.canChange&&r.id&&r.number&&r.id===r.base&&r.observed&&!r.isLib?'':' disabled'}${r.isLib?' class="vc218-libero"':''}><small>${esc(r.pos.toUpperCase())}</small><b>${esc(r.number?'#'+r.number:'—')}</b><span>${esc(r.name||'Sin confirmar')}</span><small>${esc(r.role||(!r.observed?'Base sin confirmar':'Rol sin confirmar'))}</small></button>`).join('')}</div></section>`;
+  return `<header><div><h2>Control profesional del partido</h2><p>Set ${esc(s.set||'—')} · ${esc(s.score)} · Saque: ${esc(s.serving)}${s.closed?' · Set/partido cerrado':''}</p></div>${button('close','Cerrar')}</header>
+  <div class="vc218-courts">${court(s.ours,'ours',s.rotation,s.counts.ours)}${court(s.opponent,'opponent',s.opponentRotation,s.counts.opponent)}</div>
+  <p>Selecciona una posición para abrir el cambio en el editor original. La alineación efectiva puede diferir de la base por el líbero.</p>
+  <div class="vc218-actions">${button('libero','Gestionar líbero',s.canChange)}${button('rotation','Control de rotación',s.canChange)}${button('lineup','Alineación',s.canChange)}${button('refresh','Actualizar')}</div>
+  <p>Líbero: ${esc(s.liberoPosition.toUpperCase()||'Sin posición activa')} · Automático: ${s.autoLibero?'Sí':'No'}</p>
+  <h3>Banquillo propio / disponibles en plantilla</h3><div class="vc218-bench">${s.bench.map(p=>`<span>${esc(p.number?'#'+p.number:'—')} ${esc(p.name)}${p.libero?' · Líbero':''}</span>`).join('')||'<span>Sin jugadores adicionales identificados.</span>'}</div>
+  ${s.warnings.map(w=>`<p class="vc218-warning">${esc(w)}</p>`).join('')}
+  <h3>Últimos cambios del set</h3><div class="vc218-log">${s.events.map(e=>`<div><small>${esc(e.score)} · ${esc(e.team)} · ${esc(e.pos)}</small><b>${esc(e.type)} · ${esc(e.out||'—')} → ${esc(e.in||'—')}</b></div>`).join('')||'<p>No hay cambios registrados en este set.</p>'}</div><footer>${button('close','Volver al scouting')}</footer>`;
+ }
+ function currentControl(){let players=[];try{players=root?.VC_SCOUT_VIDEO_BRIDGE?.getPlayers?.()||[]}catch(_){}return controlSnapshot(match(),players);}
+ let controlShown=null;
+ function openControl(){if(!visible()||!doc()?.body)return false;let d=byId('vc218-control');if(!d){d=doc().createElement('dialog');d.id='vc218-control';d.setAttribute('aria-label','Control profesional del partido');doc().body.appendChild(d);d.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();d.close();}});d.addEventListener('click',e=>{const action=e.target.closest?.('[data-vc218-action]')?.dataset.vc218Action;if(action)controlAction(action);});}controlShown=currentControl();d.innerHTML=controlMarkup(controlShown);if(!d.open)d.showModal();return true;}
+ function canOpenChange(before,now,side,pos){if(!before||!now.canChange||before.id!==now.id||before.set!==now.set||before.score!==now.score||before.rotation!==now.rotation||before.opponentRotation!==now.opponentRotation||before.serving!==now.serving)return false;const a=before[side]?.find(r=>r.pos===pos),b=now[side]?.find(r=>r.pos===pos);return !!a?.id&&a.id===b?.id&&a.base===b.base&&b.id===b.base&&!!b.number&&b.observed&&!b.isLib;}
+ function controlAction(action){const d=byId('vc218-control');if(!d?.open)return false;if(action==='close'){d.close();return true;}if(action==='refresh')return openControl();const s=currentControl();
+  if(!controlShown||!s.canChange||controlShown.id!==s.id||controlShown.set!==s.set||controlShown.score!==s.score||controlShown.rotation!==s.rotation||controlShown.opponentRotation!==s.opponentRotation||controlShown.serving!==s.serving){openControl();return false;}
+  if(action==='libero'||action==='rotation'||action==='lineup'){d.close();return action==='libero'?safeFunction('v120OpenChanges','lib'):runAction(action);}
+  const [side,pos]=action.split(':');if(!['ours','opponent'].includes(side)||!SETUP_POS.includes(pos)||!canOpenChange(controlShown,s,side,pos)){openControl();return false;}
+  if(!byId('v120-change-team')||!byId('v120-change-position')||typeof root?.v120RefreshChangeForm!=='function')return false;
+  d.close();if(!safeFunction('v120OpenChanges','sub'))return false;
+  if(!byId('v120-changes-modal')?.classList.contains('open'))return false;
+  byId('v120-change-team').value=side;byId('v120-change-position').value=pos;return safeFunction('v120RefreshChangeForm');
+ }
  function runAction(id){if(!Object.hasOwn(ACTIONS,id))return false;
   if(!visible())return false;
   if(id==='setup')return openSetup();
+  if(id==='control')return openControl();
   if(id==='home')return ensureHome();
   if(Object.hasOwn(STUDIO_MODES,id)){
    if(!live()||typeof root?.vc52SetMode!=='function')return false;
@@ -263,5 +317,5 @@
   refresh();return true;
  }
  function diagnostics(){return {version:VERSION,mounted,active:visible(),mode:byId('v800-shell')?.dataset?.vc52Mode||null,windows:[...windows.keys()],menu:activeMenu,video:!!byId('v800-live-video'),code:!!byId('v113-video-code'),zoneBoard:!!byId('vc1613-board'),score:!!byId('v800-score-us'),deviceCount:!!byId('vc52-peer-count'),timer:!!clock};}
- return {VERSION,MENUS,ALLOWED_WINDOWS,collectHistory,setupSnapshot,setupMarkup,markup,boot,refresh,openWindow,closeWindow,closeAll,runAction,ensureHome,diagnostics};
+ return {VERSION,MENUS,ALLOWED_WINDOWS,collectHistory,setupSnapshot,setupMarkup,controlSnapshot,controlMarkup,canOpenChange,markup,boot,refresh,openWindow,closeWindow,closeAll,runAction,ensureHome,diagnostics};
 });

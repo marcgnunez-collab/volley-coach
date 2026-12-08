@@ -183,5 +183,6 @@
   "vc21214-linked-editor.test.cjs",
   "vc21215-studio-navigation.test.cjs",
   "vc21216-match-setup.test.cjs",
-  "vc21217-professional-code-list.test.cjs"
+  "vc21217-professional-code-list.test.cjs",
+  "vc21218-match-control.test.cjs"
 ]
