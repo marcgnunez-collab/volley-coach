@@ -20,7 +20,10 @@ test('DVW 2007 structured text can be inspected without claiming an import',()=>
 });
 test('DVW inspector rejects binary files, malformed formats and excessive length',()=>{
  assert.throws(()=>api.inspectDVW('[3MATCH]\n[3TEAMS]\na;A'),/3DATAVOLLEYSCOUT/);
- assert.throws(()=>api.inspectDVW(sample+'\0'),/binario/);
+ // Legacy DVW text exports may contain one terminal C-string NUL.
+ assert.deepEqual(api.inspectDVW(sample+'\0'),api.inspectDVW(sample));
+ assert.throws(()=>api.inspectDVW(sample+'\0\0'),/binario/);
+ assert.throws(()=>api.inspectDVW(sample.replace('*08S#','*08S\0#')),/binario/);
  assert.throws(()=>api.inspectDVW('a'.repeat(8*1024*1024+1)),/demasiado grande/);
 });
 test('malformed and unrecognized DVW lines are counted, never converted into false contacts',()=>{
