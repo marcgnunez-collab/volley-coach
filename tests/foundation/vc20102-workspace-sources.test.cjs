@@ -97,9 +97,9 @@ test('V20.14.0 emits 23 byte-exact workspace assets without tracked duplicates',
    const begin='SOURCE_BEGIN:'+segment+' */\n',end='\n/*';const a=historical.indexOf(begin)+begin.length;const b=historical.indexOf(end+' VC'+(name.startsWith('132')?'20714':name.startsWith('198')?'20718':name==='vc2075-analysis-ui-unified.js'?'2075':'2073')+'_SOURCE_END:'+segment+' */',a);
    assert.ok(a>=begin.length&&b>a);historical=historical.slice(0,a)+project(segment,historical.slice(a,b))+historical.slice(b);
   }
-  if(name==='147-vc1730-analysis-workspace.js')for(const segment of ['143-vc1700-professional-workspace.js','170-vc1900-unified-workflow.js']){
+  if(['147-vc1730-analysis-workspace.js','166-vc1860-training-planner.js'].includes(name))for(const segment of name==='147-vc1730-analysis-workspace.js'?['143-vc1700-professional-workspace.js','170-vc1900-unified-workflow.js','145-vc1710-training-workspace.js']:['164-vc1850-home-dashboard.js','165-vc1851-match-center-pro.js']){
    const a=historical.indexOf('SOURCE_BEGIN:'+segment+' */\n')+('SOURCE_BEGIN:'+segment+' */\n').length;
-   const b=historical.indexOf('\n/* VC20716_SOURCE_END:'+segment+' */',a);assert.ok(b>a);
+   const b=historical.indexOf('\n/* '+(name==='147-vc1730-analysis-workspace.js'?'VC20716':'VC20717')+'_SOURCE_END:'+segment+' */',a);assert.ok(b>a);
    historical=historical.slice(0,a)+project(segment,historical.slice(a,b))+historical.slice(b);
   }
   assert.equal(createHash('sha256').update(historical).digest('hex'),expected[name],name+' migration parity');

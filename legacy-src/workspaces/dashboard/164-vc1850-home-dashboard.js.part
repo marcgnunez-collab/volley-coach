@@ -61,7 +61,7 @@ function mount(root){
   const shell=doc.createElement('section');shell.id='vc1850-home';shell.setAttribute('aria-label','Centro de control Volley Coach');
   shell.innerHTML=`
    <div class="vc1850-welcome">
-    <div><span class="vc1850-eyebrow">VOLLEY COACH · HOME PRO</span><h2>Centro de control</h2><p>Tu equipo, preparado para competir.</p></div>
+    <div><h2>Centro de control</h2><p>Agenda, actividad y rendimiento del equipo.</p></div>
     <div class="vc1850-welcome-actions"><button type="button" class="vc1850-primary" data-vc1850-action="new-match">＋ Nuevo partido</button><button type="button" class="vc1850-outline" data-vc1850-action="new-training">▦ Planificar entrenamiento</button></div>
    </div>
    <div class="vc1850-feature-row">

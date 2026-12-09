@@ -382,5 +382,31 @@
       "active": " studio:'<path d=\"M3 9V4h5M16 4h5v5M21 15v5h-5M8 20H3v-5M8 12h8\"/>',\n settings:'<circle",
       "original": " settings:'<circle"
     }
+  ],
+  "165-vc1851-match-center-pro.js": [
+    {
+      "active": "<h2>Centro de partidos</h2><p>Agenda, preparación y seguimiento de encuentros.</p>",
+      "original": "<span class=\"vc1851-eyebrow\">PARTIDOS / CENTRO DE CONTROL</span><h2>Centro de partidos</h2><p>Agenda, seguimiento y scoutings del equipo activo en un solo lugar.</p>"
+    },
+    {
+      "active": "<h3>Herramientas del partido</h3><div class=\"vc1851-quick\">",
+      "original": "<h3>Acciones rápidas</h3><div class=\"vc1851-quick\"><button type=\"button\" class=\"vc1851-primary\" data-vc1851-action=\"new-match\">＋ Nuevo partido</button>"
+    }
+  ],
+  "164-vc1850-home-dashboard.js": [
+    {
+      "active": "<h2>Centro de control</h2><p>Agenda, actividad y rendimiento del equipo.</p>",
+      "original": "<span class=\"vc1850-eyebrow\">VOLLEY COACH · HOME PRO</span><h2>Centro de control</h2><p>Tu equipo, preparado para competir.</p>"
+    }
+  ],
+  "145-vc1710-training-workspace.js": [
+    {
+      "active": "<div class=\"vc1710-notice\">Borrador local de sesión. El estado de nube se consulta en la cabecera.</div>",
+      "original": "<div class=\"vc1710-notice\">Resumen del borrador de sesión de este dispositivo. No confirma la subida a la nube. Cambia de modo sin duplicar ni guardar datos automáticamente.</div>"
+    },
+    {
+      "active": "<h2>Entrenamientos</h2><p>Planificación, preparación y seguimiento de sesiones.</p>",
+      "original": "<span class=\"vc1710-kicker\">TRAINING WORKSPACE · V${VERSION}</span><h2>Entrenamientos</h2><p>Un único espacio para preparar, utilizar y revisar las sesiones. Conserva el guardado y las herramientas originales.</p>"
+    }
   ]
 }

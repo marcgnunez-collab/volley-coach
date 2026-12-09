@@ -874,3 +874,48 @@ body.v11-shell #scout-match-mode #v800-shell :is(.v112-control-card,.v800-court-
  body.v11-shell #scout-match-mode #vc52-devices{margin-left:0!important}
 }
 /* VC2071_SOURCE_END:vc193196-match-video-workspace.css */
+
+/* V21.4.5 · V5 workspaces. Native controls and data owners are unchanged. */
+body.v11-shell.vc-design-v1 #vc1850-home{gap:16px!important}
+body.v11-shell.vc-design-v1 #vc1850-home .vc1850-welcome{min-height:0!important;gap:12px!important}
+body.v11-shell.vc-design-v1 #vc1850-home .vc1850-welcome h2{font-size:24px!important;font-weight:700!important;color:var(--vc-ui-ink)!important}
+body.v11-shell.vc-design-v1 #vc1850-home .vc1850-welcome p{font-size:13px!important;color:var(--vc-ui-muted)!important}
+body.v11-shell.vc-design-v1 #vc1850-home :is(.vc1850-match-hero,.vc1850-training-feature){background:var(--vc-ui-surface)!important;color:var(--vc-ui-ink)!important;min-height:0!important;padding:20px!important;border:1px solid var(--vc-ui-line)!important;border-radius:var(--vc-ui-radius)!important;box-shadow:none!important;align-items:flex-start!important}
+body.v11-shell.vc-design-v1 #vc1850-home .vc1850-match-hero:before,body.v11-shell.vc-design-v1 #vc1850-home .vc1850-training-feature:after,body.v11-shell.vc-design-v1 #vc1850-home .vc1850-court{display:none!important}
+body.v11-shell.vc-design-v1 #vc1850-home .vc1850-match-copy{width:100%!important;max-width:none!important}
+body.v11-shell.vc-design-v1 #vc1850-home :is(.vc1850-match-hero,.vc1850-training-feature) h3{color:var(--vc-ui-ink)!important;font-size:21px!important;font-weight:700!important;margin:10px 0!important}
+body.v11-shell.vc-design-v1 #vc1850-home :is(.vc1850-match-hero p,#vc1850-training-details){color:var(--vc-ui-muted)!important;font-size:13px!important}
+body.v11-shell.vc-design-v1 #vc1850-home .vc1850-feature-label{background:var(--vc-ui-blue-soft)!important;color:var(--vc-ui-blue)!important;border-color:var(--vc-ui-line)!important;font-weight:600!important}
+body.v11-shell.vc-design-v1 #vc1850-home :is(.vc1850-match-hero,.vc1850-training-feature) button{background:var(--vc-ui-blue)!important;color:white!important;border-color:var(--vc-ui-blue)!important;min-height:var(--vc-ui-control)!important;box-shadow:none!important}
+body.v11-shell.vc-design-v1 #vc1850-home :is(.vc1850-panel,.vc1850-kpi,.vc1850-shortcut-grid button){border-color:var(--vc-ui-line)!important;border-radius:var(--vc-ui-radius)!important;box-shadow:none!important}
+body.v11-shell.vc-design-v1 #vc1850-home .vc1850-welcome-actions button{min-height:var(--vc-ui-control)!important;box-shadow:none!important}
+/* The secondary training routes are complete only when ALL five canonical links exist.
+   If the shell does not mount, retain the original local navigation. */
+body.v11-shell.vc-design-v1:has(#vc17-context:not([hidden]) [data-vc17-link="planificacion"]):has(#vc17-context [data-vc17-link="entrenamiento"]):has(#vc17-context [data-vc17-link="ejercicios"]):has(#vc17-context [data-vc17-link="historial"]):has(#vc17-context [data-vc17-link="estadisticas"]) #vc1710-workspace :is(.vc1710-head,.vc1710-modes,.vc1710-subnav){display:none!important}
+body.v11-shell.vc-design-v1:has(#vc17-context:not([hidden]) [data-vc17-link="planificacion"]):has(#vc17-context [data-vc17-link="entrenamiento"]):has(#vc17-context [data-vc17-link="ejercicios"]):has(#vc17-context [data-vc17-link="historial"]):has(#vc17-context [data-vc17-link="estadisticas"]) :is(#planificacion,#ejercicios,#historial,#estadisticas)>#vc1710-workspace{display:none!important}
+body.v11-shell.vc-design-v1 #vc1710-workspace .vc1710-session-strip{padding:12px 16px!important;gap:12px!important}
+body.v11-shell.vc-design-v1 #vc1710-workspace .vc1710-session-strip small{color:var(--vc-ui-muted)!important;font-size:11px!important;letter-spacing:normal!important}
+body.v11-shell.vc-design-v1 #vc1710-workspace .vc1710-session-strip strong{color:var(--vc-ui-ink)!important;font-size:13px!important}
+body.v11-shell.vc-design-v1 #vc186-planner #vc2040-shell .vc2040-exercises{max-height:min(65vh,680px);overflow-y:auto;overscroll-behavior:contain}
+body.v11-shell.vc-design-v1 #vc186-planner #vc2040-shell .vc2040-roster{max-height:min(55vh,520px);overflow-y:auto;overscroll-behavior:contain}
+body.v11-shell.vc-design-v1 #vc186-planner #vc2040-shell :is(.vc2040-block,.vc2040-exercise){border-color:var(--vc-ui-line)!important;border-radius:var(--vc-ui-radius-sm)!important;box-shadow:none!important}
+body.v11-shell.vc-design-v1 #jugadores #vc193192-club{gap:12px!important}
+body.v11-shell.vc-design-v1 #jugadores .vc193192-overviewstats>div{padding:12px 14px!important}
+body.v11-shell.vc-design-v1 #jugadores .vc193192-team-card{border-color:var(--vc-ui-line)!important;background:var(--vc-ui-surface-subtle)!important}
+body.v11-shell.vc-design-v1 #jugadores .vc193192-team-card.is-active{background:var(--vc-ui-blue-soft)!important;border-color:var(--vc-ui-blue)!important;box-shadow:inset 3px 0 var(--vc-ui-blue)!important}
+body.v11-shell.vc-design-v1 #vc1851-center .vc1851-head{min-height:0!important;gap:12px!important}
+body.v11-shell.vc-design-v1 #vc1851-center .vc1851-head h2{font-size:24px!important;color:var(--vc-ui-ink)!important;font-weight:700!important}
+body.v11-shell.vc-design-v1 #vc1851-center :is(.vc1851-kpis article,.vc1851-side-card){border-color:var(--vc-ui-line)!important;border-radius:var(--vc-ui-radius)!important;box-shadow:none!important}
+/* Analysis: preserve the filters, selected contact and video command; reduce visual hierarchy. */
+body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc157-toolbar{padding:8px 12px!important;box-shadow:none!important}
+body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc157-toolbar::before{content:none}
+body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193194-selection-dock{padding:6px 12px;background:var(--vc-ui-surface-subtle);border-color:var(--vc-ui-line)}
+body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193194-contextbar{min-height:34px;padding:6px 12px!important}
+/* Video: keep all four native screens, the player, recording controls and source selector. */
+body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready .vc183-nav-caption{display:none!important}
+body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready .vc183-navigation nav{gap:6px!important}
+body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready .vc183-navigation button{min-height:40px!important;padding:8px 10px!important;border-radius:var(--vc-ui-radius-sm)!important;box-shadow:none!important}
+body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready .vc183-navigation button small{display:none!important}
+body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready :is(.vc183-screen-heading,.vc183-clips-heading,#vc183-library-heading){padding:10px 14px!important;min-height:0!important;border-color:var(--vc-ui-line)!important;border-radius:var(--vc-ui-radius)!important;box-shadow:none!important}
+body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready :is(.vc183-screen-heading,.vc183-clips-heading,#vc183-library-heading) h3{font-size:18px!important;color:var(--vc-ui-ink)!important}
+@media(max-width:750px){body.v11-shell.vc-design-v1 #vc1850-home :is(.vc1850-match-hero,.vc1850-training-feature){padding:14px!important}body.v11-shell.vc-design-v1 #vc1850-home .vc1850-welcome h2{font-size:21px!important}}

@@ -105,8 +105,9 @@ export function verifyInlineRuntime(){
  // and script body hashes remain subject to the original frozen digest.
  const nativeLayoutRevisions=[
   ['./198-vc193161-distribution-intelligence.js?v=19.3.19.3&amp;rev=20.7.18&amp;setter=21.3.3','./198-vc193161-distribution-intelligence.js?v=19.3.19.3&amp;rev=20.7.18'],
-  ['./147-vc1730-analysis-workspace.js?v=19.1.3&amp;rev=20.7.16&amp;shell=21.4.2','./147-vc1730-analysis-workspace.js?v=19.1.3&amp;rev=20.7.16'],
-  ['./vc2071-professional-workspaces-unified.css?v=20.7.1&amp;rev=21.4.3','./vc2071-professional-workspaces-unified.css?v=20.7.1'],
+  ['./147-vc1730-analysis-workspace.js?v=19.1.3&amp;rev=20.7.16&amp;shell=21.4.5','./147-vc1730-analysis-workspace.js?v=19.1.3&amp;rev=20.7.16'],
+  ['./166-vc1860-training-planner.js?v=19.1.0&amp;rev=20.7.17&amp;ui=21.4.5','./166-vc1860-training-planner.js?v=19.1.0&amp;rev=20.7.17'],
+  ['./vc2071-professional-workspaces-unified.css?v=20.7.1&amp;rev=21.4.5','./vc2071-professional-workspaces-unified.css?v=20.7.1'],
   ['./vc2075-analysis-ui-unified.js?v=20.7.5&amp;rev=21.4.2','./vc2075-analysis-ui-unified.js?v=20.7.5'],
   ['./vc193161-distribution-intelligence.css?v=19.3.19.3&amp;rev=21.3.0','./vc193161-distribution-intelligence.css?v=19.3.19.3'],
   ['./208-vc19320-compatibility-audit.js?v=20.5.0.3&amp;rev=21.2.23','./208-vc19320-compatibility-audit.js?v=20.5.0.3'],

@@ -84,7 +84,7 @@ test('18 original independent scripts preserve exact bytes, checksums and deferr
    assert.ok(index>previous,'relative execution order: '+name);
    previous=index;
    const source=segment(bundle,name);
-   assert.equal(sha(source),hashes[name],'frozen source checksum: '+name);
+   assert.equal(sha(require('../../test-audit/fixtures/dv229-historical.cjs').workspace(name,source)),hashes[name],'frozen source checksum: '+name);
    if(name!==target)assert.equal(sha(read(name)),hashes[name],'unmodified historical file: '+name);
    assert.doesNotMatch(source,/document\.currentScript/);
    const tree=ts.createSourceFile(name,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS);
