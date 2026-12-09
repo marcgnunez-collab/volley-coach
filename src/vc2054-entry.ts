@@ -1,6 +1,7 @@
 /** Vite-only metadata entry. The classic script order and data flows are intact. */
 import {buildIdentity} from './vc2054-build-contract';
 import {installProConsole} from './features/scouting/workspace/pro-console.mjs';
+import {installUnifiedStudio} from './features/scouting/workspace/unified-studio.mjs';
 
 const identity=buildIdentity(import.meta.env.PROD?'vite-production':'vite-development');
 
@@ -11,6 +12,6 @@ if(typeof document!=='undefined'){
  marker.name='vc-build-identity';
  marker.content=`${identity.version}:${identity.environment}`;
  document.head.appendChild(marker);
- const mount=()=>installProConsole(window);
+ const mount=()=>{installProConsole(window);installUnifiedStudio(window);};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
 }

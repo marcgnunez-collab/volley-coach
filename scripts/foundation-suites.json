@@ -202,5 +202,6 @@
   "vc2149-presentation-audit.test.cjs",
   "vc2150-real-dvw-regressions.test.cjs",
   "vc2160-native-dvw-import.test.cjs",
-  "vc2170-pro-console.test.cjs"
+  "vc2170-pro-console.test.cjs",
+  "vc2171-unified-studio.test.cjs"
 ]
