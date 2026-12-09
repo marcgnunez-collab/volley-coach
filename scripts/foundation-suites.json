@@ -198,5 +198,6 @@
   "vc2140-design-system.test.cjs",
   "vc2142-application-shell.test.cjs",
   "vc2145-workspace-presentation.test.cjs",
-  "vc2147-technical-workspaces.test.cjs"
+  "vc2147-technical-workspaces.test.cjs",
+  "vc2149-presentation-audit.test.cjs"
 ]

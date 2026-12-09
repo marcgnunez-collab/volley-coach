@@ -13,7 +13,7 @@ body.v11-shell.vc-design-v1 {
   --vc-ui-electric: #2b74d0;
   --vc-ui-blue-soft: #eaf1fb;
   --vc-ui-ink: #172a41;
-  --vc-ui-muted: #64758a;
+  --vc-ui-muted: #5f7085;
   --vc-ui-bg: #f3f6fa;
   --vc-ui-surface: #ffffff;
   --vc-ui-surface-subtle: #f8fafc;
@@ -73,8 +73,7 @@ body.v11-shell.vc-design-v1 #v11-sidebar .vc17-brand-mark {
 body.v11-shell.vc-design-v1 #v11-sidebar .vc17-brand strong {
   font-size: 16px !important; font-weight: 700 !important; letter-spacing: -.02em !important;
 }
-body.v11-shell.vc-design-v1 #v11-sidebar .vc17-brand span,
-body.v11-shell.vc-design-v1 #v11-sidebar .vc17-subnav button {
+/* VC2149 retired selector 12 */body.v11-shell.vc-design-v1 #v11-sidebar .vc17-brand span {
   font-size: 11px !important; line-height: 1.35 !important;
 }
 body.v11-shell.vc-design-v1 #v11-sidebar button.vc17-nav-main {
@@ -84,9 +83,7 @@ body.v11-shell.vc-design-v1 #v11-sidebar button.vc17-nav-main {
 body.v11-shell.vc-design-v1 #v11-sidebar .vc17-nav-group.active>button.vc17-nav-main {
   background: var(--vc-ui-blue) !important; box-shadow: inset 3px 0 #8dcbff !important;
 }
-body.v11-shell.vc-design-v1 #v11-sidebar .vc17-subnav button.active {
-  background: #244b78 !important; border-left: 3px solid #7dc0ff !important;
-}
+/* VC2149 retired selector 13 */
 body.v11-shell.vc-design-v1 #v11-topbar {
   background: var(--vc-ui-surface) !important;
   border-bottom: 1px solid var(--vc-ui-line) !important;
@@ -180,8 +177,7 @@ body.v11-shell.vc-design-v1 #vc186-planner .vc2040-top{padding:14px 18px!importa
 body.v11-shell.vc-design-v1 #vc186-planner .vc2040-tabs button{background:var(--vc-ui-surface)!important;border-color:var(--vc-ui-line)!important;color:var(--vc-ui-ink)!important}
 body.v11-shell.vc-design-v1 #vc186-planner .vc2040-tabs button[aria-selected="true"]{background:var(--vc-ui-blue-soft)!important;border-color:var(--vc-ui-blue)!important;color:var(--vc-ui-blue)!important}
 body.v11-shell.vc-design-v1 #vc1851-center .vc1851-hero{min-height:0!important;padding:18px!important;border:1px solid var(--vc-ui-line)!important;border-radius:var(--vc-ui-radius)!important}
-body.v11-shell.vc-design-v1 #vc1851-center .vc1851-hero::before,
-body.v11-shell.vc-design-v1 #vc1851-center .vc1851-hero-art{display:none!important}
+/* VC2149 retired selector 14 */body.v11-shell.vc-design-v1 #vc1851-center .vc1851-hero::before{display:none!important}
 body.v11-shell.vc-design-v1 #vc1851-center .vc1851-hero-content{width:100%!important}
 body.v11-shell.vc-design-v1 #vc1851-center .vc1851-hero-tag{background:var(--vc-ui-blue-soft)!important;color:var(--vc-ui-blue)!important}
 body.v11-shell.vc-design-v1 #vc1851-center .vc1851-hero-actions .vc1851-primary,
@@ -899,7 +895,8 @@ body.v11-shell.vc-design-v1 #vc1850-home .vc1850-welcome{min-height:0!important;
 body.v11-shell.vc-design-v1 #vc1850-home .vc1850-welcome h2{font-size:24px!important;font-weight:700!important;color:var(--vc-ui-ink)!important}
 body.v11-shell.vc-design-v1 #vc1850-home .vc1850-welcome p{font-size:13px!important;color:var(--vc-ui-muted)!important}
 body.v11-shell.vc-design-v1 #vc1850-home :is(.vc1850-match-hero,.vc1850-training-feature){background:var(--vc-ui-surface)!important;color:var(--vc-ui-ink)!important;min-height:0!important;padding:20px!important;border:1px solid var(--vc-ui-line)!important;border-radius:var(--vc-ui-radius)!important;box-shadow:none!important;align-items:flex-start!important}
-body.v11-shell.vc-design-v1 #vc1850-home .vc1850-match-hero:before,body.v11-shell.vc-design-v1 #vc1850-home .vc1850-training-feature:after,body.v11-shell.vc-design-v1 #vc1850-home .vc1850-court{display:none!important}
+/* VC2149 retired selector 15 */body.v11-shell.vc-design-v1 #vc1850-home .vc1850-match-hero:before,
+body.v11-shell.vc-design-v1 #vc1850-home .vc1850-training-feature:after{display:none!important}
 body.v11-shell.vc-design-v1 #vc1850-home .vc1850-match-copy{width:100%!important;max-width:none!important}
 body.v11-shell.vc-design-v1 #vc1850-home :is(.vc1850-match-hero,.vc1850-training-feature) h3{color:var(--vc-ui-ink)!important;font-size:21px!important;font-weight:700!important;margin:10px 0!important}
 body.v11-shell.vc-design-v1 #vc1850-home :is(.vc1850-match-hero p,#vc1850-training-details){color:var(--vc-ui-muted)!important;font-size:13px!important}

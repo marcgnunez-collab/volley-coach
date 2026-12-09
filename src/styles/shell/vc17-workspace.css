@@ -11,11 +11,11 @@ body.vc17-shell #v11-sidebar button.vc17-nav-main{display:flex!important;align-i
 body.vc17-shell #v11-sidebar button.vc17-nav-main:hover{background:#17355a!important;color:#fff!important}
 body.vc17-shell #v11-sidebar .vc17-nav-group.active>button.vc17-nav-main{background:#1376dc!important;color:#fff!important}
 body.vc17-shell .vc17-nav-icon{display:inline-grid;place-items:center;width:21px;min-width:21px;font-size:20px;color:inherit;font-weight:900}
-body.vc17-shell .vc17-chevron{margin-left:auto;font-size:16px;color:#c5d8ef;transition:transform .2s}
-body.vc17-shell .vc17-nav-group.expanded .vc17-chevron{transform:rotate(180deg)}
-body.vc17-shell .vc17-subnav{display:none!important;padding:4px 4px 9px 33px;gap:2px}body.vc17-shell .vc17-nav-group.expanded .vc17-subnav{display:grid!important}
-body.vc17-shell #v11-sidebar .vc17-subnav button{width:100%;text-align:left;min-height:33px;border:0!important;background:transparent!important;color:#a8bed7!important;padding:8px 10px!important;border-radius:7px!important;font-size:11.5px!important;font-weight:650!important;box-shadow:none!important}
-body.vc17-shell #v11-sidebar .vc17-subnav button:hover{background:#16375c!important;color:#fff!important}body.vc17-shell #v11-sidebar .vc17-subnav button.active{background:#193f6e!important;color:#fff!important;border-left:2px solid #5caaff!important}
+/* VC2149 retired selector 1 */
+/* VC2149 retired selector 2 */
+/* VC2149 retired selector 3 *//* VC2149 retired selector 4 */
+/* VC2149 retired selector 5 */
+/* VC2149 retired selector 6 *//* VC2149 retired selector 7 */
 body.vc17-shell #v11-sidebar .vc17-footer{flex:0 0 auto;border-top:1px solid #224362;padding:12px 12px 15px;margin:3px 0 0}
 body.vc17-shell .vc17-side-close{display:none!important}
 body.vc17-shell #v11-topbar{left:256px!important;height:73px!important;background:rgba(255,255,255,.97)!important;border-bottom:1px solid var(--vc17-line)!important;padding:0 25px!important;gap:14px}
@@ -112,8 +112,8 @@ body.vc17-shell #v11-sidebar .vc17-brand strong{font-size:16px!important;line-he
 body.vc17-shell #v11-sidebar .vc17-brand span{letter-spacing:.07em;font-size:9px}
 body.vc17-shell #v11-sidebar .vc17-nav-icon{line-height:1;display:flex;align-items:center;justify-content:center}
 body.vc17-shell #v11-sidebar button.vc17-nav-main{font-family:inherit!important;line-height:1.2!important;min-height:43px!important;white-space:normal!important}
-body.vc17-shell #v11-sidebar .vc17-subnav{margin-left:12px!important;padding-left:26px!important;border-left:1px solid #29456a!important;gap:2px!important}
-body.vc17-shell #v11-sidebar .vc17-subnav button{font-family:inherit!important;font-weight:540!important;font-size:12px!important;letter-spacing:0!important;padding:8px 9px!important;line-height:1.3!important;white-space:normal!important}
+/* VC2149 retired selector 8 */
+/* VC2149 retired selector 9 */
 body.vc17-shell #v11-sidebar .vc17-footer{padding-top:10px!important}
 body.vc17-shell #v11-sidebar .v11-cloud-status{font-size:11px!important}
 body.vc17-shell .vc17-hero{min-height:165px!important;grid-template-columns:minmax(0,1fr) 210px;padding:24px 28px!important;gap:22px}
@@ -164,8 +164,8 @@ body.vc17-shell #v11-sidebar .vc17-brand span{font-size:9px!important;letter-spa
 body.vc17-shell #v11-sidebar .vc17-primary-nav{gap:4px!important}
 body.vc17-shell #v11-sidebar button.vc17-nav-main{border-radius:11px!important;min-height:48px!important;font-size:13px!important;gap:12px!important;letter-spacing:0!important}
 body.vc17-shell #v11-sidebar .vc17-nav-group.active>button.vc17-nav-main{background:#116bd0!important;box-shadow:inset 3px 0 #8bc5ff!important}
-body.vc17-shell #v11-sidebar .vc17-subnav{margin-top:2px!important;margin-bottom:5px!important}
-body.vc17-shell #v11-sidebar .vc17-subnav button.active{background:#254775!important;border-left:2px solid #8cc8ff!important}
+/* VC2149 retired selector 10 */
+/* VC2149 retired selector 11 */
 body.vc17-shell #v11-topbar{height:70px!important;background:#fff!important;border-bottom:1px solid #e0e8f2!important;gap:14px!important}
 body.vc17-shell #v11-topbar>.v11-topbar-left{flex:1 1 auto!important}
 body.vc17-shell #v11-topbar>.v11-topbar-left h1{font-size:19px!important;font-weight:850!important;line-height:1.2!important}

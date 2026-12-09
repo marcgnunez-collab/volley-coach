@@ -127,6 +127,15 @@ test('published app: create match, register a real quick code, award and undo a 
   await evaluate(`cerrarPlayerModal('player-form-modal');true`);
   assert.deepEqual(await loadedGroups(),[trainingGroup,playerGroup],'Both groups loaded in the current document');
   await evaluate(`window.v11Navigate('video');true`);await until(`document.getElementById('scout-video-hub')?.classList.contains('active')`);
+  // V21.4.9: verify the eight primary routes on the actual compiled app.
+  const workspaces=[['home','dashboard'],['team','jugadores'],['training','planificacion'],['matches','scout-dashboard'],['studio','scout-match-mode'],['analysis','scout-analysis'],['video','scout-video-hub'],['settings','v11-management']];
+  await until(`document.querySelectorAll('[data-vc17-main]').length===8`);
+  for(const [group,view] of workspaces){
+   assert.equal(await evaluate(`window.VC17_WORKSPACE.route(${JSON.stringify(group)})`),true,group);
+   await until(`document.getElementById(${JSON.stringify(view)})?.classList.contains('active')`);
+   assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll('[data-vc17-main][aria-current="true"]'),b=>b.dataset.vc17Main)`),[group]);
+   assert.equal(await evaluate(`document.querySelectorAll('.vc17-subnav,.vc17-chevron,.vc1850-court,.vc1851-hero-art').length`),0);
+  }
   const alerts=browser.events.filter(e=>e.method==='Page.javascriptDialogOpening'&&e.params.type==='alert').map(e=>e.params.message);assert.deepEqual(alerts,[],'Unexpected application alert');
  }finally{browser?.close();server?.close();}
 });

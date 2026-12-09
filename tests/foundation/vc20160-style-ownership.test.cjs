@@ -48,6 +48,7 @@ test('all 35 canonical stylesheets retain their historical cascade and stable pu
  for(const [name,source] of Object.entries(STYLE_SOURCES)){
   assert.equal(fs.existsSync(path.join(root,name)),false,name);
   let original=read(source);
+  if(['vc17-workspace.css','inline-styles-03.css','inline-styles-04.css','vc2071-global-reliability-unified.css'].includes(name))original=Buffer.from(require('../../test-audit/fixtures/dv229-historical.cjs').retiredPresentation(name,original.toString('utf8')));
   if(name==='vc2071-professional-workspaces-unified.css')original=Buffer.from(require('../../test-audit/fixtures/dv229-historical.cjs').designStyle(original.toString('utf8')));
   if(name==='vc193161-distribution-intelligence.css'){
    const at=original.indexOf(Buffer.from('\n/* VC2130_ROTATION_ATLAS_BEGIN */'));assert.ok(at>0);
@@ -85,5 +86,6 @@ test('root cleanup does not hide stylesheet bytes or omit initial assets',async(
  const setupAt=setup.indexOf(Buffer.from('\n/* VC216_MATCH_SETUP_BEGIN */'));assert.ok(setupAt>0);
  const design=read(STYLE_SOURCES['vc2071-professional-workspaces-unified.css']);
  const delta=design.length-Buffer.byteLength(require('../../test-audit/fixtures/dv229-historical.cjs').designStyle(design.toString('utf8')));
- assert.equal(metrics.totalStylesheetBytes,1335059+added+setup.length-setupAt+2489+delta);
+ const retiredDelta=['vc17-workspace.css','inline-styles-03.css','inline-styles-04.css','vc2071-global-reliability-unified.css'].reduce((sum,name)=>{const actual=read(STYLE_SOURCES[name]);return sum+actual.length-Buffer.byteLength(require('../../test-audit/fixtures/dv229-historical.cjs').retiredPresentation(name,actual.toString('utf8')));},0);
+ assert.equal(metrics.totalStylesheetBytes,1335059+added+setup.length-setupAt+2489+delta+retiredDelta);
 });

@@ -4,7 +4,16 @@ function reverse(source,rows){
  for(const row of rows){assert.equal(source.split(row.active).length,2,'Unexpected change in approved DV source');source=source.replace(row.active,()=>row.original);}
  return source;
 }
+function retiredPresentation(name,source){
+ const rows=require('./vc2149-retired-presentation.json')[name]||[];
+ for(const row of rows){
+  const original=row.originalGzip?require('node:zlib').gunzipSync(Buffer.from(row.originalGzip,'base64')).toString('utf8'):row.original;
+  if(row.sha256)assert.equal(require('node:crypto').createHash('sha256').update(original).digest('hex'),row.sha256,'Historical decorative fixture checksum');
+  source=reverse(source,[{active:row.active,original}]);
+ }
+ return source;
+}
 function core(source){return reverse(source,require('./dv229-approved-core.json'));}
-function workspace(name,source){const rows=require('./dv229-approved-workspaces.json')[name];return rows?reverse(source,rows):source;}
-function designStyle(source){return reverse(source,require('./vc2140-style-migration.json'));}
-module.exports={core,workspace,designStyle};
+function workspace(name,source){source=retiredPresentation(name,source);const rows=require('./dv229-approved-workspaces.json')[name];return rows?reverse(source,rows):source;}
+function designStyle(source){return reverse(retiredPresentation('vc2071-professional-workspaces-unified.css',source),require('./vc2140-style-migration.json'));}
+module.exports={core,workspace,designStyle,retiredPresentation};
