@@ -199,5 +199,6 @@
   "vc2142-application-shell.test.cjs",
   "vc2145-workspace-presentation.test.cjs",
   "vc2147-technical-workspaces.test.cjs",
-  "vc2149-presentation-audit.test.cjs"
+  "vc2149-presentation-audit.test.cjs",
+  "vc2150-real-dvw-regressions.test.cjs"
 ]

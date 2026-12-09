@@ -8,7 +8,7 @@
  if(root)root.VC_COMPAT_AUDIT_19320=api;
 })(typeof window!=='undefined'?window:null,function(){
  'use strict';
- const VERSION='21.2.23',MAX_DVW=8*1024*1024,MAX_LINES=120000;
+ const VERSION='21.5.0',MAX_DVW=8*1024*1024,MAX_LINES=120000;
  const arr=x=>Array.isArray(x)?x:[];
  const str=x=>String(x??'').trim();
  const esc=x=>str(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -28,12 +28,19 @@
   if(m&&Number(m[2])>0)return {...base,kind:'contact',side:side(m[1]),player:Number(m[2]),skill:m[3],skillType:m[4]&&m[4]!=='~'?m[4]:null,evaluation:m[5],suffix:m[6]};
   if(/^([*a])\d{1,2}[SREABDFC]/.test(code))return {...base,kind:'incomplete',side:side(code[0])};
   if(/^\*\*[1-5]set(?:~*)$/i.test(code))return {...base,kind:'administrative'};
+  m=code.match(/^([*a])c(\d{2}):(\d{2})(?:~*)$/);
+  if(m&&Number(m[2])>0&&Number(m[3])>0&&m[2]!==m[3])return {...base,kind:'administrative',side:side(m[1]),event:'substitution',outPlayer:Number(m[2]),inPlayer:Number(m[3])};
+  m=code.match(/^([*a])\$\$&H([#=])(?:~*)$/);
+  if(m)return {...base,kind:'administrative',side:side(m[1]),event:'unattributed-point-effect',evaluation:m[2]};
   if(/^[*a][PpzT]/.test(code))return {...base,kind:'administrative',side:side(code[0])};
   return base;
  }
  function parseDVW(input){
-  const text=String(input??'');
-  if(text.length>MAX_DVW)throw Error('Archivo demasiado grande para inspección DVW (8 MB).');
+  // Legacy text exports may end with a single C-string terminator.
+  // Strip only this exact suffix; embedded NUL or repeated NUL is invalid.
+  const source=String(input??'');
+  const text=source.endsWith('\0')?source.slice(0,-1):source;
+  if(source.length>MAX_DVW)throw Error('Archivo demasiado grande para inspección DVW (8 MB).');
   if(text.includes('\0'))throw Error('Contenido binario: no corresponde a un DVW de texto reconocido.');
   const lines=text.replace(/^\uFEFF/,'').split(/\r\n|\n|\r/);
   if(lines.length>MAX_LINES)throw Error('Demasiadas líneas para inspección segura.');
@@ -83,7 +90,10 @@
   const full=record.kind==='contact'&&/^([*a])\d{2}[SREABDF][A-Z~][#+!\-/=]/.test(code)&&code.length>=12;
   const token=full&&/^[A-Z0-9]{2}$/.test(code.slice(6,8))?code.slice(6,8):null;
   const z=v=>/^[1-9]$/.test(v||'')?v:null;
-  return {...record,set:integer(f[8],1,5),pointPhase:field(f[1]),attackPhase:field(f[2]),
+  // End-set rows can carry the NEXT set number in column 8. The
+  // explicit marker names the completed set; preserve the raw column.
+  const ended=code.match(/^\*\*([1-5])set(?:~*)$/i);
+  return {...record,set:ended?Number(ended[1]):integer(f[8],1,5),pointPhase:field(f[1]),attackPhase:field(f[2]),
    clock:field(f[7]),homeSetterPosition:integer(f[9],1,6),awaySetterPosition:integer(f[10],1,6),
    videoFileNumber:integer(f[11],1,9999),videoTime:number(f[12],0,1e8),
    homeLineup:f.length>=26?lineup(14):null,awayLineup:f.length>=26?lineup(20):null,
@@ -261,7 +271,7 @@
   const status=a.present?`<div class="vc19320-stats"><span><b>${a.sets}</b> Sets</span><span><b>${a.rallies}</b> Rallies</span><span><b>${a.contacts}</b> Contactos</span><span><b>${a.issues.length}</b> Avisos</span></div>`:'<p>No hay un scouting activo. Abre un partido para auditarlo.</p>';
   const features=CAPABILITIES.map(([name,state,detail])=>`<tr><td>${esc(name)}</td><td><span class="vc19320-status" data-state="${esc(state)}">${esc(state)}</span></td><td>${esc(detail)}</td></tr>`).join('');
   const ext=external?.parsed?renderDVW(external):external?`<article class="vc19320-inspect"><strong>Archivo analizado · ${esc(external.filename||'')}</strong><pre>${esc(JSON.stringify(external.result,null,2))}</pre></article>`:'';
-  box.innerHTML=`<div class="vc19320-head"><div><span>V21.2.23 · DATA VOLLEY EXCHANGE PROFESSIONAL</span><h3>Centro de compatibilidad Data Volley</h3><p>Lectura solamente. No cambia el scouting, los puntos ni la nube.</p></div><button type="button" data-vc19320-refresh>Actualizar</button></div>
+  box.innerHTML=`<div class="vc19320-head"><div><span>V21.5.0 · DATA VOLLEY EXCHANGE PROFESSIONAL</span><h3>Centro de compatibilidad Data Volley</h3><p>Lectura solamente. No cambia el scouting, los puntos ni la nube.</p></div><button type="button" data-vc19320-refresh>Actualizar</button></div>
    ${status}<div class="vc19320-actions"><button type="button" data-vc19320-export>Descargar informe JSON</button>${a.present?'<button type="button" data-vc2128-native>Metadatos DV del partido VC (JSON)</button>':''}<label class="vc19320-file">Abrir DVW / VCX / CSV <input type="file" accept=".dvw,.vcx,.json,.csv,.txt" data-vc19320-file hidden></label></div>
    <p class="vc19320-note">TXT de códigos y CSV no son exportaciones nativas DVW. Este lector DVW conserva los registros y permite exportarlos, pero no importa partidos nativos.</p>
    <div class="vc19320-table"><table><thead><tr><th>Funcionalidad</th><th>Estado</th><th>Observación</th></tr></thead><tbody>${features}</tbody></table></div>
