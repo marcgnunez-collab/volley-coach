@@ -7,21 +7,21 @@
 body.v11-shell.vc-design-v1 {
   --vc-ui-font: "Segoe UI", ui-sans-serif, system-ui, -apple-system, Arial, sans-serif;
   --vc-ui-mono: ui-monospace, "Cascadia Code", Consolas, monospace;
-  --vc-ui-navy: #10283f;
-  --vc-ui-navy-deep: #081d30;
-  --vc-ui-blue: #1268cf;
-  --vc-ui-electric: #1682ef;
-  --vc-ui-blue-soft: #e8f1fb;
-  --vc-ui-ink: #172e44;
-  --vc-ui-muted: #526779;
-  --vc-ui-bg: #f4f6f9;
+  --vc-ui-navy: #142b46;
+  --vc-ui-navy-deep: #0d2239;
+  --vc-ui-blue: #245fb7;
+  --vc-ui-electric: #2b74d0;
+  --vc-ui-blue-soft: #eaf1fb;
+  --vc-ui-ink: #172a41;
+  --vc-ui-muted: #64758a;
+  --vc-ui-bg: #f3f6fa;
   --vc-ui-surface: #ffffff;
-  --vc-ui-surface-subtle: #f7f9fb;
-  --vc-ui-line: #dce4ec;
-  --vc-ui-line-strong: #b7c8d8;
-  --vc-ui-shadow: none;
-  --vc-ui-radius: 9px;
-  --vc-ui-radius-sm: 6px;
+  --vc-ui-surface-subtle: #f8fafc;
+  --vc-ui-line: #dbe3eb;
+  --vc-ui-line-strong: #c8d3de;
+  --vc-ui-shadow: 0 1px 3px rgba(20,43,70,.06);
+  --vc-ui-radius: 10px;
+  --vc-ui-radius-sm: 8px;
   --vc-ui-space-1: 4px;
   --vc-ui-space-2: 8px;
   --vc-ui-space-3: 12px;
@@ -32,10 +32,10 @@ body.v11-shell.vc-design-v1 {
   --vc-ui-text: 13px;
   --vc-ui-title: 22px;
   --vc-ui-control: 34px;
-  --vc-ui-focus: #1268cf;
-  --vc-ui-success: #198459;
-  --vc-ui-warning: #8f5c13;
-  --vc-ui-danger: #b42338;
+  --vc-ui-focus: #245fb7;
+  --vc-ui-success: #287458;
+  --vc-ui-warning: #8f651e;
+  --vc-ui-danger: #ad4b52;
   --vc17-navy: var(--vc-ui-navy);
   --vc17-blue: var(--vc-ui-blue);
   --vc17-muted: var(--vc-ui-muted);
@@ -82,7 +82,7 @@ body.v11-shell.vc-design-v1 #v11-sidebar button.vc17-nav-main {
   border-radius: var(--vc-ui-radius-sm) !important; min-height: 40px !important; text-transform:none!important;letter-spacing:normal!important;
 }
 body.v11-shell.vc-design-v1 #v11-sidebar .vc17-nav-group.active>button.vc17-nav-main {
-  background: #146bcb !important; box-shadow: inset 3px 0 #8dcbff !important;
+  background: var(--vc-ui-blue) !important; box-shadow: inset 3px 0 #8dcbff !important;
 }
 body.v11-shell.vc-design-v1 #v11-sidebar .vc17-subnav button.active {
   background: #244b78 !important; border-left: 3px solid #7dc0ff !important;
@@ -92,7 +92,7 @@ body.v11-shell.vc-design-v1 #v11-topbar {
   border-bottom: 1px solid var(--vc-ui-line) !important;
   box-shadow: none !important;
 }
-body.v11-shell.vc-design-v1 .v11-topbar-left h1 { color: var(--vc-ui-navy) !important; font-size: 18px !important; font-weight: 800 !important; }
+body.v11-shell.vc-design-v1 .v11-topbar-left h1 { color: var(--vc-ui-navy) !important; font-size: 18px !important; font-weight: 700 !important; }
 body.v11-shell.vc-design-v1 .v11-topbar-left span { color: var(--vc-ui-muted) !important; font-size: 10px !important; }
 body.v11-shell.vc-design-v1 #v11-main { background: var(--vc-ui-bg) !important; }
 body.v11-shell.vc-design-v1 #vc17-context {
@@ -149,13 +149,54 @@ body.v11-shell.vc-design-v1 :is(.v780-hero,.v118-scout-head,.vc155-hero,.vc19319
   line-height: 1.2 !important;
 }
 
+/* V21.4.3: approved V5 workspace surfaces. Only named presentation owners;
+   keep the native controls, responsive shell geometry, video and court overlays. */
+body.v11-shell.vc-design-v1 :is(#vc17-dashboard .vc17-hero,#jugadores .vc193192-heading,#vc1710-workspace .vc1710-head,#vc186-planner .vc2040-top,#vc1851-center .vc1851-hero){
+  background:var(--vc-ui-surface)!important;color:var(--vc-ui-ink)!important;
+  border-color:var(--vc-ui-line)!important;box-shadow:none!important;
+}
+body.v11-shell.vc-design-v1 :is(#vc17-dashboard .vc17-hero,#jugadores .vc193192-heading,#vc1710-workspace .vc1710-head,#vc186-planner .vc2040-top,#vc1851-center .vc1851-hero) :is(h2,h3){color:var(--vc-ui-ink)!important;font-size:clamp(20px,1.8vw,25px)!important;font-weight:700!important}
+body.v11-shell.vc-design-v1 :is(#vc17-dashboard .vc17-hero,#jugadores .vc193192-heading,#vc1710-workspace .vc1710-head,#vc186-planner .vc2040-top,#vc1851-center .vc1851-hero) p{color:var(--vc-ui-muted)!important}
+body.v11-shell.vc-design-v1 :is(.vc17-hero-copy>span,.vc193192-kicker,.vc1710-kicker,.vc2040-top span){color:var(--vc-ui-muted)!important;letter-spacing:.02em!important;font-weight:600!important}
+body.v11-shell.vc-design-v1 #vc17-dashboard .vc17-hero{grid-template-columns:minmax(0,1fr) 98px!important;min-height:0!important;padding:20px!important;gap:12px!important}
+body.v11-shell.vc-design-v1 #vc17-dashboard .vc17-hero-art{background:transparent!important;border:0!important;box-shadow:none!important;height:auto!important}
+body.v11-shell.vc-design-v1 #vc17-dashboard .vc17-hero-art img{width:72px!important;height:72px!important;filter:none!important}
+body.v11-shell.vc-design-v1 #vc17-dashboard .vc17-hero-art small{display:none!important}
+body.v11-shell.vc-design-v1 #vc17-dashboard .vc17-hero-actions{margin-top:12px}
+body.v11-shell.vc-design-v1 #vc17-dashboard .vc17-workspace-card{min-height:108px!important;padding:12px!important;box-shadow:none!important;transform:none!important}
+body.v11-shell.vc-design-v1 #vc17-dashboard .vc17-primary{background:var(--vc-ui-blue)!important;border-color:var(--vc-ui-blue)!important;color:white!important}
+body.v11-shell.vc-design-v1 #vc17-dashboard .vc17-secondary{background:var(--vc-ui-surface)!important;border-color:var(--vc-ui-line-strong)!important;color:var(--vc-ui-ink)!important}
+body.v11-shell.vc-design-v1 #jugadores .vc193192-heading{padding:16px 18px!important}
+body.v11-shell.vc-design-v1 #jugadores .vc193192-readonly,
+body.v11-shell.vc-design-v1 #vc1710-workspace .vc1710-team{background:var(--vc-ui-surface-subtle)!important;border-color:var(--vc-ui-line)!important;color:var(--vc-ui-muted)!important}
+body.v11-shell.vc-design-v1 #vc1710-workspace{border-color:var(--vc-ui-line)!important;border-radius:var(--vc-ui-radius)!important;box-shadow:none!important}
+body.v11-shell.vc-design-v1 #vc1710-workspace .vc1710-head{padding:14px 18px!important;border-bottom:1px solid var(--vc-ui-line)!important}
+body.v11-shell.vc-design-v1 #vc1710-workspace .vc1710-modes{background:var(--vc-ui-surface-subtle)!important}
+body.v11-shell.vc-design-v1 #vc1710-workspace .vc1710-mode{border-color:var(--vc-ui-line)!important;border-radius:var(--vc-ui-radius-sm)!important}
+body.v11-shell.vc-design-v1 #vc1710-workspace .vc1710-mode[aria-current="step"]{background:var(--vc-ui-blue-soft)!important;border-color:var(--vc-ui-blue)!important;box-shadow:none!important}
+body.v11-shell.vc-design-v1 #vc1710-workspace .vc1710-mode[aria-current="step"] .vc1710-mode-number,
+body.v11-shell.vc-design-v1 #vc1710-workspace .vc1710-subnav button[aria-current="page"]{background:var(--vc-ui-blue)!important;border-color:var(--vc-ui-blue)!important;color:white!important}
+body.v11-shell.vc-design-v1 #vc186-planner .vc2040-top{padding:14px 18px!important;border-bottom:1px solid var(--vc-ui-line)!important}
+body.v11-shell.vc-design-v1 #vc186-planner .vc2040-tabs button{background:var(--vc-ui-surface)!important;border-color:var(--vc-ui-line)!important;color:var(--vc-ui-ink)!important}
+body.v11-shell.vc-design-v1 #vc186-planner .vc2040-tabs button[aria-selected="true"]{background:var(--vc-ui-blue-soft)!important;border-color:var(--vc-ui-blue)!important;color:var(--vc-ui-blue)!important}
+body.v11-shell.vc-design-v1 #vc1851-center .vc1851-hero{min-height:0!important;padding:18px!important;border:1px solid var(--vc-ui-line)!important;border-radius:var(--vc-ui-radius)!important}
+body.v11-shell.vc-design-v1 #vc1851-center .vc1851-hero::before,
+body.v11-shell.vc-design-v1 #vc1851-center .vc1851-hero-art{display:none!important}
+body.v11-shell.vc-design-v1 #vc1851-center .vc1851-hero-content{width:100%!important}
+body.v11-shell.vc-design-v1 #vc1851-center .vc1851-hero-tag{background:var(--vc-ui-blue-soft)!important;color:var(--vc-ui-blue)!important}
+body.v11-shell.vc-design-v1 #vc1851-center .vc1851-hero-actions .vc1851-primary,
+body.v11-shell.vc-design-v1 #vc1851-center .vc1851-head-actions .vc1851-primary{background:var(--vc-ui-blue)!important;border-color:var(--vc-ui-blue)!important;color:white!important}
+body.v11-shell.vc-design-v1 #vc1851-center .vc1851-hero-outline{background:var(--vc-ui-surface)!important;border-color:var(--vc-ui-line-strong)!important;color:var(--vc-ui-ink)!important}
+body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready .vc183-navigation button[aria-current="page"]{background:var(--vc-ui-blue)!important;border-color:var(--vc-ui-blue)!important;box-shadow:none!important;color:white!important}
+@media(max-width:600px){body.v11-shell.vc-design-v1 #vc17-dashboard .vc17-hero{grid-template-columns:minmax(0,1fr)!important}body.v11-shell.vc-design-v1 #vc17-dashboard .vc17-hero-art{display:none!important}}
+
 /* Shared cards and KPI surfaces: visual polish only, no grid or position changes. */
 body.v11-shell.vc-design-v1 :is(.vc17-workspace-card,.vc17-home-panel,.vc17-stat,.v11-home-panel,.planning-shell,.players-pro-shell,.v118-scout-card,.v780-card,.vc155-card,.vc19310-panel,.vc19311-dv-rotcard,.vc193161-panel,.vc19318-panel,.vc19317-panel,.vc19319-card,.vc193192-main,.vc193192-team-list,.vc193192-overviewstats>div,.vc193191-audit,.vc193191-home) {
   border-color: var(--vc-ui-line) !important;
   border-radius: var(--vc-ui-radius) !important;
   box-shadow: var(--vc-ui-shadow) !important;
 }
-body.v11-shell.vc-design-v1 .vc17-workspace-card { border-radius: 13px !important; }
+body.v11-shell.vc-design-v1 .vc17-workspace-card { border-radius: var(--vc-ui-radius) !important; }
 body.v11-shell.vc-design-v1 :is(.vc17-stat,.vc19311-metrics>div,.vc193161-metrics>div,.vc193192-statgrid>div,.vc193192-overviewstats>div) {
   border-color: var(--vc-ui-line) !important;
   border-radius: 9px !important;

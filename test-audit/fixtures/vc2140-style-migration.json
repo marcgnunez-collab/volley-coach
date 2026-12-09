@@ -1,5 +1,93 @@
 [
   {
+    "active": "/* V21.4.3: approved V5 workspace surfaces. Only named presentation owners;\n   keep the native controls, responsive shell geometry, video and court overlays. */\nbody.v11-shell.vc-design-v1 :is(#vc17-dashboard .vc17-hero,#jugadores .vc193192-heading,#vc1710-workspace .vc1710-head,#vc186-planner .vc2040-top,#vc1851-center .vc1851-hero){\n  background:var(--vc-ui-surface)!important;color:var(--vc-ui-ink)!important;\n  border-color:var(--vc-ui-line)!important;box-shadow:none!important;\n}\nbody.v11-shell.vc-design-v1 :is(#vc17-dashboard .vc17-hero,#jugadores .vc193192-heading,#vc1710-workspace .vc1710-head,#vc186-planner .vc2040-top,#vc1851-center .vc1851-hero) :is(h2,h3){color:var(--vc-ui-ink)!important;font-size:clamp(20px,1.8vw,25px)!important;font-weight:700!important}\nbody.v11-shell.vc-design-v1 :is(#vc17-dashboard .vc17-hero,#jugadores .vc193192-heading,#vc1710-workspace .vc1710-head,#vc186-planner .vc2040-top,#vc1851-center .vc1851-hero) p{color:var(--vc-ui-muted)!important}\nbody.v11-shell.vc-design-v1 :is(.vc17-hero-copy>span,.vc193192-kicker,.vc1710-kicker,.vc2040-top span){color:var(--vc-ui-muted)!important;letter-spacing:.02em!important;font-weight:600!important}\nbody.v11-shell.vc-design-v1 #vc17-dashboard .vc17-hero{grid-template-columns:minmax(0,1fr) 98px!important;min-height:0!important;padding:20px!important;gap:12px!important}\nbody.v11-shell.vc-design-v1 #vc17-dashboard .vc17-hero-art{background:transparent!important;border:0!important;box-shadow:none!important;height:auto!important}\nbody.v11-shell.vc-design-v1 #vc17-dashboard .vc17-hero-art img{width:72px!important;height:72px!important;filter:none!important}\nbody.v11-shell.vc-design-v1 #vc17-dashboard .vc17-hero-art small{display:none!important}\nbody.v11-shell.vc-design-v1 #vc17-dashboard .vc17-hero-actions{margin-top:12px}\nbody.v11-shell.vc-design-v1 #vc17-dashboard .vc17-workspace-card{min-height:108px!important;padding:12px!important;box-shadow:none!important;transform:none!important}\nbody.v11-shell.vc-design-v1 #vc17-dashboard .vc17-primary{background:var(--vc-ui-blue)!important;border-color:var(--vc-ui-blue)!important;color:white!important}\nbody.v11-shell.vc-design-v1 #vc17-dashboard .vc17-secondary{background:var(--vc-ui-surface)!important;border-color:var(--vc-ui-line-strong)!important;color:var(--vc-ui-ink)!important}\nbody.v11-shell.vc-design-v1 #jugadores .vc193192-heading{padding:16px 18px!important}\nbody.v11-shell.vc-design-v1 #jugadores .vc193192-readonly,\nbody.v11-shell.vc-design-v1 #vc1710-workspace .vc1710-team{background:var(--vc-ui-surface-subtle)!important;border-color:var(--vc-ui-line)!important;color:var(--vc-ui-muted)!important}\nbody.v11-shell.vc-design-v1 #vc1710-workspace{border-color:var(--vc-ui-line)!important;border-radius:var(--vc-ui-radius)!important;box-shadow:none!important}\nbody.v11-shell.vc-design-v1 #vc1710-workspace .vc1710-head{padding:14px 18px!important;border-bottom:1px solid var(--vc-ui-line)!important}\nbody.v11-shell.vc-design-v1 #vc1710-workspace .vc1710-modes{background:var(--vc-ui-surface-subtle)!important}\nbody.v11-shell.vc-design-v1 #vc1710-workspace .vc1710-mode{border-color:var(--vc-ui-line)!important;border-radius:var(--vc-ui-radius-sm)!important}\nbody.v11-shell.vc-design-v1 #vc1710-workspace .vc1710-mode[aria-current=\"step\"]{background:var(--vc-ui-blue-soft)!important;border-color:var(--vc-ui-blue)!important;box-shadow:none!important}\nbody.v11-shell.vc-design-v1 #vc1710-workspace .vc1710-mode[aria-current=\"step\"] .vc1710-mode-number,\nbody.v11-shell.vc-design-v1 #vc1710-workspace .vc1710-subnav button[aria-current=\"page\"]{background:var(--vc-ui-blue)!important;border-color:var(--vc-ui-blue)!important;color:white!important}\nbody.v11-shell.vc-design-v1 #vc186-planner .vc2040-top{padding:14px 18px!important;border-bottom:1px solid var(--vc-ui-line)!important}\nbody.v11-shell.vc-design-v1 #vc186-planner .vc2040-tabs button{background:var(--vc-ui-surface)!important;border-color:var(--vc-ui-line)!important;color:var(--vc-ui-ink)!important}\nbody.v11-shell.vc-design-v1 #vc186-planner .vc2040-tabs button[aria-selected=\"true\"]{background:var(--vc-ui-blue-soft)!important;border-color:var(--vc-ui-blue)!important;color:var(--vc-ui-blue)!important}\nbody.v11-shell.vc-design-v1 #vc1851-center .vc1851-hero{min-height:0!important;padding:18px!important;border:1px solid var(--vc-ui-line)!important;border-radius:var(--vc-ui-radius)!important}\nbody.v11-shell.vc-design-v1 #vc1851-center .vc1851-hero::before,\nbody.v11-shell.vc-design-v1 #vc1851-center .vc1851-hero-art{display:none!important}\nbody.v11-shell.vc-design-v1 #vc1851-center .vc1851-hero-content{width:100%!important}\nbody.v11-shell.vc-design-v1 #vc1851-center .vc1851-hero-tag{background:var(--vc-ui-blue-soft)!important;color:var(--vc-ui-blue)!important}\nbody.v11-shell.vc-design-v1 #vc1851-center .vc1851-hero-actions .vc1851-primary,\nbody.v11-shell.vc-design-v1 #vc1851-center .vc1851-head-actions .vc1851-primary{background:var(--vc-ui-blue)!important;border-color:var(--vc-ui-blue)!important;color:white!important}\nbody.v11-shell.vc-design-v1 #vc1851-center .vc1851-hero-outline{background:var(--vc-ui-surface)!important;border-color:var(--vc-ui-line-strong)!important;color:var(--vc-ui-ink)!important}\nbody.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready .vc183-navigation button[aria-current=\"page\"]{background:var(--vc-ui-blue)!important;border-color:var(--vc-ui-blue)!important;box-shadow:none!important;color:white!important}\n@media(max-width:600px){body.v11-shell.vc-design-v1 #vc17-dashboard .vc17-hero{grid-template-columns:minmax(0,1fr)!important}body.v11-shell.vc-design-v1 #vc17-dashboard .vc17-hero-art{display:none!important}}\n\n/* Shared cards and KPI surfaces: visual polish only, no grid or position changes. */",
+    "original": "/* Shared cards and KPI surfaces: visual polish only, no grid or position changes. */"
+  },
+  {
+    "active": "body.v11-shell.vc-design-v1 .vc17-workspace-card { border-radius: var(--vc-ui-radius) !important; }",
+    "original": "body.v11-shell.vc-design-v1 .vc17-workspace-card { border-radius: 13px !important; }"
+  },
+  {
+    "active": "body.v11-shell.vc-design-v1 .v11-topbar-left h1 { color: var(--vc-ui-navy) !important; font-size: 18px !important; font-weight: 700 !important; }",
+    "original": "body.v11-shell.vc-design-v1 .v11-topbar-left h1 { color: var(--vc-ui-navy) !important; font-size: 18px !important; font-weight: 800 !important; }"
+  },
+  {
+    "active": "background: var(--vc-ui-blue) !important; box-shadow: inset 3px 0 #8dcbff !important;",
+    "original": "background: #146bcb !important; box-shadow: inset 3px 0 #8dcbff !important;"
+  },
+  {
+    "active": "  --vc-ui-danger: #ad4b52;",
+    "original": "  --vc-ui-danger: #b42338;"
+  },
+  {
+    "active": "  --vc-ui-warning: #8f651e;",
+    "original": "  --vc-ui-warning: #8f5c13;"
+  },
+  {
+    "active": "  --vc-ui-success: #287458;",
+    "original": "  --vc-ui-success: #198459;"
+  },
+  {
+    "active": "  --vc-ui-focus: #245fb7;",
+    "original": "  --vc-ui-focus: #1268cf;"
+  },
+  {
+    "active": "  --vc-ui-radius-sm: 8px;",
+    "original": "  --vc-ui-radius-sm: 6px;"
+  },
+  {
+    "active": "  --vc-ui-radius: 10px;",
+    "original": "  --vc-ui-radius: 9px;"
+  },
+  {
+    "active": "  --vc-ui-shadow: 0 1px 3px rgba(20,43,70,.06);",
+    "original": "  --vc-ui-shadow: none;"
+  },
+  {
+    "active": "  --vc-ui-line-strong: #c8d3de;",
+    "original": "  --vc-ui-line-strong: #b7c8d8;"
+  },
+  {
+    "active": "  --vc-ui-line: #dbe3eb;",
+    "original": "  --vc-ui-line: #dce4ec;"
+  },
+  {
+    "active": "  --vc-ui-surface-subtle: #f8fafc;",
+    "original": "  --vc-ui-surface-subtle: #f7f9fb;"
+  },
+  {
+    "active": "  --vc-ui-bg: #f3f6fa;",
+    "original": "  --vc-ui-bg: #f4f6f9;"
+  },
+  {
+    "active": "  --vc-ui-muted: #64758a;",
+    "original": "  --vc-ui-muted: #526779;"
+  },
+  {
+    "active": "  --vc-ui-ink: #172a41;",
+    "original": "  --vc-ui-ink: #172e44;"
+  },
+  {
+    "active": "  --vc-ui-blue-soft: #eaf1fb;",
+    "original": "  --vc-ui-blue-soft: #e8f1fb;"
+  },
+  {
+    "active": "  --vc-ui-electric: #2b74d0;",
+    "original": "  --vc-ui-electric: #1682ef;"
+  },
+  {
+    "active": "  --vc-ui-blue: #245fb7;",
+    "original": "  --vc-ui-blue: #1268cf;"
+  },
+  {
+    "active": "  --vc-ui-navy-deep: #0d2239;",
+    "original": "  --vc-ui-navy-deep: #081d30;"
+  },
+  {
+    "active": "  --vc-ui-navy: #142b46;",
+    "original": "  --vc-ui-navy: #10283f;"
+  },
+  {
     "active": "/* Shared form/table primitives: opt-in at their actual owner, never rewrite a native input. */\nbody.v11-shell.vc-design-v1 .vc-ds-filterbar{display:flex;align-items:end;flex-wrap:wrap;gap:var(--vc-ui-space-2);min-width:0}\nbody.v11-shell.vc-design-v1 .vc-ds-field{display:flex;flex-direction:column;gap:var(--vc-ui-space-1);min-width:0;font:600 var(--vc-ui-text-xs)/1.4 var(--vc-ui-font)!important;color:var(--vc-ui-muted)!important;text-transform:none!important;letter-spacing:normal!important}\nbody.v11-shell.vc-design-v1 .vc-ds-control{box-sizing:border-box;min-height:var(--vc-ui-control);max-width:100%;padding:6px 9px!important;border:1px solid var(--vc-ui-line-strong)!important;border-radius:var(--vc-ui-radius-sm)!important;background:var(--vc-ui-surface)!important;color:var(--vc-ui-ink)!important;font:500 var(--vc-ui-text)/1.35 var(--vc-ui-font)!important;box-shadow:none!important}\nbody.v11-shell.vc-design-v1 .vc-ds-control:disabled{opacity:.55}\nbody.v11-shell.vc-design-v1 .vc-ds-table-scroll{max-width:100%;overflow-x:auto;min-width:0}\nbody.v11-shell.vc-design-v1 .vc-ds-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:var(--vc-ui-text)}\nbody.v11-shell.vc-design-v1 .vc-ds-table :is(th,td){padding:8px 10px!important;border-bottom:1px solid var(--vc-ui-line)!important;text-align:left;white-space:nowrap}\nbody.v11-shell.vc-design-v1 .vc-ds-table thead th{background:var(--vc-ui-surface-subtle)!important;color:var(--vc-ui-muted)!important;font-weight:600!important;text-transform:none!important;letter-spacing:normal!important}\nbody.v11-shell.vc-design-v1 .vc-ds-table tbody tr:hover{background:var(--vc-ui-blue-soft)}\n/* Reusable surfaces, numeric values and density; future modules adopt these classes explicitly. */",
     "original": "/* Reusable surfaces, numeric values and density; future modules adopt these classes explicitly. */"
   },

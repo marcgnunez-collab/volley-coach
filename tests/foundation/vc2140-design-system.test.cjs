@@ -11,7 +11,7 @@ function shell(){
  return vm.runInNewContext(source.slice(start,end)+'\ncreateShell({createElement:()=>({})})',{GROUPS:api.GROUPS}).innerHTML;
 }
 test('canonical tokens match approved prototype, with stable aliases and accessible semantic colors',()=>{
- for(const [key,value] of Object.entries({navy:'#10283f',blue:'#1268cf',ink:'#172e44',bg:'#f4f6f9',surface:'#ffffff',line:'#dce4ec',success:'#198459','radius':'9px','control':'34px'}))assert.match(css,new RegExp('--vc-ui-'+key+': '+value+';'));
+ for(const [key,value] of Object.entries({navy:'#142b46',blue:'#245fb7',ink:'#172a41',bg:'#f3f6fa',surface:'#ffffff',line:'#dbe3eb',success:'#287458','radius':'10px','control':'34px'}))assert.match(css,new RegExp('--vc-ui-'+key+': '+value+';'));
  assert.equal((css.match(/--vc-ui-navy:/g)||[]).length,1);assert.match(css,/--vc17-navy: var\(--vc-ui-navy\)/);
 });
 test('shared component CSS is explicitly scoped, supports keyboard focus and compact widths',()=>{
@@ -26,5 +26,5 @@ test('analysis adopts the new header and tabs without version labels or duplicat
  for(const id of ['vc19310-match-label','vc19310-sample','vc193194-current-rally','vc19310-body'])assert.ok(html.includes('id="'+id+'"'));
 });
 test('stylesheet audit reverses only exact approved design changes',()=>{
- const {designStyle}=require('../../test-audit/fixtures/dv229-historical.cjs');assert.notEqual(designStyle(css),css);assert.throws(()=>designStyle(css.replace('--vc-ui-blue: #1268cf','--vc-ui-blue: #000000')),/Unexpected change/);
+ const {designStyle}=require('../../test-audit/fixtures/dv229-historical.cjs');assert.notEqual(designStyle(css),css);assert.throws(()=>designStyle(css.replace('--vc-ui-blue: #245fb7','--vc-ui-blue: #000000')),/Unexpected change/);
 });
