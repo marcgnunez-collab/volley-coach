@@ -8,6 +8,9 @@ const zlib=require('node:zlib');
 
 const root=require('node:path').resolve(__dirname,'../..');
 const read=name=>require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,name);
+const {designStyle,retiredPresentation}=require('../../test-audit/fixtures/dv229-historical.cjs');
+// Reconstruct only explicitly approved historical presentation removals.
+const historicalBundle=(name,active)=>name==='vc2071-professional-workspaces-unified.css'?designStyle(active):retiredPresentation(name,active);
 const groups=[
  ['vc2071-video-editor-unified.css',[
   ['vc19314-integrated-video.css','b61342e643a2dbdb1a297661eb870e28331d6291b8f558bc26370dc4e759c2b1'],
@@ -44,7 +47,7 @@ function originalSource(bundle,name){
 test('V20.7.1 preserves all ten historical CSS source texts byte for byte and in order',()=>{
  for(const [name,sources] of groups){
   const active=read(name);
-  const bundle=name==='vc2071-professional-workspaces-unified.css'?require('../../test-audit/fixtures/dv229-historical.cjs').designStyle(active):active;
+  const bundle=historicalBundle(name,active);
   let previous=-1;
   for(const [original,expected] of sources){
    const begin=bundle.indexOf(`/* VC2071_SOURCE_BEGIN:${original} */`);
@@ -77,7 +80,7 @@ test('V20.7.1 cuts six stylesheet requests and reduces combined gzip transfer',(
  let oldGzipBytes=0,newGzipBytes=0;
  for(const [name,sources] of groups){
   const active=read(name);
-  const body=name==='vc2071-professional-workspaces-unified.css'?require('../../test-audit/fixtures/dv229-historical.cjs').designStyle(active):active;
+  const body=historicalBundle(name,active);
   newGzipBytes+=zlib.gzipSync(body).length;
   for(const [old] of sources)oldGzipBytes+=zlib.gzipSync(originalSource(body,old)).length;
  }

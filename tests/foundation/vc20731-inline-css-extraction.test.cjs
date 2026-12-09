@@ -19,7 +19,8 @@ test('every extracted stylesheet exists, is linked in order and is precached off
  const html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..')),sw=read('service-worker.js');
  const files=Object.keys(require('../../scripts/publication-policy.mjs').STYLE_SOURCES).filter(f=>/^inline-styles-\d+\.css$/.test(f)).sort();
  assert.ok(files.length>=1);
- const linked=[...html.matchAll(/href="\.\/(inline-styles-\d+\.css)\?v=[\d.]+"/g)].map(m=>m[1]);
+ // V21.4.9 adds an optional UI cache revision to the existing extraction version.
+ const linked=[...html.matchAll(/<link\b[^>]*\brel="stylesheet"[^>]*\bhref="\.\/(inline-styles-\d+\.css)\?v=[\d.]+(?:&amp;ui=[\d.]+)?"/g)].map(m=>m[1]);
  assert.deepEqual(linked,files,'las hojas deben enlazarse todas y en orden numérico');
  for(const f of files)assert.ok(fs.existsSync(path.join(root,require('../../scripts/publication-policy.mjs').STYLE_SOURCES[f])),f);
  for(const f of files)assert.ok(sw.includes(`'./${f}'`),f+' debe estar en el precaché del service worker');
