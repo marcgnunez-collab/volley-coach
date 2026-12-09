@@ -609,7 +609,7 @@ body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout
 body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout-match-mode #v800-shell[data-vc52-mode=video] #v112-video-drawer[data-studio-native]:not(.vc1644-theater)[data-vc2171-layout=complete][data-vc2171-width=wide]{--vc2171-left:clamp(320px,34%,430px);--vc2171-right:clamp(250px,25%,350px)}
 
 /* V21.7.2: video-first DV4, native zone board on demand. */
-body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout-match-mode #v800-shell[data-vc52-mode=video] #v112-video-drawer[data-studio-native]:not(.vc1644-theater)[data-vc2171-layout=dv4]{grid-template-columns:58px minmax(0,1fr) 62px 66px minmax(235px,var(--vc2172-history,31%))!important;grid-template-areas:'toolbar toolbar toolbar toolbar toolbar' 'control control control control history' 'video video video video history' 'own code rival undo history' 'status status status status status'!important;grid-template-rows:auto clamp(155px,23dvh,205px) minmax(0,1fr) auto auto!important;height:var(--vc2172-height,580px)!important;min-height:480px!important;max-height:none!important;gap:5px!important;padding:5px!important;position:relative!important;overflow:visible!important}
+body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout-match-mode #v800-shell[data-vc52-mode=video] #v112-video-drawer[data-studio-native]:not(.vc1644-theater)[data-vc2171-layout=dv4]{grid-template-columns:58px minmax(0,1fr) 62px 66px minmax(235px,var(--vc2172-history,31%))!important;grid-template-areas:'toolbar toolbar toolbar toolbar toolbar' 'control control control control history' 'video video video video history' 'own code rival undo history' 'status status status status status'!important;grid-template-rows:auto clamp(190px,26dvh,235px) minmax(0,1fr) auto auto!important;height:var(--vc2172-height,580px)!important;min-height:480px!important;max-height:none!important;gap:5px!important;padding:5px!important;position:relative!important;overflow:visible!important}
 body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout-match-mode #v800-shell[data-vc52-mode=video] #v112-video-drawer[data-studio-native]:not(.vc1644-theater)[data-vc2171-layout=dv4] #vc2171-toolbar{padding:3px 5px!important;gap:3px!important}
 body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout-match-mode #v800-shell[data-vc52-mode=video] #v112-video-drawer[data-studio-native]:not(.vc1644-theater)[data-vc2171-layout=dv4] #vc2171-toolbar :is(button,select){min-height:24px!important;padding:3px 5px!important;font-size:10px!important}
 body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout-match-mode #v800-shell[data-vc52-mode=video] #v112-video-drawer[data-studio-native]:not(.vc1644-theater)[data-vc2171-layout=dv4] #vc2171-match-control{display:flex!important;flex-direction:column;min-height:0;overflow:hidden;padding:5px!important}
@@ -623,7 +623,7 @@ body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout
 body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout-match-mode #v800-shell[data-vc52-mode=video] #v112-video-drawer[data-studio-native]:not(.vc1644-theater)[data-vc2171-layout=dv4] #vc2171-roster-grid ul{max-height:none;min-height:0;flex:1;display:block;overflow:auto}
 body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout-match-mode #v800-shell[data-vc52-mode=video] #v112-video-drawer[data-studio-native]:not(.vc1644-theater)[data-vc2171-layout=dv4] #vc2171-roster-grid li{min-height:16px;padding:2px;font-size:10px}
 body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout-match-mode #v800-shell[data-vc52-mode=video] #v112-video-drawer[data-studio-native]:not(.vc1644-theater)[data-vc2171-layout=dv4] #vc2171-dual-court{height:100%;max-height:none;min-height:0;aspect-ratio:auto;max-width:180px;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr)}
-body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout-match-mode #v800-shell[data-vc52-mode=video] #v112-video-drawer[data-studio-native]:not(.vc1644-theater)[data-vc2171-layout=dv4] #vc2171-dual-court .vc2171-player{width:auto;height:min(100%,24px);max-width:90%;min-height:0}
+body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout-match-mode #v800-shell[data-vc52-mode=video] #v112-video-drawer[data-studio-native]:not(.vc1644-theater)[data-vc2171-layout=dv4] #vc2171-dual-court .vc2171-player{width:auto;height:min(100%,27px);max-width:90%;min-height:0}
 body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout-match-mode #v800-shell[data-vc52-mode=video] #v112-video-drawer[data-studio-native]:not(.vc1644-theater)[data-vc2171-layout=dv4] #vc2171-dual-court .vc2171-player b{font-size:10px}
 body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout-match-mode #v800-shell[data-vc52-mode=video] #v112-video-drawer[data-studio-native]:not(.vc1644-theater)[data-vc2171-layout=dv4] #vc2171-dual-court .vc2171-player small{font-size:7px}
 body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout-match-mode #v800-shell[data-vc52-mode=video] #v112-video-drawer[data-studio-native]:not(.vc1644-theater)[data-vc2171-layout=dv4] #vc2171-dual-court .vc2171-net{height:7px;font-size:0}
@@ -663,3 +663,38 @@ body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout
 
 body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout-match-mode #v800-shell[data-vc52-mode=video] #v112-video-drawer[data-studio-native]:not(.vc1644-theater)[data-vc2171-layout=dv4][data-vc2171-width=compact]{--vc2172-history:25%}
 body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout-match-mode #v800-shell[data-vc52-mode=video] #v112-video-drawer[data-studio-native]:not(.vc1644-theater)[data-vc2171-layout=dv4][data-vc2171-width=wide]{--vc2172-history:36%}
+
+/* V21.7.3: retain the DV4 grid, compact the toolbar, and make the court and
+   code table readable without creating another media or match instance. */
+body.vc2171-unified #vc2171-layouts>[data-layout]{display:none!important}
+body.vc2171-unified #vc2173-video-focus[hidden]{display:none!important}
+body.vc2171-unified #vc2171-toolbar #vc2173-layout-select{width:auto;min-width:100px}
+@media(max-width:1250px){body.vc2171-unified #vc2171-sources>strong{display:none!important}}
+#scout-match-mode #vc2171-dual-court button.vc2171-player{padding:0!important;margin:0!important;min-width:0!important;min-height:0!important;max-height:100%!important;box-shadow:none!important;line-height:1!important;box-sizing:border-box!important;overflow:hidden;font-family:inherit;cursor:pointer}
+#scout-match-mode #vc2171-dual-court button.vc2171-player:disabled{opacity:1!important;cursor:default}
+#scout-match-mode #vc2171-dual-court button.vc2171-player:focus-visible{outline:2px solid #f8d36e!important;outline-offset:-2px}
+#scout-match-mode #vc2171-dual-court button.vc2171-player:not(:disabled):hover{filter:brightness(1.25)}
+#scout-match-mode #vc2171-dual-court .vc2171-half{min-height:0;gap:2px}
+#scout-match-mode #vc2171-dual-court .vc2171-player small{white-space:nowrap;line-height:1}
+#scout-match-mode #vc2171-roster-grid li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#scout-match-mode #vc2171-roster-grid li{min-height:17px}
+#scout-match-mode #vc212-code-list .vc2173-code-columns{position:sticky;top:0;z-index:2;display:grid;align-items:center;gap:3px;grid-template-columns:18px minmax(0,1fr) 19px 24px 47px 26px;background:#233e59;color:#e8f1fa;font:700 9px/1.2 system-ui,sans-serif;padding:4px 5px;border-bottom:1px solid #54718c}
+#scout-match-mode #vc212-code-list .vc2173-code-columns span{white-space:nowrap;overflow:hidden}
+body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout-match-mode #v800-shell[data-vc52-mode=video] #v112-video-drawer[data-studio-native]:not(.vc1644-theater) #vc212-code-list .vc212-code-row{grid-template-columns:18px minmax(0,1fr) 19px 24px 47px 26px!important;gap:3px!important;font-size:10px!important;line-height:1.15!important}
+#scout-match-mode #vc212-code-list .vc212-code-row{grid-template-columns:18px minmax(0,1fr) 19px 24px 47px 26px;gap:3px}
+#scout-match-mode #vc212-code-list .vc212-code-row>:is(small,span){font-size:9px!important;line-height:1.15;color:#233e59!important;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+#scout-match-mode #vc212-code-list .vc212-code-row code{min-width:0;overflow-wrap:anywhere;white-space:normal}
+#vc2173-event-log{width:min(700px,94vw);max-height:80dvh;padding:14px;background:#14263c;color:#e9f2fb;border:1px solid #55718b;border-radius:8px;overflow:auto}
+#vc2173-event-log::backdrop{background:#071521b0}
+#vc2173-event-log header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:10px}
+#vc2173-event-log button{background:#284761;color:white;border:1px solid #55718b;border-radius:4px;padding:5px 12px}
+#vc2173-event-log .vc2173-events-list>div{display:grid;grid-template-columns:100px 150px minmax(0,1fr);gap:8px;align-items:center;padding:7px;border-bottom:1px solid #324a62;font-size:12px;overflow-wrap:anywhere}
+#vc2173-event-log small{color:#aec8de}
+@media(min-width:761px){
+body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout-match-mode #v800-shell[data-vc52-mode=video] #v112-video-drawer[data-studio-native]:not(.vc1644-theater)[data-vc2171-layout=dv4][data-vc2173-focus]{grid-template-rows:auto min-content minmax(0,1fr) auto auto!important}
+body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout-match-mode #v800-shell[data-vc52-mode=video] #v112-video-drawer[data-studio-native]:not(.vc1644-theater)[data-vc2171-layout=dv4][data-vc2173-focus] #vc2171-roster-grid{display:none!important}
+}
+@media(max-width:760px){#vc2173-event-log .vc2173-events-list>div{grid-template-columns:90px minmax(0,1fr)}#vc2173-event-log .vc2173-events-list>div>span{grid-column:1/-1}body.vc2171-unified #vc2173-video-focus{display:none!important}}
+
+body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout-match-mode #v800-shell[data-vc52-mode=video] #v112-video-drawer[data-studio-native]:not(.vc1644-theater)[data-vc2171-layout=dv4] .v112-video-card>.v800-card-head{min-height:24px!important;justify-content:flex-start!important;gap:4px!important}
+body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout-match-mode #v800-shell[data-vc52-mode=video] #v112-video-drawer[data-studio-native]:not(.vc1644-theater)[data-vc2171-layout=dv4] .v800-card-head :is(button,.v800-status){min-height:24px!important;height:auto!important;padding:3px 6px!important;font-size:10px!important;margin:0!important;white-space:nowrap!important}

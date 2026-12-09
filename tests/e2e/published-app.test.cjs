@@ -73,6 +73,26 @@ test('published app: create match, register a real quick code, award and undo a 
   assert.deepEqual(geometry.overlaps,[],'Native DV4 workbench panels do not overlap');
   assert.equal(await evaluate(`(()=>{const r=id=>document.getElementById(id).getBoundingClientRect(),m=r('vc2171-match-control'),v=r('v800-video-frame'),h=r('vc212-code-history'),c=r('v113-video-code');return m.bottom<=v.top+1&&v.right<=h.left+1&&v.bottom<=c.top+1&&v.height>=90;})()`),true,'Video below match control, codes at right and input below video');
   assert.equal(geometry.unique,true,'Only one native code input');
+  // V21.7.3: match-control shortcuts prepare the existing dialogs, without a write.
+  await until(`!!document.querySelector('#vc2171-dual-court button[data-side="ours"][data-position="p1"]:not(:disabled)')`);
+  await evaluate(`document.querySelector('#vc2171-dual-court button[data-side="ours"][data-position="p1"]').click();true`);
+  await until(`document.getElementById('v120-changes-modal')?.classList.contains('open')`);
+  assert.deepEqual(await evaluate(`[document.getElementById('v120-change-team').value,document.getElementById('v120-change-position').value]`),['ours','p1']);
+  await evaluate(`window.v120CloseChanges();true`);
+  await evaluate(`document.getElementById('vc2173-timeout-rival').click();true`);
+  await until(`document.getElementById('v120-event-modal')?.classList.contains('open')&&document.getElementById('v120-event-type').value==='timeout_opponent'`);
+  await evaluate(`window.v120CloseEvent();document.getElementById('vc2173-events').click();true`);
+  await until(`document.getElementById('vc2173-event-log')?.open`);
+  await evaluate(`document.getElementById('vc2173-close-events').click();true`);
+  assert.deepEqual(await evaluate(state),initial,'Preparing changes and events cannot write to the match');
+  const videoHeight=await evaluate(`document.getElementById('v800-video-frame').getBoundingClientRect().height`);
+  await evaluate(`document.getElementById('vc2173-video-focus').click();true`);
+  await settleLayout();
+  assert.equal(await evaluate(`document.getElementById('v112-video-drawer').hasAttribute('data-vc2173-focus')`),true);
+  assert.ok(await evaluate(`document.getElementById('v800-video-frame').getBoundingClientRect().height`) > videoHeight,'Expanded video gains vertical space');
+  await evaluate(`document.getElementById('vc2173-video-focus').click();true`);
+  await settleLayout();
+  assert.ok(Math.abs((await evaluate(`document.getElementById('v800-video-frame').getBoundingClientRect().height`))-videoHeight)<1,'Original video layout restored');
   const zoneState=`(()=>{const z=document.getElementById('vc1613-board'),b=document.getElementById('vc2172-zones'),v=document.getElementById('v800-video-frame').getBoundingClientRect(),r=z.getBoundingClientRect();return {pressed:b.getAttribute('aria-pressed'),zoneWidth:r.width,zoneHeight:r.height,videoWidth:v.width,videoHeight:v.height,overlap:r.width>0&&r.height>0&&r.left<v.right-1&&v.left<r.right-1&&r.top<v.bottom-1&&v.top<r.bottom-1}})()`;
   const closedZones=await evaluate(zoneState);
   assert.equal(closedZones.pressed,'false','Returning to DV4 does not open zones');
@@ -124,6 +144,7 @@ test('published app: create match, register a real quick code, award and undo a 
   const action=await evaluate(state);assert.ok(action.code,'Native parser must retain the recorded code');
   await evaluate(`document.querySelector('#vc212-court-tabs button[data-studio-court="codes"]').click();true`);
   await until(`document.querySelectorAll('#vc212-code-list .vc212-code-row').length===1`);
+  assert.equal(await evaluate(`document.querySelectorAll('.vc2173-code-columns>span').length===6&&document.querySelector('.vc212-code-row')?.children.length===6`),true,'Professional code table contains six columns');
   assert.equal(await evaluate(`(()=>{const row=document.querySelector('#vc212-code-list .vc212-code-row');row.click();return row.getAttribute('aria-pressed')==='true'&&!!document.getElementById('vc212-code-detail').textContent;})()`),true);
   assert.equal(await evaluate(`(()=>{const input=document.getElementById('vc212-code-search');input.value='NO_SUCH_CONTACT';input.dispatchEvent(new Event('input',{bubbles:true}));const empty=document.querySelectorAll('#vc212-code-list .vc212-code-row').length===0;input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));return empty&&document.querySelectorAll('#vc212-code-list .vc212-code-row').length===1;})()`),true);
   assert.deepEqual(await evaluate(state),action,'Code list filters and selection must not modify match state');
