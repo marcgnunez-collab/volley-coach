@@ -5,8 +5,8 @@ const {assembleIndexHtml,readIndexHtml,readHtmlManifest}=require('../../scripts/
 const {restoreDv229Html}=require('../../scripts/verify-dv229-ui.mjs');
 const shell=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const digest=s=>crypto.createHash('sha256').update(s).digest('hex');
-// The migration digest stays frozen. Reverse only the four explicitly
-// approved V21.2.2–21.2.5 cache-key changes before the usual release normalization.
+// Keep the migration digest frozen. Reverse only explicitly approved
+// asset-specific cache-key changes before the usual release normalization.
 const nativeLayoutUrls=[
  ['./162-vc1830-video-workspaces.js?v=18.4.3&amp;rev=21.4.7','./162-vc1830-video-workspaces.js?v=18.4.3&amp;rev=20.15.1'],
   ['./198-vc193161-distribution-intelligence.js?v=19.3.19.3&amp;rev=20.7.18&amp;setter=21.3.3','./198-vc193161-distribution-intelligence.js?v=19.3.19.3&amp;rev=20.7.18'],
@@ -21,6 +21,7 @@ const nativeLayoutUrls=[
   ['./vc193161-distribution-intelligence.css?v=19.3.19.3&amp;rev=21.3.0','./vc193161-distribution-intelligence.css?v=19.3.19.3'],
   ['./208-vc19320-compatibility-audit.js?v=20.5.0.3&amp;rev=21.6.0','./208-vc19320-compatibility-audit.js?v=20.5.0.3'],
   ['./089-v152-smart-rally-reports-exchange.js?v=16.3.3&amp;rev=21.6.0','./089-v152-smart-rally-reports-exchange.js?v=16.3.3'],
+  ['./040-v800-match-mode-module.js?v=20.7.0&amp;rev=21.7.0','./040-v800-match-mode-module.js?v=20.7.0'],
 
  ['./132-vc1642-video-studio-pro.js?v=18.4.5&amp;rev=20.7.14&amp;layout=21.2.3','./132-vc1642-video-studio-pro.js?v=18.4.5&amp;rev=20.7.14'],
  ['./vc20241-data-volley-layout-refinement.css?v=20.7.2&amp;rev=21.3.4','./vc20241-data-volley-layout-refinement.css?v=20.7.2'],
