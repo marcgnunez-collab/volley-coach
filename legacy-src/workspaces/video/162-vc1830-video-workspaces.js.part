@@ -113,7 +113,8 @@
    const {drawTimeline,openMarker}=createVideoReviewController({root,doc,state,$,feedback,normalizeMarkers,clipTime,renderTimelineIfChanged});
    const {setScreen,extraAction}=createVideoWorkspaceController({root,studio,menu,clipsHead,statsDrawer,state,$,ctx,feedback,validScreen,captureDiagnostics,recordDiagnostics,cameraView,attachStats,drawTimeline,update});
    const {paint,recordingAction}=createVideoPresentationController({root,studio,controls,state,$,ctx,feedback,update,captureDiagnostics,recordDiagnostics});
-   function update(){placeMatchSelector();attachStats();paint();}
+   const technicalLayout=mountTechnicalVideoLayout({root,studio,panel:originalVideo});
+   function update(){placeMatchSelector();attachStats();paint();technicalLayout?.refresh();}
    menu.addEventListener('click',event=>{const b=event.target.closest('[data-vc183-screen]');if(b) setScreen(b.dataset.vc183Screen)});
    controls.addEventListener('click',event=>{
     const b=event.target.closest('button');if(!b||b.disabled)return;

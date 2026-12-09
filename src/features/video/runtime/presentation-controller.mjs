@@ -35,3 +35,26 @@ export function createVideoPresentationController({root,studio,controls,state,$,
  }
  return {paint,recordingAction};
 }
+
+/* V21.4.7: reuse the existing visible native video, never clone a stream. */
+export function selectPictureInPictureVideo(videos,isVisible){
+ const available=Array.from(videos).filter(v=>isVisible(v)&&v.readyState>=2&&v.videoWidth>0&&!v.disablePictureInPicture&&typeof v.requestPictureInPicture==='function');
+ return available.length===1?available[0]:null;
+}
+export function normalizeVideoLayout(value){return ['balanced','video','stack'].includes(value)?value:'balanced';}
+export function mountTechnicalVideoLayout({root,studio,panel}){
+ if(!panel)return null;
+ const doc=root.document,key='vc2147.videoLayout',bar=doc.createElement('div');bar.id='vc2147-video-tools';bar.setAttribute('role','group');bar.setAttribute('aria-label','Distribución del vídeo');
+ bar.innerHTML='<label>Distribución <select aria-label="Distribución del reproductor"><option value="balanced">Equilibrada</option><option value="video">Priorizar vídeo</option><option value="stack">Vídeo ancho completo</option></select></label><button type="button" data-vc2147-pip>Vídeo en ventana flotante</button><span role="status" aria-live="polite"></span>';
+ const select=bar.querySelector('select'),button=bar.querySelector('button'),status=bar.querySelector('[role=status]');
+ let saved='balanced';try{saved=normalizeVideoLayout(root.localStorage.getItem(key));}catch(_){}
+ select.value=saved;studio.dataset.vc2147Layout=saved;
+ select.addEventListener('change',()=>{const layout=normalizeVideoLayout(select.value);studio.dataset.vc2147Layout=layout;try{root.localStorage.setItem(key,layout);}catch(_){status.textContent='No se pudo guardar la preferencia.';}});
+ const videos=()=>panel.querySelectorAll('video');
+ const visible=v=>{if(!v.isConnected||!v.getClientRects().length)return false;const style=root.getComputedStyle(v);if(style.visibility==='hidden'||style.display==='none')return false;for(let el=v;el&&el!==studio;el=el.parentElement){if(el.hidden||el.classList.contains('hidden')||root.getComputedStyle(el).opacity==='0')return false;}return true;};
+ function refresh(){select.disabled=studio.dataset.vc183Screen!=='camara';const current=doc.pictureInPictureElement;const owned=current&&panel.contains(current);button.textContent=owned?'Cerrar vídeo flotante':'Vídeo en ventana flotante';button.disabled=!owned&&(!doc.pictureInPictureEnabled||!!current||!selectPictureInPictureVideo(videos(),visible));}
+ button.addEventListener('click',async()=>{try{const current=doc.pictureInPictureElement;if(current&&panel.contains(current)){await doc.exitPictureInPicture();status.textContent='Ventana flotante cerrada.';}else{const video=selectPictureInPictureVideo(videos(),visible);if(!doc.pictureInPictureEnabled||current||!video){status.textContent='Abre un único vídeo compatible y vuelve a intentarlo.';return;}await video.requestPictureInPicture();status.textContent='Vídeo flotante abierto. Puedes moverlo a otra pantalla si tu sistema lo permite.';}}catch(_){status.textContent='El navegador no ha permitido abrir o cerrar la ventana flotante.';}finally{refresh();}});
+ panel.prepend(bar);
+ for(const event of ['loadeddata','emptied','enterpictureinpicture','leavepictureinpicture'])panel.addEventListener(event,refresh,true);
+ refresh();return {refresh};
+}

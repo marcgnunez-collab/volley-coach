@@ -94,7 +94,7 @@ export function verifyInlineRuntime(){
  const trainingCoreTag='<script id="core-training-v150-monolithic"';
  assert.ok(restored.includes(trainingMenuTag+trainingCoreTag),'training menu must load immediately before the native training core');
  restored=restored.replace(trainingMenuTag,'');
- const videoWorkspaceRevised='./162-vc1830-video-workspaces.js?v=18.4.3&amp;rev=20.15.1';
+ const videoWorkspaceRevised='./162-vc1830-video-workspaces.js?v=18.4.3&amp;rev=21.4.7';
  assert.equal(restored.split(videoWorkspaceRevised).length,2,'one revised video workspace loader');
  restored=restored.replace(videoWorkspaceRevised,'./162-vc1830-video-workspaces.js?v=18.4.3&amp;rev=20.7.15');
  const workflowRevised='./226-vc2040-training-pro-workflow.js?v=20.4.0&amp;rev=20.10.2';
@@ -107,7 +107,7 @@ export function verifyInlineRuntime(){
   ['./198-vc193161-distribution-intelligence.js?v=19.3.19.3&amp;rev=20.7.18&amp;setter=21.3.3','./198-vc193161-distribution-intelligence.js?v=19.3.19.3&amp;rev=20.7.18'],
   ['./147-vc1730-analysis-workspace.js?v=19.1.3&amp;rev=20.7.16&amp;shell=21.4.5','./147-vc1730-analysis-workspace.js?v=19.1.3&amp;rev=20.7.16'],
   ['./166-vc1860-training-planner.js?v=19.1.0&amp;rev=20.7.17&amp;ui=21.4.5','./166-vc1860-training-planner.js?v=19.1.0&amp;rev=20.7.17'],
-  ['./vc2071-professional-workspaces-unified.css?v=20.7.1&amp;rev=21.4.5','./vc2071-professional-workspaces-unified.css?v=20.7.1'],
+  ['./vc2071-professional-workspaces-unified.css?v=20.7.1&amp;rev=21.4.7','./vc2071-professional-workspaces-unified.css?v=20.7.1'],
   ['./vc2075-analysis-ui-unified.js?v=20.7.5&amp;rev=21.4.2','./vc2075-analysis-ui-unified.js?v=20.7.5'],
   ['./vc193161-distribution-intelligence.css?v=19.3.19.3&amp;rev=21.3.0','./vc193161-distribution-intelligence.css?v=19.3.19.3'],
   ['./208-vc19320-compatibility-audit.js?v=20.5.0.3&amp;rev=21.2.23','./208-vc19320-compatibility-audit.js?v=20.5.0.3'],
@@ -115,7 +115,7 @@ export function verifyInlineRuntime(){
 
   ['./132-vc1642-video-studio-pro.js?v=18.4.5&amp;rev=20.7.14&amp;layout=21.2.3','./132-vc1642-video-studio-pro.js?v=18.4.5&amp;rev=20.7.14'],
   ['./vc20241-data-volley-layout-refinement.css?v=20.7.2&amp;rev=21.3.4','./vc20241-data-volley-layout-refinement.css?v=20.7.2'],
-  ['./216-vc20241-data-volley-layout-refinement.js?v=20.7.2&amp;rev=21.3.4','./216-vc20241-data-volley-layout-refinement.js?v=20.7.2'],
+  ['./216-vc20241-data-volley-layout-refinement.js?v=20.7.2&amp;rev=21.4.7','./216-vc20241-data-volley-layout-refinement.js?v=20.7.2'],
   ['./vc2073-diagnostics-unified.js?v=20.7.3&amp;rev=21.2.10','./vc2073-diagnostics-unified.js?v=20.7.3&amp;rev=20.7.28'],
   ['./117-vc1610-smart-video-core.js?v=16.1.0&amp;rev=21.2.7','./117-vc1610-smart-video-core.js?v=16.1.0']
  ];
