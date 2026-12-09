@@ -1,0 +1,85 @@
+import {defaults,SKILLS,GRADES,typesFor,previewDraft,normalizeDraft} from '../engine/pro-draft.mjs';
+import {youtubeVideoId} from '../../video/runtime/youtube-link.mjs';
+/** Vite workspace extension. Delegates all writes and media lifecycle to the existing runtime. */
+export function installProConsole(win){
+ const doc=win.document,$=id=>doc.getElementById(id);
+ if(!doc?.body)return false;
+ let shorthandEnabled=false,shorthandTeam=null;
+ const config=defaults(),names={S:'Saque',R:'Recepción',A:'Ataque',B:'Bloqueo',D:'Defensa',E:'Colocación',F:'Free ball'};
+ const match=()=>win.VC_SCOUT_VIDEO_BRIDGE?.getActive?.()||null;
+ const teamId=()=>win.VC_SCOUT_VIDEO_BRIDGE?.getTeamId?.()??null;
+ const shorthandActive=()=>shorthandEnabled&&shorthandTeam===teamId();
+ const el=(tag,text='',attrs={})=>{const n=doc.createElement(tag);n.textContent=text;for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
+ const button=(text,action,cls='ghost')=>{const b=el('button',text,{type:'button',class:cls});b.addEventListener('click',action);return b;};
+ const notice=msg=>win.alert(msg);
+ function openImport(){
+  if(typeof win.v152OpenExchange!=='function'){notice('El centro de importación todavía no está disponible.');return;}
+  win.v152OpenExchange();const modal=$('v152-exchange-modal');win.VC_COMPAT_AUDIT_19320?.mount?.(modal);
+  const input=modal?.querySelector('[data-vc19320-file]');
+  if(!input){notice('No se encuentra el selector DVW. Utiliza el centro de intercambio.');return;}
+  input.click();
+ }
+ function dialog(id,title){
+  let d=$(id);if(d)return d;
+  d=el('dialog','',{id,'aria-label':title});d.style.cssText='color:#eaf3ff;background:#102b42;border:1px solid #52718d;border-radius:10px;padding:18px;width:min(560px,92vw);max-height:85dvh;overflow:auto;box-shadow:0 12px 40px #0007';
+  const h=el('h2',title);h.style.cssText='font-size:19px;color:inherit;margin:0 0 12px';d.append(h);doc.body.append(d);return d;
+ }
+ function field(label,control){const l=el('label',label);l.style.cssText='display:flex;flex-direction:column;gap:4px;margin:6px 0;color:inherit';control.style.cssText='color:#14243c;background:#fff;border:1px solid #52718d;padding:7px;border-radius:5px;width:100%;min-width:0';l.append(control);return l;}
+ function select(values,selected){const s=el('select');for(const v of values){const o=el('option',names[v]||v,{value:v});s.append(o);}s.value=selected;return s;}
+ function openYoutube(){
+  const current=match();if(!current){notice('Abre o crea un scouting primero.');return;}
+  if(typeof win.v802LoadYouTube!=='function'||!$('v802-youtube-url')){notice('El reproductor de YouTube aún no está disponible.');return;}
+  const d=dialog('vc217-youtube-dialog','Abrir vídeo de YouTube');d.replaceChildren(el('h2','Abrir vídeo de YouTube'));
+  const input=el('input','',{type:'text',placeholder:'https://www.youtube.com/watch?v=…',autocomplete:'off'});input.value=current.matchModeMedia?.youtubeUrl||'';
+  const status=el('p','Se reproducirá dentro de Scouting. El vídeo debe permitir la reproducción insertada.',{'aria-live':'polite'});
+  const load=()=>{const id=youtubeVideoId(input.value);if(!id){status.textContent='Introduce un enlace de vídeo válido de YouTube, no una lista de reproducción.';return;}if(match()!==current){status.textContent='El scouting ha cambiado. Cierra y vuelve a abrir el selector.';return;}
+   $('v802-youtube-url').value='https://www.youtube.com/watch?v='+id;d.close();void win.v802LoadYouTube();};
+  input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();load();}});
+  d.append(field('Enlace o ID del vídeo',input),status,button('Cargar vídeo',load,'primary'),button('Cancelar',()=>d.close()));if(!d.open)d.showModal();input.focus();
+ }
+ function openCodes(target){
+  const current=match(),destination=$(target);if(!current||!destination){notice('Abre un scouting activo.');return;}
+  const d=dialog('vc217-code-dialog','Consola profesional de códigos');d.replaceChildren(el('h2','Consola profesional de códigos'));
+  const raw=el('input','',{type:'text',autocomplete:'off',placeholder:'7# · a5SQ# · 5SQ1.3-5'});raw.value=destination.value;
+  const hint=el('p','Configura los valores predeterminados y revisa el resultado. No se registra ningún contacto ni punto hasta pulsar Añadir en el scouting.');
+  const fast=el('input','',{type:'checkbox'});fast.checked=shorthandActive();const fastLabel=el('label',' Activar abreviaturas al pulsar Añadir o Enter (solo esta sesión)');fastLabel.prepend(fast);fast.addEventListener('change',()=>{shorthandEnabled=fast.checked;shorthandTeam=teamId();});
+  const skill=select(SKILLS,config.skill);skill.addEventListener('change',()=>{config.skill=skill.value;render();});
+  const settings=el('details');settings.append(el('summary','Valores predeterminados de la sesión'));
+  for(const s of SKILLS){const row=el('div');row.style.cssText='display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;align-items:end';const type=select(typesFor(s),config.bySkill[s].type),grade=select(GRADES,config.bySkill[s].grade);row.append(el('span',names[s]),field('Tipo',type),field('Valoración',grade));type.addEventListener('change',()=>{config.bySkill[s].type=type.value;render();});grade.addEventListener('change',()=>{config.bySkill[s].grade=grade.value;render();});settings.append(row);}
+  const result=el('div','',{'aria-live':'polite'});result.style.cssText='margin:10px 0;padding:10px;background:#081b2c;border-radius:6px;white-space:pre-wrap;overflow-wrap:anywhere';
+  let latest=null;
+  function render(){if(match()!==current){latest=null;result.textContent='El partido ha cambiado. Cierra y vuelve a abrir la consola.';use.disabled=true;return;}
+   if(!raw.value.trim()){latest=null;result.textContent='Introduce un código.';use.disabled=true;return;}
+   const set=win.VC_SCOUT_VIDEO_BRIDGE?.getCurrentSet?.(current);
+   latest=previewDraft(raw.value,config,{match:current,set,parse:win.v680ParseCode,compound:win.v230PrepareCompound,validate:win.scoutV680ValidateAction});
+   result.textContent=latest.error?latest.error:[`Código: ${latest.code}`,latest.added.length?'Valores añadidos: '+latest.added.join(', '):'',...latest.actions.map(a=>[a.code, a.team==='opponent'?'Rival':'Local',names[a.skill]||a.skill,a.evaluation,a.origin||a.destination?`${a.origin||'—'} → ${a.destination||'—'}`:'',...a.warnings].filter(Boolean).join(' · '))].filter(Boolean).join('\n');use.disabled=!!latest.error;}
+  const use=button('Pasar a la entrada de scouting',()=>{render();if(!latest||latest.error||destination!==$(target))return;destination.value=latest.code;destination.dispatchEvent(new win.Event('input',{bubbles:true}));d.close();destination.focus();},'primary');
+  raw.addEventListener('input',render);raw.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();use.click();}});
+  d.append(hint,fastLabel,field('Fundamento por defecto',skill),field('Código',raw),settings,result,use,button('Cerrar',()=>d.close()));render();if(!d.open)d.showModal();raw.focus();
+ }
+ function add(host,id,label,fn){if(!host||$(id))return;const b=button(label,fn);b.id=id;host.append(b);}
+ function mount(){
+  add(doc.querySelector('#vc52-presence-bar .vc52-scout-actions'),'vc217-dvw','Importar DVW',openImport);
+  add(doc.querySelector('#v800-empty > div'),'vc217-dvw-empty','Importar DVW',openImport);
+  add(doc.querySelector('.v123-switch-actions'),'vc217-dvw-workspace','Importar DVW',openImport);
+  // Source selector had no ID despite the existing cockpit relocation targeting that ID.
+  const selector=doc.querySelector('#v112-video-drawer .v116-source-selector');if(selector&&!selector.id)selector.id='v116-source-selector';
+  const tools=doc.querySelector('#v112-video-drawer .v800-video-actions');
+  add(tools,'vc217-youtube','YouTube',openYoutube);
+  add(tools,'vc217-video-codes','Códigos Pro+',()=>openCodes('v113-video-code'));
+  add(doc.querySelector('#scout-match-mode .v112-code-label'),'vc217-direct-codes','Códigos Pro+',()=>openCodes('v800-code'));
+ }
+ // Opt-in normalization happens before the existing handler, never submits itself.
+ function expandBeforeNative(input,e){
+  if(!shorthandActive()||!input||!input.value.trim()||e.isComposing)return;
+  const result=normalizeDraft(input.value,config);
+  if(result.passThrough)return;
+  if(result.error){e.preventDefault();e.stopImmediatePropagation();notice(result.error);return;}
+  if(result.added.length)input.value=result.code;
+ }
+ doc.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&['v800-code','v113-video-code'].includes(e.target?.id))expandBeforeNative(e.target,e);},true);
+ doc.addEventListener('click',e=>{const b=e.target?.closest?.('button');if(!b)return;
+  if(b.id==='v857-add-code-btn')expandBeforeNative($('v800-code'),e);
+  else if(b.matches('.v113-video-code-row button.primary'))expandBeforeNative($('v113-video-code'),e);},true);
+ mount();let pending=false;const observer=new win.MutationObserver(()=>{if(pending)return;pending=true;win.requestAnimationFrame(()=>{pending=false;mount();});});for(const id of ['scout-match-mode','scout-workspace-v900']){const view=$(id);if(view)observer.observe(view,{childList:true,subtree:true});}return true;
+}
