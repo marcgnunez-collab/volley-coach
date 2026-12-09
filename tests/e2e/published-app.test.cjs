@@ -54,19 +54,47 @@ test('published app: create match, register a real quick code, award and undo a 
   assert.equal(await evaluate(`(()=>{const video=document.getElementById('v800-live-video'),code=document.getElementById('v113-video-code');document.querySelector('[data-vc20241-preset="hidden"]').click();const hidden=document.getElementById('v113-video-code-panel').hasAttribute('inert');document.querySelector('[data-vc20241-focus]').click();const restored=!document.getElementById('v113-video-code-panel').hasAttribute('inert');document.querySelector('[data-vc20241-preset="compact"]').click();const compact=window.VC_DV_LAYOUT_20241.diagnostics().settings.panelWidth===320;document.querySelector('[data-vc20241-preset="full"]').click();return hidden&&restored&&compact&&window.VC_DV_LAYOUT_20241.diagnostics().settings.panelWidth===460&&video===document.getElementById('v800-live-video')&&code===document.getElementById('v113-video-code');})()`),true);
   assert.deepEqual(await evaluate(state),initial,'Elite presets cannot change match state');
   await until(`document.body.classList.contains('vc212-studio')&&!!document.getElementById('vc212-court-tabs')`);
-  assert.equal(await evaluate(`(()=>{const d=document.getElementById('v112-video-drawer'),v=document.getElementById('v800-live-video'),c=document.getElementById('v113-video-code');document.querySelector('[data-studio-court="players"]').click();const players=d.dataset.studioCourt==='players';document.querySelector('[data-studio-court="codes"]').click();const codes=d.dataset.studioCourt==='codes';document.querySelector('[data-studio-court="zones"]').click();return players&&codes&&d.dataset.studioCourt==='zones'&&v===document.getElementById('v800-live-video')&&c===document.getElementById('v113-video-code');})()`),true);
+  // Legacy tabs belong to the alternate layout; in DV4, an explicit zones command opens the overlay.
+  await until(`!!document.getElementById('vc2171-layout-complete')`);
+  await evaluate(`document.getElementById('vc2171-layout-complete').click();true`);
+  await until(`document.getElementById('v112-video-drawer').dataset.vc2171Layout==='complete'`);
+  assert.equal(await evaluate(`(()=>{const d=document.getElementById('v112-video-drawer'),v=document.getElementById('v800-live-video'),c=document.getElementById('v113-video-code');document.querySelector('#vc212-court-tabs button[data-studio-court="players"]').click();const players=d.dataset.studioCourt==='players';document.querySelector('#vc212-court-tabs button[data-studio-court="codes"]').click();const codes=d.dataset.studioCourt==='codes';document.querySelector('#vc212-court-tabs button[data-studio-court="zones"]').click();return players&&codes&&d.dataset.studioCourt==='zones'&&v===document.getElementById('v800-live-video')&&c===document.getElementById('v113-video-code');})()`),true);
   assert.deepEqual(await evaluate(state),initial,'Studio tabs cannot change match state');
   // The default workbench is the unified DV4 layout, independent of Elite.
-  await evaluate(`window.VC_DV_LAYOUT_20241.setElite(false);true`);
+  await evaluate(`window.VC_DV_LAYOUT_20241.setElite(false);document.querySelector('#vc212-court-tabs button[data-studio-court="codes"]').click();document.getElementById('vc2171-layout-dv4').click();true`);
   await command('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
   await until(`document.body.classList.contains('vc2171-unified')&&document.body.classList.contains('vc222-native')&&document.getElementById('v112-video-drawer')?.dataset.vc2171Layout==='dv4'&&document.getElementById('vc2171-dual-court')?.querySelectorAll('.vc2171-player').length===12&&!!document.getElementById('vc1613-board')`);
   const panels=`(()=>{const ids=['vc2171-match-control','v800-video-frame','vc212-code-history','v113-video-code'],r=ids.map(id=>document.getElementById(id).getBoundingClientRect()),overlap=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1;return {visible:r.every(x=>x.width>0&&x.height>0),overlaps:ids.flatMap((id,i)=>ids.slice(i+1).filter((_,j)=>overlap(r[i],r[i+j+1])).map(other=>[id,other])),unique:document.querySelectorAll('#v113-video-code').length===1}})()`;
+  // Let the viewport resize and layout observer finish before measuring.
+  const settleLayout=()=>evaluate(`new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))`);
+  await settleLayout();
   const geometry=await evaluate(panels);
   assert.equal(geometry.visible,true,'All DV4 workbench panels are visible');
   assert.deepEqual(geometry.overlaps,[],'Native DV4 workbench panels do not overlap');
   assert.equal(await evaluate(`(()=>{const r=id=>document.getElementById(id).getBoundingClientRect(),m=r('vc2171-match-control'),v=r('v800-video-frame'),h=r('vc212-code-history'),c=r('v113-video-code');return m.bottom<=v.top+1&&v.right<=h.left+1&&v.bottom<=c.top+1&&v.height>=90;})()`),true,'Video below match control, codes at right and input below video');
   assert.equal(geometry.unique,true,'Only one native code input');
-  assert.equal(await evaluate(`(()=>{const z=document.getElementById('vc1613-board'),b=document.getElementById('vc2172-zones'),v=document.getElementById('v800-video-frame');const before=v.getBoundingClientRect();if(z.getBoundingClientRect().width!==0)return false;b.click();const opened=z.getBoundingClientRect().width>0&&b.getAttribute('aria-pressed')==='true';const after=v.getBoundingClientRect();b.click();return opened&&z.getBoundingClientRect().width===0&&Math.abs(after.height-before.height)<1;})()`),true,'Zones open on demand without shrinking the video');
+  const zoneState=`(()=>{const z=document.getElementById('vc1613-board'),b=document.getElementById('vc2172-zones'),v=document.getElementById('v800-video-frame').getBoundingClientRect(),r=z.getBoundingClientRect();return {pressed:b.getAttribute('aria-pressed'),zoneWidth:r.width,zoneHeight:r.height,videoWidth:v.width,videoHeight:v.height,overlap:r.width>0&&r.height>0&&r.left<v.right-1&&v.left<r.right-1&&r.top<v.bottom-1&&v.top<r.bottom-1}})()`;
+  const closedZones=await evaluate(zoneState);
+  assert.equal(closedZones.pressed,'false','Returning to DV4 does not open zones');
+  assert.equal(closedZones.zoneWidth,0,'Zones initially hidden');
+  await evaluate(`document.getElementById('vc2172-zones').click();true`);
+  await until(`document.getElementById('vc2172-zones').getAttribute('aria-pressed')==='true'&&document.getElementById('vc1613-board').getBoundingClientRect().width>0`);
+  await settleLayout();
+  const openZones=await evaluate(zoneState);
+  assert.ok(openZones.zoneHeight>0&&!openZones.overlap,'Zones visible without covering video: '+JSON.stringify(openZones));
+  assert.ok(Math.abs(openZones.videoHeight-closedZones.videoHeight)<1&&Math.abs(openZones.videoWidth-closedZones.videoWidth)<1,'Zones open on demand without shrinking the video: '+JSON.stringify({closedZones,openZones}));
+  await evaluate(`document.getElementById('vc2172-zones').click();true`);
+  await until(`document.getElementById('vc2172-zones').getAttribute('aria-pressed')==='false'&&document.getElementById('vc1613-board').getBoundingClientRect().width===0`);
+  await settleLayout();
+  const restoredZones=await evaluate(zoneState);
+  assert.equal(restoredZones.pressed,'false');
+  assert.equal(restoredZones.zoneWidth,0);
+  assert.ok(Math.abs(restoredZones.videoWidth-closedZones.videoWidth)<1&&Math.abs(restoredZones.videoHeight-closedZones.videoHeight)<1,'Closing zones restores the video geometry: '+JSON.stringify({closedZones,restoredZones}));
+  // The legacy court shortcut is an explicit request and remains usable.
+  await evaluate(`document.querySelector('#vc212-court-tabs button[data-studio-court="zones"]').click();true`);
+  await until(`document.getElementById('vc2172-zones').getAttribute('aria-pressed')==='true'&&document.getElementById('vc1613-board').getBoundingClientRect().width>0`);
+  await evaluate(`document.getElementById('vc2171-layout-dv4').click();true`);
+  await until(`document.getElementById('vc2172-zones').getAttribute('aria-pressed')==='false'&&document.getElementById('vc1613-board').getBoundingClientRect().width===0`);
   assert.equal(await evaluate(`(()=>{const c=document.getElementById('v113-video-code'),old=document.getElementById('v800-code').value;c.value='7A#';c.dispatchEvent(new Event('input',{bubbles:true}));window.VC_1613_ZONE_BOARD.setMode('origin');window.VC_1613_ZONE_BOARD.applyToken('4','B');const ok=c.value.includes('4B')&&document.getElementById('v800-code').value===old;c.value='';c.dispatchEvent(new Event('input',{bubbles:true}));return ok;})()`),true,'Zone selection targets the visible native input');
   assert.deepEqual(await evaluate(state),initial,'Layout and draft selection cannot change match state');
   // The new fullscreen expands the same document. The previous floating theater
@@ -94,7 +122,7 @@ test('published app: create match, register a real quick code, award and undo a 
   await evaluate(`(()=>{document.getElementById('v800-code').value='R7S+';document.getElementById('v857-add-code-btn').click();return true;})()`);
   await until(`window.VC_SCOUT_VIDEO_BRIDGE.getActive().liveRally.actions.length===1`);
   const action=await evaluate(state);assert.ok(action.code,'Native parser must retain the recorded code');
-  await evaluate(`document.querySelector('[data-studio-court="codes"]').click();true`);
+  await evaluate(`document.querySelector('#vc212-court-tabs button[data-studio-court="codes"]').click();true`);
   await until(`document.querySelectorAll('#vc212-code-list .vc212-code-row').length===1`);
   assert.equal(await evaluate(`(()=>{const row=document.querySelector('#vc212-code-list .vc212-code-row');row.click();return row.getAttribute('aria-pressed')==='true'&&!!document.getElementById('vc212-code-detail').textContent;})()`),true);
   assert.equal(await evaluate(`(()=>{const input=document.getElementById('vc212-code-search');input.value='NO_SUCH_CONTACT';input.dispatchEvent(new Event('input',{bubbles:true}));const empty=document.querySelectorAll('#vc212-code-list .vc212-code-row').length===0;input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));return empty&&document.querySelectorAll('#vc212-code-list .vc212-code-row').length===1;})()`),true);
