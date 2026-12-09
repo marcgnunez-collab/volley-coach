@@ -1,6 +1,6 @@
 /* Volley Coach V19.3.20 - Compatibility & Final Audit.
- * V21.2.8 structured DVW exchange workspace. DVW inspection is NOT
- * DVW import. No write to scouting, IndexedDB, localStorage or Supabase.
+ * Structured DVW inspection and historical projection. The converter is pure;
+ * persistence belongs exclusively to the protected exchange writer.
  */
 (function(root,factory){
  'use strict';const api=factory();
@@ -8,7 +8,7 @@
  if(root)root.VC_COMPAT_AUDIT_19320=api;
 })(typeof window!=='undefined'?window:null,function(){
  'use strict';
- const VERSION='21.5.0',MAX_DVW=8*1024*1024,MAX_LINES=120000;
+ const VERSION='21.6.0',MAX_DVW=8*1024*1024,MAX_LINES=120000;
  const arr=x=>Array.isArray(x)?x:[];
  const str=x=>String(x??'').trim();
  const esc=x=>str(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -134,6 +134,89 @@
   const coverage={contacts:records.filter(r=>r.kind==='contact').length,withSet:records.filter(r=>r.kind==='contact'&&r.set!==null).length,withVideo:records.filter(r=>r.kind==='contact'&&r.videoTime!==null&&r.videoFileNumber!==null).length,withLineups:records.filter(r=>r.kind==='contact'&&[r.homeLineup,r.awayLineup].every(l=>l&&l.every(n=>n!==null)&&new Set(l).size===6)).length,unassignedRows:records.filter(r=>r.set===null).length,scoreWarnings:segments.filter(s=>s.scoreConsistent===false).length};
   return {format:'vc-dvw-exchange/2',readOnly:true,importable:false,teams,players,videos,catalogs,sets,segments,coverage,records,sections};
  }
+ // Native historical projection. Pure: no club roster writes, clocks, network or storage.
+ // Only complete, explicitly scored sets can enter the native archive.
+ function nativeDVW(parsed,ownSide,dateOrder){
+  if(!['home','away'].includes(ownSide))throw Error('Selecciona el equipo analizado (local o visitante).');
+  const d=dvwDetails(parsed), warnings=[],failures=[];
+  if(d.coverage.contacts>5000||d.records.length>15000)throw Error('El DVW excede el límite de conversión nativa; puede inspeccionarse sin importar.');
+  const own=ownSide==='home',other=own?'away':'home',team=s=>s===ownSide?'ours':'opponent';
+  const meta=arr(parsed.sections['3MATCH'])[0]?.split(';')||[];
+  const rawDate=str(meta[0]),dateParts=rawDate.match(/^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})$/),yearFirst=rawDate.match(/^(\d{4})[/.\-](\d{1,2})[/.\-](\d{1,2})$/);
+  let iso=null;
+  if(yearFirst)iso=`${yearFirst[1]}-${yearFirst[2].padStart(2,'0')}-${yearFirst[3].padStart(2,'0')}`;
+  else if(dateParts){
+   const [,a,b,y]=dateParts,ambiguous=+a<=12&&+b<=12&&+a!==+b;
+   if(ambiguous&&!['DMY','MDY'].includes(dateOrder))throw Error(`Fecha ambigua (${rawDate}): selecciona DD/MM/AAAA o MM/DD/AAAA.`);
+   const mdy=+b>12||(ambiguous&&dateOrder==='MDY');
+   iso=`${y}-${(mdy?a:b).padStart(2,'0')}-${(mdy?b:a).padStart(2,'0')}`;
+  }
+  if(!iso||!Number.isFinite(Date.parse(iso+'T00:00:00Z'))||new Date(iso+'T00:00:00Z').toISOString().slice(0,10)!==iso)throw Error('Fecha DVW ausente o inválida.');
+  if(d.teams.length!==2||d.teams.some(t=>!t.name))throw Error('Se requieren dos equipos identificados.');
+  const keyText=JSON.stringify([parsed.sections['3MATCH'],parsed.sections['3TEAMS'],parsed.sections['3SET'],parsed.sections['3PLAYERS-H'],parsed.sections['3PLAYERS-V'],parsed.sections['3ATTACKCOMBINATION'],parsed.sections['3SETTERCALL'],parsed.sections['3VIDEO'],d.records.map(r=>r.raw)]);
+  // Two independent 32-bit accumulators, 48-bit numeric match identity; the
+  // full fingerprint is stored separately so edited copies remain detectable.
+  let h=2166136261,g=0x9e3779b9;for(let i=0;i<keyText.length;i++){const c=keyText.charCodeAt(i);h=Math.imul(h^c,16777619);g=Math.imul(g^c,2246822519);}
+  const fingerprint=(h>>>0).toString(16).padStart(8,'0')+(g>>>0).toString(16).padStart(8,'0')+':'+keyText.length;
+  const id=3000000000000000+(h>>>0)*65536+((g>>>0)&65535),stamp=iso+'T00:00:00.000Z';
+  // Historical identities deliberately cannot be mistaken for ordinary roster
+  // IDs. Dorsal alone is not sufficient evidence for linking a club athlete.
+  const historicalId=n=>4000000000000000+((h>>>0)*1024+((g>>>0)&1023))*100+n;
+  const lookup=new Map();for(const p of d.players){if(!p.number)continue;const k=p.side+':'+p.number;if(lookup.has(k))failures.push('Dorsal duplicado: '+k);lookup.set(k,p);}
+  const person=(s,n)=>lookup.get(s+':'+n),name=(s,n)=>{const p=person(s,n);return [p?.name,p?.surname].filter(Boolean).join(' ')||`Jugador ${n}`;};
+  const label=(s,n)=>n?`#${n} · ${name(s,n)}`:'';
+  const lineups=r=>{const a=own?r.homeLineup:r.awayLineup,b=own?r.awayLineup:r.homeLineup;return {ours:Object.fromEntries(Array.from({length:6},(_,i)=>['p'+(i+1),a?.[i]?historicalId(a[i]):null])),opponent:Object.fromEntries(Array.from({length:6},(_,i)=>['p'+(i+1),label(other,b?.[i])]))};};
+  const score=(h,a)=>own?{us:h,opponent:a}:{us:a,opponent:h};
+  const rots=r=>({rotationBefore:own?r.homeSetterPosition:r.awaySetterPosition,opponentRotationBefore:own?r.awaySetterPosition:r.homeSetterPosition});
+  const declared=arr(parsed.sections['3SET']).map(raw=>{const f=raw.split(';'),m=str(f[4]).match(/^(\d+)\s*-\s*(\d+)$/);return /^true$/i.test(f[0])&&m?{home:+m[1],away:+m[2]}:null;});
+  const sets=[],events=[],unmapped=d.records.filter(r=>r.kind==='unknown'||r.kind==='incomplete');let seq=0,converted=0,videoRefs=0,missingLineups=0,missingPlayers=0;
+  const nextId=()=>id+(++seq);
+  const ended=new Set(d.records.filter(r=>/^\*\*[1-5]set(?:~*)$/i.test(r.code)).map(r=>r.set));
+  if(unmapped.length)warnings.push(`${unmapped.length} registros sin interpretación; se conservan en el origen, no se cuentan como acciones.`);
+  if(d.records.some(r=>r.set===null&&['contact','point'].includes(r.kind)))failures.push('Existen contactos o puntos sin set explícito.');
+  for(const s of d.sets){
+   const n=s.set,rows=d.records.filter(r=>r.set===n);let before=score(0,0),pending=[],lastWinner=null;const rallies=[];
+   for(const r of rows){
+    if(r.kind==='contact'){pending.push(r);continue;}
+    if(r.event==='substitution'||/^[*a]T(?:~*)$/.test(r.code)){
+     const isSub=r.event==='substitution',t=team(r.side),out=r.outPlayer,incoming=r.inPlayer;
+     events.push({id:nextId(),type:isSub?'substitution':t==='ours'?'timeout_ours':'timeout_opponent',team:t,setNumber:n,scoreUs:before.us,scoreOpponent:before.opponent,outPlayerId:isSub&&t==='ours'?historicalId(out):null,inPlayerId:isSub&&t==='ours'?historicalId(incoming):null,outLabel:isSub?label(r.side,out):'',inLabel:isSub?label(r.side,incoming):'',createdAt:stamp,videoTime:null,dvSourceLine:r.line,dvVideoTime:r.videoTime});continue;
+    }
+    if(r.kind!=='point')continue;
+    const after=score(r.homeScore,r.awayScore),winner=team(r.side);
+    if(after.us-before.us!==(winner==='ours'?1:0)||after.opponent-before.opponent!==(winner==='opponent'?1:0))failures.push(`Set ${n}, línea ${r.line}: discontinuidad del marcador.`);
+    const first=pending[0]||r,serve=pending.find(a=>a.skill==='S'),serving=serve?team(serve.side):lastWinner;
+    if(!serving)failures.push(`Set ${n}, línea ${r.line}: saque inicial no identificado.`);
+    if(lastWinner&&serve&&serving!==lastWinner)failures.push(`Set ${n}, línea ${r.line}: saque incompatible con punto anterior.`);
+    const rotation=rots(first);if(!rotation.rotationBefore||!rotation.opponentRotationBefore)failures.push(`Set ${n}, línea ${r.line}: rotación no identificada.`);
+    const lineup=lineups(first);if(!first.homeLineup?.every(Boolean)||!first.awayLineup?.every(Boolean))missingLineups++;
+    const rid=nextId(),actions=pending.map((a,i)=>{const t=team(a.side),aid=nextId();converted++;if(a.videoTime!==null)videoRefs++;if(!person(a.side,a.player))missingPlayers++;
+     const phase=serving?(t===serving?'K2':'K1'):'';
+     const isServe=a.skill==='S'||a.skill==='R';
+     return {id:aid,uid:`dvw_${id}_${aid}`,seq:i+1,team:t,playerId:t==='ours'?historicalId(a.player):null,playerLabel:t==='opponent'?label(a.side,a.player):'',playerNameSnapshot:name(a.side,a.player),playerNumberSnapshot:a.player,skill:a.skill,evaluation:a.evaluation,code:`${t==='opponent'?'R':''}${a.player}${a.skill}${a.evaluation}`,phase,rotation:rotation.rotationBefore,opponentRotation:rotation.opponentRotationBefore,startZone:a.startZone?'Z'+a.startZone:'',endZone:a.endZone?'Z'+a.endZone+(a.endSubzone||''):'',dvStartZone:a.startZone||'',dvEndZone:a.endZone||'',dvEndSubzone:a.endSubzone||'',dvInputCode:a.code,dvHitType:a.skillType||'',dvSourceActionId:null,dvPointPhase:t===serving?'Breakpoint':'Sideout',dvAttackPhase:a.skill==='A'?({r:'Reception',p:'Transition breakpoint',s:'Transition sideout'}[a.attackPhase]||''):'',dvRawPointPhase:a.pointPhase,dvRawAttackPhase:a.attackPhase,attackCode:a.attackCode||'',setterCall:a.setterCall||'',dvSetType:a.setType||'',attackTempo:a.skill==='A'?a.skillType||'':'',setTempo:a.skill==='E'?a.skillType||'':'',serveType:isServe?({H:'F',M:'JF',Q:'JP'}[a.skillType]||''):'',createdAt:stamp,scoutMs:0,videoTime:null,videoAction:null,dvVideoTime:a.videoTime,dvVideoFileNumber:a.videoFileNumber,dvCoordinates:a.coordinates,dvClock:a.clock,dvSourceLine:a.line};
+    });
+    rallies.push({id:rid,setNumber:n,servingBefore:serving,...rotation,lineupBefore:lineup,baseLineupBefore:lineup,scoreBefore:before,scoreAfter:after,winner,actions,startedAt:stamp,endedAt:stamp,scoutStartMs:0,scoutEndMs:0,videoStart:null,videoEnd:null,dvSourceLine:r.line});
+    before=after;lastWinner=winner;pending=[];
+   }
+   if(pending.length)failures.push(`Set ${n}: ${pending.length} contactos sin punto de cierre.`);
+   const expected=declared[n-1];if(!rallies.length||!ended.has(n)||!expected||JSON.stringify(score(expected.home,expected.away))!==JSON.stringify(before)||Math.abs(before.us-before.opponent)<2)failures.push(`Set ${n}: cierre o parcial declarado incompatible.`);
+   sets.push({number:n,scoreUs:before.us,scoreOpponent:before.opponent,finished:true,winner:before.us>before.opponent?'ours':'opponent',rallies,startedAt:stamp,endedAt:stamp});
+  }
+  if(!sets.length||sets.some((s,i)=>s.number!==i+1)||declared.filter(Boolean).length!==sets.length)failures.push('Secuencia de sets incompleta.');
+  const wins=sets.filter(s=>s.winner==='ours').length,losses=sets.length-wins;
+  const declaredWins=d.teams.map(t=>integer(t.raw.split(';')[2],0,5));
+  if(declaredWins[own?0:1]!==wins||declaredWins[own?1:0]!==losses||wins===losses||Math.max(wins,losses)<2)failures.push('Resultado de partido incompatible con la cabecera.');
+  if(converted!==d.coverage.contacts)failures.push('No se han convertido todos los contactos reconocidos.');
+  if(!converted)failures.push('No hay contactos importables.');
+  if(failures.length)throw Error(`DVW no importable: ${[...new Set(failures)].slice(0,8).join(' ')}`);
+  if(missingLineups)warnings.push(`${missingLineups} rallies con alineación incompleta.`);
+  if(missingPlayers)warnings.push(`${missingPlayers} contactos con dorsal sin ficha; se conserva el dorsal.`);
+  if(videoRefs)warnings.push(`${videoRefs} referencias de vídeo conservadas; requieren vincular el archivo antes de reproducir.`);
+  const last=sets.at(-1),lastR=last.rallies.at(-1),ownTeam=d.teams[own?0:1],rival=d.teams[own?1:0];
+  const match={id,date:iso,opponent:rival.name,competition:str(meta[3]),status:'finished',currentSet:last.number,servingTeam:lastR.winner,rotationNo:lastR.rotationBefore,opponentRotationNo:lastR.opponentRotationBefore,lineup:lastR.lineupBefore,baseLineup:lastR.lineupBefore,sets,events,liveRally:{id:nextId(),actions:[],startedAt:stamp,scoutStartMs:0},createdAt:stamp,updatedAt:stamp,endedAt:stamp,clockStartedAt:stamp,clockAccumulatedMs:0,dvImport:{sourceDate:rawDate,schema:'vc-dvw-native/1',fingerprint,ownSide,ownTeam:ownTeam.name,teams:d.teams,players:d.players,nativeRoster:d.players.filter(p=>p.side===ownSide&&p.number).map(p=>({id:historicalId(p.number),number:p.number,name:name(p.side,p.number),dvRole:p.role})),catalogs:d.catalogs,videos:d.videos,unmapped:unmapped.map(r=>({line:r.line,code:r.code})),sourceSections:parsed.sections,warnings}};
+  if(JSON.stringify(match).length>1750000)throw Error('El partido convertido supera el tamaño seguro de importación local; se conserva la opción de inspección.');
+  return {match,warnings,contacts:converted,rallies:sets.reduce((n,s)=>n+s.rallies.length,0),sets:sets.map(s=>`${s.scoreUs}-${s.scoreOpponent}`),events:events.length};
+ }
  function dvwDetailedCSV(details,csvRows){
   if(typeof csvRows!=='function')throw Error('Exportador CSV seguro no disponible.');
   const header=['line','set','kind','side','player','skill','skill_type','evaluation','attack_code','setter_call','set_type','start_zone','end_zone','end_subzone','home_setter_position','away_setter_position','video_file_number','video_time','home_score','away_score',...Array.from({length:6},(_,i)=>'home_p'+(i+1)),...Array.from({length:6},(_,i)=>'away_p'+(i+1)),'original_code','original_row'];
@@ -150,7 +233,7 @@
    if(!a)continue;
    records.push({set:s.number??si+1,rally:ri+1,side:a.team??null,player:a.playerNumberSnapshot??null,skill:a.skill??null,evaluation:a.evaluation??null,
     attackCode:a.attackCode??null,setterCall:a.setterCall??null,tempo:a.attackTempo||a.setTempo||null,setType:a.dvSetType??null,
-    startZone:a.dvStartZone||a.startZone||null,endZone:a.dvEndZone||a.endZone||null,endSubzone:a.dvEndSubzone||null,endCone:a.dvEndCone??a.endCone??null,code:a.code??null,dvInputCode:a.dvInputCode??null,dvHitType:a.dvHitType??null,videoTime:a.videoTime??null,videoExactTime:a.videoExactTime??null,videoSourceKey:a.videoSourceKey??null,videoSource:a.videoSource??null,scoutMs:a.scoutMs??null});
+    startZone:a.dvStartZone||a.startZone||null,endZone:a.dvEndZone||a.endZone||null,endSubzone:a.dvEndSubzone||null,endCone:a.dvEndCone??a.endCone??null,code:a.code??null,dvInputCode:a.dvInputCode??null,dvHitType:a.dvHitType??null,videoTime:a.videoTime??null,videoExactTime:a.videoExactTime??null,videoSourceKey:a.videoSourceKey??null,videoSource:a.videoSource??null,scoutMs:a.scoutMs??null,dvVideoTime:a.dvVideoTime??null,dvVideoFileNumber:a.dvVideoFileNumber??null,dvCoordinates:copy(a.dvCoordinates)});
   }}
   return {format:'vc-dv-metadata/2',matchId:match?.id??null,opponent:match?.opponent??null,records,rallies,readOnly:true};
  }
@@ -220,7 +303,7 @@
   ['Montaje y exportación de clips','parcial','WebM condicionado por navegador y fuente local'],
   ['Bench Client y datos en directo','parcial','No hay validación PC–móvil con Supabase real'],
   ['Importación y exportación VCX','implementado','Formato propio; copia de seguridad antes de importar'],
-  ['Importación de archivos Data Volley .dvw','parcial','Lectura de plantillas, sets, contactos y vídeo; exportación profesional, no crea partidos VC'],
+  ['Importación de archivos Data Volley .dvw','parcial','Importación histórica de partidos con marcador y cierre explícitos; vídeo y registros no interpretados conservados como referencias'],
   ['Exportación nativa DV4/2007 .dvw','no implementado','Se puede recuperar el DVW original sin cambios, no generar uno nuevo'],
   ['Exportación VIS de competición','no implementado','Requiere especificación y validación'],
   ['Compatibilidad vídeo entre dispositivos','no verificado','Las referencias de vídeo no transfieren necesariamente los archivos'],
@@ -249,7 +332,7 @@
   return `<article class="vc19320-inspect"><strong>Data Volley · ${esc(external.filename)}</strong><p>${esc(result.teams.join(' / ')||'Equipos no identificados')}</p>
    <div class="vc19320-stats"><span><b>${result.counts.contact}</b>Contactos</span><span><b>${result.counts.point}</b>Puntos explícitos</span><span><b>${result.counts.rotation}</b>Rotaciones</span><span><b>${result.unclassified}</b>Sin interpretar</span></div>
    <div class="vc19320-actions"><button type="button" data-vc2128-csv>CSV de registros</button><button type="button" data-vc2128-json>JSON estructurado</button><button type="button" data-vc223-details>JSON profesional</button><button type="button" data-vc223-csv>CSV profesional</button><button type="button" data-vc2128-original>Descargar DVW original</button></div>
-   ${renderDetails(details)}<p>Primeras ${Math.min(rows.length,100)} de ${rows.length} líneas; las descargas incluyen todas. No se asigna local/visitante a tu club automáticamente.</p>
+   <div class="vc19320-actions"><label>Equipo analizado <select data-vc216-side><option value="">Seleccionar local o visitante</option><option value="home">${esc(details.teams[0]?.name||'Local')}</option><option value="away">${esc(details.teams[1]?.name||'Visitante')}</option></select></label><label>Formato de fecha (${esc(external.parsed.sections['3MATCH']?.[0]?.split(';')[0]||'—')}) <select data-vc216-date><option value="">Automático si no es ambiguo</option><option value="DMY">DD/MM/AAAA</option><option value="MDY">MM/DD/AAAA</option></select></label><button type="button" data-vc216-preview>Preparar importación nativa</button></div><p>Los jugadores se conservan como identidades históricas independientes de la plantilla del club. El vídeo no se abre automáticamente.</p>${renderDetails(details)}<p>Primeras ${Math.min(rows.length,100)} de ${rows.length} líneas; las descargas incluyen todas. No se asigna local/visitante a tu club automáticamente.</p>
    <div class="vc19320-table"><table><thead><tr><th>Línea</th><th>Tipo</th><th>Equipo</th><th>Dorsal</th><th>Fundamento / tipo</th><th>Valoración</th><th>Puntos / rot.</th><th>Set</th><th>Vídeo (s)</th><th>Código</th></tr></thead><tbody>${table}</tbody></table></div>
    <details><summary>Cobertura y metadatos</summary><pre>${esc(JSON.stringify(result,null,2))}</pre></details></article>`;
  }
@@ -271,9 +354,9 @@
   const status=a.present?`<div class="vc19320-stats"><span><b>${a.sets}</b> Sets</span><span><b>${a.rallies}</b> Rallies</span><span><b>${a.contacts}</b> Contactos</span><span><b>${a.issues.length}</b> Avisos</span></div>`:'<p>No hay un scouting activo. Abre un partido para auditarlo.</p>';
   const features=CAPABILITIES.map(([name,state,detail])=>`<tr><td>${esc(name)}</td><td><span class="vc19320-status" data-state="${esc(state)}">${esc(state)}</span></td><td>${esc(detail)}</td></tr>`).join('');
   const ext=external?.parsed?renderDVW(external):external?`<article class="vc19320-inspect"><strong>Archivo analizado · ${esc(external.filename||'')}</strong><pre>${esc(JSON.stringify(external.result,null,2))}</pre></article>`:'';
-  box.innerHTML=`<div class="vc19320-head"><div><span>V21.5.0 · DATA VOLLEY EXCHANGE PROFESSIONAL</span><h3>Centro de compatibilidad Data Volley</h3><p>Lectura solamente. No cambia el scouting, los puntos ni la nube.</p></div><button type="button" data-vc19320-refresh>Actualizar</button></div>
+  box.innerHTML=`<div class="vc19320-head"><div><span>V21.6.0 · DATA VOLLEY EXCHANGE PROFESSIONAL</span><h3>Centro de compatibilidad Data Volley</h3><p>Inspección sin escritura. Importación nativa mediante confirmación protegida.</p></div><button type="button" data-vc19320-refresh>Actualizar</button></div>
    ${status}<div class="vc19320-actions"><button type="button" data-vc19320-export>Descargar informe JSON</button>${a.present?'<button type="button" data-vc2128-native>Metadatos DV del partido VC (JSON)</button>':''}<label class="vc19320-file">Abrir DVW / VCX / CSV <input type="file" accept=".dvw,.vcx,.json,.csv,.txt" data-vc19320-file hidden></label></div>
-   <p class="vc19320-note">TXT de códigos y CSV no son exportaciones nativas DVW. Este lector DVW conserva los registros y permite exportarlos, pero no importa partidos nativos.</p>
+   <p class="vc19320-note">TXT de códigos y CSV no son exportaciones nativas DVW. Los DVW completos y coherentes pueden importarse tras seleccionar el equipo y confirmar la copia de seguridad.</p>
    <div class="vc19320-table"><table><thead><tr><th>Funcionalidad</th><th>Estado</th><th>Observación</th></tr></thead><tbody>${features}</tbody></table></div>
    <details><summary>Recursos estáticos pendientes (${assetIssues.length})</summary><p>Los 11 enlaces CSS históricos inexistentes se retiraron en V20.5.0.3 tras comprobar el historial de GitHub. Usa Gestión → Integridad de instalación para verificar los archivos publicados.</p></details>${ext}<p class="vc19320-statusline" role="status"></p>`;
  }
@@ -284,6 +367,13 @@
   body.appendChild(section);let external=null,readToken=0;
   const refresh=()=>renderSummary(win,section,external);
   section.addEventListener('click',e=>{
+   if(e.target.closest('[data-vc216-preview]')){
+    try{if(!external?.parsed)return;const side=section.querySelector('[data-vc216-side]')?.value;
+     const dateOrder=section.querySelector('[data-vc216-date]')?.value;const result=nativeDVW(external.parsed,side,dateOrder);dialog.dispatchEvent(new win.CustomEvent('vc-dvw-native-preview',{detail:{filename:external.filename,result}}));
+     section.querySelector('.vc19320-statusline').textContent='Previsualización preparada. Confirma arriba para guardar.';
+    }catch(err){dialog.dispatchEvent(new win.CustomEvent('vc-dvw-native-clear'));section.querySelector('.vc19320-statusline').textContent=str(err?.message);}
+    return;
+   }
    if(e.target.closest('[data-vc223-details], [data-vc223-csv]')){
     try{if(!external?.details)return;const base=external.filename.replace(/\.dvw$/i,'').replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,80)||'scouting';
      if(e.target.closest('[data-vc223-details]'))exportJSON(external.details,base+'_profesional.json',win);
@@ -304,7 +394,7 @@
     }catch(err){section.querySelector('.vc19320-statusline').textContent=str(err?.message);}
     return;
    }
-   if(e.target.closest('[data-vc19320-refresh]')){refresh();return;}
+   if(e.target.closest('[data-vc19320-refresh]')){dialog.dispatchEvent(new win.CustomEvent('vc-dvw-native-clear'));refresh();return;}
    if(e.target.closest('[data-vc19320-export]')){
     const report={version:VERSION,generatedAt:new Date().toISOString(),match:auditMatch(getMatch(win)),
      compatibility:CAPABILITIES.map(([name,state,detail])=>({name,state,detail})),missingAssetsInPackagedZIP:assetIssues,
@@ -313,7 +403,7 @@
    }
   });
   async function inspectFile(f){
-   const token=++readToken;external=null;refresh();
+   const token=++readToken;external=null;dialog.dispatchEvent(new win.CustomEvent('vc-dvw-native-clear'));refresh();
    const line=section.querySelector('.vc19320-statusline');
    if(f.size>MAX_DVW){line.textContent='Archivo demasiado grande para inspección (máximo 8 MB).';return;}
    try{
@@ -328,6 +418,7 @@
    }catch(err){if(token!==readToken)return;external=null;refresh();section.querySelector('.vc19320-statusline').textContent=`Archivo rechazado sin modificar datos: ${str(err?.message)}`;}
   }
   section.addEventListener('change',e=>{
+   if(e.target.closest('[data-vc216-side], [data-vc216-date]')){dialog.dispatchEvent(new win.CustomEvent('vc-dvw-native-clear'));return;}
    const input=e.target.closest('[data-vc19320-file]');if(!input)return;
    const f=input.files?.[0];input.value='';if(f)void inspectFile(f);
   });
@@ -339,5 +430,5 @@
  if(typeof window!=='undefined'){
   if(window.document.readyState==='loading')window.document.addEventListener('DOMContentLoaded',()=>boot(window),{once:true});else boot(window);
  }
- return Object.freeze({VERSION,parseDVWCode,parseDVW,summarizeDVW,dvwCSV,dvwDetails,dvwDetailedCSV,matchDVProjection,inspectDVW,inspectExchange,inspectCSV,decodeDVW,auditMatch,assetIssues,CAPABILITIES,mount});
+ return Object.freeze({VERSION,parseDVWCode,parseDVW,summarizeDVW,dvwCSV,dvwDetails,nativeDVW,dvwDetailedCSV,matchDVProjection,inspectDVW,inspectExchange,inspectCSV,decodeDVW,auditMatch,assetIssues,CAPABILITIES,mount});
 });

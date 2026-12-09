@@ -94,17 +94,24 @@ window.v1633NativePDF=function(){
 };
 function extractCodes(text){return window.VC_EXCHANGE_SAFETY_1633?.extractCodes(text)||[]}
 function selectedTeam(){return String(V()?.getTeamId?.()||'')}
-function importMatchList(payload){return payload.kind==='vcx'?payload.data?.matches:(Array.isArray(payload.data?.matches)?payload.data.matches:payload.data?.match?[payload.data.match]:[])}
-function safePlan(ms){
+function importMatchList(payload){return payload.kind==='vcx'||payload.kind==='dvw'?payload.data?.matches:(Array.isArray(payload.data?.matches)?payload.data.matches:payload.data?.match?[payload.data.match]:[])}
+function safePlan(ms,kind){
  const helper=window.VC_EXCHANGE_SAFETY_1633;
  if(!helper?.planImport)throw Error('No se ha cargado la protección de importación V16.3.3.');
- return helper.planImport(ms,allMatches(),{normalize:typeof window.scoutNormalizeMatch==='function'?window.scoutNormalizeMatch:null});
+ const existing=allMatches();
+ // Only a new raw DVW import is deduplicated by provenance; VCX/JSON restore
+ // keeps its previous version/fork semantics, including edited DVW backups.
+ if(kind!=='dvw')return helper.planImport(ms,existing,{normalize:typeof window.scoutNormalizeMatch==='function'?window.scoutNormalizeMatch:null});
+ if(!Array.isArray(ms)||ms.length!==1||!ms[0]?.dvImport?.fingerprint)throw Error('Previsualización DVW no válida.');
+ const filtered=ms.filter(m=>!existing.some(x=>x?.dvImport?.fingerprint===m.dvImport.fingerprint));
+ if(!filtered.length)return {additions:[],skipped:ms.length,forked:0,total:ms.length};
+ const plan=helper.planImport(filtered,existing,{normalize:typeof window.scoutNormalizeMatch==='function'?window.scoutNormalizeMatch:null});return {...plan,total:ms.length,skipped:plan.skipped+ms.length-filtered.length};
 }
 function previewImport(file,text){
  let kind='unknown',summary='',data=null,codes=[],plan=null,error='';
  const helper=window.VC_EXCHANGE_SAFETY_1633;
  if(!helper){error='No está disponible el módulo de seguridad V16.3.3.'}
- else if(/\.dvw$/i.test(file.name)){error='El DVW es un formato estructurado de Data Volley que este importador no convierte a scouting VC. Utiliza el botón Inspeccionar DVW en Auditoría de compatibilidad para ver su contenido sin modificar datos.'}
+ else if(/\.dvw$/i.test(file.name)){error='El DVW es un formato estructurado de Data Volley. Selecciónalo en el centro de compatibilidad para preparar la importación nativa.'}
  else try{
   try{
    const json=JSON.parse(text);
@@ -158,23 +165,25 @@ async function protectBeforeImport(){
  if(typeof window.v137SaveNow==='function')await window.v137SaveNow();
  if(typeof window.VC_SAVE_STATE?.snapshot==='function')await window.VC_SAVE_STATE.snapshot();
 }
-async function importMatchesSafely(incoming){
+async function importMatchesSafely(incoming,kind){
  const bridge=V(),target=bridge?.getMatches?.();
  if(!Array.isArray(target))throw Error('No está disponible el almacén de scoutings del equipo actual.');
- const plan=safePlan(incoming);
+ const plan=safePlan(incoming,kind);
  if(!plan.additions.length)return { ...plan, saved:true };
+ if(kind==='dvw'&&plan.additions.some(m=>JSON.stringify(m).length>1900000))throw Error('El partido normalizado supera el límite local seguro.');
  if(typeof bridge?.save!=='function'||typeof window.scoutV902Flush!=='function')throw Error('El guardado confirmado del scouting no está disponible. No se ha aplicado la importación.');
- const old=target.slice();
+ const old=target.slice(),teamId=selectedTeam();
  try{
   target.push(...plan.additions);
   bridge.save();
   let saved=await window.scoutV902Flush();
-  if(saved===false)saved=await window.scoutV902Flush();
+  if(saved===false&&teamId===selectedTeam()&&bridge.getMatches()===target)saved=await window.scoutV902Flush();
+  if(teamId!==selectedTeam()||bridge.getMatches()!==target)throw Error('Cambió el equipo durante el guardado; comprueba el equipo original y la copia previa.');
   if(saved!==true)throw Error('El guardado local no ha confirmado la importación.');
   return {...plan,saved:true};
  }catch(err){
   target.splice(0,target.length,...old);
-  try{bridge.save();await window.scoutV902Flush()}catch(rollbackError){console.error('Error al revertir importación',rollbackError)}
+  try{if(teamId===selectedTeam()&&bridge.getMatches()===target){bridge.save();await window.scoutV902Flush()}}catch(rollbackError){console.error('Error al revertir importación',rollbackError)}
   throw err;
  }
 }
@@ -185,13 +194,14 @@ window.v152CommitImport=async function(){
  const button=$('v152-import-preview')?.querySelector('.primary');if(button?.disabled)return;
  if(button)button.disabled=true;
  try{
-  if(p.kind==='vcx'||p.kind==='json'){
-   const ms=importMatchList(p),plan=safePlan(ms);
+  if(p.kind==='vcx'||p.kind==='json'||p.kind==='dvw'){
+   const ms=importMatchList(p),plan=safePlan(ms,p.kind);
    if(!plan.additions.length)return alert('Estos scoutings ya existen sin cambios. No es necesario importarlos.');
    if(!requireSafeBackup())return;
    if(!confirm(`Se añadirán ${plan.additions.length} scoutings (${plan.forked} con ID distinto para conservar versiones). No se reemplazará ningún partido existente. ¿Continuar?`))return;
    await protectBeforeImport();
-   const res=await importMatchesSafely(ms);
+   if(p.team!==selectedTeam()||p!==importPayload)throw Error('Cambió el equipo o la previsualización. Vuelve a preparar la importación.');
+   const res=await importMatchesSafely(ms,p.kind);
    alert(`Importación guardada localmente: ${res.additions.length} añadidos, ${res.forked} IDs nuevos y ${res.skipped} duplicados idénticos omitidos. Comprueba la nube antes de borrar cualquier copia.`);
    window.v152ClearImport();try{window.v122RenderSwitcher?.()}catch(_){}return;
   }
@@ -211,9 +221,17 @@ window.v152CommitImport=async function(){
  }catch(err){console.error('Importación protegida',err);alert(`No se pudo finalizar la importación: ${err?.message||err}. Comprueba la copia local descargada.`)}
  finally{if(button?.isConnected)button.disabled=false}
 };
-function ensureExchange(){if($('v152-exchange-modal'))return;const m=document.createElement('div');m.id='v152-exchange-modal';m.className='v152-exchange-modal';m.innerHTML=`<div class="v152-exchange-card" role="dialog" aria-modal="true"><div class="v152-exchange-head"><div><span>INTERCAMBIO SEGURO · V16.3.3</span><h2>Importar / Exportar</h2><p>Copias previas, importación no destructiva, CSV seguro y exportación PDF alternativa.</p></div><button type="button" class="ghost" onclick="v152CloseExchange()">Cerrar ×</button></div><div class="v152-exchange-body"><div class="v152-exchange-grid"><section class="v152-exchange-section"><header><span>EXPORTAR</span><b>Partido actual</b></header><div class="v152-exchange-list"><div class="v152-exchange-option"><span>VCX</span><div><b>Volley Coach Exchange</b><small>Partido completo y recuperable, con rallies, vídeo, alineaciones y metadatos.</small></div><button onclick="v152Export('vcx','current')">Exportar</button></div><div class="v152-exchange-option"><span>CSV</span><div><b>Acciones estructuradas</b><small>Una fila por acción, preparada para Excel/R/Python.</small></div><button onclick="v152Export('csv','current')">Exportar</button></div><div class="v152-exchange-option"><span>DV</span><div><b>Lista de códigos TXT (no DVW)</b><small>Una acción/código por línea para revisión. No es un archivo Data Volley nativo.</small></div><button onclick="v152Export('dvcodes','current')">Exportar</button></div></div></section><section class="v152-exchange-section"><header><span>EXPORTAR</span><b>Temporada / histórico</b></header><div class="v152-exchange-list"><div class="v152-exchange-option"><span>VCX</span><div><b>Backup de temporada</b><small>Todos los scoutings actuales en un único archivo versionado.</small></div><button onclick="v152Export('vcx','season')">Exportar</button></div><div class="v152-exchange-option"><span>CSV</span><div><b>Dataset completo</b><small>Todas las acciones de todos los partidos.</small></div><button onclick="v152Export('csv','season')">Exportar</button></div><div class="v152-exchange-option"><span>DV</span><div><b>Códigos de temporada</b><small>Códigos agrupados por partido y set.</small></div><button onclick="v152Export('dvcodes','season')">Exportar</button></div></div></section></div><div class="v152-smart-actions"><button type="button" class="ghost" onclick="v1633CheckExport()">Verificar exportaciones</button><button type="button" class="ghost" onclick="v1633NativePDF()" title="Formato alternativo que no sustituye la hoja oficial habitual">PDF alternativo (nativo)</button></div><section class="v152-exchange-section"><header><span>IMPORTAR</span><b>Previsualización y protección antes de aplicar</b></header><div class="v152-exchange-list"><div class="v152-import-drop"><b>VCX · JSON · TXT/CSV de códigos</b><p>Importa copias completas VCX/JSON o códigos de texto. Los archivos DVW y CSV estadístico no se convierten en partidos desde este importador.</p><button type="button" class="primary" onclick="v152ChooseImport()">Seleccionar archivo</button><input id="v152-import-file" type="file" hidden accept=".dvw,.vcx,.json,.txt,.csv,application/json,text/plain,text/csv" onchange="v152ImportSelected(event)"></div><div id="v152-import-preview" class="v152-import-preview"></div></div></section></div></div>`;m.addEventListener('click',e=>{if(e.target===m)window.v152CloseExchange()});document.body.appendChild(m);window.VC_COMPAT_AUDIT_19320?.mount?.(m)}
+function previewNativeDVW(detail){
+ const result=detail?.result,m=result?.match;if(!m?.dvImport)return;
+ const box=$('v152-import-preview');if(!box)return;
+ try{
+  const plan=safePlan([m],'dvw');importPayload={file:{name:detail.filename},kind:'dvw',data:{matches:[m]},team:selectedTeam(),error:plan.additions.length?'':'Este DVW ya está importado (también si ha sido editado).'};
+  box.classList.add('open');box.innerHTML=`<b>${esc(m.dvImport.ownTeam)} vs ${esc(m.opponent)}</b><div class="v152-import-status">${esc(m.date)} · ${esc(result.sets.join(' / '))} · ${result.rallies} rallies · ${result.contacts} contactos · ${result.events} eventos</div><p>Archivo: ${esc(detail.filename)}. Destino: ${esc(V()?.teamName?.()||selectedTeam())}. Se conservarán identidades históricas, no se vincularán jugadores por dorsal ni se modificará la plantilla. Importa solo en un equipo de análisis adecuado.</p>${result.warnings.length?`<pre>${esc(result.warnings.join('\n'))}</pre>`:''}<p>${esc(importPayload.error||'Se requiere copia local y confirmación. El partido se guardará finalizado; el vídeo requiere vinculación posterior.')}</p><div class="v152-smart-actions"><button type="button" class="primary" onclick="v152CommitImport()" ${importPayload.error?'disabled':''}>Importar partido DVW</button><button type="button" class="ghost" onclick="v152ClearImport()">Cancelar</button></div>`;box.scrollIntoView?.({block:'center'});
+ }catch(err){window.v152ClearImport();alert(`No se puede preparar la importación: ${err?.message||err}`);}
+}
+function ensureExchange(){if($('v152-exchange-modal'))return;const m=document.createElement('div');m.id='v152-exchange-modal';m.className='v152-exchange-modal';m.innerHTML=`<div class="v152-exchange-card" role="dialog" aria-modal="true"><div class="v152-exchange-head"><div><span>INTERCAMBIO SEGURO · V16.3.3</span><h2>Importar / Exportar</h2><p>Copias previas, importación no destructiva, CSV seguro y exportación PDF alternativa.</p></div><button type="button" class="ghost" onclick="v152CloseExchange()">Cerrar ×</button></div><div class="v152-exchange-body"><div class="v152-exchange-grid"><section class="v152-exchange-section"><header><span>EXPORTAR</span><b>Partido actual</b></header><div class="v152-exchange-list"><div class="v152-exchange-option"><span>VCX</span><div><b>Volley Coach Exchange</b><small>Partido completo y recuperable, con rallies, vídeo, alineaciones y metadatos.</small></div><button onclick="v152Export('vcx','current')">Exportar</button></div><div class="v152-exchange-option"><span>CSV</span><div><b>Acciones estructuradas</b><small>Una fila por acción, preparada para Excel/R/Python.</small></div><button onclick="v152Export('csv','current')">Exportar</button></div><div class="v152-exchange-option"><span>DV</span><div><b>Lista de códigos TXT (no DVW)</b><small>Una acción/código por línea para revisión. No es un archivo Data Volley nativo.</small></div><button onclick="v152Export('dvcodes','current')">Exportar</button></div></div></section><section class="v152-exchange-section"><header><span>EXPORTAR</span><b>Temporada / histórico</b></header><div class="v152-exchange-list"><div class="v152-exchange-option"><span>VCX</span><div><b>Backup de temporada</b><small>Todos los scoutings actuales en un único archivo versionado.</small></div><button onclick="v152Export('vcx','season')">Exportar</button></div><div class="v152-exchange-option"><span>CSV</span><div><b>Dataset completo</b><small>Todas las acciones de todos los partidos.</small></div><button onclick="v152Export('csv','season')">Exportar</button></div><div class="v152-exchange-option"><span>DV</span><div><b>Códigos de temporada</b><small>Códigos agrupados por partido y set.</small></div><button onclick="v152Export('dvcodes','season')">Exportar</button></div></div></section></div><div class="v152-smart-actions"><button type="button" class="ghost" onclick="v1633CheckExport()">Verificar exportaciones</button><button type="button" class="ghost" onclick="v1633NativePDF()" title="Formato alternativo que no sustituye la hoja oficial habitual">PDF alternativo (nativo)</button></div><section class="v152-exchange-section"><header><span>IMPORTAR</span><b>Previsualización y protección antes de aplicar</b></header><div class="v152-exchange-list"><div class="v152-import-drop"><b>DVW · VCX · JSON · TXT/CSV de códigos</b><p>Importa partidos DVW completos y coherentes, copias VCX/JSON o códigos de texto. El CSV estadístico no se convierte en partido.</p><button type="button" class="primary" onclick="v152ChooseImport()">Seleccionar archivo</button><input id="v152-import-file" type="file" hidden accept=".dvw,.vcx,.json,.txt,.csv,application/json,text/plain,text/csv" onchange="v152ImportSelected(event)"></div><div id="v152-import-preview" class="v152-import-preview"></div></div></section></div></div>`;m.addEventListener('click',e=>{if(e.target===m)window.v152CloseExchange()});m.addEventListener('vc-dvw-native-preview',e=>previewNativeDVW(e.detail));m.addEventListener('vc-dvw-native-clear',()=>window.v152ClearImport());document.body.appendChild(m);window.VC_COMPAT_AUDIT_19320?.mount?.(m)}
 window.v152OpenExchange=function(){ensureExchange();const m=$('v152-exchange-modal');m?.classList.add('open');m?.querySelector('button')?.focus()};window.v152CloseExchange=function(){$('v152-exchange-modal')?.classList.remove('open');window.v152ClearImport?.()};
-function addExchangeEntrypoints(){ensureExchange();const tools=$('v140-tools-sheet')?.querySelector('.v140-tools-list');if(tools&&!tools.querySelector('[data-v152-exchange]')){const b=document.createElement('button');b.type='button';b.dataset.v152Exchange='1';b.innerHTML='<span>⇄</span><div><b>Importar / Exportar Pro <em class="v152-tools-badge">V15.2</em></b><small>VCX, CSV, lista TXT de códigos y centro DVW en lectura estructurada.</small></div>';b.onclick=()=>{document.getElementById('v140-tools-sheet')?.classList.remove('open');window.v152OpenExchange()};tools.appendChild(b)}const h=document.querySelector('#v151-season-root .v151-head-actions');if(h&&!h.querySelector('[data-v152-exchange]')){const b=document.createElement('button');b.type='button';b.className='ghost';b.dataset.v152Exchange='1';b.textContent='⇄ Intercambio';b.onclick=window.v152OpenExchange;h.insertBefore(b,h.firstChild)}}
+function addExchangeEntrypoints(){ensureExchange();const tools=$('v140-tools-sheet')?.querySelector('.v140-tools-list');if(tools&&!tools.querySelector('[data-v152-exchange]')){const b=document.createElement('button');b.type='button';b.dataset.v152Exchange='1';b.innerHTML='<span>⇄</span><div><b>Importar / Exportar Pro <em class="v152-tools-badge">V15.2</em></b><small>VCX, CSV, lista TXT y centro DVW con importación histórica protegida.</small></div>';b.onclick=()=>{document.getElementById('v140-tools-sheet')?.classList.remove('open');window.v152OpenExchange()};tools.appendChild(b)}const h=document.querySelector('#v151-season-root .v151-head-actions');if(h&&!h.querySelector('[data-v152-exchange]')){const b=document.createElement('button');b.type='button';b.className='ghost';b.dataset.v152Exchange='1';b.textContent='⇄ Intercambio';b.onclick=window.v152OpenExchange;h.insertBefore(b,h.firstChild)}}
 const oldTools=window.v140OpenTools;if(typeof oldTools==='function'&&!oldTools.__v152){const w=function(...args){const out=oldTools.apply(this,args);setTimeout(addExchangeEntrypoints,0);return out};w.__v152=true;window.v140OpenTools=w}
 
 /* Boot / integration */
