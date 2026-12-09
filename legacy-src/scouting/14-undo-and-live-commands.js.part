@@ -193,7 +193,7 @@ function dispatchNativeDirectAction(input) {
 }
 /* V21.2.10 · Data Volley dot coding. Expand a documented subset into two
  * ordinary codes. No fabricated player, automatic point or alternate writer. */
-function v230ExpandCompound(raw){
+function v230ExpandCompound(raw,matchContext){
   const original=String(raw||'').trim();
   const code=original.toUpperCase();
   const m=code.match(/^([*A]?)(\d{1,2})(S|A)?([HMQTUNO]?)([1-9]?)\.(\d{1,2})([RBD]?)([#+!\-/=])([1-9][A-D]?)?$/);
@@ -209,7 +209,12 @@ function v230ExpandCompound(raw){
   if(related==='B'&&(origin||dest))return {error:'Para ataque-bloqueo con zonas, registra los contactos por separado.'};
   // Reception is the explicit observation. Infer the complementary service.
   const maps={R:{'#':'-','+':'!','!':'+','-':'+','/':'/','=':'#'},B:{'#':'/','+':'-','!':'!','-':'+','=':'#'},D:{'#':'-','-':'+','=':'#'}};
-  const inferred=maps[related][grade];
+  let inferred=maps[related][grade];
+  // Scoped session profile; never bypass the native parser or change terminal outcomes.
+  if(matchContext&&typeof window!=='undefined'&&typeof window.VC_COMPOUND_PROFILE_2174?.resolve==='function'&&['+','!','-'].includes(grade)){
+    const custom=window.VC_COMPOUND_PROFILE_2174.resolve(matchContext,related,grade);
+    if(custom!==undefined){if(custom!==null&&!['+','!','-'].includes(custom))return {error:'Correlación personalizada inválida.'};inferred=custom;}
+  }
   if(!inferred)return {error:'Esta equivalencia no está definida. Introduce los dos contactos por separado.'};
   const a=(side==='A'?'a':'*')+String(Number(n)).padStart(2,'0')+skill+type+inferred;
   const b=(side==='A'?'*':'a')+String(Number(other)).padStart(2,'0')+related+type+grade;
@@ -219,7 +224,7 @@ function v230ExpandCompound(raw){
   return {codes:[first,second],origin,dest,related,raw:original};
 }
 function v230PrepareCompound(raw,m){
-  const expanded=v230ExpandCompound(raw);if(!expanded||expanded.error)return expanded;
+  const expanded=v230ExpandCompound(raw,m);if(!expanded||expanded.error)return expanded;
   if(!m||m.status==='finished'||!scoutSet(m)||scoutSet(m).finished)return {error:'Abre un set activo.'};
   const actions=[];
   for(const code of expanded.codes){const parsed=scoutV6108ParseRaw(code,m,null);if(parsed?.error||!parsed?.action)return {error:code+': '+(parsed?.error||'Código inválido.')};actions.push(parsed.action);}
@@ -646,6 +651,7 @@ window.VC_SCOUT_CORE={
   push:(action)=>v20576CommitDirectAction(action),
   commitDirect:(action,m=scoutActive(),s=scoutSet(m))=>v20576CommitDirectAction(action,m,s),
   previewCompound:(raw,m=scoutActive())=>{const pair=v230PrepareCompound(raw,m);return pair?{error:pair.error,codes:pair.codes}:null;},
+  previewCompoundActions:(raw,m=scoutActive())=>{const pair=v230PrepareCompound(raw,m);return pair?scoutClone(pair):null;},
   register:(raw,m=scoutActive())=>v857RegisterRaw(raw,m),
   addFromFull:()=>window.scoutAddCode(),
   addFromMatch:()=>window.v857AddCode(),

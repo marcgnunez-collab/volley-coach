@@ -26,3 +26,18 @@ test('prevalidation error writes nothing; failure or changed match interrupts wi
  let h=harness({rejectSecond:true});assert.equal(h.ctx.v230RegisterCompound('5SQ.3-',h.m,h.s).ok,false);assert.equal(h.calls(),0);
  for(const opts of [{failSecond:true},{switchAfterFirst:true}]){h=harness(opts);const r=h.ctx.v230RegisterCompound('5SQ.3-',h.m,h.s);assert.equal(r.ok,false);assert.equal(r.clearDraft,true);assert.equal(h.m.liveRally.actions.length,1);assert.equal(h.calls(),opts.failSecond?2:1);}
 });
+test('session correlation profile is used by actual native prepare and register paths; terminal results stay protected',async()=>{
+ const {createCompoundProfiles}=await import('../../src/features/scouting/engine/compound-profile.mjs');
+ const h=harness(),profiles=createCompoundProfiles(),profile=profiles.get('club-a');profile.R['-']='!';profile.D['+']='-';assert.equal(profiles.save('club-a',profile),true);
+ h.ctx.window={VC_COMPOUND_PROFILE_2174:{resolve:(match,related,grade)=>match===h.m?profiles.resolve('club-a',related,grade):undefined}};
+ const pair=h.ctx.v230PrepareCompound('5SQ1.3-5',h.m);assert.deepEqual(plain(pair.codes),['*05SQ!15','a03RQ-15']);assert.equal(h.calls(),0);
+ const res=h.ctx.v230RegisterCompound('5SQ1.3-5',h.m,h.s);assert.equal(res.ok,true);assert.equal(h.m.liveRally.actions[0].code,'*05SQ!15');assert.equal(h.m.liveRally.actions[1].sourceActionId,1);
+ assert.equal(h.ctx.v230PrepareCompound('7AH.12D+',h.m).codes[0],'*07AH-');
+ h.ctx.window.VC_COMPOUND_PROFILE_2174.resolve=()=>null;assert.ok(h.ctx.v230PrepareCompound('5SQ.3-',h.m).error);assert.equal(h.ctx.v230PrepareCompound('5SQ.3=',h.m).codes[0],'*05SQ#');
+ h.ctx.window.VC_COMPOUND_PROFILE_2174.resolve=()=> '#';assert.ok(h.ctx.v230PrepareCompound('5SQ.3-',h.m).error);
+});
+test('correlation settings are isolated per team, defensive copies, disabled and invalid rules are handled',async()=>{
+ const {createCompoundProfiles,compoundDefaults,validateCompoundProfile}=await import('../../src/features/scouting/engine/compound-profile.mjs');const profiles=createCompoundProfiles(),p=compoundDefaults();p.R['-']=null;
+ assert.equal(profiles.save('A',p),true);p.R['-']='!';assert.equal(profiles.resolve('A','R','-'),null);assert.equal(profiles.resolve('B','R','-'),'+');
+ const copy=profiles.get('A');copy.R['-']='-';assert.equal(profiles.resolve('A','R','-'),null);copy.R['=']='-';assert.equal(validateCompoundProfile(copy),null);assert.equal(profiles.save('A',copy),false);assert.equal(profiles.save(null,p),false);assert.equal(profiles.resolve('A','__proto__','-'),null);profiles.reset('A');assert.equal(profiles.resolve('A','R','-'),'+');
+});
