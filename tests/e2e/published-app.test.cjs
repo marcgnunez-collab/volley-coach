@@ -73,6 +73,19 @@ test('published app: create match, register a real quick code, award and undo a 
   assert.deepEqual(geometry.overlaps,[],'Native DV4 workbench panels do not overlap');
   assert.equal(await evaluate(`(()=>{const r=id=>document.getElementById(id).getBoundingClientRect(),m=r('vc2171-match-control'),v=r('v800-video-frame'),h=r('vc212-code-history'),c=r('v113-video-code');return m.bottom<=v.top+1&&v.right<=h.left+1&&v.bottom<=c.top+1&&v.height>=90;})()`),true,'Video below match control, codes at right and input below video');
   assert.equal(geometry.unique,true,'Only one native code input');
+  // V21.7.5: explicit persistent analyst settings, not part of match state.
+  await until(`!!document.getElementById('vc217-video-codes')`);
+  await evaluate(`document.getElementById('vc217-video-codes').click();true`);
+  await until(`document.getElementById('vc217-code-dialog')?.open&&!!document.getElementById('vc2175-save')`);
+  const settingsKey=await evaluate(`'vc2175.scouting-settings.'+encodeURIComponent(window.VC_SCOUT_VIDEO_BRIDGE.getTeamId())`);
+  const beforeSettings=await evaluate(`localStorage.getItem(${JSON.stringify(settingsKey)})`);
+  assert.equal(await evaluate(`(()=>{const $=id=>document.getElementById(id),set=(n,v)=>{n.value=v;n.dispatchEvent(new Event('change',{bubbles:true}));};set($('vc2175-default-skill'),'S');set($('vc2175-type-S'),'Q');set($('vc2175-grade-S'),'-');set(document.querySelector('[data-vc2175-related="R"][data-vc2175-grade="-"]'),'!');return localStorage.getItem(${JSON.stringify(settingsKey)})===${JSON.stringify(beforeSettings)};})()`),true,'Settings remain draft until saved');
+  await evaluate(`document.getElementById('vc2175-save').click();true`);
+  assert.equal(await evaluate(`(()=>{const p=JSON.parse(localStorage.getItem(${JSON.stringify(settingsKey)}));return p.draft.skill==='S'&&p.draft.bySkill.S.type==='Q'&&p.draft.bySkill.S.grade==='-'&&p.compound.R['-']==='!'&&window.VC_COMPOUND_PROFILE_2174.resolve(window.VC_SCOUT_VIDEO_BRIDGE.getActive(),'R','-')==='!';})()`),true,'Saved profile drives native correlation port');
+  await evaluate(`document.getElementById('vc217-code-dialog').close();document.getElementById('vc217-video-codes').click();true`);
+  assert.equal(await evaluate(`document.getElementById('vc2175-default-skill').value`),'S','Profile restored when reopening settings');
+  await evaluate(`document.getElementById('vc217-code-dialog').close();${beforeSettings===null?`localStorage.removeItem(${JSON.stringify(settingsKey)})`:`localStorage.setItem(${JSON.stringify(settingsKey)},${JSON.stringify(beforeSettings)})`};true`);
+  assert.deepEqual(await evaluate(state),initial,'Scouting preferences cannot write match data');
   // V21.7.3: match-control shortcuts prepare the existing dialogs, without a write.
   await until(`!!document.querySelector('#vc2171-dual-court button[data-side="ours"][data-position="p1"]:not(:disabled)')`);
   await evaluate(`document.querySelector('#vc2171-dual-court button[data-side="ours"][data-position="p1"]').click();true`);
