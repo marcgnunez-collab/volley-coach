@@ -1,3 +1,4 @@
+import {installAutomaticServe} from './automatic-serve-controller.mjs';
 import {compoundGrades,allowedComplement} from '../engine/compound-profile.mjs';
 import {createScoutingSettings,settingsDefaults,validateSettings} from '../engine/scouting-settings.mjs';
 import {SKILLS,GRADES,typesFor,previewDraft,normalizeDraft} from '../engine/pro-draft.mjs';
@@ -51,6 +52,7 @@ export function installProConsole(win){
   const raw=el('input','',{type:'text',autocomplete:'off',placeholder:'7# · a5SQ# · 5SQ1.3-5'});raw.id='vc2175-preview-code';raw.value=destination.value;
   const hint=el('p','Ajusta los valores predeterminados y las correlaciones del equipo. No se registra ningún contacto ni punto hasta pulsar Añadir en el scouting.');
   const fast=el('input','',{type:'checkbox'});fast.checked=shorthandActive();const fastLabel=el('label',' Activar abreviaturas al pulsar Añadir o Enter (solo esta sesión)');fastLabel.prepend(fast);fast.addEventListener('change',()=>{storeStatus.textContent='Pulsa Guardar y aplicar para confirmar las preferencias.';});
+  const autoServe=el('select','',{id:'vc2178-auto-serve'});for(const [v,t] of [['off','No'],['number','Solo dorsal'],['serve','Dorsal + S']])autoServe.append(el('option',t,{value:v}));autoServe.value=saved.profile.automaticServe;autoServe.addEventListener('change',dirty);
   const skill=select(SKILLS,config.skill);skill.id='vc2175-default-skill';skill.addEventListener('change',()=>{config.skill=skill.value;dirty();render();});
   const settings=el('details');settings.append(el('summary','Valores predeterminados por fundamento'));
   for(const s of SKILLS){const row=el('div');row.style.cssText='display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;align-items:end';const type=select(typesFor(s),config.bySkill[s].type),grade=select(GRADES,config.bySkill[s].grade);row.append(el('span',names[s]),field('Tipo',type),field('Valoración',grade));type.id='vc2175-type-'+s;grade.id='vc2175-grade-'+s;type.addEventListener('change',()=>{config.bySkill[s].type=type.value;dirty();render();});grade.addEventListener('change',()=>{config.bySkill[s].grade=grade.value;dirty();render();});settings.append(row);}
@@ -82,20 +84,20 @@ export function installProConsole(win){
   function saveSettings(){
    if(!sameContext()){storeStatus.textContent='El partido o equipo ha cambiado. Cierra y vuelve a abrir.';return;}
    if(saved.error){storeStatus.textContent=saved.error;return;}
-   const next=settingsStore.save(currentTeam,{schema:saved.profile.schema,draft:config,compound:profile},saved.token);
+   const next=settingsStore.save(currentTeam,{schema:saved.profile.schema,draft:config,compound:profile,automaticServe:autoServe.value},saved.token);
    if(next.error){storeStatus.textContent=next.error;return;}
    saved=next;shorthandEnabled=fast.checked;shorthandTeam=currentTeam;storeStatus.textContent='Preferencias guardadas y aplicadas a este equipo en este dispositivo.';render();
   }
   const saveButton=button('Guardar y aplicar',saveSettings,'primary');saveButton.id='vc2175-save';
-  function loadDraft(fresh){config=structuredClone(fresh.draft);profile=structuredClone(fresh.compound);skill.value=config.skill;for(const s of SKILLS){$('vc2175-type-'+s).value=config.bySkill[s].type;$('vc2175-grade-'+s).value=config.bySkill[s].grade;}drawProfile();dirty();render();}
+  function loadDraft(fresh){config=structuredClone(fresh.draft);profile=structuredClone(fresh.compound);autoServe.value=fresh.automaticServe;skill.value=config.skill;for(const s of SKILLS){$('vc2175-type-'+s).value=config.bySkill[s].type;$('vc2175-grade-'+s).value=config.bySkill[s].grade;}drawProfile();dirty();render();}
   const reset=button('Restaurar valores originales (borrador)',()=>{if(!sameContext())return;fast.checked=false;loadDraft(settingsDefaults());});
   const transfer=el('details');transfer.append(el('summary','Intercambiar perfil de codificación (JSON)'));
   const portable=el('textarea','',{rows:'5',maxlength:'20000',spellcheck:'false',id:'vc2175-profile-json'});
-  transfer.append(el('p','Solo valores predeterminados y correlaciones. No incluye partidos, jugadores, datos de vídeo ni credenciales.'),field('Perfil JSON',portable),button('Mostrar perfil guardado',()=>{if(!sameContext()||saved.error)return;portable.value=JSON.stringify(saved.profile,null,2);portable.select();}),button('Cargar JSON como borrador',()=>{if(!sameContext())return;try{if(portable.value.length>20000)throw Error();const v=validateSettings(JSON.parse(portable.value));if(!v)throw Error();loadDraft(v);storeStatus.textContent='Perfil válido cargado como borrador. Pulsa Guardar y aplicar.';}catch{storeStatus.textContent='JSON inválido o incompatible. No se ha aplicado ningún cambio.';}}));
+  transfer.append(el('p','Valores predeterminados, correlaciones y saque automático. No incluye partidos, jugadores, datos de vídeo ni credenciales.'),field('Perfil JSON',portable),button('Mostrar perfil guardado',()=>{if(!sameContext()||saved.error)return;portable.value=JSON.stringify(saved.profile,null,2);portable.select();}),button('Cargar JSON como borrador',()=>{if(!sameContext())return;try{if(portable.value.length>20000)throw Error();const v=validateSettings(JSON.parse(portable.value));if(!v)throw Error();loadDraft(v);storeStatus.textContent='Perfil válido cargado como borrador. Pulsa Guardar y aplicar.';}catch{storeStatus.textContent='JSON inválido o incompatible. No se ha aplicado ningún cambio.';}}));
   const tools=el('fieldset');tools.append(el('legend','Otras herramientas profesionales'));
   for(const [caption,action] of [['Teclado y mandos DV','keyboard'],['Macros','macros'],['Perfiles tácticos · combinaciones y llamadas','profiles'],['Verificación de rallies','verify'],['Sincronización de vídeo','videosync'],['Preparación del partido','setup']])tools.append(button(caption,()=>{if(!sameContext()){storeStatus.textContent='El contexto ha cambiado.';return;}d.close();if(!win.VC_PRO_SCOUTING_WORKSPACE_2023?.runAction?.(action))notice('Herramienta no disponible en este contexto.');}));
   for(const [caption,command] of [['Combinaciones de ataque','catalog-open'],['Llamadas del colocador','call-open']])tools.append(button(caption,()=>{if(!sameContext()){storeStatus.textContent='El contexto ha cambiado.';return;}d.close();const api=win.VC_PRO_SCOUTING_WORKSPACE_2023;const ready=api?.ensureHome?.();const target=$('vc2021-dock')?.querySelector(`[data-vc2021-command="${command}"]`);if(!ready||!target||target.disabled){notice('Editor táctico no disponible en este contexto.');return;}target.click();}));
-  d.append(hint,fastLabel,field('Fundamento por defecto',skill),field('Código',raw),settings,correlation,storeStatus,saveButton,reset,result,use,transfer,tools,button('Cerrar sin guardar cambios pendientes',()=>d.close()));render();if(!d.open)d.showModal();raw.focus();
+  d.append(hint,fastLabel,field('Saque automático tras cerrar rally',autoServe),el('p','Solo prepara el dorsal confirmado en P1 (y S si se elige). Completa el código antes de registrar. No asigna valoración ni tiempo de vídeo.'),field('Fundamento por defecto',skill),field('Código',raw),settings,correlation,storeStatus,saveButton,reset,result,use,transfer,tools,button('Cerrar sin guardar cambios pendientes',()=>d.close()));render();if(!d.open)d.showModal();raw.focus();
  }
  function add(host,id,label,fn){if(!host||$(id))return;const b=button(label,fn);b.id=id;host.append(b);}
  function mount(){
@@ -109,6 +111,7 @@ export function installProConsole(win){
   add(tools,'vc217-video-codes','Códigos Pro+',()=>openCodes('v113-video-code'));
   add(doc.querySelector('#scout-match-mode .v112-code-label'),'vc217-direct-codes','Códigos Pro+',()=>openCodes('v800-code'));
  }
+ installAutomaticServe(win,settingsStore);
  // Opt-in normalization happens before the existing handler, never submits itself.
  function expandBeforeNative(input,e){
   if(!shorthandActive()||!input||!input.value.trim()||e.isComposing)return;

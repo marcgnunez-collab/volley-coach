@@ -1,15 +1,17 @@
+import {serveModes} from './automatic-serve.mjs';
 import {defaults,SKILLS,GRADES,typesFor} from './pro-draft.mjs';
 import {compoundDefaults,validateCompoundProfile} from './compound-profile.mjs';
 
 // Device-local analyst preferences, never part of a match or cloud snapshot.
 export const SETTINGS_SCHEMA='vc-scouting-settings/1';
-export const settingsDefaults=()=>({schema:SETTINGS_SCHEMA,draft:defaults(),compound:compoundDefaults()});
+export const settingsDefaults=()=>({schema:SETTINGS_SCHEMA,draft:defaults(),compound:compoundDefaults(),automaticServe:'off'});
 export function validateSettings(value){
  if(value?.schema!==SETTINGS_SCHEMA||!SKILLS.includes(value.draft?.skill))return null;
  const bySkill={};
  for(const skill of SKILLS){const row=value.draft?.bySkill?.[skill];if(!typesFor(skill).includes(row?.type)||!GRADES.includes(row?.grade))return null;bySkill[skill]={type:row.type,grade:row.grade};}
  const compound=validateCompoundProfile(value.compound);if(!compound)return null;
- return {schema:SETTINGS_SCHEMA,draft:{skill:value.draft.skill,bySkill},compound};
+ const automaticServe=value.automaticServe===undefined?'off':value.automaticServe;if(!serveModes.includes(automaticServe))return null;
+ return {schema:SETTINGS_SCHEMA,draft:{skill:value.draft.skill,bySkill},compound,automaticServe};
 }
 export function settingsKey(team){
  if(typeof team!=='string'||!team.trim()||team.length>200||team==='equipo')return null;

@@ -79,11 +79,13 @@ test('published app: create match, register a real quick code, award and undo a 
   await until(`document.getElementById('vc217-code-dialog')?.open&&!!document.getElementById('vc2175-save')`);
   const settingsKey=await evaluate(`'vc2175.scouting-settings.'+encodeURIComponent(window.VC_SCOUT_VIDEO_BRIDGE.getTeamId())`);
   const beforeSettings=await evaluate(`localStorage.getItem(${JSON.stringify(settingsKey)})`);
-  assert.equal(await evaluate(`(()=>{const $=id=>document.getElementById(id),set=(n,v)=>{n.value=v;n.dispatchEvent(new Event('change',{bubbles:true}));};set($('vc2175-default-skill'),'S');set($('vc2175-type-S'),'Q');set($('vc2175-grade-S'),'-');set(document.querySelector('[data-vc2175-related="R"][data-vc2175-grade="-"]'),'!');return localStorage.getItem(${JSON.stringify(settingsKey)})===${JSON.stringify(beforeSettings)};})()`),true,'Settings remain draft until saved');
+  assert.equal(await evaluate(`(()=>{const $=id=>document.getElementById(id),set=(n,v)=>{n.value=v;n.dispatchEvent(new Event('change',{bubbles:true}));};set($('vc2175-default-skill'),'S');set($('vc2175-type-S'),'Q');set($('vc2175-grade-S'),'-');set($('vc2178-auto-serve'),'serve');set(document.querySelector('[data-vc2175-related="R"][data-vc2175-grade="-"]'),'!');return localStorage.getItem(${JSON.stringify(settingsKey)})===${JSON.stringify(beforeSettings)};})()`),true,'Settings remain draft until saved');
   await evaluate(`document.getElementById('vc2175-save').click();true`);
-  assert.equal(await evaluate(`(()=>{const p=JSON.parse(localStorage.getItem(${JSON.stringify(settingsKey)}));return p.draft.skill==='S'&&p.draft.bySkill.S.type==='Q'&&p.draft.bySkill.S.grade==='-'&&p.compound.R['-']==='!'&&window.VC_COMPOUND_PROFILE_2174.resolve(window.VC_SCOUT_VIDEO_BRIDGE.getActive(),'R','-')==='!';})()`),true,'Saved profile drives native correlation port');
+  assert.equal(await evaluate(`(()=>{const p=JSON.parse(localStorage.getItem(${JSON.stringify(settingsKey)}));return p.draft.skill==='S'&&p.draft.bySkill.S.type==='Q'&&p.draft.bySkill.S.grade==='-'&&p.compound.R['-']==='!'&&p.automaticServe==='serve'&&window.VC_COMPOUND_PROFILE_2174.resolve(window.VC_SCOUT_VIDEO_BRIDGE.getActive(),'R','-')==='!';})()`),true,'Saved profile drives native correlation port');
   await evaluate(`document.getElementById('vc217-code-dialog').close();document.getElementById('vc217-video-codes').click();true`);
   assert.equal(await evaluate(`document.getElementById('vc2175-default-skill').value`),'S','Profile restored when reopening settings');
+  assert.equal(await evaluate(`document.getElementById('vc2178-auto-serve').value`),'serve','Automatic serve restored with the profile');
+  const serveProfile=await evaluate(`localStorage.getItem(${JSON.stringify(settingsKey)})`);
   await evaluate(`document.getElementById('vc217-code-dialog').close();${beforeSettings===null?`localStorage.removeItem(${JSON.stringify(settingsKey)})`:`localStorage.setItem(${JSON.stringify(settingsKey)},${JSON.stringify(beforeSettings)})`};true`);
   assert.deepEqual(await evaluate(state),initial,'Scouting preferences cannot write match data');
   // V21.7.3: match-control shortcuts prepare the existing dialogs, without a write.
@@ -181,13 +183,20 @@ test('published app: create match, register a real quick code, award and undo a 
 
   // Exercise the same public commands as the match buttons, including the
   // asynchronous save coordinator. Verify real state, not just UI text.
+  // Enable the previously saved profile just for the real local point and undo.
+  await evaluate(`localStorage.setItem(${JSON.stringify(settingsKey)},${JSON.stringify(serveProfile)});true`);
   await evaluate(`window.v121AwardPoint('ours')`);
   await until(`window.VC_SCOUT_VIDEO_BRIDGE.getCurrentSet(window.VC_SCOUT_VIDEO_BRIDGE.getActive()).scoreUs===1`);
   const point=await evaluate(state);assert.deepEqual([point.us,point.op,point.rallies,point.live,point.rotation,point.server],[1,0,1,0,6,'ours']);
+  await until(`document.getElementById('v113-video-code').value==='*02S'`);
+  assert.equal(await evaluate(`(()=>{const input=document.getElementById('v113-video-code');return !input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));})()`),true,'Unfinished automatic serve cannot register as a contact');
+  assert.deepEqual(await evaluate(state),point,'Automatic serve must not create a contact or change the score');
   await until(`document.querySelectorAll('#vc211-rally-timeline-items .vc211-mark-ours').length===1`);
   await delay(300);await evaluate(`window.v121UndoRally()`);
   await until(`window.VC_SCOUT_VIDEO_BRIDGE.getCurrentSet(window.VC_SCOUT_VIDEO_BRIDGE.getActive()).rallies.length===0`);
   const undone=await evaluate(state);assert.deepEqual([undone.us,undone.op,undone.rallies,undone.live,undone.rotation,undone.server,undone.code],[0,0,0,1,1,'opponent',action.code]);assert.deepEqual(undone.lineup,initial.lineup);
+  await until(`document.getElementById('v113-video-code').value===''`);
+  await evaluate(`${beforeSettings===null?`localStorage.removeItem(${JSON.stringify(settingsKey)})`:`localStorage.setItem(${JSON.stringify(settingsKey)},${JSON.stringify(beforeSettings)})`};true`);
   await until(`document.querySelectorAll('#vc211-rally-timeline-items .vc211-mark').length===0`);
   await evaluate(`window.VC_DV_LAYOUT_20241.setElite(false);window.VC_DV_LAYOUT_20241.setPanelWidth(380);true`);
   await delay(300);await evaluate(`window.v121AwardPoint('ours')`);

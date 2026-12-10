@@ -206,5 +206,6 @@
   "vc2171-unified-studio.test.cjs",
   "vc2175-scouting-settings.test.cjs",
   "vc2176-court-trajectory.test.cjs",
-  "vc2177-video-sequence.test.cjs"
+  "vc2177-video-sequence.test.cjs",
+  "vc2178-automatic-serve.test.cjs"
 ]
