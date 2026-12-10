@@ -184,6 +184,27 @@
   for(const change of plan.changes)draft[change.index].code=change.code;
   return {ok:true,changes:plan.changes};
  }
+ // V21.7.15: grouped corrections are staged through the existing protected editor.
+ function bulkGradePreview(win,match,original,draft,{team='',skill='',from,to}={}){
+  if(!['','ours','opponent'].includes(team)||!['',...Object.keys(SKILLS)].includes(skill)||!EVALS.includes(from)||!EVALS.includes(to)||from===to)return {error:'Selecciona dos valoraciones distintas y filtros válidos.'};
+  const changes=[];let skipped=0;
+  for(const [index,item] of draft.entries()){
+   const old=item.originIndex==null?null:original[item.originIndex];
+   if(!old||old.evaluation!==from||(team&&old.team!==team)||(skill&&old.skill!==skill))continue;
+   // Linked and extended grades require the individual contextual editor.
+   if(!same(item.originId,old.id)||original.filter(a=>same(a.id,old.id)).length!==1||draft.filter(a=>same(a.originId,old.id)).length!==1||item.code!==old.code||Object.keys(item.advanced||{}).length||item.videoMark||old.dvCompoundInput||old.sourceActionId!=null||old.specialCode||old.dvInputCode&&/^[*a]\d{1,2}[SREABDF][HMQTUNO~][#+!\-/=].{8}[^~]/i.test(old.dvInputCode)){skipped++;continue;}
+   const code=withGrade(old.code,to);if(!code){skipped++;continue;}
+   const parsed=parseCode(win,code,old,match);
+   if(parsed.error||parsed.action.evaluation!==to||!gradeOnly(old,code,parsed.action))return {error:'Acción '+(index+1)+': no se pudo validar la corrección. No se ha modificado el borrador.'};
+   changes.push({index,before:item.code,after:code});
+  }
+  return {changes,skipped,signature:JSON.stringify(draft)};
+ }
+ function stageBulkGrades(draft,preview){
+  if(!preview?.changes?.length||preview.signature!==JSON.stringify(draft)||preview.changes.some(c=>draft[c.index]?.code!==c.before))return false;
+  for(const c of preview.changes)draft[c.index].code=c.after;
+  return true;
+ }
  function validateDraft(win,match,original,draft){
   if(!Array.isArray(draft)||draft.length>300)return {error:'Número de acciones no permitido (máximo 300).'};
   const ids=new Set(),out=[];
@@ -279,6 +300,7 @@
  }
  function show(){const modal=getModal();if(!modal||!work)return;const m=active(winRef);modal.hidden=false;modal.setAttribute('aria-hidden','false');modal.querySelector('[data-vc19315-title]').textContent=`Scouting Editor Pro · Set ${work.ref.set} / Rally ${work.ref.rallyIndex+1}`;
   modal.querySelector('[data-vc19315-cmd="save"]')?.removeAttribute('disabled');
+  const bulk=modal.querySelector('[data-vc19315-bulk-output]');if(bulk)bulk.textContent='Los códigos vinculados, especiales o ya editados se excluyen. El marcador no se modifica.';
   const s=work.score,desc=[`Marcador ${s.before?.us??'—'}–${s.before?.opponent??'—'} → ${s.after?.us??'—'}–${s.after?.opponent??'—'}`,`Ganador: ${s.winner==='ours'?'nuestro':s.winner==='opponent'?'rival':'sin registrar'}`,`Rotación R${s.rotation??'—'}`];modal.querySelector('[data-vc19315-context]').textContent=desc.join(' · ')+' · puntuación bloqueada';
   renderRows();const data=calculate(winRef,m,work.team);modal.querySelector('[data-vc19315-stats]').textContent=`Ataques: ${data.attacks} · Kills: ${data.kills} · EFF: ${data.efficiency??'—'} % · K1: ${data.k1.won}/${data.k1.total} · K2: ${data.k2.won}/${data.k2.total}`;
   note('Edición local del rally original. Guarda para recalcular las estadísticas.');
@@ -334,6 +356,19 @@
   if(cmd==='pick'&&Number.isInteger(i)){work.selected=i;work.vc19316Mode=null;renderRows();return;}
   if(cmd==='delete'&&Number.isInteger(i)){work.draft.splice(i,1);work.selected=Math.max(0,Math.min(work.selected,work.draft.length-1));renderRows();return;}
   if((cmd==='up'||cmd==='down')&&Number.isInteger(i)){const to=i+(cmd==='up'?-1:1);if(to<0||to>=work.draft.length)return;const [x]=work.draft.splice(i,1);work.draft.splice(to,0,x);work.selected=to;renderRows();return;}
+  if(cmd==='bulk-preview'||cmd==='bulk-apply'){
+   const cur=getCurrent();if(cur.error){note(cur.error,true);return;}
+   const modal=getModal(),read=k=>modal.querySelector('[data-vc19315-bulk-'+k+']').value;
+   const filters={team:read('team'),skill:read('skill'),from:read('from'),to:read('to')};
+   const output=modal.querySelector('[data-vc19315-bulk-output]');
+   if(cmd==='bulk-preview'){
+    const plan=bulkGradePreview(winRef,cur.match,work.original,work.draft,filters);work.bulkPreview=plan.error?null:{...plan,filters:JSON.stringify(filters)};
+    output.textContent=plan.error||(`${plan.changes.length} cambios · ${plan.skipped} excluidos. `+plan.changes.map(c=>`${c.index+1}: ${c.before} → ${c.after}`).join(' | '));return;
+   }
+   const plan=work.bulkPreview;work.bulkPreview=null;
+   if(!plan||plan.filters!==JSON.stringify(filters)||!stageBulkGrades(work.draft,plan)){output.textContent='Previsualiza nuevamente antes de aplicar.';return;}
+   output.textContent='Cambios preparados. Guarda y recalcula para confirmar.';renderRows();note('Corrección agrupada preparada; los datos originales no han cambiado.');return;
+  }
   if(cmd==='linked'){const cur=getCurrent();if(cur.error){note(cur.error,true);return;}const result=stageLinked(winRef,cur.match,work.original,work.draft,work.selected,b.dataset.grade);if(result.error){note(result.error,true);return;}renderRows();note('Valoración vinculada actualizada en el borrador. Guarda para aplicar ambos cambios.');return;}
   if(cmd==='linked-both-types'){const cur=getCurrent();if(cur.error){note(cur.error,true);return;}const result=stageBothTypes(winRef,cur.match,work.original,work.draft,work.selected,b.dataset.type);if(result.error){note(result.error,true);return;}renderRows();note('Tipo de ambos contactos preparado. Guarda para recalcular.');return;}
   if(cmd==='linked-type'){const cur=getCurrent();if(cur.error){note(cur.error,true);return;}const result=stageLinkedType(winRef,cur.match,work.original,work.draft,work.selected);if(result.error){note(result.error,true);return;}renderRows();note('Tipo vinculado actualizado en el borrador. Guarda para aplicar ambos cambios.');return;}
@@ -344,7 +379,7 @@
  }
  function install(win){winRef=win;const doc=win.document;if(doc.getElementById('vc19315-modal'))return;
   const node=doc.createElement('section');node.id='vc19315-modal';node.className='vc19315-modal';node.hidden=true;node.setAttribute('aria-hidden','true');node.setAttribute('role','dialog');node.setAttribute('aria-modal','true');node.setAttribute('aria-label','Scouting Editor Pro');
-  node.innerHTML=`<div class="vc19315-dialog"><header><div><small>VOLLEY COACH · V${VERSION}</small><h2 data-vc19315-title>Scouting Editor Pro</h2><p data-vc19315-context></p></div><button type="button" data-vc19315-cmd="close" aria-label="Cerrar editor">×</button></header><div class="vc19315-body"><div class="vc19315-help">Corrige un código, reordena, elimina o añade contactos. Las puntuaciones y rotaciones permanecen bloqueadas.</div><div class="vc19315-actions" data-vc19315-actions></div><div class="vc19315-insert"><input data-vc19315-new maxlength="100" placeholder="Nuevo código de scouting"><button type="button" data-vc19315-cmd="add">Añadir</button></div><section class="vc19315-advanced" data-vc19315-advanced></section><p class="vc19315-stats" data-vc19315-stats></p><p class="vc19315-message" data-vc19315-note role="status"></p></div><footer><button type="button" data-vc19315-cmd="close">Cancelar</button><button type="button" class="primary" data-vc19315-cmd="save">Guardar y recalcular</button></footer></div>`;
+  node.innerHTML=`<div class="vc19315-dialog"><header><div><small>VOLLEY COACH · V${VERSION}</small><h2 data-vc19315-title>Scouting Editor Pro</h2><p data-vc19315-context></p></div><button type="button" data-vc19315-cmd="close" aria-label="Cerrar editor">×</button></header><div class="vc19315-body"><div class="vc19315-help">Corrige un código, reordena, elimina o añade contactos. Las puntuaciones y rotaciones permanecen bloqueadas.</div><details><summary>Corrección agrupada de valoraciones · rally actual</summary><label>Equipo <select data-vc19315-bulk-team><option value="">Ambos</option><option value="ours">Propio</option><option value="opponent">Rival</option></select></label> <label>Fundamento <select data-vc19315-bulk-skill><option value="">Todos</option>${Object.entries(SKILLS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label> <label>De <select data-vc19315-bulk-from>${EVALS.map(v=>`<option>${v}</option>`).join('')}</select></label> <label>A <select data-vc19315-bulk-to>${EVALS.map(v=>`<option>${v}</option>`).join('')}</select></label> <button type="button" data-vc19315-cmd="bulk-preview">Previsualizar</button> <button type="button" data-vc19315-cmd="bulk-apply">Aplicar al borrador</button><p data-vc19315-bulk-output role="status">Los códigos vinculados, especiales o ya editados se excluyen.</p></details><div class="vc19315-actions" data-vc19315-actions></div><div class="vc19315-insert"><input data-vc19315-new maxlength="100" placeholder="Nuevo código de scouting"><button type="button" data-vc19315-cmd="add">Añadir</button></div><section class="vc19315-advanced" data-vc19315-advanced></section><p class="vc19315-stats" data-vc19315-stats></p><p class="vc19315-message" data-vc19315-note role="status"></p></div><footer><button type="button" data-vc19315-cmd="close">Cancelar</button><button type="button" class="primary" data-vc19315-cmd="save">Guardar y recalcular</button></footer></div>`;
   doc.body.append(node);node.addEventListener('click',onClick);node.addEventListener('input',e=>{const target=e.target,idx=target.dataset?.vc19315Code;if(idx!==undefined&&work?.draft[Number(idx)]){target.value=target.value.toUpperCase();work.draft[Number(idx)].code=target.value;return;}if(target.dataset?.vc19315Field!==undefined&&work?.draft[work.selected]){work.draft[work.selected].advanced[target.dataset.vc19315Field]=target.value.toUpperCase();}});
   node.addEventListener('change',e=>{const t=e.target;if(t.dataset?.vc19315Code!==undefined&&work?.activeTab==='vinculos'){renderAdvanced();}if(t.dataset?.vc19315Field!==undefined&&work?.draft[work.selected])work.draft[work.selected].advanced[t.dataset.vc19315Field]=t.value.toUpperCase();});
   node.addEventListener('click',e=>{if(e.target===node)close()});
@@ -362,5 +397,5 @@
   if(!result.ok){const status=node?.querySelector('#vc19314-status');if(status)status.textContent=result.error;}
   return {handled:true};
  }
- return Object.freeze({VERSION,reference,locate,signature,parseCode,applyAdvanced,withGrade,linkedPreview,stageLinked,linkedTypePreview,stageLinkedType,linkedBothTypes,stageBothTypes,validateDraft,draftFrom,scoreGuard,stats,calculate,exactMark,videoTime,open,openNative,close,commit,install,handleAnalysisClick});
+ return Object.freeze({VERSION,reference,locate,signature,parseCode,applyAdvanced,withGrade,linkedPreview,stageLinked,linkedTypePreview,stageLinkedType,linkedBothTypes,stageBothTypes,bulkGradePreview,stageBulkGrades,validateDraft,draftFrom,scoreGuard,stats,calculate,exactMark,videoTime,open,openNative,close,commit,install,handleAnalysisClick});
 });
