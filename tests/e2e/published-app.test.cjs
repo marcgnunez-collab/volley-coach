@@ -96,6 +96,14 @@ test('published app: create match, register a real quick code, award and undo a 
 
   await evaluate(`document.getElementById('vc217-code-dialog').close();${beforeSettings===null?`localStorage.removeItem(${JSON.stringify(settingsKey)})`:`localStorage.setItem(${JSON.stringify(settingsKey)},${JSON.stringify(beforeSettings)})`};true`);
   assert.deepEqual(await evaluate(state),initial,'Scouting preferences cannot write match data');
+  // V21.7.11: extension menu prepares the visible native draft, never registers it.
+  await evaluate(`(()=>{const c=document.getElementById('v113-video-code');c.value='2AH#41B';c.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('vc21711-video-extensions').click();return true;})()`);
+  await until(`document.getElementById('vc21711-extensions')?.open`);
+  assert.equal(await evaluate(`(()=>{const $=id=>document.getElementById(id),set=(id,v)=>{const n=$(id);n.value=v;n.dispatchEvent(new Event('change',{bubbles:true}));};set('vc21711-subtype','H');set('vc21711-players','2');set('vc21711-special','X');set('vc21711-custom','WH12');return $('v113-video-code').value==='2AH#41B'&&!$('vc21711-apply').disabled;})()`),true,'Extension selection does not change the draft before applying');
+  await evaluate(`document.getElementById('vc21711-apply').click();true`);
+  assert.equal(await evaluate(`document.getElementById('v113-video-code').value==='*02AH#~~~41BH2XWH12'&&!document.getElementById('vc21711-extensions').open`),true,'Native draft contains all selected extensions and zones');
+  assert.deepEqual(await evaluate(state),initial,'Extension composer cannot write a contact');
+  await evaluate(`(()=>{const c=document.getElementById('v113-video-code');c.value='';c.dispatchEvent(new Event('input',{bubbles:true}));return true;})()`);
   // V21.7.3: match-control shortcuts prepare the existing dialogs, without a write.
   await until(`!!document.querySelector('#vc2171-dual-court button[data-side="ours"][data-position="p1"]:not(:disabled)')`);
   await evaluate(`document.querySelector('#vc2171-dual-court button[data-side="ours"][data-position="p1"]').click();true`);

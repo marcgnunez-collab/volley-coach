@@ -122,3 +122,12 @@ test('automatic set X uses the real native parser, preserves catalogue metadata 
  assert.equal(prepareAutomaticSet('2X5#5DX',m,s,opts).actions[1].dvCombinationLabel,'Tenso por 4');assert.equal(prepareAutomaticSet('1AH#X',m,s,opts).actions.length,1);
  m.liveRally.actions=[{team:'opponent',skill:'D',evaluation:'+'}];const rival=prepareAutomaticSet('a8AH#X',m,s,opts);assert.ok(!rival.error,JSON.stringify(rival));assert.equal(rival.actions[0].team,'opponent');assert.equal(Number(rival.actions[0].playerNumberSnapshot),7);
 });
+
+test('DV4 extension composer round-trips every offered symbol through the native parser',async()=>{
+ const {readExtensionDraft:r,buildExtensionDraft:b,extensionOptions:o}=await import('../../src/features/scouting/engine/code-extensions.mjs'),{parse}=createParser();
+ for(const skill of ['S','R','A','B','D','E','F'])for(const grade of ['#','+','!','-','/','=']){
+  const base=r('*07'+skill+'H'+grade),options=o(skill,grade);assert.ok(base);
+  for(const [field,choices] of Object.entries(options))for(const {value} of choices){const code=b(base,{[field]:value,custom:'WH12'}),p=parse(code);assert.ok(p.action&&!p.error,code+': '+JSON.stringify(p));assert.equal(p.action.skill,skill);assert.equal(p.action.evaluation,grade);assert.equal(p.action.dvInputCode,code);assert.equal(p.action.customCode,'WH12');if(field==='subtype')assert.equal(p.action.dvInputSubtype,value);if(field==='players')assert.equal(p.action.dvInputPlayers,value);if(field==='special')assert.equal(p.action.specialCode,value);}
+ }
+ const p=parse(b(r('a7AH#41B'),{subtype:'H',players:'2',special:'X',custom:'WH12'})).action;assert.equal(p.team,'opponent');assert.equal(p.startZone,'4');assert.equal(p.endZone,'1B');assert.equal(String(p.blockers),'2');assert.equal(p.specialCode,'X');assert.equal(p.customCode,'WH12');
+});

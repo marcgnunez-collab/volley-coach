@@ -1,3 +1,4 @@
+import {openCodeExtensions} from './code-extensions-panel.mjs';
 import {openAutomaticLineup} from './automatic-lineup-panel.mjs';
 import {prepareAutomaticSet,registerAutomaticSet} from '../engine/automatic-set.mjs';
 import {installAutomaticServe} from './automatic-serve-controller.mjs';
@@ -44,6 +45,7 @@ export function installProConsole(win){
   input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();load();}});
   d.append(field('Enlace o ID del vídeo',input),status,button('Cargar vídeo',load,'primary'),button('Cancelar',()=>d.close()));if(!d.open)d.showModal();input.focus();
  }
+ function extensions(target){if(!openCodeExtensions(win,{input:$(target),dialog,el,button,field}))notice('Abre un set activo y un código de scouting.');}
  function openCodes(target){
   const current=match(),currentTeam=teamId(),destination=$(target);if(!current||!destination){notice('Abre un scouting activo.');return;}
   let saved=settingsStore.read(currentTeam),config=structuredClone(saved.profile.draft),profile=structuredClone(saved.profile.compound);
@@ -98,6 +100,7 @@ export function installProConsole(win){
   const portable=el('textarea','',{rows:'5',maxlength:'20000',spellcheck:'false',id:'vc2175-profile-json'});
   transfer.append(el('p','Valores predeterminados, correlaciones, saque y colocación automática. No incluye partidos, jugadores, datos de vídeo ni credenciales.'),field('Perfil JSON',portable),button('Mostrar perfil guardado',()=>{if(!sameContext()||saved.error)return;portable.value=JSON.stringify(saved.profile,null,2);portable.select();}),button('Cargar JSON como borrador',()=>{if(!sameContext())return;try{if(portable.value.length>20000)throw Error();const v=validateSettings(JSON.parse(portable.value));if(!v)throw Error();loadDraft(v);storeStatus.textContent='Perfil válido cargado como borrador. Pulsa Guardar y aplicar.';}catch{storeStatus.textContent='JSON inválido o incompatible. No se ha aplicado ningún cambio.';}}));
   const tools=el('fieldset');tools.append(el('legend','Otras herramientas profesionales'));
+  tools.append(button('Extensiones del código (Ctrl+Espacio)',()=>{if(!sameContext())return;d.close();extensions(target);}));
   tools.append(button('Reconstruir alineación por sacadores',()=>{if(!sameContext())return;d.close();openAutomaticLineup(win,{dialog,el,button,field});}));
   for(const [caption,action] of [['Teclado y mandos DV','keyboard'],['Macros','macros'],['Perfiles tácticos · combinaciones y llamadas','profiles'],['Verificación de rallies','verify'],['Sincronización de vídeo','videosync'],['Preparación del partido','setup']])tools.append(button(caption,()=>{if(!sameContext()){storeStatus.textContent='El contexto ha cambiado.';return;}d.close();if(!win.VC_PRO_SCOUTING_WORKSPACE_2023?.runAction?.(action))notice('Herramienta no disponible en este contexto.');}));
   for(const [caption,command] of [['Combinaciones de ataque','catalog-open'],['Llamadas del colocador','call-open']])tools.append(button(caption,()=>{if(!sameContext()){storeStatus.textContent='El contexto ha cambiado.';return;}d.close();const api=win.VC_PRO_SCOUTING_WORKSPACE_2023;const ready=api?.ensureHome?.();const target=$('vc2021-dock')?.querySelector(`[data-vc2021-command="${command}"]`);if(!ready||!target||target.disabled){notice('Editor táctico no disponible en este contexto.');return;}target.click();}));
@@ -112,7 +115,9 @@ export function installProConsole(win){
   const selector=doc.querySelector('#v112-video-drawer .v116-source-selector');if(selector&&!selector.id)selector.id='v116-source-selector';
   const tools=doc.querySelector('#v112-video-drawer .v800-video-actions');
   add(tools,'vc217-youtube','YouTube',openYoutube);
+  add(tools,'vc21711-video-extensions','Extensiones',()=>extensions('v113-video-code'));
   add(tools,'vc217-video-codes','Códigos Pro+',()=>openCodes('v113-video-code'));
+  add(doc.querySelector('#scout-match-mode .v112-code-label'),'vc21711-direct-extensions','Extensiones',()=>extensions('v800-code'));
   add(doc.querySelector('#scout-match-mode .v112-code-label'),'vc217-direct-codes','Códigos Pro+',()=>openCodes('v800-code'));
  }
  installAutomaticServe(win,settingsStore);
@@ -126,6 +131,7 @@ export function installProConsole(win){
   if(result.error){e.preventDefault();e.stopImmediatePropagation();notice(result.error);return;}
   if(result.added.length)input.value=result.code;
  }
+ doc.addEventListener('keydown',e=>{if(e.ctrlKey&&!e.altKey&&!e.shiftKey&&!e.metaKey&&!e.isComposing&&(e.code==='Space'||e.key===' ')&&['v800-code','v113-video-code'].includes(e.target?.id)){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)extensions(e.target.id);}},true);
  doc.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&['v800-code','v113-video-code'].includes(e.target?.id))expandBeforeNative(e.target,e);},true);
  doc.addEventListener('click',e=>{const b=e.target?.closest?.('button');if(!b)return;
   if(b.id==='v857-add-code-btn')expandBeforeNative($('v800-code'),e);
