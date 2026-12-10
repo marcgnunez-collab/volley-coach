@@ -87,6 +87,13 @@ test('published app: create match, register a real quick code, award and undo a 
   assert.equal(await evaluate(`document.getElementById('vc2178-auto-serve').value`),'serve','Automatic serve restored with the profile');
   assert.equal(await evaluate(`document.getElementById('vc21781-auto-set').value`),'x','Automatic set restored with the profile');
   const serveProfile=await evaluate(`localStorage.getItem(${JSON.stringify(settingsKey)})`);
+  // V21.7.10: read-only reconstruction, manual observation and untouched match.
+  await evaluate(`Array.from(document.querySelectorAll('#vc217-code-dialog button')).find(b=>b.textContent==='Reconstruir alineación por sacadores').click();true`);
+  await until(`document.getElementById('vc21710-lineup')?.open`);
+  assert.equal(await evaluate(`(()=>{const d=document.getElementById('vc21710-lineup'),i=d.querySelector('input[data-turn]');if(!i)return false;i.value='7';i.dispatchEvent(new Event('input',{bubbles:true}));Array.from(d.querySelectorAll('button')).find(b=>b.textContent==='Recalcular propuesta').click();return d.textContent.includes('1/6 posiciones iniciales identificadas')&&d.querySelector('table')?.rows[1]?.cells[1]?.textContent==='7';})()`),true,'Manual observation reconstructs only the identified position');
+  await evaluate(`document.getElementById('vc21710-lineup').close();document.getElementById('vc217-video-codes').click();true`);
+  assert.deepEqual(await evaluate(state),initial,'Lineup reconstruction is read-only');
+
   await evaluate(`document.getElementById('vc217-code-dialog').close();${beforeSettings===null?`localStorage.removeItem(${JSON.stringify(settingsKey)})`:`localStorage.setItem(${JSON.stringify(settingsKey)},${JSON.stringify(beforeSettings)})`};true`);
   assert.deepEqual(await evaluate(state),initial,'Scouting preferences cannot write match data');
   // V21.7.3: match-control shortcuts prepare the existing dialogs, without a write.
