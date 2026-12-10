@@ -22,7 +22,7 @@ export function normalizeDraft(value,config=defaults()){
 /** Use the existing native parser, including the native compound preparation path.
  * The result is a preview only, not a reservation or guarantee of commit. */
 export function previewDraft(raw,config,ports){
- const result=normalizeDraft(raw,config);if(result.error)return result;
+ const result=ports.normalize?ports.normalize(raw,config):normalizeDraft(raw,config);if(result.error)return result;
  const {code}=result;
  if(!ports.match||ports.match.status==='finished'||ports.set?.finished)return {...result,error:'Abre un scouting activo para validar el código.'};
  try{

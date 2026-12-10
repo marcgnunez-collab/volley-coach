@@ -131,3 +131,10 @@ test('DV4 extension composer round-trips every offered symbol through the native
  }
  const p=parse(b(r('a7AH#41B'),{subtype:'H',players:'2',special:'X',custom:'WH12'})).action;assert.equal(p.team,'opponent');assert.equal(p.startZone,'4');assert.equal(p.endZone,'1B');assert.equal(String(p.blockers),'2');assert.equal(p.specialCode,'X');assert.equal(p.customCode,'WH12');
 });
+
+test('configured normalization uses the complete native parser and preserves observed fields',async()=>{
+ const {normalizeConfiguredDraft:n,serveOriginZones}=await import('../../src/features/scouting/engine/code-normalization.mjs'),{parse}=createParser(),p={serveOrigin:true,twoHands:true};
+ for(const prefix of ['*','a'])for(const z of serveOriginZones){const c=n(prefix+'7SQ#'+z,undefined,p,false).code,a=parse(c).action;assert.ok(a,c);assert.equal(a.startZone,z);assert.equal(a.dvHitType,'Q');assert.equal(a.evaluation,'#');assert.equal(a.team,prefix==='a'?'opponent':'ours');assert.ok(!a.endZone);}
+ for(const raw of ['7EH#','a7EQ+4B','7EH#K1F41B~~UABC']){const c=n(raw,undefined,p,false).code,a=parse(c).action;assert.ok(a,c);assert.equal(a.skill,'E');assert.equal(a.skillSubtype,'2H');assert.equal(a.dvInputSubtype,'2');assert.equal(a.dvInputCode,c);}
+ const a=parse(n('7EH#K1F41B~~UABC',undefined,p,false).code).action;assert.equal(a.setterCall,'K1');assert.equal(a.dvSetType,'F');assert.equal(a.contactZone,'1B');assert.equal(a.customCode,'ABC');
+});

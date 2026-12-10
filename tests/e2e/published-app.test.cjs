@@ -86,6 +86,11 @@ test('published app: create match, register a real quick code, award and undo a 
   assert.equal(await evaluate(`document.getElementById('vc2175-default-skill').value`),'S','Profile restored when reopening settings');
   assert.equal(await evaluate(`document.getElementById('vc2178-auto-serve').value`),'serve','Automatic serve restored with the profile');
   assert.equal(await evaluate(`document.getElementById('vc21781-auto-set').value`),'x','Automatic set restored with the profile');
+  // V21.7.12: preview normalizes explicitly observed serve origins and the two-hand preference without writing contacts.
+  assert.equal(await evaluate(`(()=>{const $=id=>document.getElementById(id),raw=$('vc2175-preview-code');$('vc21712-serve-origin').checked=true;$('vc21712-two-hands').checked=true;raw.value='2SQ#1';raw.dispatchEvent(new Event('input',{bubbles:true}));const serve=$('vc2175-preview-result').textContent.includes('*02SQ#~~~1~~~~~');raw.value='2EH#';raw.dispatchEvent(new Event('input',{bubbles:true}));const set=$('vc2175-preview-result').textContent.includes('*02EH#~~~~~~2~~');return serve&&set;})()`),true,'Normalization preview uses native parser and explicit preferences');
+  await evaluate(`document.getElementById('vc2175-save').click();true`);
+  assert.equal(await evaluate(`(()=>{const p=JSON.parse(localStorage.getItem(${JSON.stringify(settingsKey)}));return p.normalization.serveOrigin&&p.normalization.twoHands;})()`),true,'Normalization preferences are persisted');
+  assert.deepEqual(await evaluate(state),initial,'Normalization preview cannot write contacts');
   const serveProfile=await evaluate(`localStorage.getItem(${JSON.stringify(settingsKey)})`);
   // V21.7.10: read-only reconstruction, manual observation and untouched match.
   await evaluate(`Array.from(document.querySelectorAll('#vc217-code-dialog button')).find(b=>b.textContent==='Reconstruir alineación por sacadores').click();true`);
