@@ -138,3 +138,25 @@ test('configured normalization uses the complete native parser and preserves obs
  for(const raw of ['7EH#','a7EQ+4B','7EH#K1F41B~~UABC']){const c=n(raw,undefined,p,false).code,a=parse(c).action;assert.ok(a,c);assert.equal(a.skill,'E');assert.equal(a.skillSubtype,'2H');assert.equal(a.dvInputSubtype,'2');assert.equal(a.dvInputCode,c);}
  const a=parse(n('7EH#K1F41B~~UABC',undefined,p,false).code).action;assert.equal(a.setterCall,'K1');assert.equal(a.dvSetType,'F');assert.equal(a.contactZone,'1B');assert.equal(a.customCode,'ABC');
 });
+
+test('linked edit uses configured grade table and stages type correction with the native parser',async()=>{
+ const {linkedGradeMap,preserveServeTypeEdit,linkedTypeProposal,replaceServeType}=await import('../../src/features/scouting/engine/linked-code-edit.mjs');
+ const {compoundDefaults}=await import('../../src/features/scouting/engine/compound-profile.mjs');
+ const {parse}=createParser(),box={exports:{}};vm.runInNewContext(read('legacy-src/workspaces/scouting/196-vc19315-scouting-editor-pro.js.part'),{module:box});const editor=box.exports;
+ const profile=compoundDefaults();profile.R['-']='!';const match={id:1};
+ for(const prefix of ['*','a']){
+ const other=prefix==='*'?'a':'*';const original=[{...parse(prefix+'05SQ+15').action,id:1,code:(prefix==='a'?'R':'')+'5S+.1>5~JP',dvCompoundInput:'5SQ1.3-5',videoTime:11},{...parse(other+'03RQ-15').action,id:2,code:(other==='a'?'R':'')+'3R-.1>5~JP',dvCompoundInput:'5SQ1.3-5',sourceActionId:1,videoTime:12,customEvidence:'keep'}];
+ const win={VC_SCOUT_CORE:{parse:(code,m,old)=>parse(code,old,m),build:a=>a.code.replace(/~(?:JP|JF|F)$/, '~'+(a.skill==='R'?a.receivedServeType:a.serveType))},VC_COMPOUND_PROFILE_2174:{linkedGrades:(m,s)=>linkedGradeMap(profile,s),preserveServeTypeEdit,linkedTypeProposal,replaceServeType}};
+ const grades=editor.draftFrom(original);assert.equal(editor.linkedPreview(win,match,original,grades,1).options[0].grade,'!');profile.R['-']=null;assert.ok(editor.linkedPreview(win,match,original,grades,1).error);profile.R['-']='!';
+ for(const index of [0,1]){
+  const draft=editor.draftFrom(original),before=JSON.stringify(original);draft[index].code=original[index].dvInputCode.replace(/Q(?=[#+!\-/=])/,'M');
+  const preview=editor.linkedTypePreview(win,match,original,draft,index);assert.ok(preview.code,JSON.stringify(preview));assert.equal(preview.target,1-index);assert.equal(draft[1-index].code,original[1-index].code);
+  assert.ok(editor.stageLinkedType(win,match,original,draft,index).ok);const saved=editor.validateDraft(win,match,original,draft);assert.ok(saved.actions,saved.error);
+  assert.deepEqual(json(saved.actions.map(a=>a.dvHitType)),['M','M']);assert.deepEqual(json(saved.actions.map(a=>a.evaluation)),['+','-']);assert.equal(saved.actions[0].serveType,'JF');assert.equal(saved.actions[1].receivedServeType,'JF');
+  assert.deepEqual(json(saved.actions.map(a=>a.videoTime)),[11,12]);assert.equal(saved.actions[1].sourceActionId,1);assert.equal(saved.actions[1].customEvidence,'keep');assert.equal(saved.actions[0].startZone,original[0].startZone);assert.equal(saved.actions[1].endZone,original[1].endZone);assert.equal(JSON.stringify(original),before);
+ }
+ const bad=editor.draftFrom(original);bad[0].code=original[0].dvInputCode.replace('Q+15','M+16');assert.ok(editor.linkedTypePreview(win,match,original,bad,0).error);
+ const both=editor.draftFrom(original),before=JSON.stringify(both);assert.equal(editor.linkedBothTypes(win,match,original,both,0,'H').changes.length,2);assert.equal(JSON.stringify(both),before);assert.ok(editor.stageBothTypes(win,match,original,both,1,'H').ok);assert.deepEqual(json(editor.validateDraft(win,match,original,both).actions.map(a=>a.dvHitType)),['H','H']);assert.ok(editor.stageBothTypes(win,match,original,both,0,'Q').ok);assert.deepEqual(json(editor.validateDraft(win,match,original,both).actions.map(a=>a.dvHitType)),['Q','Q']);
+ const rejected=editor.draftFrom(original);rejected[1].code=original[1].dvInputCode.replace('-15','+15');const snapshot=JSON.stringify(rejected);assert.ok(editor.stageBothTypes(win,match,original,rejected,0,'H').error);assert.equal(JSON.stringify(rejected),snapshot);
+ }
+});

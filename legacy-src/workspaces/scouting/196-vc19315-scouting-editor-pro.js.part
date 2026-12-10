@@ -127,7 +127,10 @@
    // Only grade changes may propagate; other edits require independent review.
    return gradeOnly(old,str(item.code),p.action);};
   const from=read(index),to=read(target);if(!from||!to)return {error:'Revisa por separado los cambios de dorsal, fundamento, tipo, zonas o campos tácticos.'};
-  const options=index===pair.second?(pair.map[from.evaluation]?[pair.map[from.evaluation]]:[]):Object.keys(pair.map).filter(g=>pair.map[g]===from.evaluation);
+  const resolve=win?.VC_COMPOUND_PROFILE_2174?.linkedGrades;
+  const map=typeof resolve==='function'?resolve(match,original[draft[pair.second].originIndex].skill):pair.map;
+  if(!map)return {error:'Perfil de correlaciones no disponible. Revisa Códigos Pro+.'};
+  const options=index===pair.second?(map[from.evaluation]?[map[from.evaluation]]:[]):Object.keys(map).filter(g=>map[g]===from.evaluation);
   if(!options.length)return {error:'La tabla DV no define una equivalencia para esta valoración. Corrige el otro contacto manualmente.'};
   return {target,relation:pair.relation,from:from.dvInputCode||from.code,to:to.dvInputCode||to.code,options:options.map(grade=>({grade,code:withGrade(to.code,grade),display:withGrade(to.dvInputCode||to.code,grade)}))};
  }
@@ -138,6 +141,49 @@
   if(parsed.error||!gradeOnly(old,option.code,parsed.action))return {error:'El código relacionado no supera la validación del parser.'};
   item.code=option.code;return {ok:true,target:preview.target,code:option.code};
  }
+ function typedServeEdit(win,old,raw,parsed){
+  const bridge=win?.VC_COMPOUND_PROFILE_2174,build=win?.scoutBuildCode||win?.VC_SCOUT_CORE?.build;
+  return bridge?.preserveServeTypeEdit?.(old,str(raw),parsed,typeof build==='function'?a=>build(a):null)||null;
+ }
+ function linkedTypePreview(win,match,original,draft,index){
+  const pair=linkedPair(original,draft,index),bridge=win?.VC_COMPOUND_PROFILE_2174;
+  if(!pair||!bridge?.linkedTypeProposal)return {error:'No hay una pareja de saque y recepción verificable.'};
+  const target=index===pair.first?pair.second:pair.first;
+  const read=i=>{const item=draft[i],old=original[item.originIndex],p=parseCode(win,item.code,old,match);
+   if(p.error||Object.keys(item.advanced||{}).length)return null;
+   return gradeOnly(old,str(item.code),p.action)||typedServeEdit(win,old,item.code,p.action);};
+  const from=read(index),to=read(target),proposal=bridge.linkedTypeProposal(from,to);
+  if(!proposal)return {error:'No hay un cambio de tipo de saque/recepción compatible. Usa el código DV completo.'};
+  const item=draft[target],old=original[item.originIndex],parsed=parseCode(win,proposal.code,old,match);
+  if(parsed.error||!typedServeEdit(win,old,proposal.code,parsed.action))return {error:'Corrige primero la valoración u otros cambios por separado.'};
+  return {target,code:proposal.code};
+ }
+ function stageLinkedType(win,match,original,draft,index){
+  const p=linkedTypePreview(win,match,original,draft,index);if(p.error)return p;
+  draft[p.target].code=p.code;return {ok:true,target:p.target,code:p.code};
+ }
+ function linkedBothTypes(win,match,original,draft,index,type){
+  const pair=linkedPair(original,draft,index),replace=win?.VC_COMPOUND_PROFILE_2174?.replaceServeType;
+  if(!pair||pair.relation!=='S → R'||typeof replace!=='function')return {error:'No hay una pareja S/R verificable.'};
+  const changes=[];
+  for(const i of [pair.first,pair.second]){
+   const item=draft[i],old=original[item.originIndex],p=parseCode(win,item.code,old,match);
+   if(p.error||Object.keys(item.advanced||{}).length)return {error:'Corrige los campos técnicos por separado.'};
+   const current=gradeOnly(old,str(item.code),p.action)||typedServeEdit(win,old,item.code,p.action);
+   if(!current||current.evaluation!==old.evaluation)return {error:'Guarda las correcciones de valoración u otros cambios antes de cambiar el tipo.'};
+   const code=replace(current.dvInputCode,type);if(!code)return {error:'Tipo DV no compatible.'};
+   const parsed=parseCode(win,code,old,match);
+   if(parsed.error||!(gradeOnly(old,code,parsed.action)||typedServeEdit(win,old,code,parsed.action)))return {error:'El código no supera la validación del parser.'};
+   if(current.dvHitType!==type)changes.push({index:i,code});
+  }
+  if(!changes.length)return {error:'Los dos contactos ya tienen ese tipo.'};
+  return {changes};
+ }
+ function stageBothTypes(win,match,original,draft,index,type){
+  const plan=linkedBothTypes(win,match,original,draft,index,type);if(plan.error)return plan;
+  for(const change of plan.changes)draft[change.index].code=change.code;
+  return {ok:true,changes:plan.changes};
+ }
  function validateDraft(win,match,original,draft){
   if(!Array.isArray(draft)||draft.length>300)return {error:'Número de acciones no permitido (máximo 300).'};
   const ids=new Set(),out=[];
@@ -146,7 +192,7 @@
    if(item.originIndex!=null&&(!old||!same(item.originId,old.id)))return {error:'La identidad de la acción '+(i+1)+' ha cambiado.'};
    const changed=!old||str(item.code).toUpperCase()!==str(old.code).toUpperCase()||Object.keys(item.advanced||{}).length>0;
    let next;
-   if(changed){const parsed=parseCode(win,item.code,old,match);if(parsed.error)return {error:'Acción '+(i+1)+': '+parsed.error};const preserved=!Object.keys(item.advanced||{}).length&&gradeOnly(old,str(item.code),parsed.action);next=preserved||{...(old||{}),...parsed.action};if(!preserved)for(const key of ['dvInputCode','dvHitType','dvInputSubtype','dvInputPlayers','dvCombinationInput','dvCombinationLabel','dvCombinationTarget'])if(!Object.hasOwn(parsed.action,key))delete next[key];}
+   if(changed){const parsed=parseCode(win,item.code,old,match);if(parsed.error)return {error:'Acción '+(i+1)+': '+parsed.error};const preserved=!Object.keys(item.advanced||{}).length&&(gradeOnly(old,str(item.code),parsed.action)||typedServeEdit(win,old,item.code,parsed.action));next=preserved||{...(old||{}),...parsed.action};if(!preserved)for(const key of ['dvInputCode','dvHitType','dvInputSubtype','dvInputPlayers','dvCombinationInput','dvCombinationLabel','dvCombinationTarget'])if(!Object.hasOwn(parsed.action,key))delete next[key];}
    else next={...old};
    const adv=applyAdvanced(win,next,item.advanced);if(adv.error)return {error:'Acción '+(i+1)+': '+adv.error};next=adv.action;
    // Never give a new action a fabricated scout clock or video reference.
@@ -223,6 +269,8 @@
   } else if(tab==='vinculos'){
    const p=linkedPreview(winRef,active(winRef),work.original,work.draft,work.selected);
    content=p.error?`<p>${esc(p.error)}</p><p>Puedes corregir ambos códigos individualmente en la lista.</p>`:`<p><strong>${esc(p.relation)}</strong> · contacto ${work.selected+1} → contacto ${p.target+1}</p><p><code>${esc(p.from)}</code> · Relacionado: <code>${esc(p.to)}</code></p><p>Elige la valoración complementaria para actualizar únicamente el borrador. ${p.options.length>1?'Hay más de una equivalencia: selecciona la que has observado.':''}</p><div class="vc2024-grades">${p.options.map(o=>`<button type="button" data-vc19315-cmd="linked" data-grade="${esc(o.grade)}">${esc(o.display)}</button>`).join('')}</div><p>El marcador, las zonas, los tiempos y la expresión compuesta original no se modifican.</p>`;
+   const technical=linkedTypePreview(winRef,active(winRef),work.original,work.draft,work.selected);
+   content+=`<p>Tipo de saque/recepción: cambia ambos contactos vinculados o edita el código DV completo de uno de ellos.</p><div class="vc2024-grades">${['H','M','Q'].map(type=>{const plan=linkedBothTypes(winRef,active(winRef),work.original,work.draft,work.selected,type);return `<button type="button" data-vc19315-cmd="linked-both-types" data-type="${type}" ${plan.error?'disabled':''}>${type} · ambos</button>`;}).join('')}</div>${technical.error?`<p>${esc(technical.error)}</p>`:`<button type="button" data-vc19315-cmd="linked-type">Aplicar tipo al relacionado · ${esc(technical.code)}</button>`}`;
   } else {
    const original=arr(work.original)[item.originIndex],t=item.videoMark?.time??original?.videoExactTime,source=item.videoMark?.sourceKey??original?.videoExactSourceKey;
    content=`<p>Se conserva el tiempo original del scouting. Para vincular un fotograma exacto necesitas tener abierto en Revisión un vídeo del mismo partido y una fuente identificada.</p><button type="button" data-vc19315-cmd="video">Vincular fotograma actual verificado</button><p><strong>Tiempo vinculado:</strong> ${t!=null?esc(Number(t).toFixed(3)+' s'):'Sin marca exacta'} · <strong>Fuente:</strong> ${esc(source||'No identificada')}</p>`;
@@ -286,7 +334,9 @@
   if(cmd==='pick'&&Number.isInteger(i)){work.selected=i;work.vc19316Mode=null;renderRows();return;}
   if(cmd==='delete'&&Number.isInteger(i)){work.draft.splice(i,1);work.selected=Math.max(0,Math.min(work.selected,work.draft.length-1));renderRows();return;}
   if((cmd==='up'||cmd==='down')&&Number.isInteger(i)){const to=i+(cmd==='up'?-1:1);if(to<0||to>=work.draft.length)return;const [x]=work.draft.splice(i,1);work.draft.splice(to,0,x);work.selected=to;renderRows();return;}
-  if(cmd==='linked'){const result=stageLinked(winRef,active(winRef),work.original,work.draft,work.selected,b.dataset.grade);if(result.error){note(result.error,true);return;}renderRows();note('Valoración vinculada actualizada en el borrador. Guarda para aplicar ambos cambios.');return;}
+  if(cmd==='linked'){const cur=getCurrent();if(cur.error){note(cur.error,true);return;}const result=stageLinked(winRef,cur.match,work.original,work.draft,work.selected,b.dataset.grade);if(result.error){note(result.error,true);return;}renderRows();note('Valoración vinculada actualizada en el borrador. Guarda para aplicar ambos cambios.');return;}
+  if(cmd==='linked-both-types'){const cur=getCurrent();if(cur.error){note(cur.error,true);return;}const result=stageBothTypes(winRef,cur.match,work.original,work.draft,work.selected,b.dataset.type);if(result.error){note(result.error,true);return;}renderRows();note('Tipo de ambos contactos preparado. Guarda para recalcular.');return;}
+  if(cmd==='linked-type'){const cur=getCurrent();if(cur.error){note(cur.error,true);return;}const result=stageLinkedType(winRef,cur.match,work.original,work.draft,work.selected);if(result.error){note(result.error,true);return;}renderRows();note('Tipo vinculado actualizado en el borrador. Guarda para aplicar ambos cambios.');return;}
   if(cmd==='add'){const input=getModal().querySelector('[data-vc19315-new]'),code=str(input?.value);if(!code)return;const result=parseCode(winRef,code,null,active(winRef));if(result.error){note(result.error,true);return;}
    const id=newActionId(work.draft,Date.now()+Math.floor(Math.random()*1000));work.draft.push({originIndex:null,originId:null,newId:id,createdAt:new Date().toISOString(),code,advanced:{},videoMark:null});work.selected=work.draft.length-1;work.vc19316Mode=null;input.value='';renderRows();note('Acción añadida al borrador, sin marca de tiempo inventada.');return;}
   if(cmd==='video'){const d=getCurrent();if(d.error){note(d.error,true);return;}const mark=exactMark(winRef,d.match);if(mark.error){note(mark.error,true);return;}const item=work.draft[work.selected];if(!item)return;item.videoMark=mark;renderRows();note('Fotograma vinculado a '+mark.sourceKey+' · '+mark.time.toFixed(3)+' s. Guarda para aplicar.');return;}
@@ -312,5 +362,5 @@
   if(!result.ok){const status=node?.querySelector('#vc19314-status');if(status)status.textContent=result.error;}
   return {handled:true};
  }
- return Object.freeze({VERSION,reference,locate,signature,parseCode,applyAdvanced,withGrade,linkedPreview,stageLinked,validateDraft,draftFrom,scoreGuard,stats,calculate,exactMark,videoTime,open,openNative,close,commit,install,handleAnalysisClick});
+ return Object.freeze({VERSION,reference,locate,signature,parseCode,applyAdvanced,withGrade,linkedPreview,stageLinked,linkedTypePreview,stageLinkedType,linkedBothTypes,stageBothTypes,validateDraft,draftFrom,scoreGuard,stats,calculate,exactMark,videoTime,open,openNative,close,commit,install,handleAnalysisClick});
 });

@@ -14,6 +14,7 @@ function retiredPresentation(name,source){
  return source;
 }
 function core(source){return reverse(source,require('./dv229-approved-core.json'));}
-function workspace(name,source){source=retiredPresentation(name,source);const rows=require('./dv229-approved-workspaces.json')[name];return rows?reverse(source,rows):source;}
+function linkedEdit(source){return reverse(source,require('./dv21713-linked-edit.json'));}
+function workspace(name,source){if(name==='196-vc19315-scouting-editor-pro.js')source=linkedEdit(source);source=retiredPresentation(name,source);const rows=require('./dv229-approved-workspaces.json')[name];return rows?reverse(source,rows):source;}
 function designStyle(source){return reverse(retiredPresentation('vc2071-professional-workspaces-unified.css',source),require('./vc2140-style-migration.json'));}
-module.exports={core,workspace,designStyle,retiredPresentation};
+module.exports={core,workspace,designStyle,retiredPresentation,linkedEdit};

@@ -1,3 +1,4 @@
+import {linkedGradeMap,preserveServeTypeEdit,linkedTypeProposal,replaceServeType} from '../engine/linked-code-edit.mjs';
 import {normalizeConfiguredDraft,editCursorIndex} from '../engine/code-normalization.mjs';
 import {openCodeExtensions} from './code-extensions-panel.mjs';
 import {openAutomaticLineup} from './automatic-lineup-panel.mjs';
@@ -16,7 +17,7 @@ export function installProConsole(win){
  const match=()=>win.VC_SCOUT_VIDEO_BRIDGE?.getActive?.()||null;
  const teamId=()=>win.VC_SCOUT_VIDEO_BRIDGE?.getTeamId?.()??null;
  const settingsStore=createScoutingSettings(()=>win.localStorage);
- win.VC_COMPOUND_PROFILE_2174=Object.freeze({resolve:(m,related,grade)=>{if(m!==match()||!teamId())return undefined;const saved=settingsStore.read(teamId());return saved.error?null:saved.profile.compound[related]?.[grade];},prepareSet:(raw,m,set,parse,rivalRole)=>{if(m!==match()||!teamId())return null;const saved=settingsStore.read(teamId());return prepareAutomaticSet(raw,m,set,{enabled:!saved.error&&saved.profile.automaticSet,players:win.VC_SCOUT_VIDEO_BRIDGE?.getPlayers?.()||[],parse,rivalRole});},registerSet:registerAutomaticSet});
+ win.VC_COMPOUND_PROFILE_2174=Object.freeze({resolve:(m,related,grade)=>{if(m!==match()||!teamId())return undefined;const saved=settingsStore.read(teamId());return saved.error?null:saved.profile.compound[related]?.[grade];},prepareSet:(raw,m,set,parse,rivalRole)=>{if(m!==match()||!teamId())return null;const saved=settingsStore.read(teamId());return prepareAutomaticSet(raw,m,set,{enabled:!saved.error&&saved.profile.automaticSet,players:win.VC_SCOUT_VIDEO_BRIDGE?.getPlayers?.()||[],parse,rivalRole});},registerSet:registerAutomaticSet,linkedGrades:(m,skill)=>{if(m!==match()||!teamId())return null;const saved=settingsStore.read(teamId());return saved.error?null:linkedGradeMap(saved.profile.compound,skill);},preserveServeTypeEdit,linkedTypeProposal,replaceServeType});
  const shorthandActive=()=>shorthandEnabled&&shorthandTeam===teamId();
  const el=(tag,text='',attrs={})=>{const n=doc.createElement(tag);n.textContent=text;for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
  const button=(text,action,cls='ghost')=>{const b=el('button',text,{type:'button',class:cls});b.addEventListener('click',action);return b;};

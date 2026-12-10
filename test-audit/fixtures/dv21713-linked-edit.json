@@ -1,0 +1,46 @@
+[
+  {
+    "active": "linkedTypePreview,stageLinkedType,linkedBothTypes,stageBothTypes,validateDraft,draftFrom",
+    "original": "linkedTypePreview,stageLinkedType,validateDraft,draftFrom"
+  },
+  {
+    "active": "  if(cmd==='linked-both-types'){const cur=getCurrent();if(cur.error){note(cur.error,true);return;}const result=stageBothTypes(winRef,cur.match,work.original,work.draft,work.selected,b.dataset.type);if(result.error){note(result.error,true);return;}renderRows();note('Tipo de ambos contactos preparado. Guarda para recalcular.');return;}\n  if(cmd==='linked-type'){",
+    "original": "  if(cmd==='linked-type'){"
+  },
+  {
+    "active": "  if(cmd==='linked'){const cur=getCurrent();if(cur.error){note(cur.error,true);return;}const result=stageLinked(winRef,cur.match,work.original,work.draft,work.selected,b.dataset.grade);",
+    "original": "  if(cmd==='linked'){const result=stageLinked(winRef,active(winRef),work.original,work.draft,work.selected,b.dataset.grade);"
+  },
+  {
+    "active": "   content+=`<p>Tipo de saque/recepción: cambia ambos contactos vinculados o edita el código DV completo de uno de ellos.</p><div class=\"vc2024-grades\">${['H','M','Q'].map(type=>{const plan=linkedBothTypes(winRef,active(winRef),work.original,work.draft,work.selected,type);return `<button type=\"button\" data-vc19315-cmd=\"linked-both-types\" data-type=\"${type}\" ${plan.error?'disabled':''}>${type} · ambos</button>`;}).join('')}</div>${technical.error?`<p>${esc(technical.error)}</p>`:`<button type=\"button\" data-vc19315-cmd=\"linked-type\">Aplicar tipo al relacionado · ${esc(technical.code)}</button>`}`;",
+    "original": "   content+=`<p>Tipo de saque/recepción: edita el código DV completo (H, M o Q) de un contacto vinculado.</p>${technical.error?`<p>${esc(technical.error)}</p>`:`<button type=\"button\" data-vc19315-cmd=\"linked-type\">Aplicar tipo al relacionado · ${esc(technical.code)}</button>`}`;"
+  },
+  {
+    "active": " function linkedBothTypes(win,match,original,draft,index,type){\n  const pair=linkedPair(original,draft,index),replace=win?.VC_COMPOUND_PROFILE_2174?.replaceServeType;\n  if(!pair||pair.relation!=='S → R'||typeof replace!=='function')return {error:'No hay una pareja S/R verificable.'};\n  const changes=[];\n  for(const i of [pair.first,pair.second]){\n   const item=draft[i],old=original[item.originIndex],p=parseCode(win,item.code,old,match);\n   if(p.error||Object.keys(item.advanced||{}).length)return {error:'Corrige los campos técnicos por separado.'};\n   const current=gradeOnly(old,str(item.code),p.action)||typedServeEdit(win,old,item.code,p.action);\n   if(!current||current.evaluation!==old.evaluation)return {error:'Guarda las correcciones de valoración u otros cambios antes de cambiar el tipo.'};\n   const code=replace(current.dvInputCode,type);if(!code)return {error:'Tipo DV no compatible.'};\n   const parsed=parseCode(win,code,old,match);\n   if(parsed.error||!(gradeOnly(old,code,parsed.action)||typedServeEdit(win,old,code,parsed.action)))return {error:'El código no supera la validación del parser.'};\n   if(current.dvHitType!==type)changes.push({index:i,code});\n  }\n  if(!changes.length)return {error:'Los dos contactos ya tienen ese tipo.'};\n  return {changes};\n }\n function stageBothTypes(win,match,original,draft,index,type){\n  const plan=linkedBothTypes(win,match,original,draft,index,type);if(plan.error)return plan;\n  for(const change of plan.changes)draft[change.index].code=change.code;\n  return {ok:true,changes:plan.changes};\n }\n function validateDraft(win,match,original,draft){",
+    "original": " function validateDraft(win,match,original,draft){"
+  },
+  {
+    "active": "withGrade,linkedPreview,stageLinked,linkedTypePreview,stageLinkedType,validateDraft,draftFrom",
+    "original": "withGrade,linkedPreview,stageLinked,validateDraft,draftFrom"
+  },
+  {
+    "active": "  if(cmd==='linked-type'){const cur=getCurrent();if(cur.error){note(cur.error,true);return;}const result=stageLinkedType(winRef,cur.match,work.original,work.draft,work.selected);if(result.error){note(result.error,true);return;}renderRows();note('Tipo vinculado actualizado en el borrador. Guarda para aplicar ambos cambios.');return;}\n  if(cmd==='add'){const input=getModal()",
+    "original": "  if(cmd==='add'){const input=getModal()"
+  },
+  {
+    "active": "   const technical=linkedTypePreview(winRef,active(winRef),work.original,work.draft,work.selected);\n   content+=`<p>Tipo de saque/recepción: edita el código DV completo (H, M o Q) de un contacto vinculado.</p>${technical.error?`<p>${esc(technical.error)}</p>`:`<button type=\"button\" data-vc19315-cmd=\"linked-type\">Aplicar tipo al relacionado · ${esc(technical.code)}</button>`}`;\n  } else {\n   const original=arr(work.original)[item.originIndex],t=item.videoMark",
+    "original": "  } else {\n   const original=arr(work.original)[item.originIndex],t=item.videoMark"
+  },
+  {
+    "active": "const preserved=!Object.keys(item.advanced||{}).length&&(gradeOnly(old,str(item.code),parsed.action)||typedServeEdit(win,old,item.code,parsed.action));next=preserved",
+    "original": "const preserved=!Object.keys(item.advanced||{}).length&&gradeOnly(old,str(item.code),parsed.action);next=preserved"
+  },
+  {
+    "active": " function typedServeEdit(win,old,raw,parsed){\n  const bridge=win?.VC_COMPOUND_PROFILE_2174,build=win?.scoutBuildCode||win?.VC_SCOUT_CORE?.build;\n  return bridge?.preserveServeTypeEdit?.(old,str(raw),parsed,typeof build==='function'?a=>build(a):null)||null;\n }\n function linkedTypePreview(win,match,original,draft,index){\n  const pair=linkedPair(original,draft,index),bridge=win?.VC_COMPOUND_PROFILE_2174;\n  if(!pair||!bridge?.linkedTypeProposal)return {error:'No hay una pareja de saque y recepción verificable.'};\n  const target=index===pair.first?pair.second:pair.first;\n  const read=i=>{const item=draft[i],old=original[item.originIndex],p=parseCode(win,item.code,old,match);\n   if(p.error||Object.keys(item.advanced||{}).length)return null;\n   return gradeOnly(old,str(item.code),p.action)||typedServeEdit(win,old,item.code,p.action);};\n  const from=read(index),to=read(target),proposal=bridge.linkedTypeProposal(from,to);\n  if(!proposal)return {error:'No hay un cambio de tipo de saque/recepción compatible. Usa el código DV completo.'};\n  const item=draft[target],old=original[item.originIndex],parsed=parseCode(win,proposal.code,old,match);\n  if(parsed.error||!typedServeEdit(win,old,proposal.code,parsed.action))return {error:'Corrige primero la valoración u otros cambios por separado.'};\n  return {target,code:proposal.code};\n }\n function stageLinkedType(win,match,original,draft,index){\n  const p=linkedTypePreview(win,match,original,draft,index);if(p.error)return p;\n  draft[p.target].code=p.code;return {ok:true,target:p.target,code:p.code};\n }\n function validateDraft(win,match,original,draft){",
+    "original": " function validateDraft(win,match,original,draft){"
+  },
+  {
+    "active": "  const resolve=win?.VC_COMPOUND_PROFILE_2174?.linkedGrades;\n  const map=typeof resolve==='function'?resolve(match,original[draft[pair.second].originIndex].skill):pair.map;\n  if(!map)return {error:'Perfil de correlaciones no disponible. Revisa Códigos Pro+.'};\n  const options=index===pair.second?(map[from.evaluation]?[map[from.evaluation]]:[]):Object.keys(map).filter(g=>map[g]===from.evaluation);",
+    "original": "  const options=index===pair.second?(pair.map[from.evaluation]?[pair.map[from.evaluation]]:[]):Object.keys(pair.map).filter(g=>pair.map[g]===from.evaluation);"
+  }
+]
