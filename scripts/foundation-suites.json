@@ -204,5 +204,6 @@
   "vc2160-native-dvw-import.test.cjs",
   "vc2170-pro-console.test.cjs",
   "vc2171-unified-studio.test.cjs",
-  "vc2175-scouting-settings.test.cjs"
+  "vc2175-scouting-settings.test.cjs",
+  "vc2176-court-trajectory.test.cjs"
 ]

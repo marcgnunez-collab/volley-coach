@@ -103,3 +103,11 @@ test('linked edit uses actual native parser and preserves DV hit type and source
  const preview=editor.linkedPreview(win,match,original,draft,1);assert.equal(preview.options?.[0]?.display,'*05SQ-15',JSON.stringify(preview));assert.ok(editor.stageLinked(win,match,original,draft,1,'-').ok);
  const result=editor.validateDraft(win,match,original,draft);assert.ok(result.actions,result.error);assert.deepEqual(json(result.actions.map(x=>x.dvInputCode)),['*05SQ-15','a03RQ#15']);assert.deepEqual(json(result.actions.map(x=>x.videoTime)),[11,12]);assert.equal(result.actions[1].sourceActionId,1);
 });
+
+// The two-court draft is consumed by the actual parser, not a second registration engine.
+test('dual court zone drafts round-trip through the native parser',async()=>{
+ const {trajectoryDraft}=await import('../../src/features/scouting/engine/court-trajectory.mjs'),{parse}=createParser();
+ for(const [raw,team,other] of [['7AH#','ours','opponent'],['a12SQ+','opponent','ours']])for(const sub of ['','A','B','C','D']){
+  const code=trajectoryDraft(raw,{team,zone:4},{team:other,zone:1},sub),a=parse(code).action;assert.ok(a,code);assert.equal(a.team,team);assert.equal(a.startZone,'4');assert.equal(a.endZone,'1'+sub);
+ }
+});

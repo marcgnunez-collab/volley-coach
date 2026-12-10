@@ -698,3 +698,18 @@ body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout
 
 body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout-match-mode #v800-shell[data-vc52-mode=video] #v112-video-drawer[data-studio-native]:not(.vc1644-theater)[data-vc2171-layout=dv4] .v112-video-card>.v800-card-head{min-height:24px!important;justify-content:flex-start!important;gap:4px!important}
 body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout-match-mode #v800-shell[data-vc52-mode=video] #v112-video-drawer[data-studio-native]:not(.vc1644-theater)[data-vc2171-layout=dv4] .v800-card-head :is(button,.v800-status){min-height:24px!important;height:auto!important;padding:3px 6px!important;font-size:10px!important;margin:0!important;white-space:nowrap!important}
+/* V21.7.6: two-court draft mode inside the existing on-demand zone panel. */
+#scout-match-mode #vc1613-board[data-vc2176-trajectory]>:not(#vc2176-trajectory){display:none!important}
+#scout-match-mode #vc2176-trajectory[hidden],#scout-match-mode #vc2176-open[hidden]{display:none!important}
+#scout-match-mode #vc2176-trajectory{display:grid;gap:4px;padding:3px;color:#e5eff9;background:#122a40;font:600 10px/1.2 system-ui,sans-serif}
+#scout-match-mode #vc2176-trajectory>span{font-weight:400;color:#b8cce1}
+#scout-match-mode #vc2176-trajectory .vc2176-halves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;max-width:520px;width:100%;margin:auto}
+#scout-match-mode #vc2176-trajectory .vc2176-half{display:grid;gap:2px;text-align:center;padding:3px;background:#224669;border:1px solid #7295b6}
+#scout-match-mode #vc2176-trajectory .vc2176-half.opponent{background:#633c49;border-color:#ad7982}
+#scout-match-mode #vc2176-trajectory .vc2176-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px}
+#scout-match-mode #vc2176-trajectory button,#scout-match-mode #vc2176-trajectory select{font:650 10px/1.1 system-ui,sans-serif!important;min-height:20px!important;height:auto!important;padding:3px!important;color:#eaf3ff!important;background:#294a67!important;border:1px solid #6b8dab!important;border-radius:3px!important;margin:0!important;box-shadow:none!important}
+#scout-match-mode #vc2176-trajectory button[data-selected=origin]{background:#1267c5!important;outline:1px solid white}
+#scout-match-mode #vc2176-trajectory button[data-selected=destination]{background:#936817!important;outline:1px solid #f8d36e}
+#scout-match-mode #vc2176-trajectory button:disabled{opacity:.45!important}
+#scout-match-mode #vc2176-trajectory .vc2176-controls{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+#scout-match-mode #vc2176-trajectory code{color:#f8d36e;font-weight:700}

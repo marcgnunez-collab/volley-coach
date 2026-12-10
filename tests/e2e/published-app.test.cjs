@@ -123,6 +123,17 @@ test('published app: create match, register a real quick code, award and undo a 
   assert.equal(restoredZones.pressed,'false');
   assert.equal(restoredZones.zoneWidth,0);
   assert.ok(Math.abs(restoredZones.videoWidth-closedZones.videoWidth)<1&&Math.abs(restoredZones.videoHeight-closedZones.videoHeight)<1,'Closing zones restores the video geometry: '+JSON.stringify({closedZones,restoredZones}));
+  // V21.7.6: two-court trajectory only prepares a native code, with unchanged geometry and match state.
+  await evaluate(`(()=>{const c=document.getElementById('v113-video-code');c.value='7AH#';c.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('vc2176-open').click();return true;})()`);
+  await until(`!!document.querySelector('#vc2176-trajectory button[data-team="ours"][data-zone="4"]:not(:disabled)')`);
+  await evaluate(`document.querySelector('#vc2176-trajectory button[data-team="ours"][data-zone="4"]').click();document.querySelector('#vc2176-trajectory button[data-team="opponent"][data-zone="1"]').click();true`);
+  await settleLayout();
+  const pathZones=await evaluate(zoneState);
+  assert.ok(!pathZones.overlap&&Math.abs(pathZones.videoHeight-closedZones.videoHeight)<1&&Math.abs(pathZones.videoWidth-closedZones.videoWidth)<1,'Trajectory mode preserves video geometry');
+  assert.equal(await evaluate(`(()=>{const h=document.getElementById('vc2176-trajectory'),s=h.querySelector('select');s.value='B';s.dispatchEvent(new Event('change',{bubbles:true}));const b=Array.from(h.querySelectorAll('button')).find(b=>b.textContent==='Aplicar al código');if(!b||b.disabled)return false;b.click();return document.getElementById('v113-video-code').value==='*07AH#41B'&&h.hidden;})()`),true,'Two-court trajectory updates the visible draft only');
+  assert.deepEqual(await evaluate(state),initial,'Trajectory preparation cannot write a contact');
+  await evaluate(`(()=>{const c=document.getElementById('v113-video-code');c.value='';c.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('vc2172-zones').click();return true;})()`);
+  await until(`document.getElementById('vc2172-zones').getAttribute('aria-pressed')==='false'`);
   // The legacy court shortcut is an explicit request and remains usable.
   await evaluate(`document.querySelector('#vc212-court-tabs button[data-studio-court="zones"]').click();true`);
   await until(`document.getElementById('vc2172-zones').getAttribute('aria-pressed')==='true'&&document.getElementById('vc1613-board').getBoundingClientRect().width>0`);
