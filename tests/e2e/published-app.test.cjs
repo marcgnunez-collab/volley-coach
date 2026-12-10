@@ -125,12 +125,18 @@ test('published app: create match, register a real quick code, award and undo a 
   assert.ok(Math.abs(restoredZones.videoWidth-closedZones.videoWidth)<1&&Math.abs(restoredZones.videoHeight-closedZones.videoHeight)<1,'Closing zones restores the video geometry: '+JSON.stringify({closedZones,restoredZones}));
   // V21.7.6: two-court trajectory only prepares a native code, with unchanged geometry and match state.
   await evaluate(`(()=>{const c=document.getElementById('v113-video-code');c.value='7AH#';c.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('vc2176-open').click();return true;})()`);
-  await until(`!!document.querySelector('#vc2176-trajectory button[data-team="ours"][data-zone="4"]:not(:disabled)')`);
-  await evaluate(`document.querySelector('#vc2176-trajectory button[data-team="ours"][data-zone="4"]').click();document.querySelector('#vc2176-trajectory button[data-team="opponent"][data-zone="1"]').click();true`);
+  await until(`!!document.querySelector('#vc2176-trajectory button[data-vc2176-team="ours"][data-vc2176-zone="4"]:not(:disabled)')`);
+  const trajectoryBefore=await evaluate(`({draft:document.getElementById('v113-video-code').value,legacy:document.getElementById('v800-code').value,updates:window.VC_1613_ZONE_BOARD.diagnostics().updates})`);
+  assert.equal(trajectoryBefore.draft,'7AH#');
+  for(const [side,zone,selection] of [['ours',4,'origin'],['opponent',1,'destination']]){
+   const picked=await evaluate(`(()=>{const h=document.getElementById('vc2176-trajectory'),selector='button[data-vc2176-team="${side}"][data-vc2176-zone="${zone}"]',b=h.querySelector(selector);if(!b||b.disabled)return {error:'zone unavailable'};b.click();return {draft:document.getElementById('v113-video-code').value,legacy:document.getElementById('v800-code').value,updates:window.VC_1613_ZONE_BOARD.diagnostics().updates,selected:h.querySelector(selector)?.dataset.selected};})()`);
+   assert.deepEqual(picked,{...trajectoryBefore,selected:selection},'Trajectory '+selection+' must not activate legacy zone handlers');
+  }
   await settleLayout();
   const pathZones=await evaluate(zoneState);
   assert.ok(!pathZones.overlap&&Math.abs(pathZones.videoHeight-closedZones.videoHeight)<1&&Math.abs(pathZones.videoWidth-closedZones.videoWidth)<1,'Trajectory mode preserves video geometry');
-  assert.equal(await evaluate(`(()=>{const h=document.getElementById('vc2176-trajectory'),s=h.querySelector('select');s.value='B';s.dispatchEvent(new Event('change',{bubbles:true}));const b=Array.from(h.querySelectorAll('button')).find(b=>b.textContent==='Aplicar al código');if(!b||b.disabled)return false;b.click();const native=document.getElementById('v113-video-code')?.value??'';const legacy=document.getElementById('v800-code')?.value??'';const ok=(native==='*07AH#41B'||native==='7AH#41B'||legacy==='*07AH#41B'||legacy==='7AH#41B'||(/AH#41B$/).test(native)||(/AH#41B$/).test(legacy));return ok&&h.hidden;})()`),true,'Two-court trajectory updates the visible draft only');
+  const appliedTrajectory=await evaluate(`(()=>{const h=document.getElementById('vc2176-trajectory'),s=h.querySelector('select');s.value='B';s.dispatchEvent(new Event('change',{bubbles:true}));const b=Array.from(h.querySelectorAll('button')).find(b=>b.textContent==='Aplicar al código');if(!b||b.disabled)return {error:'apply disabled',help:h.querySelector('span')?.textContent,preview:h.querySelector('code')?.textContent};b.click();return {draft:document.getElementById('v113-video-code').value,legacy:document.getElementById('v800-code').value,updates:window.VC_1613_ZONE_BOARD.diagnostics().updates,closed:h.hidden};})()`);
+  assert.deepEqual(appliedTrajectory,{...trajectoryBefore,draft:'*07AH#41B',closed:true},'Two-court trajectory updates the visible draft only');
   assert.deepEqual(await evaluate(state),initial,'Trajectory preparation cannot write a contact');
   await evaluate(`(()=>{const c=document.getElementById('v113-video-code');c.value='';c.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('vc2172-zones').click();return true;})()`);
   await until(`document.getElementById('vc2172-zones').getAttribute('aria-pressed')==='false'`);
