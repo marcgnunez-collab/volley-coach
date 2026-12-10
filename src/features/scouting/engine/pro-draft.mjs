@@ -29,11 +29,11 @@ export function previewDraft(raw,config,ports){
   const pair=ports.compound?.(code,ports.match);
   if(pair?.error)return {...result,error:pair.error};
   const parsed=pair?pair.actions:undefined;
-  if(pair&&(!Array.isArray(parsed)||parsed.length!==2))return {...result,error:'No se pudieron validar los dos contactos.'};
+  if(pair&&(!Array.isArray(parsed)||(parsed.length!==2&&!(parsed.length===1&&pair.automaticSet===true))))return {...result,error:'No se pudieron validar los contactos.'};
   const single=pair?null:ports.parse?.(code,ports.match,null);
   if(!pair&&(!single?.action||single.error))return {...result,error:single?.error||'Motor de códigos no disponible.'};
   const actions=(pair?parsed:[single.action]).map((a,i)=>{
-   const warnings=Array.isArray(a.validationWarnings)?a.validationWarnings.map(String):[];
+   const warnings=Array.isArray(a.validationWarnings)?a.validationWarnings.map(String):[];if(a.dvAutomaticSet)warnings.push('Colocación inferida por X; sin tiempo exacto observado.');
    if(typeof ports.validate==='function'){
     try{const observed=ports.validate(a,ports.match);if(Array.isArray(observed))warnings.push(...observed.map(String));}
     catch{warnings.push('Comprobación de contexto no disponible.');}

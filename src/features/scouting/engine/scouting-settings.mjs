@@ -4,14 +4,15 @@ import {compoundDefaults,validateCompoundProfile} from './compound-profile.mjs';
 
 // Device-local analyst preferences, never part of a match or cloud snapshot.
 export const SETTINGS_SCHEMA='vc-scouting-settings/1';
-export const settingsDefaults=()=>({schema:SETTINGS_SCHEMA,draft:defaults(),compound:compoundDefaults(),automaticServe:'off'});
+export const settingsDefaults=()=>({schema:SETTINGS_SCHEMA,draft:defaults(),compound:compoundDefaults(),automaticServe:'off',automaticSet:false});
 export function validateSettings(value){
  if(value?.schema!==SETTINGS_SCHEMA||!SKILLS.includes(value.draft?.skill))return null;
  const bySkill={};
  for(const skill of SKILLS){const row=value.draft?.bySkill?.[skill];if(!typesFor(skill).includes(row?.type)||!GRADES.includes(row?.grade))return null;bySkill[skill]={type:row.type,grade:row.grade};}
  const compound=validateCompoundProfile(value.compound);if(!compound)return null;
  const automaticServe=value.automaticServe===undefined?'off':value.automaticServe;if(!serveModes.includes(automaticServe))return null;
- return {schema:SETTINGS_SCHEMA,draft:{skill:value.draft.skill,bySkill},compound,automaticServe};
+ const automaticSet=value.automaticSet===undefined?false:value.automaticSet;if(typeof automaticSet!=='boolean')return null;
+ return {schema:SETTINGS_SCHEMA,draft:{skill:value.draft.skill,bySkill},compound,automaticServe,automaticSet};
 }
 export function settingsKey(team){
  if(typeof team!=='string'||!team.trim()||team.length>200||team==='equipo')return null;

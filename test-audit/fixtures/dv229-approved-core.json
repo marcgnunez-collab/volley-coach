@@ -16,7 +16,7 @@
     "original": "}\nfunction v857RegisterRaw(raw,m=scoutActive()){\n  raw=v857Preprocess(raw);\n"
   },
   {
-    "active": "  if(guard)return {ok:false,error:guard};\n  if(compoundRaw.includes('.')){const compound=v230RegisterCompound(compoundRaw,m,s);if(compound)return compound;}\n\n",
+    "active": "  if(guard)return {ok:false,error:guard};\n  if(compoundRaw.includes('.')){const compound=v230RegisterCompound(compoundRaw,m,s);if(compound)return compound;}\n  if(/X$/i.test(compoundRaw)){\n    const pair=window.VC_SCOUT_CORE?.previewAutomaticSet?.(compoundRaw,m);\n    if(pair)return window.VC_COMPOUND_PROFILE_2174.registerSet(pair,m,s,{current:()=>scoutActive()===m&&scoutSet(m)===s&&!s.finished&&m.status!=='finished',push:a=>v20576CommitDirectAction(a,m,s),stamp:v857StampVideo});\n  }\n\n",
     "original": "  if(guard)return {ok:false,error:guard};\n\n"
   },
   {
@@ -32,7 +32,7 @@
     "original": "\n    v857StampVideo(result.action);\n    if(input)input.value='';\n"
   },
   {
-    "active": "  commitDirect:(action,m=scoutActive(),s=scoutSet(m))=>v20576CommitDirectAction(action,m,s),\n  previewCompound:(raw,m=scoutActive())=>{const pair=v230PrepareCompound(raw,m);return pair?{error:pair.error,codes:pair.codes}:null;},\n  previewCompoundActions:(raw,m=scoutActive())=>{const pair=v230PrepareCompound(raw,m);return pair?scoutClone(pair):null;},\n  register:(raw,m=scoutActive())=>v857RegisterRaw(raw,m),\n",
+    "active": "  commitDirect:(action,m=scoutActive(),s=scoutSet(m))=>v20576CommitDirectAction(action,m,s),\n  previewCompound:(raw,m=scoutActive())=>{const pair=v230PrepareCompound(raw,m);return pair?{error:pair.error,codes:pair.codes}:null;},\n  previewCompoundActions:(raw,m=scoutActive())=>{const pair=v230PrepareCompound(raw,m);return pair?scoutClone(pair):null;},\n  previewAutomaticSet:(raw,m=scoutActive())=>window.VC_COMPOUND_PROFILE_2174?.prepareSet?.(raw,m,scoutSet(m),scoutV6108ParseRaw,n=>{const rows=typeof scoutV6100Profile==='function'?(scoutV6100Profile(m?.opponent)?.players||[]):[];const hits=rows.filter(p=>String(p.number).trim()!==''&&Number(p.number)===Number(n));return hits.length===1?hits[0].role:'';}),\n  register:(raw,m=scoutActive())=>v857RegisterRaw(raw,m),\n",
     "original": "  commitDirect:(action,m=scoutActive(),s=scoutSet(m))=>v20576CommitDirectAction(action,m,s),\n  register:(raw,m=scoutActive())=>v857RegisterRaw(raw,m),\n"
   },
   {

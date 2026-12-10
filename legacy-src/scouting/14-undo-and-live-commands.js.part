@@ -271,6 +271,10 @@ function v857RegisterRaw(raw,m=scoutActive()){
     {hasCode:true,hasMatch:true,matchFinished:false,hasSet:!!s,setFinished});
   if(guard)return {ok:false,error:guard};
   if(compoundRaw.includes('.')){const compound=v230RegisterCompound(compoundRaw,m,s);if(compound)return compound;}
+  if(/X$/i.test(compoundRaw)){
+    const pair=window.VC_SCOUT_CORE?.previewAutomaticSet?.(compoundRaw,m);
+    if(pair)return window.VC_COMPOUND_PROFILE_2174.registerSet(pair,m,s,{current:()=>scoutActive()===m&&scoutSet(m)===s&&!s.finished&&m.status!=='finished',push:a=>v20576CommitDirectAction(a,m,s),stamp:v857StampVideo});
+  }
 
   const before=v857LiveCount(m);
   const stillCurrent=()=>scoutActive()===m&&
@@ -652,6 +656,7 @@ window.VC_SCOUT_CORE={
   commitDirect:(action,m=scoutActive(),s=scoutSet(m))=>v20576CommitDirectAction(action,m,s),
   previewCompound:(raw,m=scoutActive())=>{const pair=v230PrepareCompound(raw,m);return pair?{error:pair.error,codes:pair.codes}:null;},
   previewCompoundActions:(raw,m=scoutActive())=>{const pair=v230PrepareCompound(raw,m);return pair?scoutClone(pair):null;},
+  previewAutomaticSet:(raw,m=scoutActive())=>window.VC_COMPOUND_PROFILE_2174?.prepareSet?.(raw,m,scoutSet(m),scoutV6108ParseRaw,n=>{const rows=typeof scoutV6100Profile==='function'?(scoutV6100Profile(m?.opponent)?.players||[]):[];const hits=rows.filter(p=>String(p.number).trim()!==''&&Number(p.number)===Number(n));return hits.length===1?hits[0].role:'';}),
   register:(raw,m=scoutActive())=>v857RegisterRaw(raw,m),
   addFromFull:()=>window.scoutAddCode(),
   addFromMatch:()=>window.v857AddCode(),

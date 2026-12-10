@@ -111,3 +111,14 @@ test('dual court zone drafts round-trip through the native parser',async()=>{
   const code=trajectoryDraft(raw,{team,zone:4},{team:other,zone:1},sub),a=parse(code).action;assert.ok(a,code);assert.equal(a.team,team);assert.equal(a.startZone,'4');assert.equal(a.endZone,'1'+sub);
  }
 });
+
+test('automatic set X uses the real native parser, preserves catalogue metadata and does not invent tempo',async()=>{
+ const {prepareAutomaticSet}=await import('../../src/features/scouting/engine/automatic-set.mjs');
+ const source=read('213-vc2021-scouting-speed-pro.js'),store=new Map(),window={document:{readyState:'loading',addEventListener(){}},localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)}};
+ vm.runInNewContext(source,{window});const api=window.VC_SCOUT_SPEED_2021;
+ const players=Array.from({length:6},(_,i)=>({id:i+1,number:i+1,position:i===0?'Colocador':'Receptor'})),m={id:42,status:'live',lineup:{ours:Object.fromEntries(players.map((p,i)=>['p'+(i+1),p.id])),opponent:Object.fromEntries(players.map((p,i)=>['p'+(i+1),'#'+(i+7)]))},liveRally:{actions:[{team:'ours',skill:'R',evaluation:'#'}]}},s={finished:false};
+ api.saveCatalog(m,'ours','X5;Tenso por 4;T;4;F');const native=createParser(false,null,null,api),opts={enabled:true,players,parse:(c,m)=>native.parse(c,null,m),rivalRole:n=>n===7?'Setter':''};
+ for(const c of ['2AH#X','2AH#41BX','2X5#5DX']){const p=prepareAutomaticSet(c,m,s,opts);assert.ok(!p.error,JSON.stringify(p));assert.equal(p.actions.length,2);assert.equal(p.actions[0].skill,'E');assert.equal(p.actions[0].evaluation,'#');assert.equal(p.actions[0].dvAutomaticSet,true);assert.equal(p.actions[0].dvHitType,'');assert.equal(p.actions[0].setTempo,'');assert.equal(p.actions[1].skill,'A');}
+ assert.equal(prepareAutomaticSet('2X5#5DX',m,s,opts).actions[1].dvCombinationLabel,'Tenso por 4');assert.equal(prepareAutomaticSet('1AH#X',m,s,opts).actions.length,1);
+ m.liveRally.actions=[{team:'opponent',skill:'D',evaluation:'+'}];const rival=prepareAutomaticSet('a8AH#X',m,s,opts);assert.ok(!rival.error,JSON.stringify(rival));assert.equal(rival.actions[0].team,'opponent');assert.equal(Number(rival.actions[0].playerNumberSnapshot),7);
+});
