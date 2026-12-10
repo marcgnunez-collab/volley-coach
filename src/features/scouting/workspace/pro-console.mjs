@@ -1,3 +1,4 @@
+import {installSubstitutionSuggestions} from './substitution-suggestion-controller.mjs';
 import {linkedGradeMap,preserveServeTypeEdit,linkedTypeProposal,replaceServeType} from '../engine/linked-code-edit.mjs';
 import {normalizeConfiguredDraft,editCursorIndex} from '../engine/code-normalization.mjs';
 import {openCodeExtensions} from './code-extensions-panel.mjs';
@@ -60,6 +61,7 @@ export function installProConsole(win){
   const fast=el('input','',{type:'checkbox'});fast.checked=shorthandActive();const fastLabel=el('label',' Activar abreviaturas al pulsar Añadir o Enter (solo esta sesión)');fastLabel.prepend(fast);fast.addEventListener('change',()=>{storeStatus.textContent='Pulsa Guardar y aplicar para confirmar las preferencias.';});
   const autoServe=el('select','',{id:'vc2178-auto-serve'});for(const [v,t] of [['off','No'],['number','Solo dorsal'],['serve','Dorsal + S']])autoServe.append(el('option',t,{value:v}));autoServe.value=saved.profile.automaticServe;autoServe.addEventListener('change',dirty);
   const autoSet=el('select','',{id:'vc21781-auto-set'});for(const [v,t] of [['off','No'],['x','Sí · ataque con X']])autoSet.append(el('option',t,{value:v}));autoSet.value=saved.profile.automaticSet?'x':'off';autoSet.addEventListener('change',dirty);
+  const autoSub=el('input','',{id:'vc21714-auto-sub',type:'checkbox'});autoSub.checked=saved.profile.automaticSubstitution;autoSub.addEventListener('change',dirty);
   const serveOrigin=el('input','',{id:'vc21712-serve-origin',type:'checkbox'}),twoHands=el('input','',{id:'vc21712-two-hands',type:'checkbox'});
   const cursor=el('select','',{id:'vc21712-cursor'});for(const [v,t] of [['native','Sin cambiar'],['end','Final del código'],['effect','Antes del efecto']])cursor.append(el('option',t,{value:v}));
   function readRules(){return {serveOrigin:serveOrigin.checked,twoHands:twoHands.checked,editCursor:cursor.value};}
@@ -98,22 +100,22 @@ export function installProConsole(win){
   function saveSettings(){
    if(!sameContext()){storeStatus.textContent='El partido o equipo ha cambiado. Cierra y vuelve a abrir.';return;}
    if(saved.error){storeStatus.textContent=saved.error;return;}
-   const next=settingsStore.save(currentTeam,{schema:saved.profile.schema,draft:config,compound:profile,automaticServe:autoServe.value,automaticSet:autoSet.value==='x',normalization:readRules()},saved.token);
+   const next=settingsStore.save(currentTeam,{schema:saved.profile.schema,draft:config,compound:profile,automaticServe:autoServe.value,automaticSet:autoSet.value==='x',automaticSubstitution:autoSub.checked,normalization:readRules()},saved.token);
    if(next.error){storeStatus.textContent=next.error;return;}
    saved=next;shorthandEnabled=fast.checked;shorthandTeam=currentTeam;storeStatus.textContent='Preferencias guardadas y aplicadas a este equipo en este dispositivo.';render();
   }
   const saveButton=button('Guardar y aplicar',saveSettings,'primary');saveButton.id='vc2175-save';
-  function loadDraft(fresh){config=structuredClone(fresh.draft);profile=structuredClone(fresh.compound);autoServe.value=fresh.automaticServe;autoSet.value=fresh.automaticSet?'x':'off';loadRules(fresh.normalization);skill.value=config.skill;for(const s of SKILLS){$('vc2175-type-'+s).value=config.bySkill[s].type;$('vc2175-grade-'+s).value=config.bySkill[s].grade;}drawProfile();dirty();render();}
+  function loadDraft(fresh){config=structuredClone(fresh.draft);profile=structuredClone(fresh.compound);autoServe.value=fresh.automaticServe;autoSet.value=fresh.automaticSet?'x':'off';autoSub.checked=fresh.automaticSubstitution;loadRules(fresh.normalization);skill.value=config.skill;for(const s of SKILLS){$('vc2175-type-'+s).value=config.bySkill[s].type;$('vc2175-grade-'+s).value=config.bySkill[s].grade;}drawProfile();dirty();render();}
   const reset=button('Restaurar valores originales (borrador)',()=>{if(!sameContext())return;fast.checked=false;loadDraft(settingsDefaults());});
   const transfer=el('details');transfer.append(el('summary','Intercambiar perfil de codificación (JSON)'));
   const portable=el('textarea','',{rows:'5',maxlength:'20000',spellcheck:'false',id:'vc2175-profile-json'});
-  transfer.append(el('p','Valores predeterminados, correlaciones, saque y colocación automática. No incluye partidos, jugadores, datos de vídeo ni credenciales.'),field('Perfil JSON',portable),button('Mostrar perfil guardado',()=>{if(!sameContext()||saved.error)return;portable.value=JSON.stringify(saved.profile,null,2);portable.select();}),button('Cargar JSON como borrador',()=>{if(!sameContext())return;try{if(portable.value.length>20000)throw Error();const v=validateSettings(JSON.parse(portable.value));if(!v)throw Error();loadDraft(v);storeStatus.textContent='Perfil válido cargado como borrador. Pulsa Guardar y aplicar.';}catch{storeStatus.textContent='JSON inválido o incompatible. No se ha aplicado ningún cambio.';}}));
+  transfer.append(el('p','Valores predeterminados, correlaciones y automatismos de saque, colocación y sustitución. No incluye partidos, jugadores, datos de vídeo ni credenciales.'),field('Perfil JSON',portable),button('Mostrar perfil guardado',()=>{if(!sameContext()||saved.error)return;portable.value=JSON.stringify(saved.profile,null,2);portable.select();}),button('Cargar JSON como borrador',()=>{if(!sameContext())return;try{if(portable.value.length>20000)throw Error();const v=validateSettings(JSON.parse(portable.value));if(!v)throw Error();loadDraft(v);storeStatus.textContent='Perfil válido cargado como borrador. Pulsa Guardar y aplicar.';}catch{storeStatus.textContent='JSON inválido o incompatible. No se ha aplicado ningún cambio.';}}));
   const tools=el('fieldset');tools.append(el('legend','Otras herramientas profesionales'));
   tools.append(button('Extensiones del código (Ctrl+Espacio)',()=>{if(!sameContext())return;d.close();extensions(target);}));
   tools.append(button('Reconstruir alineación por sacadores',()=>{if(!sameContext())return;d.close();openAutomaticLineup(win,{dialog,el,button,field});}));
   for(const [caption,action] of [['Teclado y mandos DV','keyboard'],['Macros','macros'],['Perfiles tácticos · combinaciones y llamadas','profiles'],['Verificación de rallies','verify'],['Sincronización de vídeo','videosync'],['Preparación del partido','setup']])tools.append(button(caption,()=>{if(!sameContext()){storeStatus.textContent='El contexto ha cambiado.';return;}d.close();if(!win.VC_PRO_SCOUTING_WORKSPACE_2023?.runAction?.(action))notice('Herramienta no disponible en este contexto.');}));
   for(const [caption,command] of [['Combinaciones de ataque','catalog-open'],['Llamadas del colocador','call-open']])tools.append(button(caption,()=>{if(!sameContext()){storeStatus.textContent='El contexto ha cambiado.';return;}d.close();const api=win.VC_PRO_SCOUTING_WORKSPACE_2023;const ready=api?.ensureHome?.();const target=$('vc2021-dock')?.querySelector(`[data-vc2021-command="${command}"]`);if(!ready||!target||target.disabled){notice('Editor táctico no disponible en este contexto.');return;}target.click();}));
-  d.append(hint,fastLabel,field('Saque automático tras cerrar rally',autoServe),el('p','Solo prepara el dorsal confirmado en P1 (y S si se elige). Completa el código antes de registrar. No asigna valoración ni tiempo de vídeo.'),field('Colocación automática (X)',autoSet),el('p','Ejemplo: 7AH#X. Genera E# antes del ataque si existe un único colocador identificado y una recepción, defensa o free ball previa. Si ataca el colocador, solo registra el ataque. Guarda antes de probar.'),field('Fundamento por defecto',skill),field('Código',raw),settings,rules,correlation,storeStatus,saveButton,reset,result,use,transfer,tools,button('Cerrar sin guardar cambios pendientes',()=>d.close()));render();if(!d.open)d.showModal();raw.focus();
+  d.append(hint,fastLabel,field('Saque automático tras cerrar rally',autoServe),el('p','Solo prepara el dorsal confirmado en P1 (y S si se elige). Completa el código antes de registrar. No asigna valoración ni tiempo de vídeo.'),field('Colocación automática (X)',autoSet),el('p','Ejemplo: 7AH#X. Genera E# antes del ataque si existe un único colocador identificado y una recepción, defensa o free ball previa. Si ataca el colocador, solo registra el ataque. Guarda antes de probar.'),field('Sugerir sustituciones de sets anteriores y regresos',autoSub),el('p','La sugerencia aparece en Cambios / Líbero cuando el jugador entrante es compatible. No registra el cambio.'),field('Fundamento por defecto',skill),field('Código',raw),settings,rules,correlation,storeStatus,saveButton,reset,result,use,transfer,tools,button('Cerrar sin guardar cambios pendientes',()=>d.close()));render();if(!d.open)d.showModal();raw.focus();
  }
  function add(host,id,label,fn){if(!host||$(id))return;const b=button(label,fn);b.id=id;host.append(b);}
  function mount(){
@@ -130,6 +132,7 @@ export function installProConsole(win){
   add(doc.querySelector('#scout-match-mode .v112-code-label'),'vc217-direct-codes','Códigos Pro+',()=>openCodes('v800-code'));
  }
  installAutomaticServe(win,settingsStore);
+ installSubstitutionSuggestions(win,settingsStore);
  // Opt-in normalization happens before the existing handler, never submits itself.
  function expandBeforeNative(input,e){
   if(!input||!input.value.trim()||e.isComposing)return;

@@ -211,5 +211,6 @@
   "vc21781-automatic-set.test.cjs",
   "vc21710-automatic-lineup.test.cjs",
   "vc21711-code-extensions.test.cjs",
-  "vc21712-code-normalization.test.cjs"
+  "vc21712-code-normalization.test.cjs",
+  "vc21714-substitution-suggestions.test.cjs"
 ]
