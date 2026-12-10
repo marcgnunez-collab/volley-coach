@@ -713,3 +713,8 @@ body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout
 #scout-match-mode #vc2176-trajectory button:disabled{opacity:.45!important}
 #scout-match-mode #vc2176-trajectory .vc2176-controls{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 #scout-match-mode #vc2176-trajectory code{color:#f8d36e;font-weight:700}
+/* V21.7.7 · source-bound contact review sequence, within the existing transport. */
+#vc2177-review-sequence{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:6px;border:1px solid #54738f;border-radius:5px;background:#102b42;color:#eaf3ff;font-size:12px}
+#vc2177-review-sequence[hidden]{display:none!important}
+#vc2177-review-sequence label{display:flex;align-items:center;gap:3px}
+#vc2177-review-sequence [role=status]{flex:1 1 100%;overflow-wrap:anywhere;color:#b9d6f1}

@@ -254,17 +254,79 @@
   const editor=root?.VC_SCOUTING_EDITOR_19315;if(!editor?.openNative)return {ok:false,error:'Editor profesional no disponible.'};
   return editor.openNative(root,m,ref.si,ref.ri,ref.ai);
  }
- // Read-only review routing. The existing editor owns all record writes.
- function studioVideo(ref){
-  const m=root?.VC_SCOUT_VIDEO_BRIDGE?.getActive?.(),r=m?.sets?.[ref?.si]?.rallies?.[ref?.ri],a=r?.actions?.[ref?.ai];
-  if(!ref||!m||m.id!==ref.matchId||r?.id!==ref.rallyId||a?.id!==ref.actionId||JSON.stringify(a)!==ref.fingerprint)return {ok:false,error:'El contacto ha cambiado. Actualiza la lista.'};
-  const api=root?.VC_VIDEO_REVIEW_API,diag=root?.v780Diagnostics?.();
-  if(!api?.loaded?.()||String(diag?.match)!==String(m.id)||String(diag?.fileMatchId)!==String(m.id))return {ok:false,error:'Carga el vídeo de este partido en Video Review.'};
-  const key=`a:${m.sets[ref.si].number}:${r.id}:${a.id}`,range=api.rangeForKey?.(key);
-  if(!range||!Number.isFinite(range.center)||range.center<0||!Number.isFinite(diag.duration)||diag.duration<=0||range.center>diag.duration)return {ok:false,error:'Contacto sin sincronización válida para este vídeo.'};
-  if(typeof root.v117OpenVideoReview!=='function'||typeof api.openAt!=='function')return {ok:false,error:'Reproductor de revisión no disponible.'};
-  if(byId('v112-video-drawer')?.hasAttribute('data-vc223-float'))root?.VC_SCOUT_VIDEO_UX_1644?.setTheater?.(false);
-  root.v117OpenVideoReview();return api.openAt(range.center,key,{pre:8,post:5})?{ok:true}:{ok:false,error:'No se pudo abrir el vídeo.'};
+ // Read-only source-bound review. The native player owns seeking/playback.
+ function reviewSource(m){
+  const diag=root?.v780Diagnostics?.(),api=root?.VC_VIDEO_REVIEW_API,v=byId('v780-player-video');
+  const identity=diag?.mediaType==='youtube'?diag.youtubeId:v?.currentSrc||v?.src;
+  if(!api?.loaded?.()||typeof api.openAt!=='function')return null;
+  const ctx=root?.VC_PRO_SCOUTING_WORKSPACE_2023?.syncContext?.(m,diag,identity,!!doc()?.body?.classList.contains('v117-review-stream-mode'));
+  if(!ctx)return null;
+  return {token:JSON.stringify([root?.VC_SCOUT_VIDEO_BRIDGE?.getTeamId?.()??null,ctx.token]),duration:ctx.duration,api};
+ }
+ function reviewRef(m,ref,counts){
+  const s=m?.sets?.[ref?.si],r=s?.rallies?.[ref?.ri],a=r?.actions?.[ref?.ai];
+  if(!ref||!m||m.id!==ref.matchId||r?.id!==ref.rallyId||a?.id!==ref.actionId||JSON.stringify(a)!==ref.fingerprint||s.number==null)return null;
+  const key=`a:${s.number}:${r.id}:${a.id}`;
+  // Native range lookup uses the key; ambiguous historic IDs cannot seek safely.
+  if(counts)return counts.get(key)===1?{key,code:String(a.dvInputCode||a.code||a.raw||'Contacto')}:null;
+  let count=0;for(const set of m.sets||[])if(String(set.number)===String(s.number))for(const rally of set.rallies||[])if(String(rally.id)===String(r.id))for(const action of rally.actions||[])if(String(action.id)===String(a.id))count++;
+  if(String(m.currentSet)===String(s.number)&&String(m.liveRally?.id)===String(r.id))for(const action of m.liveRally?.actions||[])if(String(action.id)===String(a.id))count++;
+  return count===1?{key,code:String(a.dvInputCode||a.code||a.raw||'Contacto')}:null;
+ }
+ function reviewWindow(center,duration,pre=8,post=5){
+  if(![center,duration,pre,post].every(Number.isFinite)||duration<=0||center<0||center>duration||pre<0||post<0||pre>30||post>30)return null;
+  const start=Math.max(0,center-pre),end=Math.min(duration,center+post);return end>start?{pre:center-start,post:end-center,start,end}:null;
+ }
+ function studioVideo(ref,options={}){
+  const m=root?.VC_SCOUT_VIDEO_BRIDGE?.getActive?.(),contact=reviewRef(m,ref),source=reviewSource(m);
+  if(!contact)return {ok:false,error:'El contacto ha cambiado o su identificador es ambiguo. Actualiza la lista.'};
+  if(!source||options.token&&source.token!==options.token)return {ok:false,error:'Carga y vincula el vídeo de este partido en Video Review. Si has cambiado de fuente, vuelve a seleccionar el contacto.'};
+  const range=source.api.rangeForKey?.(contact.key),clip=reviewWindow(range?.center,source.duration,options.pre??8,options.post??5);
+  if(!clip)return {ok:false,error:'Contacto sin sincronización válida para este vídeo.'};
+  if(options.navigate!==false){if(typeof root.v117OpenVideoReview!=='function')return {ok:false,error:'Reproductor de revisión no disponible.'};if(byId('v112-video-drawer')?.hasAttribute('data-vc223-float'))root?.VC_SCOUT_VIDEO_UX_1644?.setTheater?.(false);root.v117OpenVideoReview();}
+  const now=reviewSource(root?.VC_SCOUT_VIDEO_BRIDGE?.getActive?.());
+  if(!now||now.token!==source.token||!reviewRef(root?.VC_SCOUT_VIDEO_BRIDGE?.getActive?.(),ref))return {ok:false,error:'El partido o vídeo ha cambiado. Repite la selección.'};
+  // A manual contact review supersedes any previous automatic playlist.
+  root.v780StopPlaylist?.();
+  const finalSource=reviewSource(root?.VC_SCOUT_VIDEO_BRIDGE?.getActive?.());
+  if(!finalSource||finalSource.token!==source.token||!reviewRef(root?.VC_SCOUT_VIDEO_BRIDGE?.getActive?.(),ref))return {ok:false,error:'La fuente ha cambiado antes de reproducir.'};
+  const finalRange=finalSource.api.rangeForKey?.(contact.key),finalClip=reviewWindow(finalRange?.center,finalSource.duration,options.pre??8,options.post??5);
+  if(!finalClip)return {ok:false,error:'La referencia temporal ya no es válida.'};
+  return finalSource.api.openAt(finalRange.center,contact.key,{pre:finalClip.pre,post:finalClip.post})?{ok:true}:{ok:false,error:'No se pudo abrir el vídeo.'};
+ }
+ function reviewSequence(m,rows,source){
+  // Project native timeline once, instead of rebuilding it for every contact.
+  const api=source?.api,timeline=typeof api?.timeline==='function'&&typeof api?.rangeForRow==='function'?api.timeline():null;
+  const counts=new Map(),nativeRows=new Map();
+  if(Array.isArray(timeline))for(const r of timeline)if(r?.type==='action'){counts.set(r.key,(counts.get(r.key)||0)+1);nativeRows.set(r.key,r);}
+  return rows.map(r=>studioCodeRef(m,r)).filter(ref=>{const c=ref&&reviewRef(m,ref,Array.isArray(timeline)?counts:null);if(!c)return false;if(!source)return true;const range=Array.isArray(timeline)?api.rangeForRow(nativeRows.get(c.key)):api.rangeForKey?.(c.key);return !!reviewWindow(range?.center,source.duration);});
+ }
+ let reviewQueue=null,reviewUi=null;
+ function queueFeedback(message){if(reviewUi)reviewUi.status.textContent=message;}
+ function reviewStep(delta){
+  if(!reviewQueue)return false;
+  const m=root?.VC_SCOUT_VIDEO_BRIDGE?.getActive?.(),source=reviewSource(m),q=reviewQueue;
+  if(!source||source.token!==q.token){queueFeedback('La fuente o el partido ha cambiado. Abre otra secuencia desde scouting.');return false;}
+  const i=q.index+delta;if(i<0||i>=q.refs.length)return false;
+  const result=studioVideo(q.refs[i],{token:q.token,navigate:false,pre:Number(reviewUi.pre.value),post:Number(reviewUi.post.value)});
+  if(!result.ok){queueFeedback(result.error);return false;}
+  q.index=i;updateReviewQueue();return true;
+ }
+ function updateReviewQueue(){if(!reviewUi||!reviewQueue)return;const q=reviewQueue,ref=q.refs[q.index],m=root?.VC_SCOUT_VIDEO_BRIDGE?.getActive?.();reviewUi.prev.disabled=q.index===0;reviewUi.next.disabled=q.index===q.refs.length-1;reviewUi.status.textContent=`${q.index+1}/${q.refs.length} · ${reviewRef(m,ref)?.code||'Contacto modificado'}${q.omitted?` · ${q.omitted} sin referencia reproducible`: ''}`;}
+ function mountReviewQueue(){
+  const host=byId('vc-review-pro-bar');if(!host)return false;if(reviewUi&&host.contains(reviewUi.panel))return true;
+  const d=doc(),make=(tag,copy)=>{const e=d.createElement(tag);e.textContent=copy;return e;},panel=make('div','');panel.id='vc2177-review-sequence';panel.setAttribute('role','group');panel.setAttribute('aria-label','Secuencia de contactos de scouting');
+  const button=(copy,fn)=>{const b=make('button',copy);b.type='button';b.addEventListener('click',fn);return b;};
+  const status=make('span','');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+  const select=(name,def)=>{const label=make('label',name+' '),s=make('select','');s.setAttribute('aria-label',name);for(const n of [0,2,5,8,10,15,20,30]){const o=make('option',n+' s');o.value=String(n);s.append(o);}s.value=String(def);label.append(s);panel.append(label);return s;};
+  const prev=button('← Anterior',()=>reviewStep(-1)),again=button('Repetir',()=>reviewStep(0)),next=button('Siguiente →',()=>reviewStep(1));panel.append(make('strong','Secuencia scouting'),prev,again,next);const pre=select('Antes',8),post=select('Después',5);panel.append(button('Cerrar secuencia',()=>{panel.hidden=true;reviewQueue=null;}),status);host.append(panel);reviewUi={panel,prev,next,pre,post,status};return true;
+ }
+ function startReviewSequence(m,rows,ref){
+  const source=reviewSource(m),refs=reviewSequence(m,rows,source),index=refs.findIndex(x=>JSON.stringify(x)===JSON.stringify(ref));
+  if(!source||index<0)return studioVideo(ref);
+  const result=studioVideo(ref,{token:source.token});if(!result.ok)return result;
+  if(mountReviewQueue()){reviewQueue={token:source.token,refs,index,omitted:rows.length-refs.length};reviewUi.panel.hidden=false;reviewUi.pre.value='8';reviewUi.post.value='5';updateReviewQueue();}
+  return result;
  }
  function nextCodeIndex(index,length,key,page=10){if(!length)return -1;if(index<0)return key==='Home'?0:length-1;const i=index;return Math.max(0,Math.min(length-1,({ArrowUp:i-1,ArrowDown:i+1,PageUp:i-page,PageDown:i+page,Home:0,End:length-1})[key]??i));}
  function focusCodeList(search=false){if(!studioActive())return false;const drawer=byId('v112-video-drawer'),host=byId('vc212-code-history');if(!host||!drawer)return false;
@@ -286,7 +348,7 @@
   if(!rows.some(r=>rowKey(r)===studioSelected))studioSelected=null;
   const selected=()=>rows.find(r=>rowKey(r)===studioSelected);
   const edit=byId('vc214-edit-contact'),video=byId('vc217-video-contact');
-  function updateDetail(){const r=selected();detail.textContent=r?`Dorsal ${r.number||'—'} · ${r.team==='ours'?'Propio':r.team==='opponent'?'Rival':'Equipo no registrado'} · ${r.skill||'—'} ${r.evaluation||''} · Origen ${r.start||'—'} / Destino ${r.end||'—'}${r.contact?' · Contacto '+r.contact:''}${r.dvVideoTime!=null&&r.videoTime==null?' · Tiempo DVW sin vincular':''}`:'Selecciona un contacto para consultar sus datos.';if(edit){const ref=studioCodeRef(match,r);edit.disabled=!ref;edit.onclick=()=>openSelected(ref);if(video){video.disabled=!ref;video.onclick=()=>{const result=studioVideo(ref);if(!result.ok)detail.textContent=result.error;};}}}
+  function updateDetail(){const r=selected();detail.textContent=r?`Dorsal ${r.number||'—'} · ${r.team==='ours'?'Propio':r.team==='opponent'?'Rival':'Equipo no registrado'} · ${r.skill||'—'} ${r.evaluation||''} · Origen ${r.start||'—'} / Destino ${r.end||'—'}${r.contact?' · Contacto '+r.contact:''}${r.dvVideoTime!=null&&r.videoTime==null?' · Tiempo DVW sin vincular':''}`:'Selecciona un contacto para consultar sus datos.';if(edit){const ref=studioCodeRef(match,r);edit.disabled=!ref;edit.onclick=()=>openSelected(ref);if(video){video.disabled=!ref;video.onclick=()=>{const result=startReviewSequence(match,rows,ref);if(!result.ok)detail.textContent=result.error;};}}}
   function openSelected(ref){const result=openStudioCode(ref);if(!result?.ok)detail.textContent=result?.error||'No se puede editar el contacto.';}
   byId('vc212-code-count').textContent=`${rows.length} contactos · ${scope==='all'?'Partido':'Set '+(scope==='current'?(match?.currentSet??'—'):scope)}`;
   const fragment=d.createDocumentFragment();let group=null;
@@ -475,5 +537,5 @@
   return true;
  }
  function diagnostics(){return {version:VERSION,active:active(),desktop:desktop(),leftHidden:desktop()&&leftHidden(),settings:{...settings},mounted:!!byId('vc20241-workspace-controls'),hasVideo:!!byId('v800-video-frame'),hasCode:!!byId('v113-video-code'),hasCourt:!!byId('vc1613-board'),hasOriginalScore:!!byId('v800-score-us'),changesScouting:false,changesSync:false}}
- return {VERSION,normalize,boot,inject,sync,setLeftHidden,setRight,cycleRight,toggleMax,setSourceOpen,setElite,setPanelWidth,setPreset,projectTimeline,projectStudioCodes,studioCodeRef,openStudioCode,studioVideo,nextCodeIndex,focusCodeList,renderTimeline,focusCode,clampPanel,normalizeFloating,normalizeLayoutSlots,buildFloatingPreset,calibrateCourt,projectCourt,courtToken,locateCourt,videoImageRect,diagnostics};
+ return {VERSION,normalize,boot,inject,sync,setLeftHidden,setRight,cycleRight,toggleMax,setSourceOpen,setElite,setPanelWidth,setPreset,projectTimeline,projectStudioCodes,studioCodeRef,openStudioCode,studioVideo,reviewRef,reviewWindow,reviewSequence,startReviewSequence,nextCodeIndex,focusCodeList,renderTimeline,focusCode,clampPanel,normalizeFloating,normalizeLayoutSlots,buildFloatingPreset,calibrateCourt,projectCourt,courtToken,locateCourt,videoImageRect,diagnostics};
 });
