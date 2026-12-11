@@ -1,0 +1,10 @@
+[
+  {
+    "active": "   if(old?.deviationCoordinate&&!item.preciseCourt&&['team','skill','startZone','endZone','contactZone','endCone','locationMode'].some(k=>next[k]!==old[k]))return {error:'Acción '+(i+1)+': retira primero el desvío en Coordenadas precisas y guarda antes de cambiar las zonas o el fundamento.'};\n   if(item.preciseCourt){\n    const result=win?.VC_PRECISE_COURT_21718?.validate?.(old,item,next);\n    if(!result?.action)return {error:'Acción '+(i+1)+': '+(result?.error||'Editor de coordenadas no disponible.')};next=result.action;\n   }\n   if(ids.has(String(next.id)))",
+    "original": "   if(ids.has(String(next.id)))"
+  },
+  {
+    "active": "  panel.innerHTML=title+nav+`<div class=\"vc2024-editor-tabpanel\" role=\"tabpanel\">${content}</div>`;\n  if(tab==='zonas')winRef?.VC_PRECISE_COURT_21718?.mount?.(panel.querySelector('[role=\"tabpanel\"]'),work);",
+    "original": "  panel.innerHTML=title+nav+`<div class=\"vc2024-editor-tabpanel\" role=\"tabpanel\">${content}</div>`;"
+  }
+]

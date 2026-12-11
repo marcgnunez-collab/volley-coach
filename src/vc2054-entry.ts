@@ -3,6 +3,8 @@ import {buildIdentity} from './vc2054-build-contract';
 import {installProConsole} from './features/scouting/workspace/pro-console.mjs';
 import {installUnifiedStudio} from './features/scouting/workspace/unified-studio.mjs';
 
+import {installPreciseCourt} from './features/scouting/workspace/precise-court-panel.mjs';
+
 const identity=buildIdentity(import.meta.env.PROD?'vite-production':'vite-development');
 
 // A DOM metadata marker allows the build to be distinguished from the
@@ -12,6 +14,6 @@ if(typeof document!=='undefined'){
  marker.name='vc-build-identity';
  marker.content=`${identity.version}:${identity.environment}`;
  document.head.appendChild(marker);
- const mount=()=>{installProConsole(window);installUnifiedStudio(window);};
+ const mount=()=>{installPreciseCourt(window);installProConsole(window);installUnifiedStudio(window);};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
 }

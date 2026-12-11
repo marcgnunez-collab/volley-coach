@@ -16,6 +16,7 @@ function retiredPresentation(name,source){
 function core(source){return reverse(source,require('./dv229-approved-core.json'));}
 function linkedEdit(source){
  // Reverse the latest approved editor changes first; preserve frozen digests.
+ source=reverse(source,require('./dv21718-precise-court.json'));
  source=reverse(source,require('./dv21715-bulk-edit.json'));
  return reverse(source,require('./dv21713-linked-edit.json'));
 }

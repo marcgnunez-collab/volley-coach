@@ -226,6 +226,11 @@
     }
    }
    if(item.videoMark){next.videoExactTime=item.videoMark.time;next.videoExactSourceKey=item.videoMark.sourceKey;next.videoTimestamp=item.videoMark.time;next.videoExact=true;}
+   if(old?.deviationCoordinate&&!item.preciseCourt&&['team','skill','startZone','endZone','contactZone','endCone','locationMode'].some(k=>next[k]!==old[k]))return {error:'Acción '+(i+1)+': retira primero el desvío en Coordenadas precisas y guarda antes de cambiar las zonas o el fundamento.'};
+   if(item.preciseCourt){
+    const result=win?.VC_PRECISE_COURT_21718?.validate?.(old,item,next);
+    if(!result?.action)return {error:'Acción '+(i+1)+': '+(result?.error||'Editor de coordenadas no disponible.')};next=result.action;
+   }
    if(ids.has(String(next.id)))return {error:'Identificadores de acción repetidos.'};ids.add(String(next.id));
    next.seq=i+1;out.push(next);
   }
@@ -297,6 +302,7 @@
    content=`<p>Se conserva el tiempo original del scouting. Para vincular un fotograma exacto necesitas tener abierto en Revisión un vídeo del mismo partido y una fuente identificada.</p><button type="button" data-vc19315-cmd="video">Vincular fotograma actual verificado</button><p><strong>Tiempo vinculado:</strong> ${t!=null?esc(Number(t).toFixed(3)+' s'):'Sin marca exacta'} · <strong>Fuente:</strong> ${esc(source||'No identificada')}</p>`;
   }
   panel.innerHTML=title+nav+`<div class="vc2024-editor-tabpanel" role="tabpanel">${content}</div>`;
+  if(tab==='zonas')winRef?.VC_PRECISE_COURT_21718?.mount?.(panel.querySelector('[role="tabpanel"]'),work);
  }
  function show(){const modal=getModal();if(!modal||!work)return;const m=active(winRef);modal.hidden=false;modal.setAttribute('aria-hidden','false');modal.querySelector('[data-vc19315-title]').textContent=`Scouting Editor Pro · Set ${work.ref.set} / Rally ${work.ref.rallyIndex+1}`;
   modal.querySelector('[data-vc19315-cmd="save"]')?.removeAttribute('disabled');
