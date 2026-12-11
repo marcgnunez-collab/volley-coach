@@ -124,3 +124,30 @@ if(process.env.VC_DVW_AUDIT_FILES)test('local DVW corpus: direct source-code cou
   }
  }
 });
+
+test('DV4 phase filters use serving team at rally start, independently of winner or contact order',()=>{
+ const r=(serving,actions,winner='ours',rot=1)=>({...rally(rot,6,actions,winner),servingBefore:serving});
+ const m={id:9,sets:[{number:1,rallies:[r('ours',[a('ours','A','#'),a('opponent','A','='),a('ours','A','+')],'opponent'),r('opponent',[a('ours','A','='),a('opponent','A','#')]),r(null,[a('ours','A','/')]),r('invalid',[a('ours','A','!')]),r('ours',[a('ours','A','#')],null)]},{number:2,rallies:[r('opponent',[a('ours','A','#')])]}]};
+ const before=JSON.stringify(m),f={skill:'A',set:1};const k1=calc(m,{...f,phase:'K1'}),k2=calc(m,{...f,phase:'K2'});
+ assert.equal(k1.recorded,1);assert.equal(k1.rows[0].counts['='],1);assert.equal(k2.recorded,2);assert.equal(k2.rows[0].counts['#'],1);assert.equal(k2.unknownPhaseRallies,2);assert.equal(calc(m,f).recorded,5);
+ assert.equal(calc(m,{...f,team:'opponent',phase:'K1'}).rows[0].counts['='],1);assert.equal(calc(m,{...f,team:'opponent',phase:'K2'}).rows[0].counts['#'],1);assert.equal(calc(m,{...f,phase:'K1',rotation:2}).recorded,0);assert.equal(calc(m,{...f,phase:'K1',set:2}).recorded,1);
+ const {queryRallies}=load('src/features/analytics/analysis-query.ts'),data=normalizeAnalysisMatch(m);assert.equal(queryRallies(data,{team:'ours',set:1,phase:'K2',skill:'A'}).contacts.length,k2.recorded);
+ assert.throws(()=>calc(m,{...f,phase:'K3'}),/Filtro de fase/);assert.equal(JSON.stringify(m),before);
+});
+test('DV4 possession relations use adjacent opposite-team codes, not any opposing contact in the rally',()=>{
+ const acts=[a('opponent','E','#'),a('opponent','A','+'),a('ours','D','#'),a('ours','E','+'),a('ours','A','#'),a('ours','A','+'),a('opponent','D','+'),a('opponent','E','!'),a('opponent','A','#'),a('ours','A','='),a(null,'D','+'),a('opponent','E','#'),a(null,'A','+'),a('ours','A','/'),a('opponent','D','#')];
+ const m={id:42,sets:[{number:1,rallies:[{...rally(1,6,acts),servingBefore:'ours'}]}]};const before=JSON.stringify(m),f={skill:'A',opponentPossession:{relation:'previous-possession',skill:'E',grades:['#']}};
+ const prev=calc(m,f);assert.equal(prev.recorded,2);assert.equal(prev.rows[0].counts['#'],1);assert.equal(prev.rows[0].counts['+'],1);assert.equal(prev.excludedByPossession,2);
+ const next=calc(m,{...f,opponentPossession:{relation:'successive-possession',skill:'D',grades:['#']}});assert.equal(next.recorded,1);assert.equal(next.rows[0].counts['/'],1);
+ assert.equal(calc(m,{...f,phase:'K1'}).recorded,0);assert.equal(calc(m,{...f,phase:'K2'}).recorded,2);
+ assert.equal(calc(m,{...f,opponentPossession:{...f.opponentPossession,grades:['!']}}).rows[0].counts['='],1);
+ assert.equal(calc(m,{team:'opponent',skill:'A',opponentPossession:{relation:'previous-possession',skill:'E',grades:['+']}}).rows[0].counts['#'],1);
+ const data=normalizeAnalysisMatch(m);for(const view of ['player','skill-player','rotation-team','rotation-player'])assert.equal(calculateSkillStatistics(data,{...base,...f},defaultFormulaProfile(),{view,match:m}).recorded,prev.recorded);
+ for(const opponentPossession of [{relation:'unknown',skill:'E',grades:[]},{relation:'previous-possession',skill:'C',grades:[]},{relation:'successive-possession',skill:'E',grades:['x']},{relation:'successive-possession',skill:'E',grades:['#','#']}])assert.throws(()=>calc(m,{skill:'A',opponentPossession}),/Filtro de posesión/);
+ assert.equal(JSON.stringify(m),before);
+});
+test('possession matcher does not cross unknown or missing possession, invalid indexes or same-team groups',()=>{
+ const {createPossessionRelationMatcher}=load('src/features/analytics/analysis-query.ts');const c=(team,pos,skill)=>({team,possessionKey:pos,skill});const contacts=[c('opponent','1','E'),c('ours','2','A'),c('ours','3','A'),c(null,null,'D'),c('opponent','4','E'),c('ours',null,'A'),c('opponent','5','E')];
+ const match=createPossessionRelationMatcher(contacts,'previous-possession',c=>c.skill==='E');assert.deepEqual(contacts.map((_,i)=>match(i)),[false,true,false,false,false,false,false]);assert.throws(()=>match(-1),/Índice/);assert.throws(()=>createPossessionRelationMatcher(contacts,'previous',()=>true),/posesión/);
+ const ui=fs.readFileSync(path.resolve(__dirname,'../../src/features/analytics/formula-profiles/formula-panel.ts'),'utf8');assert.ok(ui.includes('Fase de juego'));assert.ok(ui.includes('Posesión rival'));assert.ok(ui.includes('opponentPossession},p'));assert.ok(ui.includes('possessionRelation,possessionSkill,possessionGrade]'));
+});

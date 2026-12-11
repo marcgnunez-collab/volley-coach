@@ -69,6 +69,31 @@ export function createDVCodeRelationMatcher<T extends SearchContact>(contacts:re
   }
  };
 }
+/** Rally phase is relative to the selected team, not the current possession. */
+export type PlayPhase='K1'|'K2';
+export function rallyPlayPhase(serving:unknown,team:unknown):PlayPhase|null{
+ const s=validTeam(serving),t=validTeam(team);return s&&t?(s===t?'K2':'K1'):null;
+}
+export const POSSESSION_RELATIONS=['previous-possession','successive-possession'] as const;
+export type PossessionRelation=typeof POSSESSION_RELATIONS[number];
+/** Evaluate only the adjacent, opposite-team recorded possession. Unknown
+ * team/possession interrupts the sequence; never bridge over unknown contacts. */
+export function createPossessionRelationMatcher<T extends SearchContact>(contacts:readonly T[],relation:PossessionRelation,match:(contact:T)=>boolean):(index:number)=>boolean{
+ if(!POSSESSION_RELATIONS.includes(relation))throw Error('Relación de posesión inválida');
+ const groups:{team:'ours'|'opponent'|null;key:string|null;matches:boolean}[]=[],membership:number[]=[];
+ for(const c of contacts){
+  const team=validTeam(c.team),key=team&&c.possessionKey?c.possessionKey:null;
+  let group=groups.at(-1);
+  if(!group||!key||group.key!==key||group.team!==team){group={team:key?team:null,key,matches:false};groups.push(group);}
+  if(key&&match(c))group.matches=true;
+  membership.push(groups.length-1);
+ }
+ return index=>{
+  if(!Number.isInteger(index)||index<0||index>=contacts.length)throw Error('Índice de código inválido');
+  const i=membership[index],own=groups[i],other=groups[i+(relation==='previous-possession'?-1:1)];
+  return !!(own.team&&other?.team&&own.team!==other.team&&other.matches);
+ };
+}
 export interface SearchData{
  readonly matchId?:unknown;
  readonly rallies?:readonly SearchRally[];
@@ -152,8 +177,7 @@ export function queryRallies(data:SearchData|null|undefined,filters:SearchFilter
   if(f.rivalRotation&&String(rally.rivalRotation||'')!==f.rivalRotation)continue;
   if(rotation&&String((target==='opponent'?rally.rivalRotation:rally.ownRotation)||'')!==rotation)continue;
   if(phase){
-   if(!target||!rally.serving)continue;
-   const actual=rally.serving===target?'K2':'K1';
+   const actual=rallyPlayPhase(rally.serving,target);
    if(actual!==phase)continue;
   }
   if(f.outcome&&rally.winner!==f.outcome)continue;
