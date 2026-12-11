@@ -4,7 +4,7 @@ import {tenthPercent as pct,attackRate,emptyPhaseTotals,recordPhase,type PhaseCo
  * The normalized projection remains read-only. No native writes or subscriptions.
  */
 import {asRecord,asList,type Team} from '../../domain/model';
-import {normalizeAnalysisZone,normalizeAnalysisMatch,createAnalysisRotationSelector,type AnalysisRotationBasis,type NormalizedAnalysis,type NormalizedContact,
+import {normalizeAnalysisZone,normalizeAnalysisMatch,createAnalysisRotationSelector,createLineupMatcher,type LineupCondition,type AnalysisRotationBasis,type NormalizedAnalysis,type NormalizedContact,
  type NormalizedRally,type NormalizedPossession,type NormalizedChain} from './analysis-normalizer';
 import {readIndexedRallies,readIndexedContactCandidates} from './analysis-index';
 
@@ -129,7 +129,7 @@ function pointCause(r:NormalizedRally):PointCause{
  if(actions.slice(0,pair?-2:-1).some(c=>classify(c)!==null||((c.skill==='A'||c.skill==='S'||c.skill==='B')&&c.evaluation==='#')||c.evaluation==='='||c.skill==='A'&&c.evaluation==='/'))return 'unknown';
  return cause;
 }
-export function calculatePointAnalysis(data:Pick<NormalizedAnalysis,'rallies'>,filter:{reference:Team;set:number|null;rotation:number|null;detail:boolean;rotationBasis?:AnalysisRotationBasis;match?:unknown;opponentSetterPosition?:number}){
+export function calculatePointAnalysis(data:Pick<NormalizedAnalysis,'rallies'>,filter:{reference:Team;set:number|null;rotation:number|null;detail:boolean;rotationBasis?:AnalysisRotationBasis;match?:unknown;opponentSetterPosition?:number;lineup?:readonly LineupCondition[]}){
  if(!team(filter.reference)||filter.set!==null&&(!Number.isInteger(filter.set)||filter.set<1)||filter.rotation!==null&&(!Number.isInteger(filter.rotation)||filter.rotation<1||filter.rotation>6)||typeof filter.detail!=='boolean')throw Error('Filtro de puntos inválido');
  const rot=createAnalysisRotationSelector(data,filter.reference,filter.rotationBasis,filter.match);
  const opponentPosition=filter.opponentSetterPosition;
@@ -137,7 +137,10 @@ export function calculatePointAnalysis(data:Pick<NormalizedAnalysis,'rallies'>,f
  const rivalSetter=opponentPosition===undefined?null:createAnalysisRotationSelector(data,filter.reference==='ours'?'opponent':'ours','setter',filter.match);
  const base=data.rallies.filter(r=>filter.set===null||r.set===filter.set);
  const unknownOpponentSetterRallies=rivalSetter?base.filter(r=>r.closed&&rivalSetter(r)===null).length:0;
- const selected=rivalSetter?base.filter(r=>rivalSetter(r)===opponentPosition):base;
+ const positioned=rivalSetter?base.filter(r=>rivalSetter(r)===opponentPosition):base;
+ const lineup=filter.lineup?.length?createLineupMatcher(data,filter.match,filter.lineup):null;
+ const unknownLineupRallies=lineup?positioned.filter(r=>r.closed&&lineup(r)==='unknown').length:0;
+ const selected=lineup?positioned.filter(r=>lineup(r)==='match'):positioned;
  const rows=[];
  const buckets=filter.detail?(filter.rotation===null?[1,2,3,4,5,6,null]:[filter.rotation]):[filter.rotation];
  for(const rotation of buckets){
@@ -150,7 +153,7 @@ export function calculatePointAnalysis(data:Pick<NormalizedAnalysis,'rallies'>,f
    rows.push({team:side,rotation,sideOut:rate(phases.sideOut),breakPoint:rate(phases.breakPoint),causes,opponentErrors:causes.attackError+causes.otherError,unknownServe:phases.unknownServe});
   }
  }
- return {rows,unknownOpponentSetterRallies,unknownWinner:selected.filter(r=>!r.closed).length,unknownRotation:selected.filter(r=>r.closed&&rot(r)===null).length};
+ return {rows,unknownLineupRallies,unknownOpponentSetterRallies,unknownWinner:selected.filter(r=>!r.closed).length,unknownRotation:selected.filter(r=>r.closed&&rot(r)===null).length};
 }
 
 /** Projection for the existing match-up view. Missing positions never become R1.

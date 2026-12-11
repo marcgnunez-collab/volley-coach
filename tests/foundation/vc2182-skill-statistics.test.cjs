@@ -253,3 +253,20 @@ test('all 36 existing matrix cells reconcile confirmed rally counts and phase op
  }
  assert.equal(counted,108);assert.equal(report.unknownRotation,1);assert.equal(report.unknownWinner,1);
 });
+
+test('DV4 historical lineup conditions combine both teams, effective libero and exact position; unknown never matches',()=>{
+ const {createLineupMatcher}=load('src/features/analytics/analysis-normalizer.ts');
+ const {calculatePointAnalysis}=load('src/features/analytics/analysis-operations.ts');
+ const slots=(xs)=>Object.fromEntries(xs.map((x,i)=>['p'+(i+1),x]));
+ const own=slots([101,102,103,104,105,106]),opp=slots(['#7 A','#8 B','#9 C','#10 D','#11 E','#12 F']);
+ const make=(id,ours,opponent)=>({...rally(1,6,[a('ours','A','#')]),id,servingBefore:'opponent',lineupBefore:{ours,opponent},baseLineupBefore:{ours:own,opponent:opp}});
+ const m={id:1,lineup:{ours:own,opponent:opp},sets:[{number:1,rallies:[make(1,own,opp),make(2,{...own,p5:999},opp),make(3,{...own,p4:null},opp),make(4,{...own,p4:101},opp),make(5,own,{...opp,p1:'#17 A'})]}]};
+ const before=JSON.stringify(m),data=normalizeAnalysisMatch(m),conditions=[{team:'ours',player:'104',position:4},{team:'opponent',player:'#7 A'}];
+ const matcher=createLineupMatcher(data,m,conditions);
+ assert.deepEqual(data.rallies.map(matcher),['match','match','unknown','unknown','excluded']);
+ const report=calculateSkillStatistics(data,{...base,lineup:conditions},defaultFormulaProfile(),{view:'team',match:m});assert.equal(report.recorded,2);assert.equal(report.unknownLineupRallies,2);
+ const point=calculatePointAnalysis(data,{reference:'ours',set:null,rotation:null,detail:false,match:m,lineup:conditions});assert.equal(point.rows[0].sideOut.won,2);assert.equal(point.unknownLineupRallies,2);
+ const libero=createLineupMatcher(data,m,[{team:'ours',player:'999'}]);assert.equal(libero(data.rallies[1]),'match');assert.equal(libero(data.rallies[0]),'excluded');
+ const old=createLineupMatcher(data,m,[{team:'ours',player:'105',position:5}]);assert.equal(old(data.rallies[1]),'excluded');
+ assert.throws(()=>createLineupMatcher(data,{...m,id:2},conditions),/mismo partido/);assert.throws(()=>createLineupMatcher(data,m,[{team:'ours',player:'104',position:9}]),/inválido/);assert.equal(JSON.stringify(m),before);
+});

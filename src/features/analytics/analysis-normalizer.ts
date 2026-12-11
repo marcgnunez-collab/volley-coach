@@ -94,6 +94,40 @@ export function createAnalysisRotationSelector(data:Pick<NormalizedAnalysis,'ral
  };
 }
 
+/** Historical effective lineup only: never use the present roster or base lineup
+ * to fill missing positions (libero replacements can differ from the base). */
+export interface LineupCondition {team:Team;player:string;position?:Rotation;}
+export function createHistoricalLineupSelector(data:Pick<NormalizedAnalysis,'rallies'>,match:unknown){
+ const m=asRecord(match);
+ if(!m||data.rallies.some(r=>r.matchId!==val(m.id)))throw Error('La alineación requiere el mismo partido normalizado');
+ const cache=new Map<NormalizedRally,Record<Team,readonly (string|null)[]>>();
+ return (r:NormalizedRally,side:Team):readonly (string|null)[]=>{
+  if(!isTeam(side))throw Error('Equipo inválido');
+  let row=cache.get(r);
+  if(!row){
+   const raw=asRecord(asList(asRecord(asList(m.sets)[r.provenance.setIndex])?.rallies)[r.provenance.rallyIndex]);
+   const valid=raw&&r.matchId===val(m.id)&&(r.nativeId===null||val(raw.id)===r.nativeId);
+   const lineup=valid?asRecord(raw.lineupBefore):null;
+   const read=(t:Team)=>{const positions=asRecord(lineup?.[t]);const ids=analysisPositions.map(p=>{const x=positions?.[p];return t==='ours'?(typeof x==='number'&&Number.isSafeInteger(x)&&x>0||typeof x==='string'&&/^\d+$/.test(x)&&Number.isSafeInteger(Number(x))&&Number(x)>0?String(Number(x)):null):typeof x==='string'&&x.trim()?x.trim():null;});
+    // Duplicate identities cannot establish a unique position.
+    return ids.map(id=>id!==null&&ids.filter(x=>x===id).length===1?id:null);};
+   row={ours:read('ours'),opponent:read('opponent')};cache.set(r,row);
+  }
+  return row[side];
+ };
+}
+export function createLineupMatcher(data:Pick<NormalizedAnalysis,'rallies'>,match:unknown,conditions:readonly LineupCondition[]){
+ if(!Array.isArray(conditions)||conditions.length>12||conditions.some(c=>!c||!isTeam(c.team)||typeof c.player!=='string'||!c.player.trim()||c.position!==undefined&&!isRotation(c.position)))throw Error('Filtro de alineación inválido');
+ const read=createHistoricalLineupSelector(data,match);
+ return (r:NormalizedRally):'match'|'excluded'|'unknown'=>{
+  let unknown=false;
+  for(const c of conditions){const slots=read(r,c.team),index=slots.indexOf(c.player);
+   if(c.position!==undefined){const actual=slots[c.position-1];if(actual===null)unknown=true;else if(actual!==c.player)return 'excluded';}
+   else if(index<0){if(slots.includes(null))unknown=true;else return 'excluded';}
+  }
+  return unknown?'unknown':'match';
+ };
+}
 export function normalizeAnalysisZone(value:unknown):AnalysisZone|null{
  const match=val(value).toUpperCase().match(/^Z?([1-9])([ABCD])?$/);
  return match?{zone:Number(match[1]),quadrant:match[2]||null,code:'Z'+match[1]+(match[2]||'')}:null;
