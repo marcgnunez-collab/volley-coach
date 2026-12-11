@@ -5,7 +5,7 @@
  */
 import {tenthPercent} from './statistical-rates';
 
-import {CONTACT_GRADES,tallySkillContacts} from './contact-statistics';
+import {CONTACT_GRADES,tallySkillContacts,type GradeCounts} from './contact-statistics';
 export const DV_GRADES=CONTACT_GRADES;
 export type DVGrade=typeof DV_GRADES[number];
 export type DVSkill='S'|'R'|'E'|'A'|'B'|'D'|'F'|'C';
@@ -24,6 +24,13 @@ export function validDVRule(rule:DVRule):boolean{
  const codes=[...rule.positive,...rule.negative];
  return codes.length>0&&codes.every(c=>(DV_GRADES as readonly string[]).includes(c))&&new Set(codes).size===codes.length;
 }
+/** Shared signed counts for reference and custom formula tables. */
+export function evaluateDVRuleCounts(counts:Readonly<GradeCounts>,rule:DVRule){
+ if(!validDVRule(rule))throw new Error('Invalid DV reference rule');
+ const sum=(symbols:string)=>[...symbols].reduce((n,c)=>n+counts[c as DVGrade],0);
+ const positive=sum(rule.positive),negative=sum(rule.negative);
+ return {positive,negative,numerator:positive-negative};
+}
 export interface DVReferenceSummary{
  readonly skill:DVSkill;readonly recorded:number;readonly rated:number;readonly missing:number;
  readonly counts:Readonly<Record<DVGrade,number>>;
@@ -38,10 +45,8 @@ export function summarizeDVReference(rows:readonly {readonly skill:unknown;reado
  if(skill==='C'&&custom)throw new Error('Control contacts have no DV reference rule');
  const defaultRule=skill==='C'?null:DV_REFERENCE_PROFILE[skill];
  const rule=custom??defaultRule;
- if(rule&&!validDVRule(rule))throw new Error('Invalid DV reference rule');
- const sum=(symbols:string)=>[...symbols].reduce((n,c)=>n+counts[c as DVGrade],0);
- const positive=rule?sum(rule.positive):null,negative=rule?sum(rule.negative):null;
- const numerator=positive!==null&&negative!==null?positive-negative:null;
+ const signed=rule?evaluateDVRuleCounts(counts,rule):null;
+ const positive=signed?.positive??null,negative=signed?.negative??null,numerator=signed?.numerator??null;
  return Object.freeze({skill,recorded,rated,missing:recorded-rated,counts:Object.freeze(counts),
   rule:rule?Object.freeze({...rule}):null,numerator,positive,negative,
   referencePct:numerator===null?null:tenthPercent(numerator,rated),perfectPct:tenthPercent(counts['#'],rated)});

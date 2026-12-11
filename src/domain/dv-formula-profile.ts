@@ -2,7 +2,7 @@
  * independent of match data. Reference defaults reproduce the visible tables,
  * not a certified export from DV4. */
 import {CONTACT_GRADES,tallySkillContacts,type ContactGrade,type GradeCounts} from './contact-statistics';
-import {DV_REFERENCE_PROFILE,validDVRule,type DVRule} from './dv-reference-statistics';
+import {DV_REFERENCE_PROFILE,validDVRule,evaluateDVRuleCounts,type DVRule} from './dv-reference-statistics';
 export const FORMULA_SKILLS=['S','R','A','B','D','E','F'] as const;
 export type FormulaSkill=typeof FORMULA_SKILLS[number];
 export type IndexFormat='integer'|'decimal'|'percent';
@@ -23,8 +23,9 @@ export function readFormulaProfile(value:unknown):FormulaProfile|null{
  }return result;
 }
 export function evaluateFormulaProfile(rows:readonly {skill?:unknown;evaluation?:unknown}[],skill:FormulaSkill,profile:FormulaProfile){
- const r=profile.rules[skill],t=tallySkillContacts(rows,skill),sum=(symbols:string)=>[...symbols].reduce((n,g)=>n+t.counts[g as ContactGrade],0);
- const positiveCount=sum(r.efficiency.positive),negativeCount=sum(r.efficiency.negative),numerator=positiveCount-negativeCount,weighted=CONTACT_GRADES.reduce((n,g)=>n+t.counts[g]*r.weights[g],0);
+ const r=profile.rules[skill],t=tallySkillContacts(rows,skill);
+ const {positive:positiveCount,negative:negativeCount,numerator}=evaluateDVRuleCounts(t.counts,r.efficiency);
+ const weighted=CONTACT_GRADES.reduce((n,g)=>n+t.counts[g]*r.weights[g],0);
  // Do not impute unknown grades; disclose exclusions. All percentages are based on rated contacts.
  return {...t,missing:t.recorded-t.rated,positiveCount,negativeCount,numerator,weighted,efficiencyPct:t.rated?100*numerator/t.rated:null,index:t.rated?weighted/t.rated*r.factor:null};
 }

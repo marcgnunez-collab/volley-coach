@@ -57,3 +57,70 @@ test('DV4 reception filter respects rival team, rotation and custom formula prof
  const f={team:'opponent',skill:'A',rotation:6,reception:{relation:'included',grades:['#']}};const r=calc(m,f,p);assert.equal(r.recorded,2);assert.equal(r.rows[0].efficiencyPct,0);assert.equal(calc(m,{...f,reception:{relation:'previous',grades:['#']}}).recorded,1);
  const ui=fs.readFileSync(path.resolve(__dirname,'../../src/features/analytics/formula-profiles/formula-panel.ts'),'utf8');assert.ok(ui.includes('Ataque condicionado por recepción'));assert.ok(ui.includes('receptionGrade.disabled=!active'));
 });
+
+// Independent oracle: count original records directly, without calling the
+// production normalizer, tally, grade rules or statistics engine.
+function assertRawCounts(records,match){
+ const p=defaultFormulaProfile(),data=normalizeAnalysisMatch(match),before=JSON.stringify(match);
+ // Deliberately non-default, asymmetric rule; compute the expected rate from raw counts.
+ p.rules.A.efficiency={positive:'#+',negative:'/='};p.rules.A.weights['#']=3;p.rules.A.factor=2.5;
+ const {summarizeDVReference}=load('src/domain/dv-reference-statistics.ts');
+ const {attackEfficiency}=load('src/domain/statistics.ts');
+ const {evaluateAnalysisContacts}=load('src/features/analytics/analysis-operations.ts');
+ const {inspectPlayerBoxscore}=load('src/features/players/player-boxscore.ts');
+ const sets=[null,...new Set(records.map(r=>r.set))];let comparisons=0;
+ for(const team of ['ours','opponent'])for(const set of sets)for(const rotation of [null,1,2,3,4,5,6]){
+  const expected=records.filter(r=>r.team===team&&(set===null||r.set===set)&&(rotation===null||r.rotation===rotation));
+  const filter={...base,team,set,rotation};
+  const total=calculateSkillStatistics(data,filter,p);
+  assert.equal(total.recorded,expected.length,JSON.stringify(filter));
+  for(const view of ['team','player','skill-player','rotation-team','rotation-player']){
+   const actual=view==='team'?total:calculateSkillStatistics(data,filter,p,{view,match,splitRotation:true});
+   assert.equal(actual.recorded,expected.length,view);assert.equal(actual.rated,expected.length,view);
+   for(const skill of FORMULA_SKILLS){
+    const source=expected.filter(r=>r.skill===skill),rows=actual.rows.filter(r=>r.skill===skill);
+    for(const grade of CONTACT_GRADES){assert.equal(rows.reduce((n,r)=>n+r.counts[grade],0),source.filter(r=>r.evaluation===grade).length,JSON.stringify({filter,view,skill,grade}));comparisons++;}
+    const pos=source.filter(r=>p.rules[skill].efficiency.positive.includes(r.evaluation)).length,neg=source.filter(r=>p.rules[skill].efficiency.negative.includes(r.evaluation)).length;
+    const weighted=source.reduce((n,r)=>n+p.rules[skill].weights[r.evaluation],0);
+    assert.equal(rows.reduce((n,r)=>n+r.numerator,0),pos-neg);
+    assert.equal(rows.reduce((n,r)=>n+r.weighted,0),weighted);
+    if(view==='team'){
+     assert.equal(rows[0].efficiencyPct,source.length?100*(pos-neg)/source.length:null);
+     assert.equal(rows[0].index,source.length?weighted/source.length*p.rules[skill].factor:null);
+     const ref=summarizeDVReference(source,skill,p.rules[skill].efficiency);assert.equal(ref.numerator,pos-neg);assert.equal(ref.referencePct,source.length?Math.round(1000*(pos-neg)/source.length)/10:null);
+    }
+   }
+  }
+  const attack=expected.filter(r=>r.skill==='A'),n=attack.length,k=attack.filter(r=>r.evaluation==='#').length,e=attack.filter(r=>r.evaluation==='=').length,b=attack.filter(r=>r.evaluation==='/').length;
+  const summary=attackEfficiency(expected),legacy=evaluateAnalysisContacts(expected,'A');
+  assert.deepEqual([summary.attempts,summary.kills,summary.errors,summary.blocked],[n,k,e,b]);assert.equal(summary.efficiencyPct,n?Math.round((k-e-b)/n*100):null);
+  assert.deepEqual([legacy.rated,legacy.kills,legacy.errors,legacy.blocked],[n,k,e,b]);assert.equal(legacy.efficiency,n?Math.round(1000*(k-e-b)/n)/10:null);
+  if(set===null){const box=inspectPlayerBoxscore(match,{team,scope:'match',rotation});for(const [field,value] of Object.entries({attempts:n,kills:k,errors:e,blocked:b}))assert.equal(box.players.reduce((sum,r)=>sum+r.attack[field],0),value,field);}
+ }
+ assert.equal(JSON.stringify(match),before);return comparisons;
+}
+test('statistics audit: independent oracle for both teams, every set, six rotations, five groupings and custom formulas',()=>{
+ const records=[],m={id:'audit',currentSet:1,sets:[]};
+ for(let s=1;s<=2;s++){const set={number:s,rallies:[]};m.sets.push(set);for(let r=1;r<=6;r++){
+  const rival=7-r,actions=[];for(const team of ['ours','opponent'])for(const [i,skill] of FORMULA_SKILLS.entries())for(let j=0;j<=((s+r+i+(team==='ours'?0:2))%6);j++){
+   const evaluation=CONTACT_GRADES[(i+j+r)%6],action={team,skill,evaluation,playerId:team==='ours'?1+j%2:null,playerNumberSnapshot:1+j%2};actions.push(action);records.push({...action,set:s,rotation:team==='ours'?r:rival});}
+  set.rallies.push({winner:'ours',rotationBefore:r,opponentRotationBefore:rival,actions});
+ }}
+ assert.ok(assertRawCounts(records,m)>8000);
+});
+// Optional real-file audit: no club data is committed. Pass local DVW paths
+// explicitly. Standard CI always executes the independent synthetic oracle.
+if(process.env.VC_DVW_AUDIT_FILES)test('local DVW corpus: direct source-code counts versus native import and all statistical groupings',t=>{
+ const api=require('../../208-vc19320-compatibility-audit.js');
+ const files=process.env.VC_DVW_AUDIT_FILES.split(path.delimiter).filter(Boolean);assert.ok(files.length);
+ for(const file of files){
+  const raw=fs.readFileSync(file,'latin1'),lines=raw.split(/\r?\n/),start=lines.findIndex(l=>l.trim()==='[3SCOUT]');assert.ok(start>=0);
+  const parsed=api.parseDVW(raw);
+  for(const side of ['home','away']){
+   const native=api.nativeDVW(parsed,side,'DMY');const records=[];
+   for(const line of lines.slice(start+1)){if(/^\[/.test(line))break;const fields=line.split(';'),code=fields[0].match(/^([*a])(\d{2})([SREABDF])([A-Z~])([#+!\-/=])/);if(!code)continue;
+    const home=code[1]==='*';records.push({team:home===(side==='home')?'ours':'opponent',skill:code[3],evaluation:code[5],set:Number(fields[8]),rotation:Number(fields[home?9:10])});}
+   assert.equal(records.length,native.contacts);const comparisons=assertRawCounts(records,native.match);t.diagnostic(`${path.basename(file)} (${side}): ${records.length} contacts, ${comparisons} grade comparisons`);
+  }
+ }
+});
