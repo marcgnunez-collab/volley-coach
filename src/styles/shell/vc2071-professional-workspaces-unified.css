@@ -1000,3 +1000,25 @@ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready :is(.vc183-screen-headi
 #scout-analysis.vc19310-active .vc193195-dir-colors{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 #scout-analysis.vc19310-active .vc193195-dir-colors input[type=color]{width:28px;height:20px;padding:0;border:1px solid #999}
 #scout-analysis.vc19310-active .vc193195-dir-target-footer{font-size:10px;line-height:1.4;color:#74451d;font-variant-numeric:tabular-nums}
+/* V21.12.2 · DV4 technical cone controls in Volley Coach navy / electric blue. */
+#scout-analysis.vc19310-active .vc193195-cone-settings{display:flex;flex-wrap:wrap;align-items:end;gap:6px 12px;padding:8px;background:#edf4fd;border:1px solid #b6c8df;border-top:2px solid #176dcc;color:#17365d;grid-column:1/-1}
+#scout-analysis.vc19310-active .vc193195-cone-settings strong{width:100%;font-size:12px;color:#17365d}
+#scout-analysis.vc19310-active .vc193195-cone-settings label{display:grid;gap:3px;font-size:11px;color:#17365d}
+#scout-analysis.vc19310-active .vc193195-cone-settings label:first-of-type{display:flex;align-items:center;align-self:center}
+#scout-analysis.vc19310-active .vc193195-cone-settings input[type=number]{width:75px;min-height:26px;border:1px solid #9db3d0;border-radius:2px;background:#fff;color:#17365d;padding:3px}
+#scout-analysis.vc19310-active .vc193195-cone-settings small{width:100%;color:#41546d}
+#scout-analysis.vc19310-active .vc193195-cone-svg{background:#fff;max-height:none;min-height:80px}
+#scout-analysis.vc19310-active .vc193195-cone-svg .vc193195-path{cursor:pointer}
+#scout-analysis.vc19310-active .vc193195-dir-workspace [data-vc193195-action=dir-cones][aria-pressed=true]{background:#176dcc;color:#fff;border-color:#17365d}
+#scout-analysis.vc19310-active .vc193195-dir-workspace .vc193195-heading{background:#17365d}
+#scout-analysis.vc19310-active .vc193195-dir-workspace .vc193195-dir-panel-title button{background:#17365d!important}
+#scout-analysis.vc19310-active .vc193195-dir-workspace .vc193195-dir-panel-title button[aria-pressed=true]{background:#176dcc!important}
+#scout-analysis.vc19310-active .vc193195-dir-workspace .vc193195-dir-stats th{background:#e5edf7;color:#17365d}
+#scout-analysis.vc19310-active .vc193195-dir-workspace .vc193195-direction-layout{background:#e0e8f2;border-color:#aabed5}
+#scout-analysis.vc19310-active .vc193195-dir-settings .vc193195-cone-settings{flex:1 1 100%;min-width:0}
+#scout-analysis.vc19310-active .vc193195-dir-settings .vc193195-cone-settings label{display:grid;align-content:start}
+#scout-analysis.vc19310-active .vc193195-dir-settings .vc193195-cone-settings label:first-of-type{display:flex}
+#scout-analysis.vc19310-active .vc193195-dir-workspace .vc193195-direction-layout[data-cones=true][data-layout=combined] .vc193195-cone-svg{max-width:660px}
+#scout-analysis.vc19310-active .vc193195-dir-workspace .vc193195-direction-layout[data-cones=true][data-layout=combined] .vc193195-cone-svg[data-cone-columns="1"]{max-width:260px}
+#scout-analysis.vc19310-active .vc193195-dir-workspace .vc193195-direction-layout[data-cones=true][data-layout=combined] .vc193195-cone-svg[data-cone-columns="2"]{max-width:460px}
+@media(max-width:700px){#scout-analysis.vc19310-active .vc193195-dir-workspace .vc193195-direction-layout[data-cones=true][data-layout=combined] .vc193195-direction-card{overflow-x:auto;min-width:0}#scout-analysis.vc19310-active .vc193195-dir-workspace .vc193195-direction-layout[data-cones=true][data-layout=combined] .vc193195-cone-svg[data-cone-columns="3"]{min-width:530px}#scout-analysis.vc19310-active .vc193195-dir-workspace .vc193195-direction-layout[data-cones=true][data-layout=combined] .vc193195-cone-svg[data-cone-columns="2"]{min-width:360px}}
