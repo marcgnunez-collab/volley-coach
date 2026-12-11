@@ -1,3 +1,4 @@
+import {mountSmartTime} from '../../video/runtime/smart-time-panel.mjs';
 import {verificationRules} from '../engine/rally-verification.mjs';
 import {installSubstitutionSuggestions} from './substitution-suggestion-controller.mjs';
 import {linkedGradeMap,preserveServeTypeEdit,linkedTypeProposal,replaceServeType} from '../engine/linked-code-edit.mjs';
@@ -120,6 +121,7 @@ export function installProConsole(win){
  }
  function add(host,id,label,fn){if(!host||$(id))return;const b=button(label,fn);b.id=id;host.append(b);}
  function mount(){
+  mountSmartTime(win);
   add(doc.querySelector('#vc52-presence-bar .vc52-scout-actions'),'vc217-dvw','Importar DVW',openImport);
   add(doc.querySelector('#v800-empty > div'),'vc217-dvw-empty','Importar DVW',openImport);
   add(doc.querySelector('.v123-switch-actions'),'vc217-dvw-workspace','Importar DVW',openImport);
@@ -154,5 +156,5 @@ export function installProConsole(win){
  doc.addEventListener('click',e=>{const b=e.target?.closest?.('button');if(!b)return;
   if(b.id==='v857-add-code-btn')expandBeforeNative($('v800-code'),e);
   else if(b.matches('.v113-video-code-row button.primary'))expandBeforeNative($('v113-video-code'),e);},true);
- mount();let pending=false;const observer=new win.MutationObserver(()=>{if(pending)return;pending=true;win.requestAnimationFrame(()=>{pending=false;mount();});});for(const id of ['scout-match-mode','scout-workspace-v900']){const view=$(id);if(view)observer.observe(view,{childList:true,subtree:true});}return true;
+ mount();let pending=false;const observer=new win.MutationObserver(()=>{if(pending)return;pending=true;win.requestAnimationFrame(()=>{pending=false;mount();});});for(const id of ['scout-match-mode','scout-workspace-v900','scout-video-hub']){const view=$(id);if(view)observer.observe(view,{childList:true,subtree:true});}return true;
 }

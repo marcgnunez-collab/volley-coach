@@ -214,5 +214,6 @@
   "vc21712-code-normalization.test.cjs",
   "vc21714-substitution-suggestions.test.cjs",
   "vc21715-bulk-codes.test.cjs",
-  "vc21716-verification.test.cjs"
+  "vc21716-verification.test.cjs",
+  "vc21717-smart-time.test.cjs"
 ]
