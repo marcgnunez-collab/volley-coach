@@ -6,7 +6,7 @@ import {filterAnalysis,evaluateAnalysisContacts,calculateAnalysisPoints,
  inspectAnalysisCoverage,reconcileAnalysisPoints,projectRotationMatchup,type AnalysisEngineFilters,
  type FilteredAnalysis,type EvaluationSummary,type PointsSummary,
  type CoverageSummary,type PointsReconciliation} from './analysis-operations';
-import type {NormalizedAnalysis,NormalizedContact,NormalizedRally,AnalysisRotationBasis} from './analysis-normalizer';
+import {createAnalysisRotationSelector,type NormalizedAnalysis,type NormalizedContact,type NormalizedRally,type AnalysisRotationBasis} from './analysis-normalizer';
 
 type Operation='filter'|'evaluate'|'points'|'coverage'|'reconcile';
 export interface AnalysisOperationDiagnostics{
@@ -22,6 +22,7 @@ export interface AnalysisOperationsBridge{
  readonly evaluate:(contacts:readonly NormalizedContact[]|null|undefined,skill?:string)=>EvaluationSummary;
  readonly points:(rallies:readonly NormalizedRally[]|null|undefined,teamId:unknown)=>PointsSummary|null;
  readonly matchupRows:typeof projectRotationMatchup;
+ readonly rotationSelector:typeof createAnalysisRotationSelector;
  readonly coverage:(data:NormalizedAnalysis)=>CoverageSummary;
  readonly reconcile:(data:Pick<NormalizedAnalysis,'rallies'>,previous:unknown,teamId:unknown)=>PointsReconciliation|null;
  readonly reference:(contacts:readonly NormalizedContact[],skill:DVSkill,rule?:DVRule)=>DVReferenceSummary;
@@ -63,6 +64,7 @@ export function installAnalysisOperationsBridge(win:AnalysisOperationsWindow):Re
    measure('evaluate',()=>evaluateAnalysisContacts(contacts,skill)),
   points:(rallies:readonly NormalizedRally[]|null|undefined,teamId:unknown)=>
    measure('points',()=>calculateAnalysisPoints(rallies,teamId)),
+  rotationSelector:createAnalysisRotationSelector,
   matchupRows:(matches:readonly unknown[],set:number|null,basis:AnalysisRotationBasis)=>measure('points',()=>projectRotationMatchup(matches,set,basis)),
   coverage:(data:NormalizedAnalysis)=>measure('coverage',()=>inspectAnalysisCoverage(data)),
   reconcile:(data:Pick<NormalizedAnalysis,'rallies'>,previous:unknown,teamId:unknown)=>

@@ -311,18 +311,20 @@
 
  // In DV4 rotation P is the position of the designated setter. A recorded
  // rotation counter is not sufficient evidence for that position.
- function dvHistoricalSetter(r,team,match){
+ function dvHistoricalSetter(r,team,match,selectPosition){
   const src=r.provenance||r.contacts?.find(c=>c.source)?.source,raw=src&&match?.sets?.[src.setIndex]?.rallies?.[src.rallyIndex];
   const roles=raw?.lineupRolesBefore?.[team],lineup=raw?.lineupBefore?.[team];
-  if(!roles||!lineup)return {position:null,key:'',label:'Sin identificar'};
-  const positions=[1,2,3,4,5,6].filter(n=>/^(colocador(?:a)?|setter|col·locador(?:a)?)$/i.test(val(roles['p'+n])));
+  const authoritative=typeof selectPosition==='function',chosen=authoritative?selectPosition(r):null;
+  if(authoritative&&!DV_ROTATIONS.slice(0,6).includes(chosen))return {position:null,key:'',label:'Sin identificar'};
+  if(!lineup||!roles&&!authoritative)return {position:authoritative?chosen:null,key:'',label:'Sin identificar'};
+  const positions=authoritative?[chosen]:[1,2,3,4,5,6].filter(n=>/^(colocador(?:a)?|setter|col·locador(?:a)?)$/i.test(val(roles['p'+n])));
   if(positions.length!==1)return {position:null,key:'',label:'Sin identificar'};
   const position=positions[0],token=val(lineup['p'+position]);
-  if(!token||token==='0'||Object.values(lineup).filter(v=>val(v)===token).length!==1)return {position:null,key:'',label:'Sin identificar'};
+  if(!token||token==='0'||Object.values(lineup).filter(v=>val(v)===token).length!==1)return {position:authoritative?chosen:null,key:'',label:'Sin identificar'};
   const dorsal=v=>val(v).match(/^\s*#?\s*(\d{1,2})(?:\D|$)/)?.[1];
   const number=team==='opponent'?dorsal(token):null;
   const key=team==='ours'?'id:'+token:number&&Number(number)>0&&Object.values(lineup).filter(v=>dorsal(v)!=null&&Number(dorsal(v))===Number(number)).length===1?'dorsal:'+Number(number):'';
-  return {position:key?position:null,key,label:key?(team==='ours'?'ID '+token:token):'Sin identificar'};
+  return {position:authoritative?chosen:key?position:null,key,label:key?(team==='ours'?'ID '+token:token):'Sin identificar'};
  }
  function dvRotation(e,f){return f.rotationBasis==='setter'?e.setterPosition:e.rotation;}
  function dvGradeStats(rows,field,include,rule=dvProfile().A){
@@ -357,13 +359,17 @@
   });
   return hits.length===1?'P'+hits[0]:'';
  }
- function dvAttackEntries(projection,team,match,includeCalls=false,includeAllSets=false){
+ function dvAttackEntries(projection,team,match,includeCalls=false,includeAllSets=false,rotationSelector){
   const base=projection?.base;if(!base)return [];
+  // Use the canonical selector in Vite, including DVW source P positions.
+  // A failed context check is unknown; never fall back to a possibly stale role.
+  let selectPosition;
+  if(typeof rotationSelector==='function'){try{selectPosition=rotationSelector(base,team,'setter',match);}catch{selectPosition=()=>null;}}
   const rows=[];
   for(const r of arr(base.rallies)){
    if(!r.closed)continue;
    // Use whole recorded rally, not a team-filtered flattened contact list.
-   let setter=null,prior=null;const historical=dvHistoricalSetter(r,team,match);
+   let setter=null,prior=null;const historical=dvHistoricalSetter(r,team,match,selectPosition);
    function record(c,allowNegative=false){
     const rotation=team==='ours'?r.ownRotation:r.rivalRotation;
     const sp=dvPlayer(setter,match),ap=dvPlayer(c,match),sf=setter?.fields||{},af=c?.fields||{};
@@ -419,10 +425,10 @@
   const zones=flip?layout.slice().reverse():layout,points=row.path.split('>').map(z=>{const i=zones.indexOf(Number(z));return [20+(i%3)*40,20+Math.floor(i/3)*40];});
   return `<div><small>${esc(row.label)} · recorrido previsto (catálogo local actual, no observado)</small><svg viewBox="0 0 120 120" style="width:100%;max-width:180px;display:block;margin:auto" role="img" aria-label="Recorrido previsto del central"><rect width="120" height="120" fill="#987650"/><path d="M40 0V120 M80 0V120 M0 40H120 M0 80H120" stroke="#fff"/><polyline points="${points.map(x=>x.join(',')).join(' ')}" fill="none" stroke="#ffcf70" stroke-width="4"/>${points.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="7" fill="#152e46"/><text x="${x}" y="${y+3}" text-anchor="middle" fill="white" font-size="9">${i+1}</text>`).join('')}</svg></div>`;
  }
- function dvViewRows(projection,team,match,f){const rows=dvCallRows(dvAttackEntries(projection,team,match,f.view==='calls',f.view==='sets'),f);return f.view==='sets'?rows.filter(e=>e.explicitSet):rows;}
+ function dvViewRows(projection,team,match,f,rotationSelector){const rows=dvCallRows(dvAttackEntries(projection,team,match,f.view==='calls',f.view==='sets',rotationSelector),f);return f.view==='sets'?rows.filter(e=>e.explicitSet):rows;}
  function dvRender({ctx,projection,state,win}){
   const identity=JSON.stringify([ctx.match?.id??'',ctx.team]);if(state.dvSetterIdentity!==undefined&&state.dvSetterIdentity!==identity)state.dvSetter=dvDefaults();state.dvSetterIdentity=identity;
-  const f=dvState(state),all=dvViewRows(projection,ctx.team,ctx.match,f),rows=dvFilter(all,f),drilled=dvFocus(rows,f),selected=new Set(drilled.map(e=>e.rallyKey)),rallies=arr(projection.base.rallies).filter(r=>selected.has(r.key));
+  const f=dvState(state),all=dvViewRows(projection,ctx.team,ctx.match,f,win?.VC_ANALYSIS_OPERATIONS_20525?.rotationSelector),rows=dvFilter(all,f),drilled=dvFocus(rows,f),selected=new Set(drilled.map(e=>e.rallyKey)),rallies=arr(projection.base.rallies).filter(r=>selected.has(r.key));
   const persons=(key,label)=>[...new Map(all.filter(e=>e[key]).map(e=>[e[key],e[label]])).entries()];
   const selectors=[dvSelect('Fase real previa','phase',[['reception','Tras recepción'],['dig','Tras defensa'],['freeball','Tras freeball'],['unknown','Sin fase comprobada']],f),dvSelect('Recepción','reception',[['positive','#+'],['playable','#+!'],...EVALS],f),dvSelect('Posición de rotación','rotationBasis',[['recorded','Rotación registrada (R)'],['setter','Posición histórica del colocador (P)']],f),dvSelect('Identidad del colocador','setterScope',[['explicit','Contacto E registrado'],['lineup','Colocador en pista (alineación histórica)']],f),dvSelect('Colocador','setter',persons(f.setterScope==='lineup'?'onCourtSetterId':'setterId',f.setterScope==='lineup'?'onCourtSetter':'setter'),f),dvSelect('Atacante','attacker',persons('attackerId','attacker'),f),dvSelect('Tempo codificado','tempo',unique(all.map(e=>e.tempo)),f),dvSelect('Combinación','combo',unique(all.map(e=>e.combo)),f),dvSelect('Llamada','call',unique(all.map(e=>e.callCode)),f),dvSelect('Tipo ofensivo','type',f.dimension==='outcome'?DV_OUTCOMES:DV_OPTIONS,f),dvSelect('Valoración E','setGrade',[...EVALS],f),dvSelect('Bloqueadores A registrados','blockers',['0','1','2','3'],f)].join('');
   const groupGrid=cards=>`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px;max-width:840px;margin:auto">${cards}</div>`;
@@ -453,7 +459,7 @@
   if(d.vc2132Action==='reset-eff'){f.effRules=dvProfile();return {handled:true,repaint:true};}
   if(d.vc2132Action==='align'){f.alignCalls=!f.alignCalls;return {handled:true,repaint:true};}
   if(d.vc2132Action==='flip'){f.flip=!f.flip;return {handled:true,repaint:true};}
-  if(d.vc2132Action==='export'){const rows=dvFocus(dvFilter(dvViewRows(projection,ctx.team,ctx.match,f),f),f);status?.(exportCSV(win,dvCSV(rows,f),'volley-coach-attack-distribution.csv')?'Distribución exportada.':'No se pudo exportar.');return {handled:true};}
+  if(d.vc2132Action==='export'){const rows=dvFocus(dvFilter(dvViewRows(projection,ctx.team,ctx.match,f,win?.VC_ANALYSIS_OPERATIONS_20525?.rotationSelector),f),f);status?.(exportCSV(win,dvCSV(rows,f),'volley-coach-attack-distribution.csv')?'Distribución exportada.':'No se pudo exportar.');return {handled:true};}
   // Old mode commands continue to use original UI and its independent filters.
   if(d.vc193161Mode!==undefined)state.dvSetterOpen=false;
   return handleClick(args);

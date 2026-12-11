@@ -105,7 +105,7 @@ export function verifyInlineRuntime(){
  // and script body hashes remain subject to the original frozen digest.
  const nativeLayoutRevisions=[
   ['./040-v800-match-mode-module.js?v=20.7.0&amp;rev=21.7.0','./040-v800-match-mode-module.js?v=20.7.0'],
-  ['./198-vc193161-distribution-intelligence.js?v=19.3.19.3&amp;rev=20.7.18&amp;setter=21.3.3','./198-vc193161-distribution-intelligence.js?v=19.3.19.3&amp;rev=20.7.18'],
+  ['./198-vc193161-distribution-intelligence.js?v=19.3.19.3&amp;rev=20.7.18&amp;setter=21.10.0','./198-vc193161-distribution-intelligence.js?v=19.3.19.3&amp;rev=20.7.18'],
   ['./147-vc1730-analysis-workspace.js?v=19.1.3&amp;rev=20.7.16&amp;shell=21.4.5','./147-vc1730-analysis-workspace.js?v=19.1.3&amp;rev=20.7.16'],
   ['./166-vc1860-training-planner.js?v=19.1.0&amp;rev=20.7.17&amp;ui=21.4.9','./166-vc1860-training-planner.js?v=19.1.0&amp;rev=20.7.17'],
   ['./vc17-workspace.css?v=17.4.1&amp;ui=21.4.9','./vc17-workspace.css?v=17.4.1'],

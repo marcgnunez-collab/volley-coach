@@ -127,7 +127,13 @@ if(process.env.VC_DVW_AUDIT_FILES)test('local DVW corpus: direct source-code cou
     const actual=calculateSkillStatistics(data,{...base,team,rotation,opponentSetterPosition,rotationBasis:'setter'},profile,{view:'team',match:native.match});
     assert.equal(actual.recorded,expected,JSON.stringify({file,side,team,rotation,opponentSetterPosition}));matchups++;
    }
-   t.diagnostic(`${path.basename(file)} (${side}): ${records.length} contacts, ${comparisons} grade comparisons, ${matchups} setter-position matchups`);
+   const distribution=require('../../legacy-src/workspaces/tactical/198-vc193161-distribution-intelligence.js.part'),{createAnalysisRotationSelector}=load('src/features/analytics/analysis-normalizer.ts');let distributionChecks=0;
+   for(const team of ['ours','opponent']){
+    const attacks=distribution.dvAttackEntries({base:data},team,native.match,false,false,createAnalysisRotationSelector);
+    assert.equal(attacks.length,data.rallies.filter(r=>r.closed).flatMap(r=>r.contacts).filter(c=>c.team===team&&c.skill==='A').length);
+    for(const entry of attacks){const r=data.rallies.find(r=>r.key===entry.rallyKey),raw=native.match.sets[r.provenance.setIndex].rallies[r.provenance.rallyIndex],expected=raw[team==='ours'?'rotationBefore':'opponentRotationBefore'];assert.equal(entry.setterPosition,Number.isInteger(expected)&&expected>=1&&expected<=6?expected:null);distributionChecks++;}
+   }
+   t.diagnostic(`${path.basename(file)} (${side}): ${records.length} contacts, ${comparisons} grade comparisons, ${matchups} setter-position matchups, ${distributionChecks} distribution positions`);
   }
  }
 });
@@ -305,4 +311,35 @@ test('score context is shared by skill statistics and Point Analysis, with no mu
  assert.equal(calculateSkillStatistics(data,{...f,team:'opponent',rotation:6,skill:'D',scoreContext:{deviation:'-1'}},defaultFormulaProfile()).recorded,3);
  assert.equal(JSON.stringify(m),before);
  const ui=fs.readFileSync(path.resolve(__dirname,'../../src/features/analytics/formula-profiles/formula-panel.ts'),'utf8');assert.equal((ui.match(/scoreContext:scoreActive\?scoreContext:undefined/g)||[]).length,2);assert.match(ui,/unknownScoreRallies/);
+});
+
+test('setter distribution uses the same canonical P selector as skill statistics and point analysis',()=>{
+ const api=require('../../legacy-src/workspaces/tactical/198-vc193161-distribution-intelligence.js.part');
+ const {createAnalysisRotationSelector}=load('src/features/analytics/analysis-normalizer.ts');
+ const {installAnalysisOperationsBridge}=load('src/features/analytics/analysis-operations-runtime.ts');
+ const slots=Object.fromEntries(Array.from({length:6},(_,i)=>['p'+(i+1),i+10]));
+ const roles=Object.fromEntries(Array.from({length:6},(_,i)=>['p'+(i+1),i===3?'Colocador':'Receptor']));
+ const r=(id,change={})=>({...rally(1,6,[a('ours','R','#'),a('ours','E','+'),a('ours','A','#'),a('opponent','D','#'),a('opponent','A','+')]),id,servingBefore:'opponent',baseLineupBefore:{ours:{...slots}},lineupBefore:{ours:{...slots},opponent:{p6:'#9'}},lineupRolesBefore:{ours:{...roles},opponent:{p6:'Setter'}},...change});
+ const m={id:101,sets:[{number:1,rallies:[r('valid'),r('ambiguous',{lineupRolesBefore:{ours:{...roles,p1:'Colocador'}}}),r('no-base',{baseLineupBefore:null})]}]};
+ const data=normalizeAnalysisMatch(m),projection={base:data},before=JSON.stringify(m),win={};
+ const bridge=installAnalysisOperationsBridge(win);assert.equal(bridge.rotationSelector,createAnalysisRotationSelector);
+ for(const team of ['ours','opponent']){
+  const rows=api.dvAttackEntries(projection,team,m,false,false,bridge.rotationSelector);
+  assert.deepEqual(rows.map(e=>e.setterPosition),data.rallies.map(bridge.rotationSelector(data,team,'setter',m)));
+  assert.deepEqual(rows.map(e=>e.setterPosition),team==='ours'?[4,null,null]:[null,null,null]);
+ }
+ const imported={...m,dvImport:{schema:'vc-dvw-native/1'},sets:[{number:1,rallies:[r('source',{rotationBefore:2,opponentRotationBefore:5,lineupBefore:null,lineupRolesBefore:null}),r('missing',{rotationBefore:null,opponentRotationBefore:null})]}]};
+ const d=normalizeAnalysisMatch(imported),p={base:d};
+ for(const team of ['ours','opponent']){
+  const rows=api.dvAttackEntries(p,team,imported,false,false,bridge.rotationSelector);
+  assert.deepEqual(rows.map(e=>e.setterPosition),team==='ours'?[2,null]:[5,null]);
+  assert.equal(rows[0].onCourtSetterId,'');assert.equal(rows[1].onCourtSetterId,'');
+ }
+ const state={dvSetter:{...api.dvDefaults(),phase:'',view:'rotation',focus:{rotation:2}}};
+ const args={space:'distribution',ctx:{team:'ours',match:imported},projection:p,state,win,status:message=>assert.equal(message,'Distribución exportada.')};
+ const output=api.render(args);assert.equal(output.rallies.length,1);assert.equal(output.rallies[0].nativeId,'source');
+ let blob;Object.assign(win,{Blob,URL:{createObjectURL:b=>(blob=b,'blob:test'),revokeObjectURL(){}},document:{createElement:()=>({click(){},remove(){}}),body:{appendChild(){}}},setTimeout:f=>f()});
+ const rows=api.dvFocus(api.dvFilter(api.dvViewRows(p,'ours',imported,state.dvSetter,bridge.rotationSelector),state.dvSetter),state.dvSetter);
+ assert.equal(api.handleClick({...args,button:{dataset:{vc2132Action:'export'}}}).handled,true);
+ assert.ok(blob);return blob.text().then(text=>{assert.equal(text.replace(/^\ufeff/,''),api.dvCSV(rows,state.dvSetter).replace(/^\ufeff/,''));assert.equal(JSON.stringify(m),before);});
 });

@@ -1,0 +1,26 @@
+[
+  {
+    "active": " function dvHistoricalSetter(r,team,match,selectPosition){\n  const src=r.provenance||r.contacts?.find(c=>c.source)?.source,raw=src&&match?.sets?.[src.setIndex]?.rallies?.[src.rallyIndex];\n  const roles=raw?.lineupRolesBefore?.[team],lineup=raw?.lineupBefore?.[team];\n  const authoritative=typeof selectPosition==='function',chosen=authoritative?selectPosition(r):null;\n  if(authoritative&&!DV_ROTATIONS.slice(0,6).includes(chosen))return {position:null,key:'',label:'Sin identificar'};\n  if(!lineup||!roles&&!authoritative)return {position:authoritative?chosen:null,key:'',label:'Sin identificar'};\n  const positions=authoritative?[chosen]:[1,2,3,4,5,6].filter(n=>/^(colocador(?:a)?|setter|col·locador(?:a)?)$/i.test(val(roles['p'+n])));\n  if(positions.length!==1)return {position:null,key:'',label:'Sin identificar'};\n  const position=positions[0],token=val(lineup['p'+position]);\n  if(!token||token==='0'||Object.values(lineup).filter(v=>val(v)===token).length!==1)return {position:authoritative?chosen:null,key:'',label:'Sin identificar'};\n  const dorsal=v=>val(v).match(/^\\s*#?\\s*(\\d{1,2})(?:\\D|$)/)?.[1];\n  const number=team==='opponent'?dorsal(token):null;\n  const key=team==='ours'?'id:'+token:number&&Number(number)>0&&Object.values(lineup).filter(v=>dorsal(v)!=null&&Number(dorsal(v))===Number(number)).length===1?'dorsal:'+Number(number):'';\n  return {position:authoritative?chosen:key?position:null,key,label:key?(team==='ours'?'ID '+token:token):'Sin identificar'};\n }\n",
+    "original": " function dvHistoricalSetter(r,team,match){\n  const src=r.provenance||r.contacts?.find(c=>c.source)?.source,raw=src&&match?.sets?.[src.setIndex]?.rallies?.[src.rallyIndex];\n  const roles=raw?.lineupRolesBefore?.[team],lineup=raw?.lineupBefore?.[team];\n  if(!roles||!lineup)return {position:null,key:'',label:'Sin identificar'};\n  const positions=[1,2,3,4,5,6].filter(n=>/^(colocador(?:a)?|setter|col·locador(?:a)?)$/i.test(val(roles['p'+n])));\n  if(positions.length!==1)return {position:null,key:'',label:'Sin identificar'};\n  const position=positions[0],token=val(lineup['p'+position]);\n  if(!token||token==='0'||Object.values(lineup).filter(v=>val(v)===token).length!==1)return {position:null,key:'',label:'Sin identificar'};\n  const dorsal=v=>val(v).match(/^\\s*#?\\s*(\\d{1,2})(?:\\D|$)/)?.[1];\n  const number=team==='opponent'?dorsal(token):null;\n  const key=team==='ours'?'id:'+token:number&&Number(number)>0&&Object.values(lineup).filter(v=>dorsal(v)!=null&&Number(dorsal(v))===Number(number)).length===1?'dorsal:'+Number(number):'';\n  return {position:key?position:null,key,label:key?(team==='ours'?'ID '+token:token):'Sin identificar'};\n }\n"
+  },
+  {
+    "active": " function dvAttackEntries(projection,team,match,includeCalls=false,includeAllSets=false,rotationSelector){\n  const base=projection?.base;if(!base)return [];\n  // Use the canonical selector in Vite, including DVW source P positions.\n  // A failed context check is unknown; never fall back to a possibly stale role.\n  let selectPosition;\n  if(typeof rotationSelector==='function'){try{selectPosition=rotationSelector(base,team,'setter',match);}catch{selectPosition=()=>null;}}",
+    "original": " function dvAttackEntries(projection,team,match,includeCalls=false,includeAllSets=false){\n  const base=projection?.base;if(!base)return [];"
+  },
+  {
+    "active": "const historical=dvHistoricalSetter(r,team,match,selectPosition);",
+    "original": "const historical=dvHistoricalSetter(r,team,match);"
+  },
+  {
+    "active": " function dvViewRows(projection,team,match,f,rotationSelector){const rows=dvCallRows(dvAttackEntries(projection,team,match,f.view==='calls',f.view==='sets',rotationSelector),f);",
+    "original": " function dvViewRows(projection,team,match,f){const rows=dvCallRows(dvAttackEntries(projection,team,match,f.view==='calls',f.view==='sets'),f);"
+  },
+  {
+    "active": "all=dvViewRows(projection,ctx.team,ctx.match,f,win?.VC_ANALYSIS_OPERATIONS_20525?.rotationSelector),rows=",
+    "original": "all=dvViewRows(projection,ctx.team,ctx.match,f),rows="
+  },
+  {
+    "active": "dvFilter(dvViewRows(projection,ctx.team,ctx.match,f,win?.VC_ANALYSIS_OPERATIONS_20525?.rotationSelector),f)",
+    "original": "dvFilter(dvViewRows(projection,ctx.team,ctx.match,f),f)"
+  }
+]
