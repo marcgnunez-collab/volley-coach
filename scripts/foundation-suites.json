@@ -217,5 +217,6 @@
   "vc21716-verification.test.cjs",
   "vc21717-smart-time.test.cjs",
   "vc21718-precise-court.test.cjs",
-  "vc21719-studio-panel-sizing.test.cjs"
+  "vc21719-studio-panel-sizing.test.cjs",
+  "vc21720-dv4-parity-audit.test.cjs"
 ]

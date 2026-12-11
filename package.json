@@ -1,13 +1,13 @@
 {
   "name": "volley-coach",
-  "version": "21.7.19",
+  "version": "21.7.20",
   "private": true,
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "audit:assets": "node scripts/audit-runtime-assets.mjs",
     "audit:retirement": "node scripts/preview-retired-cleanup.mjs",
     "audit:retirement:simulate": "node scripts/retirement-rehearsal.mjs",
-    "prebuild": "npm run audit:repository && npm run audit:architecture && npm run audit:features && npm run audit:assets && node scripts/verify-generated.mjs && npm run audit:budget:source",
+    "prebuild": "npm run audit:repository && npm run audit:parity && npm run audit:architecture && npm run audit:features && npm run audit:assets && node scripts/verify-generated.mjs && npm run audit:budget:source",
     "build": "vite build",
     "build:domain": "vite build --config vite.domain.config.mjs --logLevel error",
     "preview": "vite preview --host 127.0.0.1",
@@ -39,7 +39,8 @@
     "test:e2e": "node --test --test-force-exit tests/e2e/published-app.test.cjs",
     "build:domain:legacy": "npm run build:domain && node scripts/publish-domain.mjs",
     "audit:training-source": "node scripts/assemble-legacy-training.mjs --check",
-    "audit:training-menu": "node scripts/generate-training-menu.mjs --check"
+    "audit:training-menu": "node scripts/generate-training-menu.mjs --check",
+    "audit:parity": "node scripts/audit-dv4-parity.mjs"
   },
   "devDependencies": {
     "postcss": "8.5.33",
