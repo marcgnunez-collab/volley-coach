@@ -55,7 +55,7 @@ test('DV4 reception filter respects rival team, rotation and custom formula prof
  const m={id:1,sets:[{number:1,rallies:[rally(1,6,[a('opponent','R','#'),a('opponent','A','#'),a('ours','R','#'),a('opponent','A','='),a('opponent','R','+')]),rally(2,5,[a('opponent','R','+'),a('opponent','A','+')])]}]};
  const p=defaultFormulaProfile();p.rules.A.efficiency={positive:'#',negative:'='};
  const f={team:'opponent',skill:'A',rotation:6,reception:{relation:'included',grades:['#']}};const r=calc(m,f,p);assert.equal(r.recorded,2);assert.equal(r.rows[0].efficiencyPct,0);assert.equal(calc(m,{...f,reception:{relation:'previous',grades:['#']}}).recorded,1);
- const ui=fs.readFileSync(path.resolve(__dirname,'../../src/features/analytics/formula-profiles/formula-panel.ts'),'utf8');assert.ok(ui.includes('Ataque condicionado por recepción'));assert.ok(ui.includes('receptionGrade.disabled=!active'));
+ const ui=fs.readFileSync(path.resolve(__dirname,'../../src/features/analytics/formula-profiles/formula-panel.ts'),'utf8');assert.ok(ui.includes('Ataque condicionado por recepción'));assert.ok(ui.includes('receptionGrade.disabled=pointView()||!active'));
 });
 
 // Independent oracle: count original records directly, without calling the
@@ -150,4 +150,15 @@ test('possession matcher does not cross unknown or missing possession, invalid i
  const {createPossessionRelationMatcher}=load('src/features/analytics/analysis-query.ts');const c=(team,pos,skill)=>({team,possessionKey:pos,skill});const contacts=[c('opponent','1','E'),c('ours','2','A'),c('ours','3','A'),c(null,null,'D'),c('opponent','4','E'),c('ours',null,'A'),c('opponent','5','E')];
  const match=createPossessionRelationMatcher(contacts,'previous-possession',c=>c.skill==='E');assert.deepEqual(contacts.map((_,i)=>match(i)),[false,true,false,false,false,false,false]);assert.throws(()=>match(-1),/Índice/);assert.throws(()=>createPossessionRelationMatcher(contacts,'previous',()=>true),/posesión/);
  const ui=fs.readFileSync(path.resolve(__dirname,'../../src/features/analytics/formula-profiles/formula-panel.ts'),'utf8');assert.ok(ui.includes('Fase de juego'));assert.ok(ui.includes('Posesión rival'));assert.ok(ui.includes('opponentPossession},p'));assert.ok(ui.includes('possessionRelation,possessionSkill,possessionGrade]'));
+});
+
+test('Point Analysis: one point per confirmed rally, complementary codes and nested errors',()=>{
+ const {calculatePointAnalysis}=load('src/features/analytics/analysis-operations.ts');
+ const r=(servingBefore,winner,actions,rotationBefore=1,opponentRotationBefore=6)=>({servingBefore,winner,actions,rotationBefore,opponentRotationBefore});
+ const m={id:1,sets:[{number:1,rallies:[r('ours','ours',[a('ours','S','#'),a('opponent','R','=')]),r('ours','ours',[a('ours','S','+'),a('opponent','A','/'),a('ours','B','#')]),r('ours','ours',[a('ours','S','+'),a('opponent','A','=')]),r('ours','ours',[a('opponent','E','=')]),r('ours','ours',[a('ours','A','#'),a('opponent','D','=')]),r('ours','ours',[]),r('ours','opponent',[a('opponent','A','#')]),r('opponent','opponent',[a('opponent','S','#')],2,5),r('opponent','ours',[a('ours','A','#')],2,5),r(null,'ours',[a('ours','A','#')],null,4),r('ours',null,[a('ours','S','#')]),r('ours','ours',[a('ours','A','#'),a('opponent','A','=')]),r('ours','ours',[a('opponent','A','/')])]}]};
+ const before=JSON.stringify(m),data=normalizeAnalysisMatch(m),f={reference:'ours',set:null,rotation:null,detail:false},result=calculatePointAnalysis(data,f),[own,rival]=result.rows;
+ assert.deepEqual(own.breakPoint,{attempts:9,won:8,lost:1,percent:88.9});assert.deepEqual(own.sideOut,{attempts:2,won:1,lost:1,percent:50});assert.deepEqual(own.causes,{ace:1,attack:1,block:1,attackError:1,otherError:1,unknown:3});assert.equal(own.opponentErrors,2);assert.equal(rival.breakPoint.won,1);assert.equal(rival.sideOut.won,1);assert.equal(result.unknownWinner,1);assert.equal(result.unknownRotation,1);assert.equal(own.unknownServe,1);
+ for(const row of result.rows)assert.equal(Object.values(row.causes).reduce((a,b)=>a+b,0),row.breakPoint.won);
+ const detail=calculatePointAnalysis(data,{...f,detail:true});assert.equal(detail.rows.length,14);for(const side of ['ours','opponent']){const rows=detail.rows.filter(r=>r.team===side),base=result.rows.find(r=>r.team===side);assert.equal(rows.reduce((n,r)=>n+r.breakPoint.attempts,0),base.breakPoint.attempts);assert.equal(rows.reduce((n,r)=>n+r.sideOut.won,0),base.sideOut.won);}
+ assert.equal(calculatePointAnalysis(data,{...f,reference:'opponent',rotation:5}).rows[1].breakPoint.won,1);assert.equal(calculatePointAnalysis(data,{...f,set:99}).rows[0].breakPoint.percent,null);assert.throws(()=>calculatePointAnalysis(data,{...f,rotation:7}),/Filtro/);assert.equal(JSON.stringify(m),before);
 });

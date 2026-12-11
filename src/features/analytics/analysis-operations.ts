@@ -101,6 +101,53 @@ export function calculateAnalysisPoints(rows:readonly NormalizedRally[]|null|und
  return {closed:phases.closed,unknownServe:phases.unknownServe,k1:calc(phases.sideOut),k2:calc(phases.breakPoint)};
 }
 
+/** Point Analysis (DV4 9.5.6): one confirmed point per rally. Attribution is
+ * conservative; opponent attack errors are a subset of all opponent errors. */
+export const POINT_CAUSES=['ace','attack','block','attackError','otherError','unknown'] as const;
+export type PointCause=typeof POINT_CAUSES[number];
+function pointCause(r:NormalizedRally):PointCause{
+ const winner=r.winner;if(!winner)return 'unknown';
+ const actions=r.contacts;
+ const classify=(c:NormalizedContact):PointCause|null=>{
+  if(!c.team||!c.skill||!c.evaluation)return null;
+  if(c.team===winner&&c.evaluation==='#')return c.skill==='S'?'ace':c.skill==='A'?'attack':c.skill==='B'?'block':null;
+  if(c.team!==winner&&c.evaluation==='=')return c.skill==='A'?'attackError':'otherError';
+  return null;
+ };
+ const last=actions.at(-1);if(!last?.team||!last.skill||!last.evaluation)return 'unknown';
+ const prev=actions.at(-2);
+ const paired=(a:NormalizedContact,b:NormalizedContact):PointCause|null=>{
+  if(a.team!==winner||!b.team||b.team===winner||a.evaluation!=='#')return null;
+  if(a.skill==='S'&&b.skill==='R'&&b.evaluation==='=')return 'ace';
+  if(a.skill==='A'&&b.skill==='D'&&b.evaluation==='=')return 'attack';
+  if(a.skill==='B'&&b.skill==='A'&&b.evaluation==='/')return 'block';
+  return null;
+ };
+ const pair=prev&&(paired(prev,last)||paired(last,prev));
+ const cause=pair||classify(last);if(!cause)return 'unknown';
+ // Earlier terminal evidence may indicate a malformed or concatenated rally.
+ if(actions.slice(0,pair?-2:-1).some(c=>classify(c)!==null||((c.skill==='A'||c.skill==='S'||c.skill==='B')&&c.evaluation==='#')||c.evaluation==='='||c.skill==='A'&&c.evaluation==='/'))return 'unknown';
+ return cause;
+}
+export function calculatePointAnalysis(data:Pick<NormalizedAnalysis,'rallies'>,filter:{reference:Team;set:number|null;rotation:number|null;detail:boolean}){
+ if(!team(filter.reference)||filter.set!==null&&(!Number.isInteger(filter.set)||filter.set<1)||filter.rotation!==null&&(!Number.isInteger(filter.rotation)||filter.rotation<1||filter.rotation>6)||typeof filter.detail!=='boolean')throw Error('Filtro de puntos inválido');
+ const selected=data.rallies.filter(r=>filter.set===null||r.set===filter.set);
+ const rot=(r:NormalizedRally)=>filter.reference==='ours'?r.ownRotation:r.rivalRotation;
+ const rows=[];
+ const buckets=filter.detail?(filter.rotation===null?[1,2,3,4,5,6,null]:[filter.rotation]):[filter.rotation];
+ for(const rotation of buckets){
+  const rallies=selected.filter(r=>r.closed&&(filter.detail||filter.rotation!==null?rot(r)===rotation:true));
+  if(filter.detail&&rotation===null&&!rallies.length)continue;
+  for(const side of ['ours','opponent'] as const){
+   const phases=emptyPhaseTotals(),causes:Record<PointCause,number>={ace:0,attack:0,block:0,attackError:0,otherError:0,unknown:0};
+   for(const r of rallies){recordPhase(phases,r.serving,r.winner,side);if(r.serving===side&&r.winner===side)causes[pointCause(r)]++;}
+   const rate=({attempts,won}:PhaseCounts)=>({attempts,won,lost:attempts-won,percent:pct(won,attempts)});
+   rows.push({team:side,rotation,sideOut:rate(phases.sideOut),breakPoint:rate(phases.breakPoint),causes,opponentErrors:causes.attackError+causes.otherError,unknownServe:phases.unknownServe});
+  }
+ }
+ return {rows,unknownWinner:selected.filter(r=>!r.closed).length,unknownRotation:selected.filter(r=>r.closed&&rot(r)===null).length};
+}
+
 export function inspectAnalysisCoverage(data:NormalizedAnalysis):CoverageSummary{
  const all=data.contacts,bySkill:SkillCoverage[]=[];
  for(const s of ['S','R','E','A','B','D']){
