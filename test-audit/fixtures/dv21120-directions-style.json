@@ -1,0 +1,6 @@
+[
+  {
+    "active": "/* V21.12.0 · Directions Chart Pro, within the existing analysis owner. */\n#scout-analysis.vc19310-active .vc193195-direction-layout{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;align-items:start}\n#scout-analysis.vc19310-active .vc193195-direction-card{display:grid;gap:7px;min-width:0;text-align:center}\n#scout-analysis.vc19310-active .vc193195-directions-svg{display:block;width:100%;max-width:245px;height:auto;margin:0 auto;background:#fff}\n#scout-analysis.vc19310-active .vc193195-path{cursor:pointer}\n#scout-analysis.vc19310-active .vc193195-path:hover{opacity:1}\n#scout-analysis.vc19310-active .vc193195-direction-legend{display:flex;flex-wrap:wrap;gap:12px;padding:8px 10px;background:#fff;border:1px solid #dce5ee;border-radius:6px}\n#scout-analysis.vc19310-active .vc193195-direction-legend span{display:inline-flex;gap:5px;align-items:center;font-size:11px}\n#scout-analysis.vc19310-active .vc193195-direction-legend i{width:16px;height:4px;display:inline-block}\n#scout-analysis.vc19310-active .vc193195-direction-summary{font-size:10px;font-variant-numeric:tabular-nums;color:#435870;line-height:1.5}\n",
+    "original": ""
+  }
+]

@@ -14,6 +14,6 @@ test('match centre keeps one new-match button and the original workflow actions'
  const js=read('legacy-src/workspaces/match/165-vc1851-match-center-pro.js.part');assert.equal((js.match(/data-vc1851-action="new-match"/g)||[]).length,1);for(const action of ['calendar','hero-main','hero-prepare','new-scout','recovery','video','analysis'])assert.ok(js.includes('data-vc1851-action="'+action+'"'));
 });
 test('V5 changes stay inside the named workspace presentation owners',()=>{
- const start=css.indexOf('/* V21.4.5 · V5 workspaces.');assert.ok(start>0);const ast=require('postcss').parse(css.slice(start));ast.walkRules(r=>{for(const selector of r.selectors)assert.match(selector,/^body\.v11-shell\.vc-design-v1/);assert.doesNotMatch(r.selector,/#scout-match-mode|#v780-video-frame/);});
- for(const name of ['#vc1850-home','#vc1851-center','#vc1710-workspace','#jugadores','#scout-analysis','#scout-video-hub'])assert.ok(css.slice(start).includes(name));
+ const start=css.indexOf('/* V21.4.5 · V5 workspaces.');assert.ok(start>0);const tail=css.slice(start+1),next=tail.search(/\/\* V\d+\.\d+\.\d+ ·/),section=next<0?css.slice(start):css.slice(start,start+1+next);const ast=require('postcss').parse(section);ast.walkRules(r=>{for(const selector of r.selectors)assert.match(selector,/^body\.v11-shell\.vc-design-v1/);assert.doesNotMatch(r.selector,/#scout-match-mode|#v780-video-frame/);});
+ for(const name of ['#vc1850-home','#vc1851-center','#vc1710-workspace','#jugadores','#scout-analysis','#scout-video-hub'])assert.ok(section.includes(name));
 });

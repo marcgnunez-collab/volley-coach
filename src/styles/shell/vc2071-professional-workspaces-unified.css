@@ -948,3 +948,13 @@ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready :is(.vc183-screen-headi
 #scout-analysis.vc19310-active .vc193195-targets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 #scout-analysis.vc19310-active .vc193195-targets button{display:grid;gap:4px;min-width:0;min-height:68px;white-space:normal;text-align:left}
 #scout-analysis.vc19310-active .vc193195-targets button[aria-pressed="true"],#scout-analysis.vc19310-active .vc193195-noquad[aria-pressed="true"],#scout-analysis.vc19310-active .vc193195-missing[aria-pressed="true"]{outline:2px solid #1769c3;outline-offset:-2px}
+/* V21.12.0 · Directions Chart Pro, within the existing analysis owner. */
+#scout-analysis.vc19310-active .vc193195-direction-layout{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;align-items:start}
+#scout-analysis.vc19310-active .vc193195-direction-card{display:grid;gap:7px;min-width:0;text-align:center}
+#scout-analysis.vc19310-active .vc193195-directions-svg{display:block;width:100%;max-width:245px;height:auto;margin:0 auto;background:#fff}
+#scout-analysis.vc19310-active .vc193195-path{cursor:pointer}
+#scout-analysis.vc19310-active .vc193195-path:hover{opacity:1}
+#scout-analysis.vc19310-active .vc193195-direction-legend{display:flex;flex-wrap:wrap;gap:12px;padding:8px 10px;background:#fff;border:1px solid #dce5ee;border-radius:6px}
+#scout-analysis.vc19310-active .vc193195-direction-legend span{display:inline-flex;gap:5px;align-items:center;font-size:11px}
+#scout-analysis.vc19310-active .vc193195-direction-legend i{width:16px;height:4px;display:inline-block}
+#scout-analysis.vc19310-active .vc193195-direction-summary{font-size:10px;font-variant-numeric:tabular-nums;color:#435870;line-height:1.5}

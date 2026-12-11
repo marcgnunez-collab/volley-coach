@@ -93,7 +93,7 @@ test('V20.14.0 emits 23 byte-exact workspace assets without tracked duplicates',
   const bytes=renderClassicAsset(root,name);
   let historical=bytes.toString('utf8');
   const project=require('../../test-audit/fixtures/dv229-historical.cjs').workspace;
-  for(const segment of name==='132-vc1642-video-studio-pro.js'?['120-vc1613-zone-board.js','131-vc1641-code-assistant.js']:name==='vc2073-diagnostics-unified.js'?['231-vc2051-scouting-expert.js']:name==='198-vc193161-distribution-intelligence.js'?[name]:name==='vc2075-analysis-ui-unified.js'?['191-vc19310-professional-analysis-architecture.js']:[]){
+  for(const segment of name==='132-vc1642-video-studio-pro.js'?['120-vc1613-zone-board.js','131-vc1641-code-assistant.js']:name==='vc2073-diagnostics-unified.js'?['231-vc2051-scouting-expert.js']:name==='198-vc193161-distribution-intelligence.js'?[name]:name==='vc2075-analysis-ui-unified.js'?['206-vc193195-professional-tactical-tables.js','191-vc19310-professional-analysis-architecture.js']:[]){
    const begin='SOURCE_BEGIN:'+segment+' */\n',end='\n/*';const a=historical.indexOf(begin)+begin.length;const b=historical.indexOf(end+' VC'+(name.startsWith('132')?'20714':name.startsWith('198')?'20718':name==='vc2075-analysis-ui-unified.js'?'2075':'2073')+'_SOURCE_END:'+segment+' */',a);
    assert.ok(a>=begin.length&&b>a);historical=historical.slice(0,a)+project(segment,historical.slice(a,b))+historical.slice(b);
   }

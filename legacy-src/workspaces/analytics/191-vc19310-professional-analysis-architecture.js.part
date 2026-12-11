@@ -304,7 +304,7 @@
    node._vc19310VideoKeys=actionKeys;
    if(state.space==='video'){win.VC_VIDEO_SCORE_19312?.updatePreview?.(node,r);if(win.VC_INTEGRATED_VIDEO_19314){const result=win.VC_INTEGRATED_VIDEO_19314.select?.(win,ctx?.match,r,{play:autoplay});win.VC_INTEGRATED_VIDEO_19314.selectionFeedback?.(node,r,result||{ok:false});}}
   }
-  view.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!node?.contains(b))return;
+  view.addEventListener('click',e=>{const b=e.target.closest(state.space==='court'?'button,[data-vc193195-path]':'button');if(!b||!node?.contains(b))return;
    if(state.space==='atlas'){
     const current=findContext();if(!current?.match||JSON.stringify([current.match.id,current.team,current.set,current.rotation,current.phase])!==state.analysisIdentity){paint();setStatus('El contexto de análisis ha cambiado. Selecciona de nuevo.');return;}
     if(b.dataset.vc2130Reset!==undefined){state.atlas=atlasDefaults();paint();return;}
