@@ -228,5 +228,6 @@
   "vc21104-connections.test.cjs",
   "vc21105-advanced-setter.test.cjs",
   "vc21110-zone-chart.test.cjs",
-  "vc21120-directions-chart.test.cjs"
+  "vc21120-directions-chart.test.cjs",
+  "vc21121-directions-visual.test.cjs"
 ]

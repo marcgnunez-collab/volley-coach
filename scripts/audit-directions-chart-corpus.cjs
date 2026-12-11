@@ -9,7 +9,7 @@ const cache=new Map();function load(file){file=path.resolve(root,file);if(cache.
 const {normalizeAnalysisMatch,createAnalysisRotationSelector}=load('src/features/analytics/analysis-normalizer.ts');
 const {summarizeDVReference:reference}=load('src/domain/dv-reference-statistics.ts');
 function files(d){return fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?files(path.join(d,e.name)):e.isFile()&&/\.dvw$/i.test(e.name)?[path.join(d,e.name)]:[]);}
-const seen=new Set(),rejected=[],totals={imported:0,contacts:0,serves:0,attacks:0,zone:0,cone:0,conflict:0,incomplete:0,groupChecks:0,phaseChecks:0};
+const seen=new Set(),rejected=[],totals={imported:0,contacts:0,serves:0,attacks:0,zone:0,cone:0,conflict:0,incomplete:0,groupChecks:0,phaseChecks:0,panelChecks:0,observedPairs:0};
 for(const file of files(dir).sort()){
  const bytes=fs.readFileSync(file),sha256=createHash('sha256').update(bytes).digest('hex');if(seen.has(sha256))continue;seen.add(sha256);
  let match;try{match=audit.nativeDVW(audit.parseDVW(audit.decodeDVW(bytes)),'home','DMY').match;}catch(e){rejected.push({sha256,error:e.message});continue;}
@@ -21,8 +21,9 @@ for(const file of files(dir).sort()){
    assert.equal(m.sample.length,contacts.length);assert.equal(m.stats.reference,reference(contacts,skill).referencePct);
    const validZone=z=>Number.isInteger(z?.zone)&&z.zone>=1&&z.zone<=9;
    const expected={zone:0,cone:0,conflict:0,incomplete:0};for(const c of contacts){const a=validZone(c.fields.startZone),b=validZone(c.fields.endZone),cone=/^[1-8]$/.test(c.fields.endCone);expected[cone&&b?'conflict':cone?'cone':a&&b?'zone':'incomplete']++;}assert.deepEqual(m.coverage,expected);
+   for(const x of m.sample)if(x.kind==='zone'&&api.observedPoint(x.contact.fields.startCoordinate,x.start)&&api.observedPoint(x.contact.fields.endCoordinate,x.end,true))totals.observedPairs++;
    totals.contacts+=contacts.length;totals[skill==='S'?'serves':'attacks']+=contacts.length;for(const k of Object.keys(expected))totals[k]+=expected[k];
-   for(const layout of ['combined','rotation','origin','combo']){const filters={...f,dirLayout:layout},view=api.directionModel(projection,team,filters,reference,select,entries);assert.equal(view.panels.reduce((n,g)=>n+g.stats.total,0),contacts.length);for(const g of view.list){const selected=api.directionModel(projection,team,{...filters,dirFocus:g.key},reference,select,entries);assert.deepEqual(selected.filtered.map(x=>x.contact.key),g.items.map(x=>x.contact.key));assert.deepEqual(new Set(selected.rallies.map(r=>r.key)),new Set(g.items.map(x=>x.contact.rallyKey)));totals.groupChecks++;}}
+   for(const layout of ['combined','rotation','origin','combo']){const filters={...f,dirLayout:layout},view=api.directionModel(projection,team,filters,reference,select,entries);assert.equal(view.panels.reduce((n,g)=>n+g.stats.total,0),contacts.length);for(const panel of view.panels){const selected=api.directionModel(projection,team,{...filters,dirPanel:panel.key},reference,select,entries);assert.deepEqual(new Set(selected.filtered.map(x=>x.contact.key)),new Set(panel.items.map(x=>x.contact.key)));assert.deepEqual(new Set(selected.rallies.map(r=>r.key)),new Set(panel.items.map(x=>x.contact.rallyKey)));totals.panelChecks++;}for(const g of view.list){const selected=api.directionModel(projection,team,{...filters,dirFocus:g.key},reference,select,entries);assert.deepEqual(selected.filtered.map(x=>x.contact.key),g.items.map(x=>x.contact.key));assert.deepEqual(new Set(selected.rallies.map(r=>r.key)),new Set(g.items.map(x=>x.contact.rallyKey)));totals.groupChecks++;}}
    if(skill==='A')for(const phase of ['reception','dig','freeball','unknown']){const wanted=contacts.filter(c=>(byAttack.get(c.key)?.phase||'unknown')===phase);assert.deepEqual(api.directionModel(projection,team,{...f,dirPhase:phase},reference,select,entries).sample.map(x=>x.contact.key),wanted.map(c=>c.key));totals.phaseChecks++;}
   }
  }

@@ -1,3 +1,4 @@
+import {defaultFormulaProfile,evaluateFormulaProfile,formatFormulaIndex,type FormulaSkill} from '../../domain/dv-formula-profile';
 import {summarizeDVReference,type DVSkill,type DVRule,type DVReferenceSummary} from '../../domain/dv-reference-statistics';
 /* V20.5.25 · Read-only bridge for Data Engine filtering, evaluation and coverage.
  * Instrumentation contains numbers only; it never keeps native scouting data.
@@ -27,6 +28,7 @@ export interface AnalysisOperationsBridge{
  readonly coverage:(data:NormalizedAnalysis)=>CoverageSummary;
  readonly reconcile:(data:Pick<NormalizedAnalysis,'rallies'>,previous:unknown,teamId:unknown)=>PointsReconciliation|null;
  readonly reference:(contacts:readonly NormalizedContact[],skill:DVSkill,rule?:DVRule)=>DVReferenceSummary;
+ readonly referenceIndex:(contacts:readonly NormalizedContact[],skill:FormulaSkill)=>string;
  readonly diagnostics:()=>Readonly<AnalysisOperationDiagnostics>;
 }
 export type AnalysisOperationsWindow=Window&{
@@ -58,6 +60,7 @@ export function installAnalysisOperationsBridge(win:AnalysisOperationsWindow):Re
    else reconciliations++;
   }
  };
+ const indexProfile=defaultFormulaProfile();
  const bridge:Readonly<AnalysisOperationsBridge>=Object.freeze({
   VERSION:'20.5.25',readOnly:true,
   filter:(data:NormalizedAnalysis,filters:AnalysisEngineFilters={})=>measure('filter',()=>filterAnalysis(data,filters)),
@@ -72,6 +75,7 @@ export function installAnalysisOperationsBridge(win:AnalysisOperationsWindow):Re
   reconcile:(data:Pick<NormalizedAnalysis,'rallies'>,previous:unknown,teamId:unknown)=>
    measure('reconcile',()=>reconcileAnalysisPoints(data,previous,teamId)),
   reference:(contacts:readonly NormalizedContact[],skill:DVSkill,rule?:DVRule)=>summarizeDVReference(contacts,skill,rule),
+  referenceIndex:(contacts:readonly NormalizedContact[],skill:FormulaSkill)=>formatFormulaIndex(evaluateFormulaProfile(contacts,skill,indexProfile).index,indexProfile.format),
   diagnostics:()=>Object.freeze({readOnly:true as const,operations,filters,evaluations,points,
    coverage,reconciliations,failures,slowOperations,lastMs,
    averageMs:Math.round(averageMs*100)/100,maxMs,budgetMs:16 as const})
