@@ -1,3 +1,4 @@
+import {createStudioPanelSizing} from './studio-panel-sizing.mjs';
 import {createTrajectoryPanel} from './trajectory-panel.mjs';
 /** Single native scouting surface. Presentation only: keep video, input, court,
  * history and all existing registration/save handlers mounted and unchanged. */
@@ -52,8 +53,9 @@ export function installUnifiedStudio(win){
  for(const [key,label] of variants){const b=btn(label,'vc2171-layout-'+key,()=>setLayout(key));b.dataset.layout=key;layouts.append(b);}
  const layoutSelect=make('select','','vc2173-layout-select');layoutSelect.setAttribute('aria-label','Distribución del scouting');for(const [key,caption] of variants){const option=make('option',caption);option.value=key;layoutSelect.append(option);}layoutSelect.value=layout;layoutSelect.addEventListener('change',()=>setLayout(layoutSelect.value));layouts.prepend(layoutSelect);
  const label=make('label','Paneles '),select=make('select','','vc2171-width');select.setAttribute('aria-label','Ancho de paneles laterales');
- for(const [key,copy] of [['compact','Estrechos'],['standard','Normales'],['wide','Anchos']]){const o=make('option',copy);o.value=key;select.append(o);}select.value=width;select.addEventListener('change',()=>{width=select.value;sync();});label.append(select);layouts.append(label);
+ for(const [key,copy] of [['compact','Estrechos'],['standard','Normales'],['wide','Anchos']]){const o=make('option',copy);o.value=key;select.append(o);}select.value=width;select.addEventListener('change',()=>{width=select.value;panelSizing.clearWidth();sync();});label.append(select);layouts.append(label);
  const focusVideo=btn('Ampliar vídeo','vc2173-video-focus',()=>{if(layout!=='dv4')return;videoFocus=!videoFocus;if(videoFocus)zonesOpen=false;sync();});layouts.append(focusVideo);
+ const panelSizing=createStudioPanelSizing(win,{drawer,active:()=>active()&&layout==='dv4'&&!videoFocus&&!zonesOpen,preset:()=>width,fit});layouts.append(panelSizing.button);
  const full=btn('Pantalla completa','vc2171-full',()=>{void toggleFull();});layouts.append(full);
  const status=make('span','','vc2171-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
  bar.append(sources,layouts,status);drawer.prepend(bar);
@@ -105,7 +107,7 @@ export function installUnifiedStudio(win){
  const trajectoryButton=btn('Trayectoria','vc2176-open',()=>{if(layout!=='dv4')return;if(trajectory.isOpen()){trajectory.close();return;}setZones(true);if(!trajectory.open())status.textContent='Selector de zonas no disponible. Reintenta.';});commandRail.append(trajectoryButton);
  const timeoutOwn=btn('T propio','vc2173-timeout-own',()=>prepareTimeout('ours',shownSnapshot)),timeoutRival=btn('T rival','vc2173-timeout-rival',()=>prepareTimeout('opponent',shownSnapshot)),eventsButton=btn('Historial','vc2173-events',showEvents);commandRail.append(timeoutOwn,timeoutRival,eventsButton);
  function setZones(open){trajectory.close();zonesOpen=!!open;if(zonesOpen)videoFocus=false; if(zonesOpen)nativeZoneTab()?.click();sync();}
- function fit(){if(!active()||layout!=='dv4')return;const top=Math.max(0,drawer.getBoundingClientRect().top);const height=Math.max(480,Math.floor((win.innerHeight||768)-top-8));const controlRect=control.getBoundingClientRect(),rosterRect=rosterGrid.getBoundingClientRect();const inset=Math.max(0,Math.round(rosterRect.top-controlRect.top));const margin=inset+'px';if(drawer.style.getPropertyValue('--vc2172-zone-top')!==margin)drawer.style.setProperty('--vc2172-zone-top',margin);const value=height+'px';if(drawer.style.getPropertyValue('--vc2172-height')!==value)drawer.style.setProperty('--vc2172-height',value);}
+ function fit(){if(!active()||layout!=='dv4')return;const top=Math.max(0,drawer.getBoundingClientRect().top);const height=Math.max(480,Math.floor((win.innerHeight||768)-top-8));panelSizing.update(height);const controlRect=control.getBoundingClientRect(),rosterRect=rosterGrid.getBoundingClientRect();const inset=Math.max(0,Math.round(rosterRect.top-controlRect.top));const margin=inset+'px';if(drawer.style.getPropertyValue('--vc2172-zone-top')!==margin)drawer.style.setProperty('--vc2172-zone-top',margin);const value=height+'px';if(drawer.style.getPropertyValue('--vc2172-height')!==value)drawer.style.setProperty('--vc2172-height',value);}
  win.addEventListener('resize',fit);win.addEventListener('scroll',fit,{passive:true});
  let lastControl='';
  function renderControl(){
@@ -143,7 +145,7 @@ export function installUnifiedStudio(win){
   for(const el of [file,camera])if(el.parentElement!==sources)sources.append(el);
  }
  function restoreActions(){for(const [el,anchor] of anchors){if(anchor.parentNode){anchor.replaceWith(el);}else el.remove();}anchors.clear();}
- function sync(){const on=active();d.body.classList.toggle('vc2171-unified',on);bar.hidden=!on;
+ function sync(){const on=active();d.body.classList.toggle('vc2171-unified',on);bar.hidden=!on;panelSizing.sync(on&&layout==='dv4'&&!videoFocus&&!zonesOpen);
   if(!on){trajectory.close();restoreActions();drawer.removeAttribute('data-vc2172-zones');drawer.removeAttribute('data-vc2173-focus');return;}
   if(layout!=='dv4'||!zonesOpen)trajectory.close();trajectoryButton.hidden=layout!=='dv4';
   drawer.dataset.vc2171Layout=layout;drawer.dataset.vc2171Width=width;layoutSelect.value=layout;

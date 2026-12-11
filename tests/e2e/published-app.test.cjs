@@ -73,6 +73,21 @@ test('published app: create match, register a real quick code, award and undo a 
   assert.deepEqual(geometry.overlaps,[],'Native DV4 workbench panels do not overlap');
   assert.equal(await evaluate(`(()=>{const r=id=>document.getElementById(id).getBoundingClientRect(),m=r('vc2171-match-control'),v=r('v800-video-frame'),h=r('vc212-code-history'),c=r('v113-video-code');return m.bottom<=v.top+1&&v.right<=h.left+1&&v.bottom<=c.top+1&&v.height>=90;})()`),true,'Video below match control, codes at right and input below video');
   assert.equal(geometry.unique,true,'Only one native code input');
+  // V21.7.19: resizing is presentation-only and reset returns to the native grid.
+  const originalSizes=await evaluate(`(()=>{const v=document.getElementById('v800-video-frame').getBoundingClientRect(),h=document.getElementById('vc212-code-history').getBoundingClientRect();return [v.width,v.height,h.width];})()`);
+  await evaluate(`(()=>{window.__vc21719Nodes=['v800-live-video','v113-video-code','vc1613-board','vc212-code-history'].map(id=>document.getElementById(id));document.getElementById('vc21719-adjust').click();return true;})()`);
+  await until(`document.getElementById('vc21719-panel-settings').open`);
+  await evaluate(`(()=>{const w=document.getElementById('vc21719-history-width'),h=document.getElementById('vc21719-control-height');w.value='38';w.dispatchEvent(new Event('input',{bubbles:true}));h.value='190';h.dispatchEvent(new Event('input',{bubbles:true}));return true;})()`);
+  await settleLayout();
+  assert.equal(await evaluate(`(()=>{const d=document.getElementById('v112-video-drawer');return d.style.getPropertyValue('--vc21719-history')==='38%'&&d.style.getPropertyValue('--vc21719-control')==='190px';})()`),true);
+  assert.ok(await evaluate(`document.getElementById('vc212-code-history').getBoundingClientRect().width>${originalSizes[2]}`),'Custom width changes the native code panel');
+  assert.deepEqual(await evaluate(panels),{visible:true,overlaps:[],unique:true},'Resized panels must not overlap');
+  await evaluate(`(()=>{const d=document.getElementById('vc21719-panel-settings');Array.from(d.querySelectorAll('button')).find(b=>b.textContent==='Restablecer').click();Array.from(d.querySelectorAll('button')).find(b=>b.textContent==='Listo').click();return true;})()`);
+  await settleLayout();
+  assert.equal(await evaluate(`['v800-live-video','v113-video-code','vc1613-board','vc212-code-history'].every((id,i)=>document.getElementById(id)===window.__vc21719Nodes[i])`),true,'No native controls replaced by resizing');
+  assert.deepEqual(await evaluate(state),initial,'Panel resizing cannot change the match');
+  const resetSizes=await evaluate(`(()=>{const v=document.getElementById('v800-video-frame').getBoundingClientRect(),h=document.getElementById('vc212-code-history').getBoundingClientRect();return [v.width,v.height,h.width];})()`);
+  assert.ok(resetSizes.every((n,i)=>Math.abs(n-originalSizes[i])<1),'Reset restores original panel sizes');
   // V21.7.5: explicit persistent analyst settings, not part of match state.
   await until(`!!document.getElementById('vc217-video-codes')`);
   await evaluate(`document.getElementById('vc217-video-codes').click();true`);
