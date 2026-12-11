@@ -221,5 +221,6 @@
   "vc21720-dv4-parity-audit.test.cjs",
   "vc2180-contact-statistics.test.cjs",
   "vc2181-formula-profiles.test.cjs",
-  "vc2182-skill-statistics.test.cjs"
+  "vc2182-skill-statistics.test.cjs",
+  "vc21101-reception-distribution.test.cjs"
 ]
