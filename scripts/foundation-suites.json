@@ -224,5 +224,6 @@
   "vc2182-skill-statistics.test.cjs",
   "vc21101-reception-distribution.test.cjs",
   "vc21102-consecutive-distribution.test.cjs",
-  "vc21103-setter-call-distribution.test.cjs"
+  "vc21103-setter-call-distribution.test.cjs",
+  "vc21104-connections.test.cjs"
 ]
