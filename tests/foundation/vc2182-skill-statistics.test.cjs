@@ -119,8 +119,15 @@ if(process.env.VC_DVW_AUDIT_FILES)test('local DVW corpus: direct source-code cou
   for(const side of ['home','away']){
    const native=api.nativeDVW(parsed,side,'DMY');const records=[];
    for(const line of lines.slice(start+1)){if(/^\[/.test(line))break;const fields=line.split(';'),code=fields[0].match(/^([*a])(\d{2})([SREABDF])([A-Z~])([#+!\-/=])/);if(!code)continue;
-    const home=code[1]==='*';records.push({team:home===(side==='home')?'ours':'opponent',skill:code[3],evaluation:code[5],set:Number(fields[8]),rotation:Number(fields[home?9:10])});}
-   assert.equal(records.length,native.contacts);const comparisons=assertRawCounts(records,native.match);t.diagnostic(`${path.basename(file)} (${side}): ${records.length} contacts, ${comparisons} grade comparisons`);
+    const home=code[1]==='*';records.push({team:home===(side==='home')?'ours':'opponent',skill:code[3],evaluation:code[5],set:Number(fields[8]),rotation:Number(fields[home?9:10]),opponentRotation:Number(fields[home?10:9])});}
+   assert.equal(records.length,native.contacts);const comparisons=assertRawCounts(records,native.match);
+   const data=normalizeAnalysisMatch(native.match),profile=defaultFormulaProfile();let matchups=0;
+   for(const team of ['ours','opponent'])for(let rotation=1;rotation<=6;rotation++)for(let opponentSetterPosition=1;opponentSetterPosition<=6;opponentSetterPosition++){
+    const expected=records.filter(r=>r.team===team&&r.rotation===rotation&&r.opponentRotation===opponentSetterPosition).length;
+    const actual=calculateSkillStatistics(data,{...base,team,rotation,opponentSetterPosition,rotationBasis:'setter'},profile,{view:'team',match:native.match});
+    assert.equal(actual.recorded,expected,JSON.stringify({file,side,team,rotation,opponentSetterPosition}));matchups++;
+   }
+   t.diagnostic(`${path.basename(file)} (${side}): ${records.length} contacts, ${comparisons} grade comparisons, ${matchups} setter-position matchups`);
   }
  }
 });
@@ -161,4 +168,42 @@ test('Point Analysis: one point per confirmed rally, complementary codes and nes
  for(const row of result.rows)assert.equal(Object.values(row.causes).reduce((a,b)=>a+b,0),row.breakPoint.won);
  const detail=calculatePointAnalysis(data,{...f,detail:true});assert.equal(detail.rows.length,14);for(const side of ['ours','opponent']){const rows=detail.rows.filter(r=>r.team===side),base=result.rows.find(r=>r.team===side);assert.equal(rows.reduce((n,r)=>n+r.breakPoint.attempts,0),base.breakPoint.attempts);assert.equal(rows.reduce((n,r)=>n+r.sideOut.won,0),base.sideOut.won);}
  assert.equal(calculatePointAnalysis(data,{...f,reference:'opponent',rotation:5}).rows[1].breakPoint.won,1);assert.equal(calculatePointAnalysis(data,{...f,set:99}).rows[0].breakPoint.percent,null);assert.throws(()=>calculatePointAnalysis(data,{...f,rotation:7}),/Filtro/);assert.equal(JSON.stringify(m),before);
+});
+
+test('setter position uses the historical own lineup, not rotation number or current roles',()=>{
+ const {createAnalysisRotationSelector}=load('src/features/analytics/analysis-normalizer.ts');
+ const slots=Object.fromEntries(Array.from({length:6},(_,i)=>['p'+(i+1),i+10]));
+ const roles=Object.fromEntries(Array.from({length:6},(_,i)=>['p'+(i+1),i===3?'Colocador':'Receptor']));
+ const r=(id,change={})=>({...rally(1,6,[a('ours','A','#'),a('opponent','A','+')]),id,servingBefore:'ours',baseLineupBefore:{ours:{...slots}},lineupBefore:{ours:{...slots}},lineupRolesBefore:{ours:{...roles},opponent:{...roles}},...change});
+ const m={id:1,lineupRoles:{ours:{p1:'Colocador'}},sets:[{number:1,rallies:[r(1),r(2,{rotationBefore:2,lineupRolesBefore:{ours:{...roles,p4:'Receptor',p1:'Colocador'}}}),r(3,{lineupRolesBefore:{ours:{...roles,p1:'Colocador'}}}),r(4,{lineupBefore:{ours:{...slots,p4:99}}}),r(5,{baseLineupBefore:null}),r(6,{rotationBefore:null}),r(7,{baseLineupBefore:{ours:{...slots,p2:slots.p1}}}),r(8,{lineupRolesBefore:{ours:{...roles,p2:''}}})]}]};
+ const before=JSON.stringify(m),data=normalizeAnalysisMatch(m),select=createAnalysisRotationSelector(data,'ours','setter',m);
+ assert.deepEqual(data.rallies.map(select),[4,1,null,null,null,4,null,null]);
+ assert.deepEqual(data.rallies.map(createAnalysisRotationSelector(data,'ours')), [1,2,1,1,1,null,1,1]);
+ assert.ok(data.rallies.every(r=>createAnalysisRotationSelector(data,'opponent','setter',m)(r)===null));
+ assert.throws(()=>createAnalysisRotationSelector(data,'ours','setter',{...m,id:2}),/mismo partido/);
+ assert.throws(()=>createAnalysisRotationSelector(data,'ours','invalid',m),/Base de rotación/);
+ const filter={...base,skill:'A',rotationBasis:'setter'},p=defaultFormulaProfile();
+ const stats=calculateSkillStatistics(data,filter,p,{view:'rotation-team',match:m});
+ assert.equal(stats.recorded,8);assert.equal(stats.unknownRotationRallies,5);assert.equal(stats.rows.find(row=>row.rotation===4).recorded,2);assert.equal(stats.rows.find(row=>row.rotation===null).recorded,5);
+ assert.equal(calculateSkillStatistics(data,{...filter,rotation:4},p,{view:'team',match:m}).recorded,2);
+ const {calculatePointAnalysis}=load('src/features/analytics/analysis-operations.ts');
+ const detail=calculatePointAnalysis(data,{reference:'ours',set:null,rotation:null,detail:true,rotationBasis:'setter',match:m});
+ assert.equal(detail.unknownRotation,5);assert.equal(detail.rows.find(row=>row.team==='ours'&&row.rotation===4).breakPoint.won,2);
+ assert.equal(detail.rows.filter(row=>row.team==='ours').reduce((n,row)=>n+row.breakPoint.won,0),8);
+ assert.equal(JSON.stringify(m),before);
+});
+test('opposing setter position filters both Point Analysis and skill rows without guessing unknown positions',()=>{
+ const {calculatePointAnalysis}=load('src/features/analytics/analysis-operations.ts');
+ const m={id:3,dvImport:{schema:'vc-dvw-native/1'},sets:[{number:1,rallies:[{...rally(1,6,[a('ours','A','#'),a('opponent','A','=')]),servingBefore:'ours'}, {...rally(2,5,[a('ours','A','+')]),servingBefore:'opponent'}, {...rally(3,null,[a('ours','A','-')]),servingBefore:'ours'}]}]};
+ const data=normalizeAnalysisMatch(m),p=defaultFormulaProfile(),f={...base,skill:'A',rotationBasis:'setter',opponentSetterPosition:6};
+ const result=calculateSkillStatistics(data,f,p,{view:'rotation-team',match:m});
+ assert.equal(result.recorded,1);assert.equal(result.unknownOpponentSetterRallies,1);assert.equal(result.rows.find(row=>row.rotation===1).counts['#'],1);
+ assert.equal(calculateSkillStatistics(data,{...f,rotation:2},p,{view:'team',match:m}).recorded,0);
+ const points=calculatePointAnalysis(data,{reference:'ours',set:1,rotation:null,detail:true,rotationBasis:'setter',opponentSetterPosition:6,match:m});
+ assert.equal(points.unknownOpponentSetterRallies,1);assert.equal(points.rows.find(row=>row.team==='ours'&&row.rotation===1).breakPoint.won,1);
+ assert.equal(points.rows.find(row=>row.team==='opponent'&&row.rotation===1).sideOut.attempts,1);
+ const reverse=calculateSkillStatistics(data,{...f,team:'opponent',opponentSetterPosition:1,rotation:6},p,{view:'team',match:m});assert.equal(reverse.rows[0].counts['='],1);
+ assert.throws(()=>calculateSkillStatistics(data,{...f,opponentSetterPosition:7},p,{view:'team',match:m}),/Posición/);
+ assert.throws(()=>calculatePointAnalysis(data,{reference:'ours',set:null,rotation:null,detail:false,opponentSetterPosition:0,match:m}),/Posición/);
+ const native={...m,dvImport:undefined};const absent=calculateSkillStatistics(normalizeAnalysisMatch(native),f,p,{view:'team',match:native});assert.equal(absent.recorded,0);assert.equal(absent.unknownOpponentSetterRallies,3);
 });

@@ -4,11 +4,11 @@ import {CONTACT_GRADES,type GradeCounts,type ContactGrade} from '../../../domain
 import {FORMULA_SKILLS,evaluateFormulaProfile,type FormulaProfile,type FormulaSkill} from '../../../domain/dv-formula-profile';
 import {asList,asRecord,type Team,type Rotation} from '../../../domain/model';
 import {identifyScoutingPlayer} from '../../../shared/scouting-player-identity';
-import type {NormalizedAnalysis,NormalizedContact} from '../analysis-normalizer';
+import {createAnalysisRotationSelector,type AnalysisRotationBasis,type NormalizedAnalysis,type NormalizedContact} from '../analysis-normalizer';
 import {DV_CODE_RELATIONS,createDVCodeRelationMatcher,type DVCodeRelation,POSSESSION_RELATIONS,createPossessionRelationMatcher,rallyPlayPhase,type PlayPhase,type PossessionRelation} from '../analysis-query';
 export interface ReceptionCodeFilter {relation:DVCodeRelation;grades:readonly ContactGrade[];}
 export interface OpponentPossessionFilter {relation:PossessionRelation;skill:FormulaSkill;grades:readonly ContactGrade[];}
-export interface SkillStatisticsFilter {team:Team;set:number|null;rotation:Rotation|null;skill:FormulaSkill|null;reception?:ReceptionCodeFilter;phase?:PlayPhase;opponentPossession?:OpponentPossessionFilter;}
+export interface SkillStatisticsFilter {team:Team;set:number|null;rotation:Rotation|null;skill:FormulaSkill|null;reception?:ReceptionCodeFilter;phase?:PlayPhase;opponentPossession?:OpponentPossessionFilter;rotationBasis?:AnalysisRotationBasis;opponentSetterPosition?:Rotation;}
 
 export type StatisticsView='team'|'player'|'skill-player'|'rotation-team'|'rotation-player';
 export interface StatisticsGrouping {view:StatisticsView;splitRotation?:boolean;match?:unknown;}
@@ -36,8 +36,13 @@ export function calculateSkillStatistics(data:NormalizedAnalysis,filter:SkillSta
  const view=grouping.view;if(!['team','player','skill-player','rotation-team','rotation-player'].includes(view))throw Error('Vista estadística inválida');
  const byPlayer=['player','skill-player','rotation-player'].includes(view),byRotation=view.startsWith('rotation-')||(byPlayer&&grouping.splitRotation===true);
  const m=asRecord(grouping.match);if(byPlayer&&(!m||String(m.id??'').trim()!==data.matchId))throw Error('La agrupación por jugador requiere el mismo partido normalizado');
- const rotation=(r:NormalizedAnalysis['rallies'][number])=>filter.team==='ours'?r.ownRotation:r.rivalRotation;
- const base=data.rallies.filter(r=>r.closed&&(filter.set===null||r.set===filter.set));
+ const rotation=createAnalysisRotationSelector(data,filter.team,filter.rotationBasis,grouping.match);
+ const opponentPosition=filter.opponentSetterPosition;
+ if(opponentPosition!==undefined&&(!Number.isInteger(opponentPosition)||opponentPosition<1||opponentPosition>6))throw Error('Posición del colocador rival inválida');
+ const rivalSetter=opponentPosition===undefined?null:createAnalysisRotationSelector(data,filter.team==='ours'?'opponent':'ours','setter',grouping.match);
+ const selected=data.rallies.filter(r=>r.closed&&(filter.set===null||r.set===filter.set));
+ const unknownOpponentSetterRallies=rivalSetter?selected.filter(r=>rivalSetter(r)===null).length:0;
+ const base=rivalSetter?selected.filter(r=>rivalSetter(r)===opponentPosition):selected;
  const rotationRallies=base.filter(r=>filter.rotation===null||rotation(r)===filter.rotation);
  const unknownPhaseRallies=rotationRallies.filter(r=>rallyPlayPhase(r.serving,filter.team)===null).length;
  const rallies=rotationRallies.filter(r=>filter.phase===undefined||rallyPlayPhase(r.serving,filter.team)===filter.phase);
@@ -71,5 +76,5 @@ export function calculateSkillStatistics(data:NormalizedAnalysis,filter:SkillSta
  const rotationSort=(a:Bucket,b:Bucket)=>(a.rotation??7)-(b.rotation??7),skillSort=(a:Bucket,b:Bucket)=>FORMULA_SKILLS.indexOf(a.skill)-FORMULA_SKILLS.indexOf(b.skill);
  const ordered=[...buckets.values()].sort((a,b)=>view==='player'?playerSort(a.player,b.player)||skillSort(a,b)||rotationSort(a,b):view==='skill-player'?skillSort(a,b)||playerSort(a.player,b.player)||rotationSort(a,b):byRotation?rotationSort(a,b)||playerSort(a.player,b.player)||skillSort(a,b):skillSort(a,b));
  const rows=ordered.map(b=>rowFor(b,profile,b.player?label(b.player)+((labels.get(label(b.player))??0)>1?' ['+b.player.key+']':''):null));
- return {rows,rallies:rallies.length,matchingRallies:matchingRallies.size,excludedByReception,excludedByPossession,unknownPhaseRallies,unknownRotationRallies:base.filter(r=>rotation(r)===null).length,unknownTeamContacts,otherSkillContacts,unidentifiedContacts,recorded:rows.reduce((n,r)=>n+r.recorded,0),rated:rows.reduce((n,r)=>n+r.rated,0),missing:rows.reduce((n,r)=>n+r.missing,0)};
+ return {rows,rallies:rallies.length,matchingRallies:matchingRallies.size,excludedByReception,excludedByPossession,unknownPhaseRallies,unknownOpponentSetterRallies,unknownRotationRallies:base.filter(r=>rotation(r)===null).length,unknownTeamContacts,otherSkillContacts,unidentifiedContacts,recorded:rows.reduce((n,r)=>n+r.recorded,0),rated:rows.reduce((n,r)=>n+r.rated,0),missing:rows.reduce((n,r)=>n+r.missing,0)};
 }

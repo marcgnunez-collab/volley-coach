@@ -2,7 +2,7 @@
  * Read-only: native MatchState remains the unique source of truth and writer.
  * Preserve exact stable keys, unknown facts, possession boundaries and links.
  */
-import {asRecord,asList,isTeam,type Team,type Skill,type Evaluation} from '../../domain/model';
+import {asRecord,asList,isTeam,isRotation,type Team,type Rotation,type Skill,type Evaluation} from '../../domain/model';
 import type {SearchData} from './analysis-query';
 
 const SKILLS=new Set(['S','R','E','A','B','D','F','C']);
@@ -61,6 +61,37 @@ export interface NormalizedAnalysis extends SearchData{
  readonly possessions:NormalizedPossession[];readonly chains:NormalizedChain[];
  readonly issues:NormalizationIssue[];
  readonly count:Readonly<{rallies:number;closed:number;contacts:number;possessions:number;chains:number}>;
+}
+
+/** Rotation used in the analysis is not necessarily the setter's position.
+ * DVW native imports preserve the source setter positions in rotationBefore.
+ * Native own lineups can establish the position only from historical snapshots.
+ * Rival role snapshots are not guaranteed to rotate with the rival lineup. */
+export type AnalysisRotationBasis='recorded'|'setter';
+const analysisPositions=['p1','p2','p3','p4','p5','p6'] as const;
+export function createAnalysisRotationSelector(data:Pick<NormalizedAnalysis,'rallies'>,side:Team,basis:AnalysisRotationBasis='recorded',match?:unknown){
+ if(!isTeam(side)||!['recorded','setter'].includes(basis))throw Error('Base de rotación inválida');
+ const m=asRecord(match);
+ if(basis==='setter'&&(!m||data.rallies.some(r=>r.matchId!==val(m.id))))throw Error('La posición del colocador requiere el mismo partido normalizado');
+ const imported=asRecord(m?.dvImport)?.schema==='vc-dvw-native/1';
+ return (r:NormalizedRally):Rotation|null=>{
+  const recorded=side==='ours'?r.ownRotation:r.rivalRotation;
+  if(basis==='recorded')return isRotation(recorded)?recorded:null;
+  if(!m||r.matchId!==val(m.id))return null;
+  const set=asRecord(asList(m.sets)[r.provenance.setIndex]),raw=asRecord(asList(set?.rallies)[r.provenance.rallyIndex]);
+  if(!raw||(r.nativeId!==null&&val(raw.id)!==r.nativeId))return null;
+  const rawRotation=Number(raw[side==='ours'?'rotationBefore':'opponentRotationBefore']);
+  if((isRotation(rawRotation)?rawRotation:null)!==recorded)return null;
+  if(imported)return isRotation(recorded)?recorded:null;
+  if(side==='opponent')return null;
+  const roles=asRecord(asRecord(raw.lineupRolesBefore)?.[side]),base=asRecord(asRecord(raw.baseLineupBefore)?.[side]),effective=asRecord(asRecord(raw.lineupBefore)?.[side]);
+  if(!roles||!base||!effective)return null;
+  const ids=analysisPositions.map(p=>typeof base[p]==='number'||typeof base[p]==='string'?val(base[p]):'');
+  if(ids.some(id=>!id||id==='0')||new Set(ids).size!==6||analysisPositions.some(p=>!val(roles[p])))return null;
+  const setters=analysisPositions.filter(p=>/^(colocador(?:a)?|setter)$/i.test(val(roles[p])));
+  if(setters.length!==1||val(base[setters[0]])!==val(effective[setters[0]]))return null;
+  return (analysisPositions.indexOf(setters[0])+1) as Rotation;
+ };
 }
 
 export function normalizeAnalysisZone(value:unknown):AnalysisZone|null{
