@@ -112,20 +112,21 @@
   for(const [i,line] of String(raw??'').split(/\r?\n/).entries()){
    if(!line.trim())continue;
    const fields=line.split(';').map(s=>s.trim());
-   const [key,label,type,zone,target='']=fields;
+   const [key,label,type,zone,target='',notes='',color='',orientation='']=fields;
    const code=(key||'').toUpperCase(),hit=(type||'').toUpperCase(),side=target.toUpperCase();
    const error=message=>({error:`Línea ${i+1}: ${message}.`});
-   if(fields.length<4||fields.length>5||! /^[A-Z][A-Z0-9]$/.test(code)||catalogReserved.test(code))return error('código de dos caracteres (letra inicial), no reservado');
+   if(fields.length<4||fields.length>8||! /^[A-Z][A-Z0-9]$/.test(code)||catalogReserved.test(code))return error('código de dos caracteres (letra inicial), no reservado');
    if(seen.has(code))return error('código duplicado '+code);
    if(!label||label.length>80||/[\u0000-\u001f]/.test(label))return error('descripción de 1–80 caracteres');
    if(hit.length!==1||!catalogTypes.includes(hit))return error('tipo H/M/Q/T/U/N/O');
    if(!/^[1-9]$/.test(zone)||! /^(?:[FCBPS])?$/.test(side))return error('zona 1–9 y objetivo opcional F/C/B/P/S');
    if(rows.length>=catalogLimit)return error('máximo '+catalogLimit+' combinaciones');
-   seen.add(code);rows.push({code,label,type:hit,zone,target:side});
+   if(notes.length>160||/[\u0000-\u001f]/.test(notes)||! /^(?:#[0-9a-f]{6})?$/i.test(color)||! /^(?:straight|left|right)?$/.test(orientation))return error('notas, color RGB u orientación no válidos');
+   seen.add(code);rows.push({code,label,type:hit,zone,target:side,...(notes?{notes}:{}),...(color?{color:color.toLowerCase()}:{}),...(orientation?{orientation}:{})});
   }
   return {rows};
  }
- function formatCatalog(rows){return rows.map(r=>[r.code,r.label,r.type,r.zone,r.target].join(';')).join('\n');}
+ function formatCatalog(rows){return rows.map(r=>[r.code,r.label,r.type,r.zone,r.target,...(r.notes||r.color||r.orientation?[r.notes||'',r.color||'',r.orientation||'']:[])].join(';')).join('\n');}
  function catalogKey(match,side){
   const id=String(match?.id??'');if(!id||!['ours','opponent'].includes(side))return null;
   return 'vc231-attack-catalog:'+encodeURIComponent(id)+':'+side;
@@ -291,9 +292,10 @@
     <header><strong id="vc231-title">Combinaciones de ataque · Data Volley</strong><button type="button" data-vc2021-command="catalog-close" aria-label="Cerrar catálogo">Cerrar</button></header>
     <p>Catálogo local de este partido, independiente para cada equipo. Define códigos antes de utilizarlos.</p>
     <label>Equipo <select id="vc231-side"><option value="ours">Nuestro equipo</option><option value="opponent">Rival</option></select></label>
-    <label for="vc231-rows">Código ; descripción ; tipo DV ; origen ; objetivo opcional</label>
-    <textarea id="vc231-rows" rows="7" spellcheck="false" maxlength="12000" placeholder="X5;Tenso por 4;T;4;F"></textarea>
-    <small>Tipos H/M/Q/T/U/N/O · origen 1–9 · objetivo F delantero, C centro, B atrás, P pipe, S colocador. Los nombres son configurables.</small>
+    <div class="vc231-layout"><section class="vc231-list"><div class="vc231-table"><table><thead><tr><th>Código</th><th>Zona</th><th>Tipo</th><th>Objetivo</th><th>Descripción</th></tr></thead><tbody id="vc231-list"></tbody></table></div><div class="vc231-actions"><button type="button" data-vc2021-command="catalog-new">Añadir</button><button type="button" data-vc2021-command="catalog-delete">Eliminar</button><button type="button" data-vc2021-command="catalog-up" aria-label="Subir combinación">↑</button><button type="button" data-vc2021-command="catalog-down" aria-label="Bajar combinación">↓</button></div></section>
+    <section class="vc231-detail" aria-label="Editor de combinación"><h3>Combinaciones de ataque</h3><div class="vc231-fields"><label>Código<input id="vc231-code" maxlength="2" autocomplete="off"></label><label>Descripción<input id="vc231-label" maxlength="80"></label><label>Tipo de balón<select id="vc231-type">${['H','M','Q','T','U','N','O'].map((k,i)=>`<option value="${k}">${k} · ${['Alta','Media','Rápida','Tensa','Super','Especial N','Otro'][i]}</option>`).join('')}</select></label><label>Atacante objetivo<select id="vc231-target"><option value="">—</option>${[['F','Delantero'],['C','Central'],['B','Trasero'],['P','Pipe'],['S','Colocador']].map(([k,l])=>`<option value="${k}">${k} · ${l}</option>`).join('')}</select></label><label>Notas<input id="vc231-notes" maxlength="160"></label></div><div class="vc231-geometry"><label>Color del recorrido<input id="vc231-color" type="color" value="#176dcc"></label><label>Orientación<select id="vc231-orientation"><option value="straight">Recta</option><option value="left">Izquierda</option><option value="right">Derecha</option></select></label><div id="vc231-court" role="group" aria-label="Zona de origen"></div><p id="vc231-preview-note"></p></div><div class="vc231-actions"><button type="button" data-vc2021-command="catalog-apply">Aplicar a lista</button><button type="button" data-vc2021-command="catalog-revert">Descartar edición</button></div></section></div>
+    <details><summary>Edición de texto compatible</summary><label for="vc231-rows">Código ; descripción ; tipo DV ; origen ; objetivo ; notas ; color ; orientación</label><textarea id="vc231-rows" rows="7" spellcheck="false" maxlength="32000" placeholder="X5;Tenso por 4;T;4;F"></textarea></details>
+    <small>El recorrido es una definición prevista, no una trayectoria observada. Los cambios se guardan únicamente en este dispositivo.</small>
     <div class="vc231-actions"><button type="button" data-vc2021-command="catalog-example">Ejemplos editables</button><button type="button" data-vc2021-command="catalog-save">Guardar catálogo</button></div>
     <label for="vc231-pick">Combinación guardada</label><div class="vc231-actions"><select id="vc231-pick"></select><button type="button" data-vc2021-command="catalog-use">Preparar código</button></div>
     <small>Ej.: 12X5#5D · a12X1+ · añade la valoración y, opcionalmente, el destino. No registra hasta pulsar Añadir/Enter en la consola.</small>
@@ -319,6 +321,27 @@
    </details>
    <p id="vc2021-status" role="status" aria-live="polite">Compuestos DV: 5SQ1.3-5 · a3AQ.4# (bloqueo) · 7AH.12D# (defensa). Enter registra los dos contactos; punto manual.</p>
   </section>`;}
+ // The visual editor edits the same validated local draft as the existing text editor.
+ function editCatalogRows(rows,action,key,value){
+  const next=rows.map(r=>({...r})),i=next.findIndex(r=>r.code===key);
+  if(action==='apply'){
+   if(!value||[value.code,value.label,value.type,value.zone,value.target,value.notes,value.color,value.orientation].some(x=>/[;\r\n]/.test(text(x))))return {error:'No se admiten separadores en los campos.'};
+   if(key&&i<0)return {error:'La combinación seleccionada ya no existe.'};
+   if(i>=0)next[i]={...value};else next.push({...value});
+  }else if(i<0)return {error:'Selecciona una combinación.'};
+  else if(action==='delete')next.splice(i,1);
+  else if(action==='up'||action==='down'){const j=i+(action==='up'?-1:1);if(j>=0&&j<next.length)[next[i],next[j]]=[next[j],next[i]];}
+  else return {error:'Operación desconocida.'};
+  return parseCatalog(formatCatalog(next));
+ }
+ function catalogDraft(){return parseCatalog(byId('vc231-rows')?.value||'');}
+ let catalogSelected='',catalogZone='',catalogFormDirty=false;
+ const catalogFields=['code','label','type','target','notes','color','orientation'];
+ function catalogPreview(){const court=byId('vc231-court');if(!court)return;const layout=[4,3,2,7,8,9,5,6,1],color=byId('vc231-color')?.value||'#176dcc',angle=byId('vc231-orientation')?.value||'straight';court.innerHTML='<div class="vc231-net">RED</div><div class="vc231-grid">'+layout.map(z=>`<button type="button" aria-pressed="${String(z)===catalogZone}" data-vc2021-command="catalog-zone" data-zone="${z}"><span>${z}</span>${String(z)===catalogZone?`<svg viewBox="0 0 42 36" aria-hidden="true"><path d="M21 32 L${angle==='left'?7:angle==='right'?35:21} 5" stroke="${/^#[0-9a-f]{6}$/i.test(color)?color:'#176dcc'}" stroke-width="3"/><path d="M${angle==='left'?7:angle==='right'?35:21} 5 l-4 9 m4 -9 l4 9" stroke="${/^#[0-9a-f]{6}$/i.test(color)?color:'#176dcc'}" stroke-width="2" fill="none"/></svg>`:''}</button>`).join('')+'</div>';const n=byId('vc231-preview-note');if(n)n.textContent=catalogZone?'Zona inicial: '+catalogZone:'Selecciona la zona inicial.';}
+ function catalogForm(row){catalogSelected=row?.code||'';catalogZone=row?.zone||'';const defaults={code:'',label:'',type:'H',target:'',notes:'',color:'#176dcc',orientation:'straight'};for(const k of catalogFields){const n=byId('vc231-'+k);if(n)n.value=row?.[k]||defaults[k];}catalogFormDirty=false;catalogPreview();}
+ function catalogList(key){const r=catalogDraft(),n=byId('vc231-list');if(!n)return;if(r.error){n.innerHTML='';catalogStatus(r.error);return;}n.innerHTML=r.rows.map(row=>`<tr><td><button type="button" data-vc2021-command="catalog-edit" data-code="${safeHtml(row.code)}" aria-pressed="${row.code===key}">${safeHtml(row.code)}</button></td><td>${safeHtml(row.zone)}</td><td>${safeHtml(row.type)}</td><td>${safeHtml(row.target||'—')}</td><td>${safeHtml(row.label)}</td></tr>`).join('');}
+ function catalogSelect(key){if(catalogFormDirty&&!root.confirm('¿Descartar la edición de esta combinación?'))return;const r=catalogDraft();if(r.error){catalogStatus(r.error);return;}catalogForm(r.rows.find(row=>row.code===key));catalogList(catalogSelected);}
+ function catalogEdit(action){const r=catalogDraft();if(r.error){catalogStatus(r.error);return;}if(action!=='apply'&&catalogFormDirty){catalogStatus('Aplica o descarta la edición antes de cambiar la lista.');return;}if(action==='delete'&&!root.confirm('¿Eliminar esta definición del borrador? No modifica las acciones registradas.'))return;const value={zone:catalogZone};for(const k of catalogFields)value[k]=byId('vc231-'+k)?.value||'';value.code=clean(value.code);const next=editCatalogRows(r.rows,action,catalogSelected,value);if(next.error){catalogStatus(next.error);return;}byId('vc231-rows').value=formatCatalog(next.rows);catalogDirty=true;catalogForm(next.rows.find(row=>row.code===(action==='apply'?value.code:catalogSelected)));catalogList(catalogSelected);catalogStatus('Borrador actualizado. Pulsa Guardar catálogo para conservar los cambios.');}
  let catalogMatchId='',catalogSide='ours',catalogDirty=false;
  function catalogStatus(msg){const n=byId('vc231-status');if(n)n.textContent=msg;}
  function catalogCurrent(){const m=getMatch();return String(m?.id??'')===catalogMatchId&&catalogMatchId?m:null;}
@@ -327,7 +350,7 @@
   if(!rows||!pick)return false;
   rows.value=result.error?'':formatCatalog(result.rows);pick.replaceChildren();
   for(const row of result.rows||[]){const opt=doc().createElement('option');opt.value=row.code;opt.textContent=row.code+' · '+row.label;pick.append(opt);}
-  catalogDirty=false;catalogStatus(result.error||`${result.rows.length} combinaciones guardadas.`);return !result.error;
+  catalogDirty=false;catalogForm(result.rows?.[0]);catalogList(catalogSelected);catalogStatus(result.error||`${result.rows.length} combinaciones guardadas.`);return !result.error;
  }
  function catalogOpen(){
   const dialog=byId('vc231-catalog'),match=getMatch();if(!dialog||!canDraft()||!match?.id)return false;
@@ -337,12 +360,13 @@
   byId('vc231-side').value=catalogSide;catalogLoad();if(!dialog.open)dialog.showModal();return true;
  }
  function catalogSave(){
+  if(catalogFormDirty){catalogStatus('Aplica o descarta la edición antes de guardar.');return false;}
   const result=saveCatalog(catalogCurrent(),catalogSide,byId('vc231-rows')?.value||'');
   if(result.error){catalogStatus(result.error);return false;}catalogLoad();catalogStatus('Catálogo guardado en este dispositivo.');return true;
  }
- function catalogClose(){if(catalogDirty&&!root.confirm('¿Cerrar sin guardar los cambios del catálogo?'))return false;byId('vc231-catalog')?.close();return true;}
+ function catalogClose(){if((catalogDirty||catalogFormDirty)&&!root.confirm('¿Cerrar sin guardar los cambios del catálogo?'))return false;byId('vc231-catalog')?.close();return true;}
  function catalogUse(){
-  if(catalogDirty){catalogStatus('Guarda o descarta los cambios antes de utilizar una combinación.');return false;}
+  if(catalogDirty||catalogFormDirty){catalogStatus('Guarda o descarta los cambios antes de utilizar una combinación.');return false;}
   const match=catalogCurrent(),target=selectedTarget(),input=target&&byId(target.input),result=readCatalog(match,catalogSide);
   const row=result.rows?.find(r=>r.code===byId('vc231-pick')?.value);
   if(!row||!input){catalogStatus(result.error||'Selecciona una combinación y abre un campo de código.');return false;}
@@ -500,17 +524,23 @@
   else if(button.dataset.vc2021Command==='catalog-close')catalogClose();
   else if(button.dataset.vc2021Command==='catalog-save')catalogSave();
   else if(button.dataset.vc2021Command==='catalog-use')catalogUse();
+  else if(button.dataset.vc2021Command==='catalog-edit')catalogSelect(button.dataset.code);
+  else if(button.dataset.vc2021Command==='catalog-new')catalogSelect('');
+  else if(button.dataset.vc2021Command==='catalog-zone'){if(/^[1-9]$/.test(button.dataset.zone)){catalogZone=button.dataset.zone;catalogFormDirty=true;catalogPreview();}}
+  else if(button.dataset.vc2021Command==='catalog-revert'){catalogForm(catalogDraft().rows?.find(r=>r.code===catalogSelected));catalogList(catalogSelected);}
+  else if(['catalog-apply','catalog-delete','catalog-up','catalog-down'].includes(button.dataset.vc2021Command))catalogEdit(button.dataset.vc2021Command.slice(8));
   else if(button.dataset.vc2021Command==='catalog-example'){
-   const field=byId('vc231-rows');if(field&&(!field.value.trim()||root.confirm('¿Sustituir el borrador por ejemplos? El catálogo guardado no cambia hasta Guardar.'))){field.value=catalogExample;catalogDirty=true;catalogStatus('Ejemplos de referencia. Revisa y guarda para utilizarlos.');}
+   const field=byId('vc231-rows');if(field&&(!field.value.trim()||root.confirm('¿Sustituir el borrador por ejemplos? El catálogo guardado no cambia hasta Guardar.'))){field.value=catalogExample;catalogDirty=true;catalogForm();catalogList('');catalogStatus('Ejemplos de referencia. Revisa y guarda para utilizarlos.');}
   }
  }
  function onInput(event){
   if(event.target?.id==='vc233-rows'){callDirty=true;callPreview();return;}
   if(event.target?.id==='vc233-pick'){callPreview();return;}
   if(event.target?.id==='vc233-side'){if(callDirty&&!root.confirm('¿Cambiar equipo sin guardar?')){event.target.value=callSide;return;}callSide=event.target.value;callLoad();return;}
-  if(event.target?.id==='vc231-rows'){catalogDirty=true;return;}
+  if(event.target?.id==='vc231-rows'){catalogDirty=true;catalogForm();catalogList('');return;}
+  if(catalogFields.some(k=>event.target?.id==='vc231-'+k)){catalogFormDirty=true;if(['vc231-color','vc231-orientation'].includes(event.target.id))catalogPreview();return;}
   if(event.target?.id==='vc231-side'){
-   if(catalogDirty&&!root.confirm('¿Cambiar equipo sin guardar los cambios?')){event.target.value=catalogSide;return;}
+   if((catalogDirty||catalogFormDirty)&&!root.confirm('¿Cambiar equipo sin guardar los cambios?')){event.target.value=catalogSide;return;}
    catalogSide=event.target.value;catalogLoad();return;
   }
   if(event.target?.id==='vc229-hit-type'){
@@ -588,5 +618,5 @@
   refresh();return true;
  }
  function diagnostics(){return {version:VERSION,mounted,target:codeInputId,updates,stats:{...stats},draftEngine:draftBridge()?'typescript':'classic',draftBridge:{...draftBridgeStats},legacyKeyboardPresent:!!byId('vc1645-video'),originalCourtPresent:!!byId('vc1613-board')}}
- return {VERSION,SKILLS,EVALS,parseHead,applySkill,applyRating,cycleRating,recentCodes,markup,boot,refresh,changeSkill,changeRating,repeatCode,undoDraft,checkSequence,parseCatalog,formatCatalog,formatCalls,catalogKey,callKey,readCatalog,saveCatalog,expandCatalogCode,withSetterCall,parseCalls,readCalls,saveCalls,resolveCall,diagnostics};
+ return {VERSION,SKILLS,EVALS,parseHead,applySkill,applyRating,cycleRating,recentCodes,markup,boot,refresh,changeSkill,changeRating,repeatCode,undoDraft,checkSequence,parseCatalog,formatCatalog,editCatalogRows,formatCalls,catalogKey,callKey,readCatalog,saveCatalog,expandCatalogCode,withSetterCall,parseCalls,readCalls,saveCalls,resolveCall,diagnostics};
 });

@@ -1,0 +1,10 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const api=require('../../legacy-src/workspaces/tactical/206-vc193195-professional-tactical-tables.js.part');
+const contacts=['#','+','!','-','/','=','?',null].map((grade,i)=>({key:'c'+i,rallyKey:'r'+i,skill:'A',team:'ours',player:'7',set:1,evaluation:i%2?'=':'#',fields:{combo:i%2?'X5':'X6'}}));
+const p={base:{contacts,rallies:contacts.map(c=>({key:c.rallyKey,ownRotation:1,contacts:[c]}))}};
+const entries=contacts.map((attack,i)=>({attack,phase:i===7?'dig':'reception',receptionEval:['#','+','!','-','/','=','?',null][i],tempo:i%2?'Q':'T',attackType:i%2?'F':'C',callCode:i%2?'KS':'K1'}));
+const m=(o={})=>api.combinationModel(p,'ours',o,null,null,entries,[{code:'X6',label:'Six'},{code:'X5',label:'Five'}]);
+test('reception filters preserve separate unknown and non-reception samples',()=>{for(const [k,n] of [['positive',2],['negative',2],['/',1],['=',1],['unknown',1],['other',1]])assert.equal(m({combReception:k}).sample.length,n,k);assert.equal(m({combReception:'positive',combPhase:'dig'}).sample.length,0);});
+test('all contextual partitions and each cell reconcile with selected contacts',()=>{for(const detail of ['reception','phase','call','target']){const x=m({combDetail:detail});assert.equal(x.rows.slice(1).reduce((n,r)=>n+r.stats.total,0),8);for(const row of x.rows)for(const c of row.cells){const v=m({combDetail:detail,combFocus:{row:row.key,code:c.key}});assert.deepEqual(v.filtered.map(z=>z.contact.key),c.items.map(z=>z.contact.key));}}});
+test('catalog order, tempo and actual target remain independent of inferred origin',()=>{assert.deepEqual(m({combOrder:'catalog'}).columns.map(c=>c.key),['X6','X5']);assert.equal(m({combTempo:'Q',combTarget:'F'}).sample.length,4);assert.equal(m({combTempo:'Q',combTarget:'C'}).sample.length,0);assert.match(api.combinationCSV(m({combReception:'positive'})),/Valoración R/);});
