@@ -771,3 +771,39 @@ body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout
 #vc231-catalog .vc231-grid svg{width:75%;height:75%}
 #vc231-catalog button:focus-visible,#vc231-catalog input:focus-visible,#vc231-catalog select:focus-visible{outline:2px solid #176dcc;outline-offset:1px}
 @media(max-width:680px){#vc231-catalog .vc231-layout{grid-template-columns:minmax(0,1fr)}#vc231-catalog .vc231-table{max-height:170px}}
+
+/* V21.13.3–4 · DV4 conversion and call catalogue, VC corporate colours. */
+#vc233-manager{width:min(960px,96vw);max-height:90dvh;overflow:auto;background:#e5edf7;color:#17365d;border:1px solid #7890ab;border-radius:4px;padding:12px;font:12px Arial,sans-serif;box-sizing:border-box}
+#vc233-manager .vc233-editor,#vc233-manager section{display:grid;gap:8px;min-width:0}
+#vc233-manager header{background:#17365d;color:#fff;padding:6px 9px;margin:-12px -12px 0;display:flex;align-items:center;justify-content:space-between}
+#vc233-manager .vc233-layout{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:10px;align-items:start}
+#vc233-manager section{background:#fff;border:1px solid #9aacc2;padding:7px}
+#vc233-manager h3{margin:0;padding:5px;background:#17365d;color:#fff;font-size:12px}
+#vc233-manager .vc233-table{max-height:290px;min-height:110px;overflow:auto}
+#vc233-manager table,.vc2133-conversion table{border-collapse:collapse;width:100%;font-size:11px}
+#vc233-manager :is(th,td),.vc2133-conversion :is(th,td){border:1px solid #c7d4e4;padding:4px;text-align:left}
+#vc233-manager th,.vc2133-conversion th{position:sticky;top:0;background:#17365d;color:white}
+#vc233-manager tr:nth-child(even),.vc2133-conversion tr:nth-child(even){background:#e5edf7}
+#vc233-manager .vc233-color-swatch{display:block;width:14px;height:14px;border:1px solid #7890ab}
+#vc233-manager .vc233-actions{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+#vc233-manager button,.vc2133-conversion button{background:#17365d;color:white;border:1px solid #7890ab;border-radius:2px;padding:4px 8px;min-height:24px;cursor:pointer}
+#vc233-manager button[aria-pressed=true],#vc233-manager button:hover,.vc2133-conversion button:hover{background:#176dcc;color:#fff}
+#vc233-manager :is(input,textarea,select),.vc2133-conversion :is(input,select){background:white;color:#17365d;border:1px solid #9aacc2;border-radius:2px;padding:4px;box-sizing:border-box;min-width:0;max-width:100%;font:inherit}
+#vc233-manager textarea{width:100%;resize:vertical}
+#vc233-manager .vc233-detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+#vc233-manager :is(.vc233-fields,.vc233-geometry){display:grid;gap:6px;align-content:start}
+#vc233-manager :is(.vc233-fields,.vc233-geometry) label{display:grid;gap:3px;min-width:0}
+#vc233-manager #vc233-preview{position:relative;width:100%;max-width:240px;margin:auto}
+#vc233-manager #vc233-preview svg{display:block;width:100%;height:auto}
+#vc233-manager .vc233-zone-buttons{position:absolute;inset:6.67% 0 1.1%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr)}
+#vc233-manager .vc233-zone-buttons button{opacity:0;background:transparent;color:transparent;border:0;min-height:0;padding:0}
+#vc233-manager .vc233-zone-buttons button:is(:hover,:focus-visible){opacity:1;background:#176dcc20;color:#17365d;outline:1px solid #176dcc}
+#vc233-manager :is(button,input,select,textarea):focus-visible,.vc2133-conversion :is(button,input,select):focus-visible{outline:2px solid #176dcc;outline-offset:1px}
+#vc233-manager #vc233-status{margin:0;min-height:18px;color:#17365d}
+.vc2133-conversion{background:#e5edf7;color:#17365d;border:1px solid #7890ab;padding:8px;font:12px Arial,sans-serif;margin:8px 0}
+.vc2133-conversion summary{background:#17365d;color:white;padding:6px;cursor:pointer;font-weight:bold}
+.vc2133-conversion h4{margin:8px 0 4px;color:#17365d}
+.vc2133-conversion .vc2133-map{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px}
+.vc2133-conversion .vc2133-map>div{background:white;border:1px solid #9aacc2;overflow:auto;max-height:260px;min-width:0}
+.vc2133-conversion td{overflow-wrap:anywhere;vertical-align:middle;color:#17365d}
+@media(max-width:680px){#vc233-manager :is(.vc233-layout,.vc233-detail),.vc2133-conversion .vc2133-map{grid-template-columns:minmax(0,1fr)}#vc233-manager .vc233-table{max-height:150px}}

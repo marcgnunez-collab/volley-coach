@@ -8,7 +8,7 @@ const number=id=>id===135?'3':null;
 test('setter catalog validates paths, separates teams and preserves saved values on error',()=>{
  const m=match();assert.ok(api.saveCalls(m,'ours','K1;Delante;6>3;3A;Q;+;base').rows);assert.ok(api.saveCalls(m,'opponent','K1;Atrás;6>2;2;H;!').rows);
  assert.equal(api.readCalls(m,'ours').rows[0].path,'6>3');assert.equal(api.readCalls(m,'opponent').rows[0].type,'H');assert.equal(api.readCalls({...m,id:'other'},'ours').rows.length,0);
- for(const row of ['K1;bad;6>0','KX;bad;6>3','K1;bad;6>3;10','K1;bad;6>3;;X','K1;bad;6>3;;;x','K1;ok;6>3\nK1;dup;5>4'])assert.ok(api.saveCalls(m,'ours',row).error,row);
+ for(const row of ['K1;bad;6>0','XX;bad;6>3','K1;bad;6>3;10','K1;bad;6>3;;X','K1;bad;6>3;;;x','K1;ok;6>3\nK1;dup;5>4'])assert.ok(api.saveCalls(m,'ours',row).error,row);
  assert.equal(api.readCalls(m,'ours').rows[0].label,'Delante');
 });
 test('isolated call resolves the observed possession and unique setter, defaults are explicit only',()=>{

@@ -159,21 +159,21 @@
   const rows=[],seen=new Set();
   for(const [i,line] of text(raw).split(/\r?\n/).entries()){
    if(!line.trim())continue;
-   const fields=line.split(';').map(x=>x.trim()),[key,label,path,zone='',type='',grade='',notes='']=fields;
+   const fields=line.split(';').map(x=>x.trim()),[key,label,path,zone='',type='',grade='',notes='',color='']=fields;
    const code=clean(key),error=msg=>({error:`Línea ${i+1}: ${msg}`});
-   if(fields.length<3||fields.length>7||!/^K[0-9]$/.test(code)||seen.has(code))return error('Código K0–K9 único.');
-   if(!label||label.length>80||notes.length>160||/[\u0000-\u001f]/.test(label+notes))return error('Descripción o notas no válidas.');
+   if(fields.length<3||fields.length>8||!/^K[A-Z0-9]$/.test(code)||seen.has(code))return error('Código K seguido de letra o número, único.');
+   if(rows.length>=36||! /^(?:#[0-9a-f]{6})?$/i.test(color)||!label||label.length>80||notes.length>160||/[\u0000-\u001f]/.test(label+notes))return error('Descripción o notas no válidas.');
    if(!/^[1-9](?:>[1-9]){1,5}$/.test(path||'')||!/^([1-9][A-D]?)?$/.test(zone)||!/^([HMQTUNO])?$/.test(type)||!/^([#+!\-/=])?$/.test(grade))return error('Recorrido 1–9 (6>3), zona, tipo y valoración opcionales.');
-   seen.add(code);rows.push({code,label,path,zone,type,grade,notes});
+   seen.add(code);rows.push({code,label,path,zone,type,grade,notes,...(color?{color:color.toLowerCase()}:{})});
   }
   return {rows};
  }
- function formatCalls(rows){return rows.map(r=>[r.code,r.label,r.path,r.zone,r.type,r.grade,r.notes].join(';')).join('\n');}
+ function formatCalls(rows){return rows.map(r=>[r.code,r.label,r.path,r.zone,r.type,r.grade,r.notes,...(r.color?[r.color]:[])].join(';')).join('\n');}
  function callKey(m,side){return catalogKey(m,side)?.replace('vc231-attack-catalog:','vc233-setter-calls:')||null;}
  function readCalls(m,side){const key=callKey(m,side);if(!key)return {error:'Selecciona un partido.'};try{if(!root?.localStorage)throw Error();return parseCalls(root.localStorage.getItem(key)||'');}catch(_){return {error:'No se puede leer el catálogo local de llamadas.'};}}
  function saveCalls(m,side,raw){const key=callKey(m,side),parsed=parseCalls(raw);if(parsed.error)return parsed;if(!key)return {error:'Selecciona un partido.'};try{root.localStorage.setItem(key,formatCalls(parsed.rows));return parsed;}catch(_){return {error:'No se pudo guardar el catálogo.'};}}
  function resolveCall(raw,m,ownNumber,rivalRole){
-  const cmd=clean(raw).match(/^([*A]?)(K[0-9])([#+!\-/=])?([1-9][A-D]?)?$/);if(!cmd)return null;
+  const cmd=clean(raw).match(/^([*A]?)(K[A-Z0-9])([#+!\-/=])?([1-9][A-D]?)?$/);if(!cmd)return null;
   const [,prefix,key,grade,zone='']=cmd,last=m?.liveRally?.actions?.slice(-1)[0];
   const side=prefix==='A'?'opponent':prefix==='*'?'ours':last?.team;
   if(!['ours','opponent'].includes(side)||last?.team!==side||!['R','D','F'].includes(last.skill)||(last.evaluation==='='||last.evaluation==='/')||m?.status==='finished')return {error:'K aislada requiere una recepción, defensa o freeball previa del mismo equipo. Si ya hay E, edita esa acción.'};
@@ -189,26 +189,45 @@
  let callMatch='',callSide='ours',callDirty=false;
  function callStatus(msg){const n=byId('vc233-status');if(n)n.textContent=msg;}
  function callCurrent(){const m=getMatch();return text(m?.id)===callMatch&&callMatch?m:null;}
- function callPreview(){const raw=byId('vc233-rows')?.value||'',r=parseCalls(raw),node=byId('vc233-preview');if(!node)return;const layout=[4,3,2,7,8,9,5,6,1],pick=byId('vc233-pick'),old=pick?.value;if(pick){pick.replaceChildren();for(const row of r.rows||[]){const opt=doc().createElement('option');opt.value=row.code;opt.textContent=row.code+' · '+row.label;pick.append(opt);}if(r.rows?.some(x=>x.code===old))pick.value=old;}
-  const row=r.rows?.find(x=>x.code===pick?.value),xy=z=>{const i=layout.indexOf(Number(z));return [40+(i%3)*80,40+Math.floor(i/3)*56];};
-  const points=row?.path.split('>').map(z=>xy(z).join(',')).join(' ')||'',position=row?.zone?xy(row.zone[0]):null;
-  node.innerHTML=`<svg viewBox="0 0 240 180" role="img" aria-label="Recorrido previsto del central"><rect x="1" y="12" width="238" height="166" fill="#987650" stroke="#e9e9e9"/><path d="M1 12H239 M1 68H239 M1 124H239 M80 12V178 M160 12V178" stroke="#fff" fill="none"/><text x="120" y="9" fill="currentColor" text-anchor="middle" font-size="9">RED</text>${layout.map(z=>{const [x,y]=xy(z);return `<text x="${x-32}" y="${y-15}" fill="#fff" font-size="10">Z${z}</text>`;}).join('')}${points?`<polyline points="${points}" fill="none" stroke="#ffb34e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>${row.path.split('>').map((z,i)=>{const [x,y]=xy(z);return `<circle cx="${x}" cy="${y}" r="10" fill="#9c4725"/><text x="${x}" y="${y+4}" fill="#fff" text-anchor="middle" font-size="10">${i+1}</text>`;}).join('')}`:''}${position?`<circle cx="${position[0]}" cy="${position[1]+13}" r="10" fill="#1976c8" stroke="#fff"/><text x="${position[0]}" y="${position[1]+17}" fill="#fff" text-anchor="middle" font-size="10">C</text>`:''}</svg>`;
-  if(r.error)callStatus(r.error);
+ // The table and graph edit the existing local call draft; they never change a rally.
+ let callSelected='',callPath=[],callZone='',callFormDirty=false;
+ const callFields=['code','label','type','grade','notes','color'];
+ function editCallRows(rows,action,key,value){
+  const next=rows.map(r=>({...r})),i=next.findIndex(r=>r.code===key);
+  if(action==='apply'){
+   if(!value||Object.values(value).some(v=>/[;\r\n]/.test(text(v))))return {error:'No se admiten separadores en los campos.'};
+   if(key&&i<0)return {error:'La llamada seleccionada ya no existe.'};
+   if(i>=0)next[i]={...value};else next.push({...value});
+  }else if(i<0)return {error:'Selecciona una llamada.'};
+  else if(action==='delete')next.splice(i,1);
+  else if(action==='up'||action==='down'){const j=i+(action==='up'?-1:1);if(j>=0&&j<next.length)[next[i],next[j]]=[next[j],next[i]];}
+  else return {error:'Operación desconocida.'};return parseCalls(formatCalls(next));
  }
- function callLoad(){const r=readCalls(callCurrent(),callSide),n=byId('vc233-rows');if(!n)return;n.value=formatCalls(r.rows||[]);callDirty=false;callPreview();callStatus(r.error||`${r.rows.length} llamadas guardadas en este dispositivo.`);}
+ function callDraft(){return parseCalls(byId('vc233-rows')?.value||'');}
+ function callPreview(){const node=byId('vc233-preview');if(!node)return;const layout=[4,3,2,7,8,9,5,6,1],xy=z=>{const i=layout.indexOf(Number(z));return [40+(i%3)*80,40+Math.floor(i/3)*56];};
+  const color=/^#[0-9a-f]{6}$/i.test(byId('vc233-color')?.value||'')?byId('vc233-color').value:'#176dcc',points=callPath.map(z=>xy(z).join(',')).join(' '),position=callZone?xy(callZone[0]):null,q=callZone[1],offset={A:[0,0],B:[0,-26],C:[-37,-26],D:[-37,0]},area=q?offset[q]:[-37,-26];
+  node.innerHTML=`<svg viewBox="0 0 240 180" role="img" aria-label="Recorrido previsto del central"><rect x="1" y="12" width="238" height="166" fill="#fff" stroke="#7890ab"/><path d="M1 12H239 M1 68H239 M1 124H239 M80 12V178 M160 12V178" stroke="#a9b9cb" fill="none"/><path d="M1 12H239" stroke="#17365d" stroke-width="3"/><text x="120" y="9" fill="#17365d" text-anchor="middle" font-size="9">RED</text>${layout.map(z=>{const [x,y]=xy(z);return `<text x="${x-32}" y="${y-15}" fill="#17365d" font-size="10">${z}</text>`;}).join('')}${position?`<rect x="${position[0]+area[0]}" y="${position[1]+area[1]}" width="${q?37:74}" height="${q?26:52}" fill="#e5edf7" stroke="#7890ab" stroke-dasharray="3 2"/>`:''}${points?`<polyline points="${points}" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${callPath.map((z,i)=>{const [x,y]=xy(z);return `<circle cx="${x}" cy="${y}" r="8" fill="${color}"/><text x="${x}" y="${y+3}" fill="#fff" text-anchor="middle" font-size="9">${i+1}</text>`;}).join('')}`:''}</svg><div class="vc233-zone-buttons">${layout.map(z=>`<button type="button" data-vc2021-command="call-zone" data-zone="${z}" aria-label="Zona ${z}">${z}</button>`).join('')}</div>`;
+  const status=byId('vc233-geometry-status');if(status)status.textContent='Recorrido: '+(callPath.join(' → ')||'—')+' · Zona de colocación: '+(callZone||'—');
+  const zone=byId('vc233-set-zone');if(zone)zone.value=callZone;
+ }
+ function callList(){const r=callDraft(),node=byId('vc233-list');if(!node)return;if(r.error){node.innerHTML='';callStatus(r.error);return;}node.innerHTML=r.rows.map(row=>`<tr><td><button type="button" data-vc2021-command="call-edit" data-code="${safeHtml(row.code)}" aria-pressed="${row.code===callSelected}">${safeHtml(row.code)}</button></td><td><span class="vc233-color-swatch" style="background:${row.color||'#176dcc'}"></span></td><td>${safeHtml(row.label)}</td></tr>`).join('');}
+ function callForm(row){callSelected=row?.code||'';callPath=row?.path?row.path.split('>'):[];callZone=row?.zone||'';for(const k of callFields){const n=byId('vc233-'+k);if(n)n.value=row?.[k]||(k==='color'?'#176dcc':'');}callFormDirty=false;callPreview();callList();}
+ function callSelect(code){if(callFormDirty&&!root.confirm('¿Descartar edición de la llamada?'))return;const r=callDraft();if(r.error){callStatus(r.error);return;}callForm(r.rows.find(x=>x.code===code));}
+ function callEdit(action){const r=callDraft();if(r.error){callStatus(r.error);return;}if(action!=='apply'&&callFormDirty){callStatus('Aplica o descarta la edición primero.');return;}if(action==='delete'&&!root.confirm('¿Eliminar esta definición del borrador?'))return;const value={path:callPath.join('>'),zone:callZone};for(const k of callFields)value[k]=byId('vc233-'+k)?.value||'';value.code=clean(value.code);const next=editCallRows(r.rows,action,callSelected,value);if(next.error){callStatus(next.error);return;}byId('vc233-rows').value=formatCalls(next.rows);callDirty=true;callForm(next.rows.find(x=>x.code===(action==='apply'?value.code:callSelected)));callStatus('Borrador actualizado. Guarda para utilizarlo.');}
+ function callLoad(){const r=readCalls(callCurrent(),callSide),n=byId('vc233-rows');if(!n)return;n.value=formatCalls(r.rows||[]);callDirty=false;callForm(r.rows?.[0]);callStatus(r.error||`${r.rows.length} llamadas guardadas en este dispositivo.`);}
  function callOpen(){const m=getMatch(),dialog=byId('vc233-manager');if(!m?.id||!dialog)return false;callMatch=text(m.id);callSide='ours';byId('vc233-side').value=callSide;callLoad();if(!dialog.open)dialog.showModal();return true;}
- function callClose(){if(callDirty&&!root.confirm('¿Cerrar sin guardar las llamadas?'))return false;byId('vc233-manager')?.close();return true;}
- function callSave(){const r=saveCalls(callCurrent(),callSide,byId('vc233-rows')?.value);if(r.error){callStatus(r.error);return false;}callLoad();return true;}
+ function callClose(){if((callDirty||callFormDirty)&&!root.confirm('¿Cerrar sin guardar las llamadas?'))return false;byId('vc233-manager')?.close();return true;}
+ function callSave(){if(callFormDirty){callStatus('Aplica o descarta la edición antes de guardar.');return false;}const r=saveCalls(callCurrent(),callSide,byId('vc233-rows')?.value);if(r.error){callStatus(r.error);return false;}callLoad();return true;}
  // A K call is a tactical declaration, not a phase or a new contact.
  function withSetterCall(raw,call){
-  const key=clean(call);if(!/^K[0-9]$/.test(key))return null;
-  const m=clean(raw).match(/^([*AR]?)(\d{1,2})E([HMQTUNO~]?)([#+!\-/=])(?:K[0-9])?$/);
+  const key=clean(call);if(!/^K[A-Z0-9]$/.test(key))return null;
+  const m=clean(raw).match(/^([*AR]?)(\d{1,2})E([HMQTUNO~]?)([#+!\-/=])(?:K[A-Z0-9])?$/);
   if(!m||Number(m[2])<1)return null;
   return (m[1]==='A'||m[1]==='R'?'a':m[1]||'*')+m[2].padStart(2,'0')+'E'+m[3]+m[4]+key;
  }
  function prepareSetterCall(){
   const target=selectedTarget(),input=target&&byId(target.input),call=byId('vc232-call')?.value;
-  const code=!text(input?.value).trim()&&/^K[0-9]$/.test(call||'')?call:withSetterCall(input?.value,call);
+  const code=!text(input?.value).trim()&&/^K[A-Z0-9]$/.test(call||'')?call:withSetterCall(input?.value,call);
   if(!code){notify('Escribe primero una colocación E con dorsal y valoración (ej. 3EQ+). Si tiene campos avanzados, edítalos sin sobrescribirlos.','warning');return false;}
   return setDraft(target,code,'Llamada '+call);
  }
@@ -301,17 +320,16 @@
     <small>Ej.: 12X5#5D · a12X1+ · añade la valoración y, opcionalmente, el destino. No registra hasta pulsar Añadir/Enter en la consola.</small>
     <p id="vc231-status" role="status" aria-live="polite"></p>
    </div></dialog>
-   <dialog id="vc233-manager" aria-labelledby="vc233-title" style="width:min(720px,94vw);max-height:88dvh;overflow:auto;background:#10283e;color:#e8f1fb;border:1px solid #54718a;border-radius:8px;padding:16px"><div style="display:grid;gap:10px">
-    <header style="display:flex;justify-content:space-between;align-items:center"><strong id="vc233-title">SETTER CALL MANAGER · Data Volley</strong><button type="button" data-vc2021-command="call-close">Cerrar</button></header>
+   <dialog id="vc233-manager" aria-labelledby="vc233-title"><div class="vc233-editor">
+    <header><strong id="vc233-title">Setter Call Manager · Data Volley</strong><button type="button" data-vc2021-command="call-close">Cerrar</button></header>
     <label>Equipo <select id="vc233-side"><option value="ours">Nuestro equipo</option><option value="opponent">Rival</option></select></label>
-    <label for="vc233-rows">Código ; descripción ; recorrido ; zona prevista C ; tipo ; valoración por defecto ; notas</label>
-    <textarea id="vc233-rows" rows="6" spellcheck="false" maxlength="4000" style="width:100%;box-sizing:border-box;font-family:monospace" placeholder="K1;Primer tiempo delante;6>3;3;Q;!;Ejemplo"></textarea>
-    <small>Recorrido por zonas 1–9 (ej. 6&gt;3). Zona del colocador, tipo y valoración son opcionales; la zona prevista nunca se registra como observada.</small>
-    <label>Vista del recorrido <select id="vc233-pick"></select></label><div id="vc233-preview" style="max-width:330px;width:100%;margin:auto"></div>
-    <small>Ámbar: recorrido previsto del central · C azul: zona prevista del colocador.</small>
-    <div><button type="button" data-vc2021-command="call-example">Cargar ejemplos</button> <button type="button" data-vc2021-command="call-save">Guardar llamadas</button></div><p id="vc233-status" role="status" aria-live="polite"></p>
+    <div class="vc233-layout"><section><div class="vc233-table"><table><thead><tr><th>Código</th><th>Color</th><th>Descripción</th></tr></thead><tbody id="vc233-list"></tbody></table></div><div class="vc233-actions"><button type="button" data-vc2021-command="call-new">Añadir</button><button type="button" data-vc2021-command="call-delete">Eliminar</button><button type="button" data-vc2021-command="call-up">↑</button><button type="button" data-vc2021-command="call-down">↓</button></div></section>
+    <section><h3>Llamada del colocador</h3><div class="vc233-detail"><div class="vc233-fields"><label>Código<input id="vc233-code" maxlength="2" placeholder="K_"></label><label>Descripción<input id="vc233-label" maxlength="80"></label><label>Notas<textarea id="vc233-notes" rows="3" maxlength="160"></textarea></label><label>Tipo de balón<select id="vc233-type"><option value="">—</option>${[...'HMQTUNO'].map(k=>`<option>${k}</option>`).join('')}</select></label><label>Valoración por defecto<select id="vc233-grade"><option value="">—</option>${EVALS.map(k=>`<option>${k}</option>`).join('')}</select></label></div><div class="vc233-geometry"><label>Color del recorrido <input type="color" id="vc233-color" value="#176dcc"></label><label>Herramienta <select id="vc233-tool"><option value="path">Recorrido del central</option><option value="zone">Zona de colocación</option></select></label><div id="vc233-preview"></div><div class="vc233-actions"><button type="button" data-vc2021-command="call-undo-point">Deshacer punto</button><button type="button" data-vc2021-command="call-clear-path">Borrar recorrido</button></div><label>Zona prevista <select id="vc233-set-zone"><option value="">—</option>${Array.from({length:9},(_,i)=>[String(i+1),...[...'ABCD'].map(q=>(i+1)+q)]).flat().map(z=>`<option>${z}</option>`).join('')}</select></label><small id="vc233-geometry-status"></small></div></div><div class="vc233-actions"><button type="button" data-vc2021-command="call-apply">Aplicar a lista</button><button type="button" data-vc2021-command="call-revert">Descartar edición</button></div></section></div>
+    <details><summary>Edición de texto compatible</summary><label for="vc233-rows">Código ; descripción ; recorrido ; zona prevista C ; tipo ; valoración por defecto ; notas ; color</label><textarea id="vc233-rows" rows="6" spellcheck="false" maxlength="12000" placeholder="K1;Primer tiempo delante;6>3;3;Q;!;Ejemplo"></textarea></details>
+    <small>Las rutas del central y las zonas de colocación son previstas. Nunca se registran como observadas. Catálogo local por partido y equipo.</small>
+    <div class="vc233-actions"><button type="button" data-vc2021-command="call-example">Cargar ejemplos</button><button type="button" data-vc2021-command="call-save">Guardar llamadas</button></div><p id="vc233-status" role="status" aria-live="polite"></p>
    </div></dialog>
-   <div class="vc2021-bottom"><button type="button" data-vc2021-command="call-open">Setter Call Manager</button><label for="vc232-call" title="Llamada táctica observada, no fase K1/K2">Llamada K</label><select id="vc232-call" aria-label="Llamada del colocador">${Array.from({length:10},(_,i)=>`<option value="K${i}">K${i}</option>`).join('')}</select><button type="button" data-vc2021-command="setter-call">Aplicar K</button><button type="button" data-vc2021-command="catalog-open">Combinaciones DV</button><button type="button" data-vc2021-command="repeat">Repetir último código</button><button type="button" data-vc2021-command="undo">Deshacer borrador</button>
+   <div class="vc2021-bottom"><button type="button" data-vc2021-command="call-open">Setter Call Manager</button><label for="vc232-call" title="Llamada táctica observada, no fase K1/K2">Llamada K</label><select id="vc232-call" aria-label="Llamada del colocador">${[...'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(i=>`<option value="K${i}">K${i}</option>`).join('')}</select><button type="button" data-vc2021-command="setter-call">Aplicar K</button><button type="button" data-vc2021-command="catalog-open">Combinaciones DV</button><button type="button" data-vc2021-command="repeat">Repetir último código</button><button type="button" data-vc2021-command="undo">Deshacer borrador</button>
     <span id="vc2021-target">Código directo</span><code id="vc2021-preview">—</code></div>
    <details class="vc2021-sequence" id="vc2021-sequence-check"><summary>Comprobar secuencia de rally · experimental · solo lectura</summary>
     <div class="vc2021-sequence-row"><label for="vc2021-sequence-input">Códigos separados por espacios</label>
@@ -519,7 +537,14 @@
   else if(button.dataset.vc2021Command==='call-open')callOpen();
   else if(button.dataset.vc2021Command==='call-close')callClose();
   else if(button.dataset.vc2021Command==='call-save')callSave();
-  else if(button.dataset.vc2021Command==='call-example'){const n=byId('vc233-rows');if(n&&(!n.value.trim()||root.confirm('¿Sustituir el borrador por ejemplos?'))){n.value=callExample;callDirty=true;callPreview();callStatus('Ejemplos editables. Guarda para utilizarlos.');}}
+  else if(button.dataset.vc2021Command==='call-new')callSelect('');
+  else if(button.dataset.vc2021Command==='call-edit')callSelect(button.dataset.code);
+  else if(button.dataset.vc2021Command==='call-revert')callForm(callDraft().rows?.find(x=>x.code===callSelected));
+  else if(['call-apply','call-delete','call-up','call-down'].includes(button.dataset.vc2021Command))callEdit(button.dataset.vc2021Command.slice(5));
+  else if(button.dataset.vc2021Command==='call-zone'){const z=button.dataset.zone;if(/^[1-9]$/.test(z)){if(byId('vc233-tool')?.value==='zone')callZone=z;else if(callPath.length<6)callPath.push(z);else{callStatus('Máximo de seis puntos en el recorrido.');return;}callFormDirty=true;callPreview();}}
+  else if(button.dataset.vc2021Command==='call-undo-point'){callPath.pop();callFormDirty=true;callPreview();}
+  else if(button.dataset.vc2021Command==='call-clear-path'){callPath=[];callFormDirty=true;callPreview();}
+  else if(button.dataset.vc2021Command==='call-example'){const n=byId('vc233-rows');if(n&&(!n.value.trim()||root.confirm('¿Sustituir el borrador por ejemplos?'))){n.value=callExample;callDirty=true;callForm(callDraft().rows?.[0]);callStatus('Ejemplos editables. Guarda para utilizarlos.');}}
   else if(button.dataset.vc2021Command==='catalog-open')catalogOpen();
   else if(button.dataset.vc2021Command==='catalog-close')catalogClose();
   else if(button.dataset.vc2021Command==='catalog-save')catalogSave();
@@ -534,9 +559,10 @@
   }
  }
  function onInput(event){
-  if(event.target?.id==='vc233-rows'){callDirty=true;callPreview();return;}
-  if(event.target?.id==='vc233-pick'){callPreview();return;}
-  if(event.target?.id==='vc233-side'){if(callDirty&&!root.confirm('¿Cambiar equipo sin guardar?')){event.target.value=callSide;return;}callSide=event.target.value;callLoad();return;}
+  if(event.target?.id==='vc233-rows'){callDirty=true;callForm();return;}
+  if(event.target?.id==='vc233-set-zone'){callZone=event.target.value;callFormDirty=true;callPreview();return;}
+  if(callFields.some(k=>event.target?.id==='vc233-'+k)){callFormDirty=true;if(event.target.id==='vc233-color')callPreview();return;}
+  if(event.target?.id==='vc233-side'){if((callDirty||callFormDirty)&&!root.confirm('¿Cambiar equipo sin guardar?')){event.target.value=callSide;return;}callSide=event.target.value;callLoad();return;}
   if(event.target?.id==='vc231-rows'){catalogDirty=true;catalogForm();catalogList('');return;}
   if(catalogFields.some(k=>event.target?.id==='vc231-'+k)){catalogFormDirty=true;if(['vc231-color','vc231-orientation'].includes(event.target.id))catalogPreview();return;}
   if(event.target?.id==='vc231-side'){
@@ -618,5 +644,5 @@
   refresh();return true;
  }
  function diagnostics(){return {version:VERSION,mounted,target:codeInputId,updates,stats:{...stats},draftEngine:draftBridge()?'typescript':'classic',draftBridge:{...draftBridgeStats},legacyKeyboardPresent:!!byId('vc1645-video'),originalCourtPresent:!!byId('vc1613-board')}}
- return {VERSION,SKILLS,EVALS,parseHead,applySkill,applyRating,cycleRating,recentCodes,markup,boot,refresh,changeSkill,changeRating,repeatCode,undoDraft,checkSequence,parseCatalog,formatCatalog,editCatalogRows,formatCalls,catalogKey,callKey,readCatalog,saveCatalog,expandCatalogCode,withSetterCall,parseCalls,readCalls,saveCalls,resolveCall,diagnostics};
+ return {VERSION,SKILLS,EVALS,parseHead,applySkill,applyRating,cycleRating,recentCodes,markup,boot,refresh,changeSkill,changeRating,repeatCode,undoDraft,checkSequence,parseCatalog,formatCatalog,editCatalogRows,editCallRows,formatCalls,catalogKey,callKey,readCatalog,saveCatalog,expandCatalogCode,withSetterCall,parseCalls,readCalls,saveCalls,resolveCall,diagnostics};
 });

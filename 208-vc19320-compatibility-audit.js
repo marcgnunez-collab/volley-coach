@@ -315,6 +315,47 @@
   try{return new TextDecoder('utf-8',{fatal:true}).decode(bytes)}catch(_){
    try{return new TextDecoder('windows-1252').decode(bytes)}catch(_2){throw Error('No se ha podido decodificar el archivo como texto.')}}
  }
+ // DVW conversion is deliberately a copy-only operation. No club or match writer.
+ // Binary strings retain every original byte outside the selected code/table fields.
+ function conversionText(buffer){const bytes=new Uint8Array(buffer);if(bytes.length>MAX_DVW)throw Error('El DVW supera 8 MB.');let raw='';for(let i=0;i<bytes.length;i+=16384)raw+=String.fromCharCode(...bytes.subarray(i,i+16384));return raw;}
+ function conversionEncoding(raw){const declared=raw.match(/\[3MATCH\]\s*[^\r\n]+/i)?.[0].split(';')[8]?.trim().toUpperCase();if(declared&&/UTF-?8/.test(declared))return 'utf8';if(declared&&/1252|ANSI|LATIN|ISO-8859/.test(declared))return 'legacy';try{new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(raw,c=>c.charCodeAt(0)));return 'utf8';}catch{return 'legacy';}}
+ const conversionKinds={attacks:'3ATTACKCOMBINATION',calls:'3SETTERCALL'};
+ function conversionCatalog(parsed,kind){const result=new Map();for(const raw of arr(parsed.sections[conversionKinds[kind]])){const code=raw.split(';')[0].trim();if(!(kind==='calls'?/^K[A-Z0-9]$/:/^[A-Z][A-Z0-9]$/).test(code)||result.has(code))throw Error('Catálogo inválido o duplicado: '+code);result.set(code,raw);}return result;}
+ function conversionPlan(source,target){
+  const a=parseDVW(source.replace(/^\xEF\xBB\xBF/,'')),b=parseDVW(target.replace(/^\xEF\xBB\xBF/,''));
+  if(!a.sections['3SCOUT']?.length)throw Error('El archivo de origen no tiene acciones.');
+  const mode=p=>{const f=p.sections['3MATCH']?.[0]?.split(';')||[];const modes=[...new Set(f.slice(10,12).filter(x=>/^[ZC]$/.test(x)))];return modes.length===1?modes[0]:'';};
+  if(mode(a)!==mode(b)||!mode(a))throw Error('La codificación de direcciones no coincide o es desconocida. No se convierte zonas a conos.');
+  const result={};for(const kind of Object.keys(conversionKinds)){
+   const from=conversionCatalog(a,kind),to=conversionCatalog(b,kind),used=new Map(),skill=kind==='attacks'?'A':'E';
+   for(const r of a.records){if(r.kind!=='contact'||r.skill!==skill)continue;const code=r.code,token=code.slice(6,8);if(r.suffix&&/^[A-Z][A-Z0-9]/.test(r.suffix)&&!(kind==='calls'&&r.suffix[0]!=='K')&&!/^([*a])\d{2}[AE][A-Z~][#+!\-/=]/.test(code))throw Error('Formato abreviado no convertible: línea '+r.line);if(/^([*a])\d{2}[AE][A-Z~][#+!\-/=]/.test(code)&&/^[A-Z][A-Z0-9]$/.test(token)&&(kind==='attacks'||token[0]==='K')){if(code.length<12)throw Error('Código abreviado: línea '+r.line+'. No se puede convertir con seguridad.');used.set(token,(used.get(token)||0)+1);}}
+   if(used.size&&!to.size)throw Error('El catálogo destino no contiene '+kind+'.');
+   result[kind]={source:[...new Set([...from.keys(),...used.keys()])].map(code=>({code,raw:from.get(code)||'',count:used.get(code)||0,suggested:to.has(code)?code:''})),target:[...to].map(([code,raw])=>({code,raw}))};
+  }return result;
+ }
+ function convertDVW(source,target,associations){
+  const plan=conversionPlan(source,target),maps={},targetRows={};let changed=0;
+  for(const kind of Object.keys(conversionKinds)){
+   const allowed=new Set(plan[kind].target.map(r=>r.code)),provided=associations?.[kind]||{};maps[kind]=new Map();
+   if(!provided||typeof provided!=='object'||Array.isArray(provided))throw Error('Asociaciones inválidas.');
+   for(const [code,dest] of Object.entries(provided)){if(!plan[kind].source.some(x=>x.code===code)||!allowed.has(dest))throw Error('Asociación inválida: '+code+' → '+dest);maps[kind].set(code,dest);}
+   for(const r of plan[kind].source)if(r.count&&!maps[kind].has(r.code))throw Error('Falta asociar '+r.code+' ('+r.count+' acciones).');
+   targetRows[conversionKinds[kind]]=plan[kind].target.map(r=>r.raw);
+  }
+  if(conversionEncoding(source)!==conversionEncoding(target)&&Object.values(targetRows).flat().some(r=>/[^\x00-\x7f]/.test(r)))throw Error('Las codificaciones de texto no coinciden. Usa catálogos con la misma codificación.');
+  const parts=source.match(/[^\r\n]*(?:\r\n|\n|\r|$)/g).filter(Boolean),out=[],seen=new Set();let section='',skip=false;
+  for(const part of parts){const line=part.replace(/(?:\r\n|\r|\n)$/,''),ending=part.slice(line.length),tag=line.replace(/^\xEF\xBB\xBF/,'').trim().match(/^\[([\w-]+)\]$/);
+   if(tag){section=tag[1].toUpperCase();skip=Object.hasOwn(targetRows,section);out.push(part);if(skip){if(seen.has(section)||!ending)throw Error('Sección de catálogo repetida o incompleta.');seen.add(section);for(const row of targetRows[section])out.push(row+ending);}continue;}
+   if(skip)continue;
+   if(section==='3SCOUT'){const m=line.match(/^([*a]\d{2}([AE])[A-Z~][#+!\-/=])([A-Z][A-Z0-9])([^;]{4,})(;.*)?$/);if(m){const dest=maps[m[2]==='A'?'attacks':'calls'].get(m[3]);if(dest&&dest!==m[3]){out.push(m[1]+dest+line.slice(8)+ending);changed++;continue;}}}
+   out.push(part);
+  }
+  if(seen.size!==2)throw Error('Faltan secciones originales de catálogos.');const text=out.join('');const after=parseDVW(text.replace(/^\xEF\xBB\xBF/,''));const before=parseDVW(source.replace(/^\xEF\xBB\xBF/,''));
+  if(after.records.length!==before.records.length)throw Error('La conversión ha alterado el número de registros.');
+  for(let i=0;i<before.records.length;i++){const x=before.records[i],y=after.records[i],kind=x.skill==='A'?'attacks':x.skill==='E'?'calls':null;const dest=kind&&maps[kind].get(x.code.slice(6,8));const expected=dest?x.raw.slice(0,6)+dest+x.raw.slice(8):x.raw;if(y.raw!==expected)throw Error('Registro no conservado: '+x.line);}
+  return {text,changed};
+ }
+ function conversionUI(plan,associations={}){const describe=(raw,kind)=>decodeDVW(Uint8Array.from(raw.split(';')[kind==='attacks'?4:2]||'',c=>c.charCodeAt(0)).buffer);return Object.keys(conversionKinds).map(kind=>`<h4>${kind==='attacks'?'Combinaciones de ataque':'Llamadas del colocador'}</h4><div class="vc2133-map"><div><table><thead><tr><th>Origen</th><th>N</th><th>Asociación → destino</th></tr></thead><tbody>${plan[kind].source.map(r=>`<tr><td><strong>${esc(r.code)}</strong> ${esc(describe(r.raw,kind))}</td><td>${r.count}</td><td><select data-vc2133-kind="${kind}" data-vc2133-code="${esc(r.code)}"><option value="">${r.count?'Sin asociar':'Sin uso'}</option>${plan[kind].target.map(t=>`<option value="${esc(t.code)}" ${t.code===(associations[kind]?.[r.code]??r.suggested)?'selected':''}>${esc(t.code)}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></div><div><table><thead><tr><th>Destino</th><th>Descripción</th></tr></thead><tbody>${plan[kind].target.map(t=>`<tr><td>${esc(t.code)}</td><td>${esc(describe(t.raw,kind))}</td></tr>`).join('')}</tbody></table></div></div>`).join('');}
  function downloadBlob(blob,filename,win){
   const url=win.URL.createObjectURL(blob),a=win.document.createElement('a');
   a.href=url;a.download=filename;win.document.body.appendChild(a);a.click();a.remove();
@@ -332,7 +373,7 @@
   return `<article class="vc19320-inspect"><strong>Data Volley · ${esc(external.filename)}</strong><p>${esc(result.teams.join(' / ')||'Equipos no identificados')}</p>
    <div class="vc19320-stats"><span><b>${result.counts.contact}</b>Contactos</span><span><b>${result.counts.point}</b>Puntos explícitos</span><span><b>${result.counts.rotation}</b>Rotaciones</span><span><b>${result.unclassified}</b>Sin interpretar</span></div>
    <div class="vc19320-actions"><button type="button" data-vc2128-csv>CSV de registros</button><button type="button" data-vc2128-json>JSON estructurado</button><button type="button" data-vc223-details>JSON profesional</button><button type="button" data-vc223-csv>CSV profesional</button><button type="button" data-vc2128-original>Descargar DVW original</button></div>
-   <div class="vc19320-actions"><label>Equipo analizado <select data-vc216-side><option value="">Seleccionar local o visitante</option><option value="home">${esc(details.teams[0]?.name||'Local')}</option><option value="away">${esc(details.teams[1]?.name||'Visitante')}</option></select></label><label>Formato de fecha (${esc(external.parsed.sections['3MATCH']?.[0]?.split(';')[0]||'—')}) <select data-vc216-date><option value="">Automático si no es ambiguo</option><option value="DMY">DD/MM/AAAA</option><option value="MDY">MM/DD/AAAA</option></select></label><button type="button" data-vc216-preview>Preparar importación nativa</button></div><p>Los jugadores se conservan como identidades históricas independientes de la plantilla del club. El vídeo no se abre automáticamente.</p>${renderDetails(details)}<p>Primeras ${Math.min(rows.length,100)} de ${rows.length} líneas; las descargas incluyen todas. No se asigna local/visitante a tu club automáticamente.</p>
+   <div class="vc19320-actions"><label>Equipo analizado <select data-vc216-side><option value="">Seleccionar local o visitante</option><option value="home">${esc(details.teams[0]?.name||'Local')}</option><option value="away">${esc(details.teams[1]?.name||'Visitante')}</option></select></label><label>Formato de fecha (${esc(external.parsed.sections['3MATCH']?.[0]?.split(';')[0]||'—')}) <select data-vc216-date><option value="">Automático si no es ambiguo</option><option value="DMY">DD/MM/AAAA</option><option value="MDY">MM/DD/AAAA</option></select></label><button type="button" data-vc216-preview>Preparar importación nativa</button></div><p>Los jugadores se conservan como identidades históricas independientes de la plantilla del club. El vídeo no se abre automáticamente.</p><details class="vc2133-conversion"><summary>Convertir combinaciones y llamadas · DV4</summary><p>Selecciona un DVW con el catálogo de destino. El original y los partidos guardados permanecen intactos.</p><label>Catálogo destino <input type="file" accept=".dvw" data-vc2133-target></label> <strong data-vc2133-target-name></strong><div data-vc2133-maps></div><div class="vc19320-actions"><button type="button" data-vc2133-save>Guardar asociaciones</button><label>Cargar asociaciones <input type="file" accept=".json" data-vc2133-load></label><button type="button" data-vc2133-convert>Convertir y descargar copia DVW</button></div><p data-vc2133-status role="status"></p></details>${renderDetails(details)}<p>Primeras ${Math.min(rows.length,100)} de ${rows.length} líneas; las descargas incluyen todas. No se asigna local/visitante a tu club automáticamente.</p>
    <div class="vc19320-table"><table><thead><tr><th>Línea</th><th>Tipo</th><th>Equipo</th><th>Dorsal</th><th>Fundamento / tipo</th><th>Valoración</th><th>Puntos / rot.</th><th>Set</th><th>Vídeo (s)</th><th>Código</th></tr></thead><tbody>${table}</tbody></table></div>
    <details><summary>Cobertura y metadatos</summary><pre>${esc(JSON.stringify(result,null,2))}</pre></details></article>`;
  }
@@ -364,9 +405,14 @@
   if(!dialog||!win||dialog.querySelector('#vc19320-compat'))return false;
   const body=dialog.querySelector('.v152-exchange-body')||dialog;
   const section=win.document.createElement('section');section.id='vc19320-compat';section.className='vc19320-compat';
-  body.appendChild(section);let external=null,readToken=0;
-  const refresh=()=>renderSummary(win,section,external);
+  body.appendChild(section);let external=null,readToken=0,conversion=null,conversionToken=0;
+  const refresh=()=>{conversionToken++;conversion=null;renderSummary(win,section,external);};
+  const mapping=()=>{const result={attacks:{},calls:{}};for(const el of section.querySelectorAll('[data-vc2133-kind]'))if(el.value)result[el.dataset.vc2133Kind][el.dataset.vc2133Code]=el.value;return result;};
+  const conversionStatus=msg=>{const n=section.querySelector('[data-vc2133-status]');if(n)n.textContent=msg;};
   section.addEventListener('click',e=>{
+   if(e.target.closest('[data-vc2133-save], [data-vc2133-convert]')){
+    try{if(!conversion)throw Error('Selecciona el catálogo de destino.');const assoc=mapping();if(e.target.closest('[data-vc2133-save]'))exportJSON({format:'vc-dvw-associations/1',...assoc},'VolleyCoach_asociaciones.json',win);else{const r=convertDVW(conversion.source,conversion.target,assoc);downloadBlob(new win.Blob([Uint8Array.from(r.text,c=>c.charCodeAt(0))],{type:'application/octet-stream'}),external.filename.replace(/\.dvw$/i,'')+'_convertido.dvw',win);conversionStatus(r.changed+' códigos modificados. Original intacto.');}}catch(err){conversionStatus(str(err?.message));}return;
+   }
    if(e.target.closest('[data-vc216-preview]')){
     try{if(!external?.parsed)return;const side=section.querySelector('[data-vc216-side]')?.value;
      const dateOrder=section.querySelector('[data-vc216-date]')?.value;const result=nativeDVW(external.parsed,side,dateOrder);dialog.dispatchEvent(new win.CustomEvent('vc-dvw-native-preview',{detail:{filename:external.filename,result}}));
@@ -418,6 +464,7 @@
    }catch(err){if(token!==readToken)return;external=null;refresh();section.querySelector('.vc19320-statusline').textContent=`Archivo rechazado sin modificar datos: ${str(err?.message)}`;}
   }
   section.addEventListener('change',e=>{
+   if(e.target.closest('[data-vc2133-target], [data-vc2133-load]')){const el=e.target,f=el.files?.[0],source=external;el.value='';if(!f)return;const isTarget=el.hasAttribute('data-vc2133-target'),previous=conversion,token=++conversionToken;if(isTarget){conversion=null;section.querySelector('[data-vc2133-maps]').innerHTML='';section.querySelector('[data-vc2133-target-name]').textContent='';}void (async()=>{try{if(f.size>MAX_DVW)throw Error('Archivo demasiado grande.');if(isTarget){const a=conversionText(await source.original.arrayBuffer()),b=conversionText(await f.arrayBuffer()),plan=conversionPlan(a,b);if(source!==external||token!==conversionToken||!el.isConnected)return;conversion={source:a,target:b,plan};section.querySelector('[data-vc2133-target-name]').textContent=f.name;section.querySelector('[data-vc2133-maps]').innerHTML=conversionUI(plan);conversionStatus('Revisa las asociaciones de ambos catálogos.');}else{if(!previous)throw Error('Selecciona primero el catálogo destino.');const x=JSON.parse(await f.text());if(x.format!=='vc-dvw-associations/1')throw Error('Formato de asociaciones incorrecto.');if(previous!==conversion||token!==conversionToken||!el.isConnected)return;for(const kind of Object.keys(conversionKinds))for(const [a,b] of Object.entries(x[kind]||{})){if(!previous.plan[kind].source.some(r=>r.code===a)||!previous.plan[kind].target.some(r=>r.code===b))throw Error('Asociación incompatible: '+a+' → '+b);}section.querySelector('[data-vc2133-maps]').innerHTML=conversionUI(previous.plan,x);conversionStatus('Asociaciones cargadas.');}}catch(err){if(source===external&&token===conversionToken)conversionStatus(str(err?.message));}})();return;}
    if(e.target.closest('[data-vc216-side], [data-vc216-date]')){dialog.dispatchEvent(new win.CustomEvent('vc-dvw-native-clear'));return;}
    const input=e.target.closest('[data-vc19320-file]');if(!input)return;
    const f=input.files?.[0];input.value='';if(f)void inspectFile(f);
@@ -430,5 +477,5 @@
  if(typeof window!=='undefined'){
   if(window.document.readyState==='loading')window.document.addEventListener('DOMContentLoaded',()=>boot(window),{once:true});else boot(window);
  }
- return Object.freeze({VERSION,parseDVWCode,parseDVW,summarizeDVW,dvwCSV,dvwDetails,nativeDVW,dvwDetailedCSV,matchDVProjection,inspectDVW,inspectExchange,inspectCSV,decodeDVW,auditMatch,assetIssues,CAPABILITIES,mount});
+ return Object.freeze({VERSION,conversionText,conversionPlan,convertDVW,parseDVWCode,parseDVW,summarizeDVW,dvwCSV,dvwDetails,nativeDVW,dvwDetailedCSV,matchDVProjection,inspectDVW,inspectExchange,inspectCSV,decodeDVW,auditMatch,assetIssues,CAPABILITIES,mount});
 });
