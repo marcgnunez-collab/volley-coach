@@ -230,5 +230,6 @@
   "vc21110-zone-chart.test.cjs",
   "vc21120-directions-chart.test.cjs",
   "vc21121-directions-visual.test.cjs",
-  "vc21122-direction-cones.test.cjs"
+  "vc21122-direction-cones.test.cjs",
+  "vc21123-zone-visual.test.cjs"
 ]
