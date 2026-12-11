@@ -226,5 +226,6 @@
   "vc21102-consecutive-distribution.test.cjs",
   "vc21103-setter-call-distribution.test.cjs",
   "vc21104-connections.test.cjs",
-  "vc21105-advanced-setter.test.cjs"
+  "vc21105-advanced-setter.test.cjs",
+  "vc21110-zone-chart.test.cjs"
 ]

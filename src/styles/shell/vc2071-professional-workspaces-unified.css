@@ -934,3 +934,17 @@ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready .vc183-navigation butto
 body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready :is(.vc183-screen-heading,.vc183-clips-heading,#vc183-library-heading){padding:10px 14px!important;min-height:0!important;border-color:var(--vc-ui-line)!important;border-radius:var(--vc-ui-radius)!important;box-shadow:none!important}
 body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready :is(.vc183-screen-heading,.vc183-clips-heading,#vc183-library-heading) h3{font-size:18px!important;color:var(--vc-ui-ink)!important}
 @media(max-width:750px){body.v11-shell.vc-design-v1 #vc1850-home :is(.vc1850-match-hero,.vc1850-training-feature){padding:14px!important}body.v11-shell.vc-design-v1 #vc1850-home .vc1850-welcome h2{font-size:21px!important}}
+
+/* V21.11.0 · Zone Chart Pro, scoped to the existing tactical view. */
+#scout-analysis.vc19310-active .vc193195-zonegrid{grid-template-rows:repeat(3,minmax(0,1fr))}
+#scout-analysis.vc19310-active .vc193195-zone-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;width:100%;text-align:left}
+#scout-analysis.vc19310-active .vc193195-zone-values span{display:grid;gap:2px;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.2}
+#scout-analysis.vc19310-active .vc193195-zone-values small{font-size:9px;color:#496e91}
+#scout-analysis.vc19310-active .vc193195-zone-values b{font-size:12px;color:#143b61;font-variant-numeric:tabular-nums}
+#scout-analysis.vc19310-active .vc193195-zone[data-zone-extreme="maximum"]{border:2px solid #182a3d}
+#scout-analysis.vc19310-active .vc193195-zone[data-zone-extreme="minimum"]{border:2px solid #b33a40}
+#scout-analysis.vc19310-active .vc193195-noquad{font-size:9px!important;white-space:normal;min-height:26px;padding:3px!important}
+#scout-analysis.vc19310-active .vc193195-missing{width:100%;margin-bottom:6px;padding:7px!important;text-align:left;background:#e8edf2!important;color:#29475f!important}
+#scout-analysis.vc19310-active .vc193195-targets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#scout-analysis.vc19310-active .vc193195-targets button{display:grid;gap:4px;min-width:0;min-height:68px;white-space:normal;text-align:left}
+#scout-analysis.vc19310-active .vc193195-targets button[aria-pressed="true"],#scout-analysis.vc19310-active .vc193195-noquad[aria-pressed="true"],#scout-analysis.vc19310-active .vc193195-missing[aria-pressed="true"]{outline:2px solid #1769c3;outline-offset:-2px}
