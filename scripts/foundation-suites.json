@@ -223,5 +223,6 @@
   "vc2181-formula-profiles.test.cjs",
   "vc2182-skill-statistics.test.cjs",
   "vc21101-reception-distribution.test.cjs",
-  "vc21102-consecutive-distribution.test.cjs"
+  "vc21102-consecutive-distribution.test.cjs",
+  "vc21103-setter-call-distribution.test.cjs"
 ]
