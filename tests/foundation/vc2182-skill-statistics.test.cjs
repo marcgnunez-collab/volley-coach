@@ -270,3 +270,39 @@ test('DV4 historical lineup conditions combine both teams, effective libero and 
  const old=createLineupMatcher(data,m,[{team:'ours',player:'105',position:5}]);assert.equal(old(data.rallies[1]),'excluded');
  assert.throws(()=>createLineupMatcher(data,{...m,id:2},conditions),/mismo partido/);assert.throws(()=>createLineupMatcher(data,m,[{team:'ours',player:'104',position:9}]),/inválido/);assert.equal(JSON.stringify(m),before);
 });
+
+test('DV4 score deviation: generic absolute, signed team-relative, tied and symmetric bands',()=>{
+ const {createScoreContextMatcher,SCORE_DEVIATIONS}=load('src/features/analytics/analysis-normalizer.ts');
+ const m={id:1,sets:[{number:1,rallies:[0,1,2,3,4,5,-1,-2,-3,-4,-5].map(diff=>({...rally(1,6,[a('ours','A','#')]),scoreBefore:{us:20+diff,opponent:20},scoreAfter:{us:21+diff,opponent:20}}))}]};
+ const rs=normalizeAnalysisMatch(m).rallies;
+ for(const reference of ['ours','opponent'])for(const deviation of SCORE_DEVIATIONS.filter(x=>x!=='both')){
+  const match=createScoreContextMatcher(reference,{deviation});
+  const actual=rs.map(match);
+  const expected=[0,1,2,3,4,5,-1,-2,-3,-4,-5].map(d=>{const diff=reference==='ours'?d:-d;return (deviation==='none'||(deviation==='tied'?diff===0:deviation.startsWith('±')?Math.abs(diff)<=Number(deviation.slice(1)):deviation.startsWith('+')||deviation.startsWith('-')?diff===Number(deviation):Math.abs(diff)===Number(deviation)))?'match':'excluded';});
+  assert.deepEqual(actual,expected,`${reference} ${deviation}`);
+ }
+});
+test('DV4 score range, both teams, fifth-set starting point and unknown snapshots',()=>{
+ const {createScoreContextMatcher}=load('src/features/analytics/analysis-normalizer.ts');
+ const m={id:1,sets:[{number:1,rallies:[[19,19],[20,18],[20,20],[25,24],[26,25],null,[0,0],[20,null]].map((pair,i)=>({...rally(1,6,[]),scoreBefore:pair?{us:pair[0],opponent:pair[1]}:null,...(i===6?{scoreAfter:{us:0,opponent:0}}:{})}))},{number:5,rallies:[[9,8],[10,9],[10,10],[15,14]].map(([us,opponent])=>({...rally(1,6,[]),scoreBefore:{us,opponent}}))}]};
+ const rs=normalizeAnalysisMatch(m).rallies;
+ assert.deepEqual(rs.map(createScoreContextMatcher('ours',{from:20,to:25,deviation:'none'})),['excluded','match','match','match','excluded','unknown','unknown','unknown','excluded','match','match','match']);
+ assert.deepEqual(rs.map(createScoreContextMatcher('ours',{from:20,to:25,deviation:'both'})),['excluded','excluded','match','match','excluded','unknown','unknown','unknown','excluded','excluded','match','match']);
+ assert.equal(createScoreContextMatcher('ours',{from:15,deviation:'none'})(rs[9]),'excluded');
+ assert.equal(createScoreContextMatcher('ours',{from:16,deviation:'none'})(rs[8]),'match');
+ assert.ok(rs.every(r=>createScoreContextMatcher('ours',{deviation:'none'})(r)==='match'));
+ for(const f of [{deviation:'both'},{deviation:'none',from:25,to:20},{deviation:'none',from:-1},{deviation:'none',to:1.2},{deviation:'6'}])assert.throws(()=>createScoreContextMatcher('ours',f),/inválido/);
+});
+test('score context is shared by skill statistics and Point Analysis, with no mutation',()=>{
+ const {calculatePointAnalysis}=load('src/features/analytics/analysis-operations.ts');
+ const m={id:42,sets:[{number:1,rallies:[[20,19],[21,20],[22,22],null,[20,19]].map((pair,i)=>({...rally(i===4?2:1,6,[a('ours','A','#'),a('opponent','D','=')]),servingBefore:'opponent',scoreBefore:pair?{us:pair[0],opponent:pair[1]}:null}))}]};
+ const before=JSON.stringify(m),data=normalizeAnalysisMatch(m),scoreContext={from:20,deviation:'+1'};
+ const f={...base,skill:'A',rotation:1,scoreContext};
+ const stats=calculateSkillStatistics(data,f,defaultFormulaProfile());
+ const points=calculatePointAnalysis(data,{reference:'ours',set:null,rotation:1,detail:false,scoreContext});
+ assert.equal(stats.recorded,2);assert.equal(stats.unknownScoreRallies,1);assert.equal(points.rows[0].sideOut.won,2);assert.equal(points.unknownScoreRallies,1);
+ assert.equal(calculateSkillStatistics(data,{...f,scoreContext:undefined},defaultFormulaProfile()).recorded,4);
+ assert.equal(calculateSkillStatistics(data,{...f,team:'opponent',rotation:6,skill:'D',scoreContext:{deviation:'-1'}},defaultFormulaProfile()).recorded,3);
+ assert.equal(JSON.stringify(m),before);
+ const ui=fs.readFileSync(path.resolve(__dirname,'../../src/features/analytics/formula-profiles/formula-panel.ts'),'utf8');assert.equal((ui.match(/scoreContext:scoreActive\?scoreContext:undefined/g)||[]).length,2);assert.match(ui,/unknownScoreRallies/);
+});

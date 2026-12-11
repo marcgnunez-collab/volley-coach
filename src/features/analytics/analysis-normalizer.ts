@@ -128,6 +128,32 @@ export function createLineupMatcher(data:Pick<NormalizedAnalysis,'rallies'>,matc
   return unknown?'unknown':'match';
  };
 }
+/** DV4 §9.5 score context. Evaluate the historical score before the rally.
+ * Range uses the leading score; Both additionally requires both to reach the lower bound.
+ * The manual explicitly adjusts the starting point in set five, not the ending point.
+ * No missing score is converted to 0–0. */
+export const SCORE_DEVIATIONS=['none','tied','both','1','2','3','4','+1','+2','+3','+4','+5','-1','-2','-3','-4','-5','±1','±2','±3'] as const;
+export type ScoreDeviation=typeof SCORE_DEVIATIONS[number];
+export interface ScoreContextFilter {from?:number;to?:number;deviation:ScoreDeviation;}
+export function createScoreContextMatcher(reference:Team,filter:ScoreContextFilter){
+ const point=(x:unknown):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&&x>=0;
+ if(!isTeam(reference)||!filter||!SCORE_DEVIATIONS.includes(filter.deviation)||filter.from!==undefined&&!point(filter.from)||filter.to!==undefined&&!point(filter.to)||filter.from!==undefined&&filter.to!==undefined&&filter.from>filter.to||filter.deviation==='both'&&filter.from===undefined)throw Error('Filtro de marcador inválido');
+ const read=(raw:unknown)=>{const s=asRecord(raw);return s&&point(s.us)&&point(s.opponent)?{us:s.us,opponent:s.opponent}:null;};
+ return (r:NormalizedRally):'match'|'excluded'|'unknown'=>{
+  const {from,to,deviation}=filter;if(from===undefined&&to===undefined&&deviation==='none')return 'match';
+  const score=read(r.scoreBefore);if(!score)return 'unknown';
+  // When an after-score exists, refuse inconsistent snapshots (including synthesized 0–0 pairs).
+  if(r.closed&&r.scoreAfter!==null&&r.scoreAfter!==undefined){const after=read(r.scoreAfter);if(!after||after.us!==score.us+Number(r.winner==='ours')||after.opponent!==score.opponent+Number(r.winner==='opponent'))return 'unknown';}
+  const start=from!==undefined&&from>=16&&r.set===5?from-10:from;
+  const lead=Math.max(score.us,score.opponent),diff=reference==='ours'?score.us-score.opponent:score.opponent-score.us;
+  if(start!==undefined&&(deviation==='both'?Math.min(score.us,score.opponent):lead)<start||to!==undefined&&lead>to)return 'excluded';
+  if(deviation==='none'||deviation==='both')return 'match';
+  if(deviation==='tied')return diff===0?'match':'excluded';
+  if(deviation.startsWith('±'))return Math.abs(diff)<=Number(deviation.slice(1))?'match':'excluded';
+  if(deviation.startsWith('+')||deviation.startsWith('-'))return diff===Number(deviation)?'match':'excluded';
+  return Math.abs(diff)===Number(deviation)?'match':'excluded';
+ };
+}
 export function normalizeAnalysisZone(value:unknown):AnalysisZone|null{
  const match=val(value).toUpperCase().match(/^Z?([1-9])([ABCD])?$/);
  return match?{zone:Number(match[1]),quadrant:match[2]||null,code:'Z'+match[1]+(match[2]||'')}:null;
