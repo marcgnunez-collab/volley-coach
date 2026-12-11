@@ -51,6 +51,24 @@ export interface SearchRally{
  readonly rivalRotation?:unknown;
  readonly contacts:readonly SearchContact[];
 }
+/** DV4 9.5 Code Filter: previous/successive mean adjacent codes, not
+ * the nearest contact of the requested skill. Included rules use the whole
+ * rally. This predicate does not change the existing possession-chain search. */
+export const DV_CODE_RELATIONS=['previous','successive','included','not-included'] as const;
+export type DVCodeRelation=typeof DV_CODE_RELATIONS[number];
+export function createDVCodeRelationMatcher<T extends SearchContact>(contacts:readonly T[],relation:DVCodeRelation,match:(contact:T)=>boolean):(index:number)=>boolean{
+ if(!DV_CODE_RELATIONS.includes(relation))throw Error('Relación de códigos inválida');
+ const inRally=relation==='included'||relation==='not-included'?contacts.some(match):false;
+ return index=>{
+  if(!Number.isInteger(index)||index<0||index>=contacts.length)throw Error('Índice de código inválido');
+  switch(relation){
+   case 'previous':return index>0&&match(contacts[index-1]);
+   case 'successive':return index+1<contacts.length&&match(contacts[index+1]);
+   case 'included':return inRally;
+   case 'not-included':return !inRally;
+  }
+ };
+}
 export interface SearchData{
  readonly matchId?:unknown;
  readonly rallies?:readonly SearchRally[];

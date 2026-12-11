@@ -36,3 +36,24 @@ test('identity rules shared with boxscore and existing panel reused',()=>{
  const old=inspectPlayerBoxscore(m,{team:'ours',scope:'match',rotation:null});const r=calculateSkillStatistics(normalizeAnalysisMatch(m),{...base,skill:'A'},defaultFormulaProfile(),{view:'player',match:m});assert.deepEqual(r.rows.map(x=>x.playerKey),old.players.map(x=>x.key));assert.deepEqual(actions.map(a=>identifyScoutingPlayer(a,'ours').key),['id:21','num:5','unidentified']);
  const ui=fs.readFileSync(path.resolve(__dirname,'../../src/features/analytics/formula-profiles/formula-panel.ts'),'utf8');assert.equal((ui.match(/panel\.id='vc2181-formulas'/g)||[]).length,1);assert.ok(ui.includes('match:m'));assert.ok(ui.includes('rotation-player'));
 });
+
+test('DV4 reception code filter: adjacent versus whole rally, same team, no duplicate attacks',()=>{
+ const m={id:42,sets:[{number:1,rallies:[rally(1,6,[a('ours','R','#'),a('ours','A','#'),a('opponent','D','+'),a('ours','A','='),a('ours','R','+')]),rally(2,5,[a('ours','R','+'),a('ours','E','#'),a('ours','A','/'),a('ours','A',null)]),rally(1,6,[a('opponent','R','#'),a('ours','A','+')]),rally(1,6,[a('ours','R',null),a('ours','A','#')]),rally(1,6,[a('ours','R','#'),a('ours','A','#')],null)]},{number:2,rallies:[rally(1,6,[a('ours','R','#'),a('ours','A','#')])]}]};
+ const before=JSON.stringify(m),f=(relation,grades=['#','+'],extra={})=>({set:1,skill:'A',reception:{relation,grades},...extra});
+ const previous=calc(m,f('previous'));assert.equal(previous.recorded,1);assert.equal(previous.rows[0].counts['#'],1);assert.equal(previous.matchingRallies,1);assert.equal(previous.excludedByReception,5);
+ const following=calc(m,f('successive'));assert.equal(following.recorded,1);assert.equal(following.rows[0].counts['='],1);
+ const included=calc(m,f('included'));assert.equal(included.recorded,4);assert.equal(included.rated,3);assert.equal(included.missing,1);assert.equal(included.matchingRallies,2);
+ const absent=calc(m,f('not-included'));assert.equal(absent.recorded,2);assert.equal(absent.recorded+included.recorded,calc(m,{set:1,skill:'A'}).recorded);
+ assert.equal(calc(m,f('previous',[])).recorded,2);assert.equal(calc(m,f('included',['+'],{rotation:2})).recorded,2);
+ assert.equal(calc(m,f('included',['#'],{set:2})).recorded,1);
+ const data=normalizeAnalysisMatch(m);for(const view of ['player','skill-player','rotation-team','rotation-player']){const result=calculateSkillStatistics(data,{...base,...f('included')},defaultFormulaProfile(),{view,match:m});assert.equal(result.recorded,included.recorded);assert.equal(result.rated,included.rated);}
+ assert.equal(JSON.stringify(m),before);
+ for(const reception of [{relation:'unknown',grades:[]},{relation:'included',grades:['x']},{relation:'included',grades:['#','#']}])assert.throws(()=>calc(m,{skill:'A',reception}),/Filtro de recepción/);
+ assert.throws(()=>calc(m,{skill:'R',reception:{relation:'included',grades:[]}}),/Filtro de recepción/);
+});
+test('DV4 reception filter respects rival team, rotation and custom formula profile',()=>{
+ const m={id:1,sets:[{number:1,rallies:[rally(1,6,[a('opponent','R','#'),a('opponent','A','#'),a('ours','R','#'),a('opponent','A','='),a('opponent','R','+')]),rally(2,5,[a('opponent','R','+'),a('opponent','A','+')])]}]};
+ const p=defaultFormulaProfile();p.rules.A.efficiency={positive:'#',negative:'='};
+ const f={team:'opponent',skill:'A',rotation:6,reception:{relation:'included',grades:['#']}};const r=calc(m,f,p);assert.equal(r.recorded,2);assert.equal(r.rows[0].efficiencyPct,0);assert.equal(calc(m,{...f,reception:{relation:'previous',grades:['#']}}).recorded,1);
+ const ui=fs.readFileSync(path.resolve(__dirname,'../../src/features/analytics/formula-profiles/formula-panel.ts'),'utf8');assert.ok(ui.includes('Ataque condicionado por recepción'));assert.ok(ui.includes('receptionGrade.disabled=!active'));
+});
