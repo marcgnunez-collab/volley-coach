@@ -24,9 +24,9 @@ export function readFormulaProfile(value:unknown):FormulaProfile|null{
 }
 export function evaluateFormulaProfile(rows:readonly {skill?:unknown;evaluation?:unknown}[],skill:FormulaSkill,profile:FormulaProfile){
  const r=profile.rules[skill],t=tallySkillContacts(rows,skill),sum=(symbols:string)=>[...symbols].reduce((n,g)=>n+t.counts[g as ContactGrade],0);
- const numerator=sum(r.efficiency.positive)-sum(r.efficiency.negative),weighted=CONTACT_GRADES.reduce((n,g)=>n+t.counts[g]*r.weights[g],0);
+ const positiveCount=sum(r.efficiency.positive),negativeCount=sum(r.efficiency.negative),numerator=positiveCount-negativeCount,weighted=CONTACT_GRADES.reduce((n,g)=>n+t.counts[g]*r.weights[g],0);
  // Do not impute unknown grades; disclose exclusions. All percentages are based on rated contacts.
- return {...t,missing:t.recorded-t.rated,numerator,weighted,efficiencyPct:t.rated?100*numerator/t.rated:null,index:t.rated?weighted/t.rated*r.factor:null};
+ return {...t,missing:t.recorded-t.rated,positiveCount,negativeCount,numerator,weighted,efficiencyPct:t.rated?100*numerator/t.rated:null,index:t.rated?weighted/t.rated*r.factor:null};
 }
 export function formatFormulaIndex(value:number|null,format:IndexFormat):string{
  return value===null?'—':format==='integer'?String(Math.round(value)):value.toFixed(1)+(format==='percent'?'%':'');
