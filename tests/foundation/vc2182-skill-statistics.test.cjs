@@ -207,3 +207,49 @@ test('opposing setter position filters both Point Analysis and skill rows withou
  assert.throws(()=>calculatePointAnalysis(data,{reference:'ours',set:null,rotation:null,detail:false,opponentSetterPosition:0,match:m}),/Posición/);
  const native={...m,dvImport:undefined};const absent=calculateSkillStatistics(normalizeAnalysisMatch(native),f,p,{view:'team',match:native});assert.equal(absent.recorded,0);assert.equal(absent.unknownOpponentSetterRallies,3);
 });
+
+test('existing 6×6 matchup projection separates missing positions, winners and service, retains source rally index',()=>{
+ const {projectRotationMatchup,calculatePointAnalysis}=load('src/features/analytics/analysis-operations.ts');
+ const r=(o,p,servingBefore,winner)=>({...rally(o,p,[a('ours','A','#')],winner),servingBefore});
+ const m={id:81,dvImport:{schema:'vc-dvw-native/1'},sets:[{number:1,rallies:[r(1,6,'ours','ours'),r(1,null,'ours','ours'),r(1,6,'opponent','opponent'),r(1,6,null,'ours'),r(1,6,'ours',null),r(7,1,'ours','ours')]},{number:2,rallies:[r(4,3,'opponent','ours')]}]};
+ const before=JSON.stringify(m),report=projectRotationMatchup([m],1,'setter');
+ assert.equal(report.rows.length,3);assert.equal(report.unknownRotation,2);assert.equal(report.unknownWinner,1);assert.equal(report.unknownServe,1);
+ assert.deepEqual(report.rows.map(r=>r.rallyIndex),[1,3,4]);assert.ok(report.rows.every(r=>r.rotationBefore===1&&r.opponentRotationBefore===6&&r.match===m));
+ assert.equal(report.rows[0].actions,m.sets[0].rallies[0].actions);assert.equal(report.rows[2].servingBefore,null);
+ const points=calculatePointAnalysis(normalizeAnalysisMatch(m),{reference:'ours',set:1,rotation:1,detail:false,rotationBasis:'setter',opponentSetterPosition:6,match:m}).rows[0];
+ assert.equal(points.breakPoint.attempts,1);assert.equal(points.sideOut.attempts,1);assert.equal(points.unknownServe,1);
+ assert.equal(projectRotationMatchup([m],null,'recorded').rows.length,4);
+ const native={...m,dvImport:undefined};assert.equal(projectRotationMatchup([native],null,'setter').rows.length,0);assert.equal(projectRotationMatchup([native],null,'setter').unknownRotation,6);
+ assert.equal(JSON.stringify(m),before);assert.throws(()=>projectRotationMatchup([m],0,'recorded'),/Filtro/);
+});
+test('matchup bridge uses the same typed operations and keeps unavailable bridge empty',()=>{
+ const {installAnalysisOperationsBridge}=load('src/features/analytics/analysis-operations-runtime.ts');
+ const win={performance:{now:()=>0}},bridge=installAnalysisOperationsBridge(win);
+ const m={id:1,sets:[{number:1,rallies:[{...rally(null,1,[]),servingBefore:'ours'}]}]};
+ assert.equal(bridge.matchupRows([m],null,'recorded').unknownRotation,1);
+ const core=fs.readFileSync(path.resolve(__dirname,'../../legacy-src/scouting/06-staff-planning-and-historical-editor.js.part'),'utf8');
+ const wrapper=core.split('\n').find(l=>l.startsWith('function scoutV670Rallies()'));
+ const status={textContent:''},controls={'scout-v670-coverage':status,'scout-v670-basis':{value:'recorded'},'scout-v670-set':{value:''}};
+ const legacy={functions:{scoutV670Rallies:ctx=>ctx.scoutV670Matches()}};
+ const run=new Function('window','$','scoutArr','scoutV670Matches',wrapper+';return scoutV670Rallies()');
+ assert.deepEqual(run({...win,VC_SCOUT_ANALYSIS_QUERY_20713:legacy},id=>controls[id],v=>v,()=>[m]),[]);assert.match(status.textContent,/1 sin ambas posiciones/);
+ assert.deepEqual(run({VC_SCOUT_ANALYSIS_QUERY_20713:legacy},id=>controls[id],v=>v,()=>[m]),[]);assert.match(status.textContent,/no disponible/);
+});
+
+test('all 36 existing matrix cells reconcile confirmed rally counts and phase opportunities with Point Analysis',()=>{
+ const {projectRotationMatchup,calculatePointAnalysis}=load('src/features/analytics/analysis-operations.ts');
+ const m={id:99,dvImport:{schema:'vc-dvw-native/1'},sets:[{number:1,rallies:[]} ]};
+ for(let o=1;o<=6;o++)for(let p=1;p<=6;p++)for(const servingBefore of ['ours','opponent',null])m.sets[0].rallies.push({...rally(o,p,[a('ours','A','#')],o%2?'ours':'opponent'),servingBefore});
+ m.sets[0].rallies.push({...rally(null,6,[]),servingBefore:'ours'},{...rally(1,6,[],null),servingBefore:'ours'});
+ const normalized=normalizeAnalysisMatch(m),report=projectRotationMatchup([m],null,'setter');
+ const layout=fs.readFileSync(path.resolve(__dirname,'../../011-v5115-pdf-rosters-script.js'),'utf8');
+ const start=layout.indexOf('/* VC20713_FN_BEGIN:scoutV670Pair */'),end=layout.indexOf('/* VC20713_FN_END:scoutV670Pair */',start);
+ const pair=new Function(layout.slice(start,end)+';return scoutV670Pair')();
+ const ctx={scoutArr:x=>Array.isArray(x)?x:[],scoutV670Eff:()=>0,scoutV670Pct:(n,d)=>d?Math.round(n/d*100):0,scoutV670Rallies:()=>report.rows};
+ let counted=0;
+ for(let own=1;own<=6;own++)for(let opp=1;opp<=6;opp++){
+  const c=pair(own,opp,report.rows,ctx),ref=calculatePointAnalysis(normalized,{reference:'ours',set:null,rotation:own,detail:false,rotationBasis:'setter',opponentSetterPosition:opp,match:m}).rows[0];
+  assert.equal(c.total,3);assert.equal(c.sideTotal,ref.sideOut.attempts);assert.equal(c.sideWon,ref.sideOut.won);assert.equal(c.breakTotal,ref.breakPoint.attempts);assert.equal(c.breakWon,ref.breakPoint.won);assert.equal(c.total-c.sideTotal-c.breakTotal,ref.unknownServe);counted+=c.total;
+ }
+ assert.equal(counted,108);assert.equal(report.unknownRotation,1);assert.equal(report.unknownWinner,1);
+});

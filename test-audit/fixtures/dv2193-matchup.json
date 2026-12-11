@@ -1,0 +1,34 @@
+[
+  {
+    "active": "function scoutV670Rallies(){const status=$('scout-v670-coverage'),basis=$('scout-v670-basis')?.value==='setter'?'setter':'recorded',api=window.VC_ANALYSIS_OPERATIONS_20525;if(!api?.matchupRows){if(status)status.textContent='Motor de análisis no disponible.';return window.VC_SCOUT_ANALYSIS_QUERY_20713.functions.scoutV670Rallies({$,scoutArr,scoutV670Matches:()=>[]})}const report=api.matchupRows(scoutV670Matches(),Number($('scout-v670-set')?.value)||null,basis);if(status)status.textContent=`${report.rows.length} rallies clasificados · ${report.unknownRotation} sin ambas posiciones · ${report.unknownWinner} sin ganador (excluidos) · ${report.unknownServe} sin saque identificado (no incluidos en SO/BP).`;return report.rows}",
+    "original": "function scoutV670Rallies(){return window.VC_SCOUT_ANALYSIS_QUERY_20713.functions.scoutV670Rallies({$,scoutArr,scoutV670Matches})}"
+  },
+  {
+    "active": "function scoutV670Matrix(rows=scoutV670Rallies()){const out=[];",
+    "original": "function scoutV670Matrix(){const rows=scoutV670Rallies(),out=[];"
+  },
+  {
+    "active": "const matrix=scoutV670Matrix(rallies),{best,worst,candidates}",
+    "original": "const matrix=scoutV670Matrix(),{best,worst,candidates}"
+  },
+  {
+    "active": "function scoutV670PairLabel(p){const label=$('scout-v670-basis')?.value==='setter'?'P':'R';return `${label}${p.own} vs ${label}${p.opp}`}",
+    "original": "function scoutV670PairLabel(p){return `R${p.own} vs R${p.opp}`}"
+  },
+  {
+    "active": "if($('scout-v670-min'))$('scout-v670-min').value='5';if($('scout-v670-basis'))$('scout-v670-basis').value='recorded';scoutV670SelectedPair=null;",
+    "original": "if($('scout-v670-min'))$('scout-v670-min').value='5';scoutV670SelectedPair=null;"
+  },
+  {
+    "active": "${esc(r.scoreBefore?.us??'—')}–${esc(r.scoreBefore?.opponent??'—')} → ${esc(r.scoreAfter?.us??'—')}–${esc(r.scoreAfter?.opponent??'—')}</td><td>${r.servingBefore==='ours'?'Nuestro':r.servingBefore==='opponent'?'Rival':'Desconocido'}",
+    "original": "${r.scoreBefore.us}–${r.scoreBefore.opponent} → ${r.scoreAfter.us}–${r.scoreAfter.opponent}</td><td>${r.servingBefore==='ours'?'Nuestro':'Rival'}"
+  },
+  {
+    "active": "header=['Base de rotacion','Nuestra rotacion','Rotacion rival','Rallies'",
+    "original": "header=['Nuestra rotacion','Rotacion rival','Rallies'"
+  },
+  {
+    "active": "rows=matrix.map(p=>[$('scout-v670-basis')?.value==='setter'?'Posicion del colocador':'Rotacion registrada',`R${p.own}`,`R${p.opp}`,p.total",
+    "original": "rows=matrix.map(p=>[`R${p.own}`,`R${p.opp}`,p.total"
+  }
+]

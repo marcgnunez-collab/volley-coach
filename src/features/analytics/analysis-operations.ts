@@ -3,8 +3,8 @@ import {tenthPercent as pct,attackRate,emptyPhaseTotals,recordPhase,type PhaseCo
 /* V20.5.25 · Pure, typed Data Engine operations from the V19.3.8 contract.
  * The normalized projection remains read-only. No native writes or subscriptions.
  */
-import type {Team} from '../../domain/model';
-import {normalizeAnalysisZone,createAnalysisRotationSelector,type AnalysisRotationBasis,type NormalizedAnalysis,type NormalizedContact,
+import {asRecord,asList,type Team} from '../../domain/model';
+import {normalizeAnalysisZone,normalizeAnalysisMatch,createAnalysisRotationSelector,type AnalysisRotationBasis,type NormalizedAnalysis,type NormalizedContact,
  type NormalizedRally,type NormalizedPossession,type NormalizedChain} from './analysis-normalizer';
 import {readIndexedRallies,readIndexedContactCandidates} from './analysis-index';
 
@@ -151,6 +151,25 @@ export function calculatePointAnalysis(data:Pick<NormalizedAnalysis,'rallies'>,f
   }
  }
  return {rows,unknownOpponentSetterRallies,unknownWinner:selected.filter(r=>!r.closed).length,unknownRotation:selected.filter(r=>r.closed&&rot(r)===null).length};
+}
+
+/** Projection for the existing match-up view. Missing positions never become R1.
+ * Retain original rally references for drill-down; projected fields are read-only copies. */
+export function projectRotationMatchup(matches:readonly unknown[],set:number|null,basis:AnalysisRotationBasis){
+ if(!['recorded','setter'].includes(basis)||set!==null&&(!Number.isInteger(set)||set<1))throw Error('Filtro de enfrentamientos inválido');
+ const rows=[];let unknownRotation=0,unknownWinner=0,unknownServe=0;
+ for(const match of matches){
+  const m=asRecord(match);if(!m)continue;
+  const data=normalizeAnalysisMatch(m),own=createAnalysisRotationSelector(data,'ours',basis,m),opp=createAnalysisRotationSelector(data,'opponent',basis,m);
+  for(const r of data.rallies){if(set!==null&&r.set!==set)continue;
+   if(!r.closed){unknownWinner++;continue;}
+   const a=own(r),b=opp(r);if(a===null||b===null){unknownRotation++;continue;}
+   const raw=asRecord(asList(asRecord(asList(m.sets)[r.provenance.setIndex])?.rallies)[r.provenance.rallyIndex]);if(!raw)continue;
+   if(!r.serving)unknownServe++;
+   rows.push({...raw,match,set:r.set,rallyIndex:r.index,rotationBefore:a,opponentRotationBefore:b,winner:r.winner,servingBefore:r.serving});
+  }
+ }
+ return {rows,unknownRotation,unknownWinner,unknownServe};
 }
 
 export function inspectAnalysisCoverage(data:NormalizedAnalysis):CoverageSummary{

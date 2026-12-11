@@ -17,6 +17,21 @@
   ],
   "replacements": [
     {
+      "active": "      <label><span>Base de rotación</span><select id=\"scout-v670-basis\" onchange=\"scoutV670RivalChanged()\"><option value=\"recorded\">Rotación registrada</option><option value=\"setter\">Posición de ambos colocadores (DV4)</option></select></label>\n",
+      "original": "",
+      "count": 1
+    },
+    {
+      "active": "    <p id=\"scout-v670-coverage\" role=\"status\"></p>\n",
+      "original": "",
+      "count": 1
+    },
+    {
+      "active": "Filas = nuestra posición · columnas = posición rival. R1–R6 representan la base seleccionada; en modo colocador corresponden a P1–P6. Pulsa una celda para abrir el detalle.",
+      "original": "Filas = nuestra rotación · columnas = rotación rival. Pulsa una celda para abrir el detalle.",
+      "count": 1
+    },
+    {
       "original": "V8.7 · CHULETA DATAVOLLEY PRO + VOLLEY COACH",
       "active": "V21.2.9 · DATA VOLLEY SCOUTING LANGUAGE",
       "count": 1

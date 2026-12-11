@@ -13,7 +13,7 @@ function retiredPresentation(name,source){
  }
  return source;
 }
-function core(source){return reverse(source,require('./dv229-approved-core.json'));}
+function core(source){return reverse(reverse(source,require('./dv2193-matchup.json')),require('./dv229-approved-core.json'));}
 function linkedEdit(source){
  // Reverse the latest approved editor changes first; preserve frozen digests.
  source=reverse(source,require('./dv21718-precise-court.json'));
