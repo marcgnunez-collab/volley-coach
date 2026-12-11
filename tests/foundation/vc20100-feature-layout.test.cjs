@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const root=path.resolve(__dirname,'../..');
 test('all relocated modules have a single canonical owner; pure domain is independent of UI and infrastructure',async()=>{
  const {auditFeatureLayout}=await import('../../scripts/audit-feature-layout.mjs'),r=auditFeatureLayout(root);
- assert.deepEqual(r.errors,[]);assert.ok(r.moved>=149);assert.ok(r.owners['features/scouting']>20);assert.ok(r.owners['features/match']>10);assert.ok(r.owners['features/video']>5);assert.ok(r.owners['features/training']>=8);assert.ok(r.owners['infrastructure/storage']>10);assert.equal(r.owners.domain,14);assert.ok(fs.existsSync(path.join(root,'src/domain/dv-reference-statistics.ts')));assert.ok(fs.existsSync(path.join(root,'src/domain/contact-statistics.ts')));
+ assert.deepEqual(r.errors,[]);assert.ok(r.moved>=149);assert.ok(r.owners['features/scouting']>20);assert.ok(r.owners['features/match']>10);assert.ok(r.owners['features/video']>5);assert.ok(r.owners['features/training']>=8);assert.ok(r.owners['infrastructure/storage']>10);assert.equal(r.owners.domain,15);assert.ok(fs.existsSync(path.join(root,'src/domain/dv-reference-statistics.ts')));assert.ok(fs.existsSync(path.join(root,'src/domain/contact-statistics.ts')));assert.ok(fs.existsSync(path.join(root,'src/domain/dv-formula-profile.ts')));
 });
 test('feature gate detects resurrected sources, missing canonical files and new dependencies from pure domain to features',async()=>{
  const {auditFeatureLayout}=await import('../../scripts/audit-feature-layout.mjs'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'vc-feature-'));
