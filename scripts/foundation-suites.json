@@ -235,5 +235,6 @@
  "vc21130-combination-analysis.test.cjs",
  "vc21131-advanced-combination.test.cjs",
  "vc21132-attack-catalog-editor.test.cjs",
- "vc21134-catalog-conversion.test.cjs"
+ "vc21134-catalog-conversion.test.cjs",
+ "vc21140-season-worksheet.test.cjs"
 ]

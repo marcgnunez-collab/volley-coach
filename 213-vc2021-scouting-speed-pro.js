@@ -133,13 +133,13 @@
  }
  function readCatalog(match,side){
   const key=catalogKey(match,side);if(!key)return {error:'Selecciona un partido.'};
-  try{const store=root?.localStorage;if(!store)return {error:'Almacenamiento local no disponible.'};return parseCatalog(store.getItem(key)||'');}
+  try{const store=root?.localStorage;if(!store)return {error:'Almacenamiento local no disponible.'};const b=readTacticalBundle(store,match,side);if(b.error)return b;return parseCatalog(b.bundle?b.bundle.attacks:store.getItem(key)||'');}
   catch(_){return {error:'No se puede leer el catálogo local.'};}
  }
  function saveCatalog(match,side,raw){
   const key=catalogKey(match,side),parsed=parseCatalog(raw);if(parsed.error)return parsed;
   if(!key)return {error:'Selecciona un partido.'};
-  try{const store=root?.localStorage;if(!store)throw Error('storage');store.setItem(key,formatCatalog(parsed.rows));return parsed;}
+  try{const store=root?.localStorage;if(!store)throw Error('storage');const b=readTacticalBundle(store,match,side);if(b.error)return b;if(b.bundle)store.setItem(tacticalBundleKey(match,side),JSON.stringify({...b.bundle,attacks:formatCatalog(parsed.rows)}));else store.setItem(key,formatCatalog(parsed.rows));return parsed;}
   catch(_){return {error:'No se ha podido guardar el catálogo local.'};}
  }
  function expandCatalogCode(raw,match){
@@ -170,8 +170,31 @@
  }
  function formatCalls(rows){return rows.map(r=>[r.code,r.label,r.path,r.zone,r.type,r.grade,r.notes,...(r.color?[r.color]:[])].join(';')).join('\n');}
  function callKey(m,side){return catalogKey(m,side)?.replace('vc231-attack-catalog:','vc233-setter-calls:')||null;}
- function readCalls(m,side){const key=callKey(m,side);if(!key)return {error:'Selecciona un partido.'};try{if(!root?.localStorage)throw Error();return parseCalls(root.localStorage.getItem(key)||'');}catch(_){return {error:'No se puede leer el catálogo local de llamadas.'};}}
- function saveCalls(m,side,raw){const key=callKey(m,side),parsed=parseCalls(raw);if(parsed.error)return parsed;if(!key)return {error:'Selecciona un partido.'};try{root.localStorage.setItem(key,formatCalls(parsed.rows));return parsed;}catch(_){return {error:'No se pudo guardar el catálogo.'};}}
+ function readCalls(m,side){const key=callKey(m,side);if(!key)return {error:'Selecciona un partido.'};try{if(!root?.localStorage)throw Error();const b=readTacticalBundle(root.localStorage,m,side);if(b.error)return b;return parseCalls(b.bundle?b.bundle.calls:root.localStorage.getItem(key)||'');}catch(_){return {error:'No se puede leer el catálogo local de llamadas.'};}}
+ function saveCalls(m,side,raw){const key=callKey(m,side),parsed=parseCalls(raw);if(parsed.error)return parsed;if(!key)return {error:'Selecciona un partido.'};try{const store=root.localStorage,b=readTacticalBundle(store,m,side);if(b.error)return b;if(b.bundle)store.setItem(tacticalBundleKey(m,side),JSON.stringify({...b.bundle,calls:formatCalls(parsed.rows)}));else store.setItem(key,formatCalls(parsed.rows));return parsed;}catch(_){return {error:'No se pudo guardar el catálogo.'};}}
+ // Season tactical definitions are explicit local snapshots, not a match-data writer.
+ const TACTICAL_PROFILES='vc-tactical-profiles:1';
+ function tacticalBundleKey(m,side){return catalogKey(m,side)?.replace('vc231-attack-catalog:','vc-tactical-bundle:1:')||null;}
+ function validateTacticalBundle(value){
+  if(!value||value.schema!==1||typeof value.attacks!=='string'||typeof value.calls!=='string'||value.attacks.length>32000||value.calls.length>12000)return {error:'Perfil táctico inválido.'};
+  const a=parseCatalog(value.attacks),c=parseCalls(value.calls);if(a.error||c.error)return {error:a.error||c.error};
+  return {bundle:{schema:1,attacks:formatCatalog(a.rows),calls:formatCalls(c.rows)},attackCount:a.rows.length,callCount:c.rows.length};
+ }
+ function readTacticalBundle(store,m,side){try{const k=tacticalBundleKey(m,side);if(!k||!store)return {error:'Selecciona un partido.'};const raw=store.getItem(k);return raw==null?{bundle:null}:validateTacticalBundle(JSON.parse(raw));}catch(_){return {error:'No se puede leer el perfil del partido.'};}}
+ function profileKey(team,season){team=text(team).trim();season=text(season).trim();if(!team||team.length>400||!season||season.length>80||/[\x00-\x1f]/.test(team+season))return null;return JSON.stringify([team,season]);}
+ function readTacticalProfiles(store){try{const raw=store.getItem(TACTICAL_PROFILES);if(raw==null)return {profiles:[]};const list=JSON.parse(raw);if(!Array.isArray(list)||list.length>60)return {error:'Registro de perfiles inválido; no se ha sobrescrito.'};const profiles=[],seen=new Set();for(const item of list){const key=profileKey(item?.team,item?.season),v=validateTacticalBundle(item?.bundle);if(!key||seen.has(key)||v.error)return {error:'Registro de perfiles inválido; no se ha sobrescrito.'};seen.add(key);profiles.push({team:item.team,season:item.season,bundle:v.bundle});}return {profiles};}catch(_){return {error:'No se pueden leer los perfiles tácticos.'};}}
+ function saveTacticalProfile(store,team,season,bundle){const key=profileKey(team,season),v=validateTacticalBundle(bundle);if(!key||v.error)return {error:v.error||'Indica equipo y temporada.'};const r=readTacticalProfiles(store);if(r.error)return r;const profiles=r.profiles.filter(p=>profileKey(p.team,p.season)!==key);if(profiles.length>=60)return {error:'Límite de 60 perfiles alcanzado.'};profiles.push({team:text(team).trim(),season:text(season).trim(),bundle:v.bundle});try{store.setItem(TACTICAL_PROFILES,JSON.stringify(profiles));return v;}catch(_){return {error:'No se ha podido guardar el perfil.'};}}
+ function applyTacticalProfile(store,m,side,profile){const key=tacticalBundleKey(m,side),v=validateTacticalBundle(profile?.bundle);if(!key||v.error)return {error:v.error||'Selecciona un partido.'};if(m.status==='finished'||m.dvImport||m.liveRally?.actions?.length||m.sets?.some(set=>set.rallies?.length||set.finished||Number(set.scoreUs)>0||Number(set.scoreOpponent)>0))return {error:'Solo se pueden copiar perfiles a partidos sin acciones ni puntos registrados.'};try{store.setItem(key,JSON.stringify(v.bundle));return v;}catch(_){return {error:'No se ha aplicado el perfil.'};}}
+ let profileMatch='',profileTeam='';
+ function profileContext(){const m=getMatch(),side=byId('vc2135-side')?.value,team=text(root?.VC_SCOUT_VIDEO_BRIDGE?.getTeamId?.()??'').trim();if(!m||text(m.id)!==profileMatch||!team||team!==profileTeam)return null;const rival=text(m.opponentId??m.opponent??'').trim();if(!['ours','opponent'].includes(side)||side==='opponent'&&!rival)return null;return {m,side,team:JSON.stringify([team,side,side==='opponent'?rival:'']),label:side==='ours'?team+' / propio':team+' / rival: '+rival};}
+ function profileStatus(msg){const n=byId('vc2135-status');if(n)n.textContent=msg;}
+ function profileRefresh(){const ctx=profileContext(),r=readTacticalProfiles(root.localStorage),list=byId('vc2135-list');if(!ctx||r.error){list.innerHTML='';profileStatus(r.error||'Selecciona equipo activo y rival identificado.');return;}const selected=byId('vc2135-season')?.value||'';list.innerHTML=r.profiles.filter(p=>p.team===ctx.team).map(p=>{const v=validateTacticalBundle(p.bundle);return `<tr><td><button type="button" data-vc2021-command="profile-select" data-season="${safeHtml(p.season)}" aria-pressed="${p.season===selected}">${safeHtml(p.season)}</button></td><td>${v.attackCount}</td><td>${v.callCount}</td></tr>`;}).join('')||'<tr><td colspan="3">Sin perfiles guardados</td></tr>';byId('vc2135-team').textContent=ctx.label;}
+ function profileOpen(){const m=getMatch();if(!m?.id)return false;profileMatch=text(m.id);profileTeam=text(root?.VC_SCOUT_VIDEO_BRIDGE?.getTeamId?.()??'').trim();if(!profileTeam)return false;byId('vc2135-side').value='ours';byId('vc2135-season').value='';profileStatus('Selecciona una temporada o escribe su nombre.');profileRefresh();byId('vc2135-manager').showModal();return true;}
+ function profileAction(action){const ctx=profileContext(),season=byId('vc2135-season')?.value.trim();if(!ctx||!profileKey(ctx.team,season)){profileStatus('Selecciona equipo y temporada.');return;}const r=readTacticalProfiles(root.localStorage);if(r.error){profileStatus(r.error);return;}const old=r.profiles.find(p=>profileKey(p.team,p.season)===profileKey(ctx.team,season));let result;
+  if(action==='save'){const a=readCatalog(ctx.m,ctx.side),c=readCalls(ctx.m,ctx.side);if(a.error||c.error){profileStatus(a.error||c.error);return;}if(old&&!root.confirm('¿Sustituir el perfil guardado de esta temporada?'))return;if(profileContext()?.team!==ctx.team)return;result=saveTacticalProfile(root.localStorage,ctx.team,season,{schema:1,attacks:formatCatalog(a.rows),calls:formatCalls(c.rows)});}
+  else{if(!old){profileStatus('No existe este perfil.');return;}if(!root.confirm('¿Copiar ambos catálogos al partido sin acciones registradas?'))return;if(profileContext()?.team!==ctx.team)return;result=applyTacticalProfile(root.localStorage,ctx.m,ctx.side,old);}
+  profileRefresh();profileStatus(result.error||`${action==='save'?'Perfil guardado':'Copia aplicada al partido'}: ${result.attackCount} combinaciones y ${result.callCount} llamadas. Las definiciones se guardan en este dispositivo.`);
+ }
  function resolveCall(raw,m,ownNumber,rivalRole){
   const cmd=clean(raw).match(/^([*A]?)(K[A-Z0-9])([#+!\-/=])?([1-9][A-D]?)?$/);if(!cmd)return null;
   const [,prefix,key,grade,zone='']=cmd,last=m?.liveRally?.actions?.slice(-1)[0];
@@ -329,7 +352,8 @@
     <small>Las rutas del central y las zonas de colocación son previstas. Nunca se registran como observadas. Catálogo local por partido y equipo.</small>
     <div class="vc233-actions"><button type="button" data-vc2021-command="call-example">Cargar ejemplos</button><button type="button" data-vc2021-command="call-save">Guardar llamadas</button></div><p id="vc233-status" role="status" aria-live="polite"></p>
    </div></dialog>
-   <div class="vc2021-bottom"><button type="button" data-vc2021-command="call-open">Setter Call Manager</button><label for="vc232-call" title="Llamada táctica observada, no fase K1/K2">Llamada K</label><select id="vc232-call" aria-label="Llamada del colocador">${[...'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(i=>`<option value="K${i}">K${i}</option>`).join('')}</select><button type="button" data-vc2021-command="setter-call">Aplicar K</button><button type="button" data-vc2021-command="catalog-open">Combinaciones DV</button><button type="button" data-vc2021-command="repeat">Repetir último código</button><button type="button" data-vc2021-command="undo">Deshacer borrador</button>
+   <dialog id="vc2135-manager" aria-labelledby="vc2135-title"><div class="vc231-editor"><header><strong id="vc2135-title">Temporada · Perfiles tácticos</strong><button type="button" data-vc2021-command="profile-close">Cerrar</button></header><label>Equipo <select id="vc2135-side"><option value="ours">Nuestro equipo</option><option value="opponent">Rival</option></select></label><p id="vc2135-team"></p><label>Temporada <input id="vc2135-season" maxlength="80" placeholder="2026–27"></label><div class="vc231-table"><table><thead><tr><th>Temporada</th><th>Combinaciones</th><th>Llamadas K</th></tr></thead><tbody id="vc2135-list"></tbody></table></div><div class="vc231-actions"><button type="button" data-vc2021-command="profile-save">Guardar catálogos del partido</button><button type="button" data-vc2021-command="profile-apply">Copiar al partido activo</button></div><small>Copias independientes por equipo y temporada. Solo se aplican antes del primer punto o contacto. Guardado en este dispositivo.</small><p id="vc2135-status" role="status" aria-live="polite"></p></div></dialog>
+   <div class="vc2021-bottom"><button type="button" data-vc2021-command="profile-open">Perfiles de temporada</button><button type="button" data-vc2021-command="call-open">Setter Call Manager</button><label for="vc232-call" title="Llamada táctica observada, no fase K1/K2">Llamada K</label><select id="vc232-call" aria-label="Llamada del colocador">${[...'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(i=>`<option value="K${i}">K${i}</option>`).join('')}</select><button type="button" data-vc2021-command="setter-call">Aplicar K</button><button type="button" data-vc2021-command="catalog-open">Combinaciones DV</button><button type="button" data-vc2021-command="repeat">Repetir último código</button><button type="button" data-vc2021-command="undo">Deshacer borrador</button>
     <span id="vc2021-target">Código directo</span><code id="vc2021-preview">—</code></div>
    <details class="vc2021-sequence" id="vc2021-sequence-check"><summary>Comprobar secuencia de rally · experimental · solo lectura</summary>
     <div class="vc2021-sequence-row"><label for="vc2021-sequence-input">Códigos separados por espacios</label>
@@ -534,6 +558,11 @@
   else if(button.dataset.vc2021Command==='undo')undoDraft();
   else if(button.dataset.vc2021Command==='sequence')checkSequence();
   else if(button.dataset.vc2021Command==='setter-call')prepareSetterCall();
+  else if(button.dataset.vc2021Command==='profile-open')profileOpen();
+  else if(button.dataset.vc2021Command==='profile-close')byId('vc2135-manager')?.close();
+  else if(button.dataset.vc2021Command==='profile-select'){byId('vc2135-season').value=button.dataset.season;profileRefresh();}
+  else if(button.dataset.vc2021Command==='profile-save')profileAction('save');
+  else if(button.dataset.vc2021Command==='profile-apply')profileAction('apply');
   else if(button.dataset.vc2021Command==='call-open')callOpen();
   else if(button.dataset.vc2021Command==='call-close')callClose();
   else if(button.dataset.vc2021Command==='call-save')callSave();
@@ -559,6 +588,7 @@
   }
  }
  function onInput(event){
+  if(event.target?.id==='vc2135-side'){profileRefresh();return;}
   if(event.target?.id==='vc233-rows'){callDirty=true;callForm();return;}
   if(event.target?.id==='vc233-set-zone'){callZone=event.target.value;callFormDirty=true;callPreview();return;}
   if(callFields.some(k=>event.target?.id==='vc233-'+k)){callFormDirty=true;if(event.target.id==='vc233-color')callPreview();return;}
@@ -644,5 +674,5 @@
   refresh();return true;
  }
  function diagnostics(){return {version:VERSION,mounted,target:codeInputId,updates,stats:{...stats},draftEngine:draftBridge()?'typescript':'classic',draftBridge:{...draftBridgeStats},legacyKeyboardPresent:!!byId('vc1645-video'),originalCourtPresent:!!byId('vc1613-board')}}
- return {VERSION,SKILLS,EVALS,parseHead,applySkill,applyRating,cycleRating,recentCodes,markup,boot,refresh,changeSkill,changeRating,repeatCode,undoDraft,checkSequence,parseCatalog,formatCatalog,editCatalogRows,editCallRows,formatCalls,catalogKey,callKey,readCatalog,saveCatalog,expandCatalogCode,withSetterCall,parseCalls,readCalls,saveCalls,resolveCall,diagnostics};
+ return {VERSION,validateTacticalBundle,readTacticalProfiles,saveTacticalProfile,applyTacticalProfile,readTacticalBundle,tacticalBundleKey,profileKey,SKILLS,EVALS,parseHead,applySkill,applyRating,cycleRating,recentCodes,markup,boot,refresh,changeSkill,changeRating,repeatCode,undoDraft,checkSequence,parseCatalog,formatCatalog,editCatalogRows,editCallRows,formatCalls,catalogKey,callKey,readCatalog,saveCatalog,expandCatalogCode,withSetterCall,parseCalls,readCalls,saveCalls,resolveCall,diagnostics};
 });

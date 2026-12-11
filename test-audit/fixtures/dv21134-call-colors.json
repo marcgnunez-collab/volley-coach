@@ -1,0 +1,6 @@
+[
+  {
+    "active": "  const routes=codes.map((code,i)=>{const row=arr(catalog).find(r=>r.code===code),path=val(row?.path);if(!row||!/^\\d(?:>\\d){1,5}$/.test(path)||path.split('>').some(z=>!layout.includes(Number(z))))return null;return {code,label:val(row.label),points:path.split('>').map(center),zone:val(row.zone),color:/^#[0-9a-f]{6}$/i.test(val(row.color))?val(row.color):colors[i%colors.length]};}).filter(Boolean);",
+    "original": "  const routes=codes.map((code,i)=>{const row=arr(catalog).find(r=>r.code===code),path=val(row?.path);if(!row||!/^\\d(?:>\\d){1,5}$/.test(path)||path.split('>').some(z=>!layout.includes(Number(z))))return null;return {code,label:val(row.label),points:path.split('>').map(center),zone:val(row.zone),color:colors[i%colors.length]};}).filter(Boolean);"
+  }
+]
