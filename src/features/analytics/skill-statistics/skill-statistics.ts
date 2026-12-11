@@ -1,25 +1,55 @@
-/** Read-only Analysis by Skill / General Statistics projection.
- * All formula calculations use the shared domain profile; no match writes.
- */
+/** Read-only DV4 Analysis by Player / Skill / Rotation projection.
+ * One selection, one row calculator, one domain formula profile. */
 import {CONTACT_GRADES,type GradeCounts} from '../../../domain/contact-statistics';
 import {FORMULA_SKILLS,evaluateFormulaProfile,type FormulaProfile,type FormulaSkill} from '../../../domain/dv-formula-profile';
-import type {Team,Rotation} from '../../../domain/model';
-import type {NormalizedAnalysis} from '../analysis-normalizer';
+import {asList,asRecord,type Team,type Rotation} from '../../../domain/model';
+import {identifyScoutingPlayer} from '../../../shared/scouting-player-identity';
+import type {NormalizedAnalysis,NormalizedContact} from '../analysis-normalizer';
 export interface SkillStatisticsFilter {team:Team;set:number|null;rotation:Rotation|null;skill:FormulaSkill|null;}
-export interface SkillStatisticsRow extends ReturnType<typeof evaluateFormulaProfile>{skill:FormulaSkill;gradePercentages:Record<keyof GradeCounts,number|null>;positivePct:number|null;negativePct:number|null;}
+export type StatisticsView='team'|'player'|'skill-player'|'rotation-team'|'rotation-player';
+export interface StatisticsGrouping {view:StatisticsView;splitRotation?:boolean;match?:unknown;}
+export interface SkillStatisticsRow extends ReturnType<typeof evaluateFormulaProfile>{skill:FormulaSkill;gradePercentages:Record<keyof GradeCounts,number|null>;positivePct:number|null;negativePct:number|null;playerKey:string|null;playerLabel:string|null;rotation:number|null;}
 export const SKILL_LABELS:Record<FormulaSkill,string>={S:'Saque',R:'Recepción',A:'Ataque',B:'Bloqueo',D:'Defensa',E:'Colocación',F:'Free ball'};
-export function calculateSkillStatistics(data:NormalizedAnalysis,filter:SkillStatisticsFilter,profile:FormulaProfile){
+type Identity=ReturnType<typeof identifyScoutingPlayer>;
+type Bucket={skill:FormulaSkill;player:Identity|null;rotation:number|null;contacts:NormalizedContact[]};
+function rowFor(b:Bucket,profile:FormulaProfile,playerLabel:string|null):SkillStatisticsRow{
+ const result=evaluateFormulaProfile(b.contacts,b.skill,profile),pct=(n:number)=>result.rated?100*n/result.rated:null;
+ return {...result,skill:b.skill,playerKey:b.player?.key??null,playerLabel,rotation:b.rotation,gradePercentages:Object.fromEntries(CONTACT_GRADES.map(g=>[g,pct(result.counts[g])])) as SkillStatisticsRow['gradePercentages'],positivePct:pct(result.positiveCount),negativePct:pct(result.negativeCount)};
+}
+function contactIdentity(m:Record<string,unknown>,c:NormalizedContact,team:Team):Identity{
+ const set=asRecord(asList(m.sets)[c.source.setIndex]),rally=asRecord(asList(set?.rallies)[c.source.rallyIndex]),a=asRecord(asList(rally?.actions)[c.source.actionIndex]);
+ // The normalized projection and snapshot must refer to the same contact.
+ if(!a||a.team!==team||String(a.skill??'').trim().toUpperCase()!==c.skillRaw||String(a.evaluation??'').trim()!==c.evaluationRaw||(c.nativeId!==null&&String(a.id??'').trim()!==c.nativeId))return identifyScoutingPlayer({},team);
+ return identifyScoutingPlayer(a,team);
+}
+export function calculateSkillStatistics(data:NormalizedAnalysis,filter:SkillStatisticsFilter,profile:FormulaProfile,grouping:StatisticsGrouping={view:'team'}){
  if(!['ours','opponent'].includes(filter.team)||filter.set!==null&&(!Number.isInteger(filter.set)||filter.set<1)||filter.rotation!==null&&(!Number.isInteger(filter.rotation)||filter.rotation<1||filter.rotation>6)||filter.skill!==null&&!FORMULA_SKILLS.includes(filter.skill))throw Error('Filtro de fundamentos inválido');
+ const view=grouping.view;if(!['team','player','skill-player','rotation-team','rotation-player'].includes(view))throw Error('Vista estadística inválida');
+ const byPlayer=['player','skill-player','rotation-player'].includes(view),byRotation=view.startsWith('rotation-')||(byPlayer&&grouping.splitRotation===true);
+ const m=asRecord(grouping.match);if(byPlayer&&(!m||String(m.id??'').trim()!==data.matchId))throw Error('La agrupación por jugador requiere el mismo partido normalizado');
  const rotation=(r:NormalizedAnalysis['rallies'][number])=>filter.team==='ours'?r.ownRotation:r.rivalRotation;
  const base=data.rallies.filter(r=>r.closed&&(filter.set===null||r.set===filter.set));
  const rallies=base.filter(r=>filter.rotation===null||rotation(r)===filter.rotation);
- const contacts=rallies.flatMap(r=>r.contacts);
- const teamContacts=contacts.filter(c=>c.team===filter.team);
  const skills=filter.skill===null?FORMULA_SKILLS:[filter.skill];
- const rows:SkillStatisticsRow[]=skills.map(skill=>{
-  const result=evaluateFormulaProfile(teamContacts,skill,profile);
-  const pct=(n:number)=>result.rated?100*n/result.rated:null;
-  return {...result,skill,gradePercentages:Object.fromEntries(CONTACT_GRADES.map(g=>[g,pct(result.counts[g])])) as SkillStatisticsRow['gradePercentages'],positivePct:pct(result.positiveCount),negativePct:pct(result.negativeCount)};
- });
- return {rows,rallies:rallies.length,unknownRotationRallies:base.filter(r=>rotation(r)===null).length,unknownTeamContacts:contacts.filter(c=>c.team===null).length,otherSkillContacts:teamContacts.filter(c=>!FORMULA_SKILLS.some(s=>s===c.skill)).length,recorded:rows.reduce((n,r)=>n+r.recorded,0),rated:rows.reduce((n,r)=>n+r.rated,0),missing:rows.reduce((n,r)=>n+r.missing,0)};
+ const buckets=new Map<string,Bucket>(),players=new Map<string,Identity>();
+ let unknownTeamContacts=0,otherSkillContacts=0,unidentifiedContacts=0;
+ function bucket(skill:FormulaSkill,player:Identity|null,rot:number|null){
+  const key=JSON.stringify([skill,player?.key??null,rot]);let b=buckets.get(key);if(!b){b={skill,player,rotation:rot,contacts:[]};buckets.set(key,b);}return b;
+ }
+ // Always show all selected skills for team views, including zero samples.
+ if(!byPlayer)for(const rot of byRotation?(filter.rotation===null?[1,2,3,4,5,6]:[filter.rotation]):[null])for(const s of skills)bucket(s,null,rot);
+ for(const r of rallies)for(const c of r.contacts){
+  if(c.team===null){unknownTeamContacts++;continue;}if(c.team!==filter.team)continue;
+  if(!FORMULA_SKILLS.some(s=>s===c.skill)){otherSkillContacts++;continue;}if(!skills.some(s=>s===c.skill))continue;
+  let player:Identity|null=null;
+  if(byPlayer){const who=contactIdentity(m!,c,filter.team);if(!who.identified)unidentifiedContacts++;player=players.get(who.key)??who;if(!players.has(who.key))players.set(who.key,player);if(!player.name&&who.name)player.name=who.name;if(!player.number&&who.number)player.number=who.number;}
+  bucket(c.skill as FormulaSkill,player,byRotation?rotation(r):null).contacts.push(c);
+ }
+ const label=(p:Identity)=>p.identified?[p.number===null?'':'#'+p.number,p.name].filter(Boolean).join(' ')||p.key:'Sin identificar';
+ const labels=new Map<string,number>();for(const p of players.values())labels.set(label(p),(labels.get(label(p))??0)+1);
+ const playerSort=(a:Identity|null,b:Identity|null)=>a&&b?Number(b.identified)-Number(a.identified)||(a.number===null?Infinity:Number(a.number))-(b.number===null?Infinity:Number(b.number))||label(a).localeCompare(label(b),'es')||a.key.localeCompare(b.key):0;
+ const rotationSort=(a:Bucket,b:Bucket)=>(a.rotation??7)-(b.rotation??7),skillSort=(a:Bucket,b:Bucket)=>FORMULA_SKILLS.indexOf(a.skill)-FORMULA_SKILLS.indexOf(b.skill);
+ const ordered=[...buckets.values()].sort((a,b)=>view==='player'?playerSort(a.player,b.player)||skillSort(a,b)||rotationSort(a,b):view==='skill-player'?skillSort(a,b)||playerSort(a.player,b.player)||rotationSort(a,b):byRotation?rotationSort(a,b)||playerSort(a.player,b.player)||skillSort(a,b):skillSort(a,b));
+ const rows=ordered.map(b=>rowFor(b,profile,b.player?label(b.player)+((labels.get(label(b.player))??0)>1?' ['+b.player.key+']':''):null));
+ return {rows,rallies:rallies.length,unknownRotationRallies:base.filter(r=>rotation(r)===null).length,unknownTeamContacts,otherSkillContacts,unidentifiedContacts,recorded:rows.reduce((n,r)=>n+r.recorded,0),rated:rows.reduce((n,r)=>n+r.rated,0),missing:rows.reduce((n,r)=>n+r.missing,0)};
 }

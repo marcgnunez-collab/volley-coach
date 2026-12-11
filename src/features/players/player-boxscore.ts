@@ -1,3 +1,4 @@
+import {positiveInt,identifyScoutingPlayer} from '../../shared/scouting-player-identity';
 import {emptyContactTally,recordContactGrade,attackCounts,receptionCounts,type ContactTally} from '../../domain/contact-statistics';
 import {wholePercent as pct,isRatedContact,isPerfect,isDirectError,summarizeReception,summarizeAttack,emptyPhaseTotals,recordPhase,type PhaseTotals} from '../../domain/statistical-rates';
 /* V20.5.11 · Confirmed player / rotation boxscore. No second scorer.
@@ -44,26 +45,6 @@ type MutableSkills={
 type MutablePlayer=MutableSkills&{key:string;number:string|null;name:string;identified:boolean};
 type MutableRotation=MutableSkills&{rotation:Rotation;rallies:number;phases:PhaseTotals};
 const zero=():MutableSkills=>({actions:0,s:0,aces:0,sErrors:0,R:emptyContactTally(),A:emptyContactTally(),b:0,bPoints:0,d:0,e:0});
-const positiveInt=(v:unknown):number|null=>{
- if(typeof v==='number'&&Number.isSafeInteger(v)&&v>0)return v;
- if(typeof v==='string'&&/^\d{1,15}$/.test(v)){const n=Number(v);return Number.isSafeInteger(n)&&n>0?n:null;}
- return null;
-};
-const jersey=(v:unknown):string|null=>{
- const value=typeof v==='number'&&Number.isSafeInteger(v)?String(v):typeof v==='string'?v.trim():'';
- return /^\d{1,3}$/.test(value)?value:null;
-};
-const label=(v:unknown)=>typeof v==='string'?v.trim().slice(0,50):'';
-function identity(action:Record<string,unknown>,team:Team){
- const id=positiveInt(action.playerId),uid=label(action.opponentPlayerUid);
- const snapshot=jersey(action.playerNumberSnapshot),text=label(action.playerLabel);
- const opponentNumber=jersey((text.match(/^#?\s*(\d{1,3})(?:\D|$)/)||[])[1]);
- const number=snapshot||(team==='opponent'?opponentNumber:null);
- const name=label(action.playerNameSnapshot)||text.replace(/^#?\s*\d{1,3}\s*[·-]?\s*/,'')||'';
- const key=team==='ours'&&id!==null?`id:${id}`:
-  team==='opponent'&&uid?`uid:${uid}`:number!==null?`num:${number}`:'unidentified';
- return {key,number,name:key==='unidentified'?'Sin identificar':name,identified:key!=='unidentified'};
-}
 const accumulate=(target:MutableSkills,raw:Record<string,unknown>)=>{
  const skill=raw.skill,evaluation=raw.evaluation;
  if(!isRatedContact(evaluation))return false;
@@ -111,7 +92,7 @@ export function inspectPlayerBoxscore(match:unknown,filters:BoxscoreFilters):Rea
     if(rallyRotation===null)missingRotationActions++;
     if(rallyRotation!==null)accumulate(rotations.get(rallyRotation)!,action);
     if(rotation!==null&&rallyRotation!==rotation)continue;
-    const who=identity(action,team),key=who.key;
+    const who=identifyScoutingPlayer(action,team),key=who.key;
     let row=players.get(key);
     if(!row&&players.size>=LIMIT_PLAYERS){
      playersTruncated=true;
