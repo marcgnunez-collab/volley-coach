@@ -1,4 +1,5 @@
-import {wholePercent as pct,isRatedContact,isPerfect,isPositiveReception,isDirectError,isBlockedAttack,summarizeReception,summarizeAttack,emptyPhaseTotals,recordPhase} from '../../domain/statistical-rates';
+import {emptyContactTally,recordContactGrade,mergeContactTallies,attackCounts,receptionCounts,type ContactTally} from '../../domain/contact-statistics';
+import {wholePercent as pct,summarizeReception,summarizeAttack,emptyPhaseTotals,recordPhase} from '../../domain/statistical-rates';
 /* V20.5.10 · Bounded and read-only live statistical projections.
  * Confirmed phase rates use closed rallies; provisional reception/attack may
  * include the current unfinished rally and are always labelled as such.
@@ -45,26 +46,14 @@ export interface LiveSetStatistics{
  }>;
 }
 
-type MutableContacts={receptions:number;perfect:number;positive:number;attacks:number;kills:number;errors:number;blocked:number};
-const zeroContacts=():MutableContacts=>({receptions:0,perfect:0,positive:0,attacks:0,kills:0,errors:0,blocked:0});
+type MutableContacts={R:ContactTally;A:ContactTally};
+const zeroContacts=():MutableContacts=>({R:emptyContactTally(),A:emptyContactTally()});
 const addContact=(counter:MutableContacts,raw:unknown)=>{
  const action=asRecord(raw);
- if(action?.team!=='ours')return;
- if(action.skill==='R'){
-  if(!isRatedContact(action.evaluation))return;
-  counter.receptions++;
-  if(isPerfect(action.evaluation))counter.perfect++;
-  if(isPositiveReception(action.evaluation))counter.positive++;
- }else if(action.skill==='A'){
-  if(!isRatedContact(action.evaluation))return;
-  counter.attacks++;
-  if(isPerfect(action.evaluation))counter.kills++;
-  if(isDirectError(action.evaluation))counter.errors++;
-  if(isBlockedAttack(action.evaluation))counter.blocked++;
- }
+ if(action?.team==='ours'&&(action.skill==='R'||action.skill==='A'))recordContactGrade(counter[action.skill],action.evaluation,'coercible');
 };
-const reception=(v:MutableContacts):Readonly<LiveReception>=>summarizeReception(v.receptions,v.perfect,v.positive);
-const attack=(v:MutableContacts):Readonly<LiveAttack>=>summarizeAttack(v.attacks,v.kills,v.errors,v.blocked);
+const reception=(v:MutableContacts):Readonly<LiveReception>=>{const x=receptionCounts(v.R);return summarizeReception(x.attempts,x.perfect,x.positive);};
+const attack=(v:MutableContacts):Readonly<LiveAttack>=>{const x=attackCounts(v.A);return summarizeAttack(x.attempts,x.kills,x.errors,x.blocked);};
 const rate=(attempts:number,successes:number):Readonly<LiveRate>=>Object.freeze({attempts,successes,percent:pct(successes,attempts)});
 
 /** Works on canonical facts only; no native parser, match writer or global state. */
@@ -89,16 +78,12 @@ export function inspectLiveSetStatistics(match:unknown):Readonly<LiveSetStatisti
  const liveActions=asList(asRecord(m?.liveRally)?.actions);
  for(const action of liveActions.slice(0,MAX_ACTIONS))addContact(pending,action);
  if(liveActions.length>MAX_ACTIONS)truncated=true;
- const preview:MutableContacts={
-  receptions:confirmed.receptions+pending.receptions,perfect:confirmed.perfect+pending.perfect,
-  positive:confirmed.positive+pending.positive,attacks:confirmed.attacks+pending.attacks,
-  kills:confirmed.kills+pending.kills,errors:confirmed.errors+pending.errors,blocked:confirmed.blocked+pending.blocked
- };
+ const preview:MutableContacts={R:mergeContactTallies(confirmed.R,pending.R),A:mergeContactTallies(confirmed.A,pending.A)};
  return Object.freeze({
   available:!!set,set:set?setNumber:null,completeRallies:rallies.length,examinedRallies,examinedActions,truncated,
   sideOut:rate(phases.sideOut.attempts,phases.sideOut.won),breakPoint:rate(phases.breakPoint.attempts,phases.breakPoint.won),
   reception:reception(confirmed),attack:attack(confirmed),
-  provisional:Object.freeze({actions:liveActions.length,receptions:pending.receptions,attacks:pending.attacks,
+  provisional:Object.freeze({actions:liveActions.length,receptions:pending.R.rated,attacks:pending.A.rated,
    reception:reception(preview),attack:attack(preview)})
  });
 }

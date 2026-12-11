@@ -150,6 +150,7 @@ export {reportDeviceValidation,parseDeviceValidation,compareDeviceValidation}
 export {installMultiDeviceAPI,mountMultiDevicePanel};
 export {mountRallyShadowPanel};
 export {attackEfficiency,sideOutBreakPoint} from './domain/statistics';
+export {CONTACT_GRADES,emptyContactTally,recordContactGrade,tallySkillContacts,mergeContactTallies,attackCounts,receptionCounts} from './domain/contact-statistics';
 export {wholePercent,tenthPercent,attackRate} from './domain/statistical-rates';
 export {summarizeDVReference,validDVRule,DV_REFERENCE_PROFILE,DV_GRADES} from './domain/dv-reference-statistics';
 export {inspectSubstitution} from './domain/substitutions';

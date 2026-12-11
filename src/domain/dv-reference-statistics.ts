@@ -5,7 +5,8 @@
  */
 import {tenthPercent} from './statistical-rates';
 
-export const DV_GRADES=['#','+','!','-','/','='] as const;
+import {CONTACT_GRADES,tallySkillContacts} from './contact-statistics';
+export const DV_GRADES=CONTACT_GRADES;
 export type DVGrade=typeof DV_GRADES[number];
 export type DVSkill='S'|'R'|'E'|'A'|'B'|'D'|'F'|'C';
 export interface DVRule{readonly positive:string;readonly negative:string;}
@@ -33,15 +34,7 @@ export interface DVReferenceSummary{
  * selected by the caller. Missing evaluations are disclosed, not guessed.
  * Custom rules are validated; unsupported control contacts have no DV index. */
 export function summarizeDVReference(rows:readonly {readonly skill:unknown;readonly evaluation:unknown}[]|null|undefined,skill:DVSkill,custom?:DVRule):DVReferenceSummary{
- const counts:Record<DVGrade,number>={'#':0,'+':0,'!':0,'-':0,'/':0,'=':0};
- let recorded=0,rated=0;
- for(const row of rows||[]){
-  if(!row||row.skill!==skill)continue;
-  recorded++;
-  if(typeof row.evaluation==='string'&&(DV_GRADES as readonly string[]).includes(row.evaluation)){
-   counts[row.evaluation as DVGrade]++;rated++;
-  }
- }
+ const {counts,recorded,rated}=tallySkillContacts(rows,skill);
  if(skill==='C'&&custom)throw new Error('Control contacts have no DV reference rule');
  const defaultRule=skill==='C'?null:DV_REFERENCE_PROFILE[skill];
  const rule=custom??defaultRule;

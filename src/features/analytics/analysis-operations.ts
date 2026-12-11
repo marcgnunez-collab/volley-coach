@@ -1,4 +1,5 @@
-import {tenthPercent as pct,attackRate,isPerfect,isDirectError,isBlockedAttack,emptyPhaseTotals,recordPhase,type PhaseCounts} from '../../domain/statistical-rates';
+import {attackCounts,tallySkillContacts} from '../../domain/contact-statistics';
+import {tenthPercent as pct,attackRate,emptyPhaseTotals,recordPhase,type PhaseCounts} from '../../domain/statistical-rates';
 /* V20.5.25 · Pure, typed Data Engine operations from the V19.3.8 contract.
  * The normalized projection remains read-only. No native writes or subscriptions.
  */
@@ -84,13 +85,12 @@ export function filterAnalysis(data:NormalizedAnalysis,f:AnalysisEngineFilters={
 }
 
 export function evaluateAnalysisContacts(contacts:readonly NormalizedContact[]|null|undefined,skill='A'):EvaluationSummary{
- const rows=arr(contacts).filter(c=>c.skill===skill),rated=rows.filter(c=>c.evaluation),
-  kills=rated.filter(c=>isPerfect(c.evaluation)).length,
-  errors=rated.filter(c=>isDirectError(c.evaluation)).length,
-  blocked=rated.filter(c=>isBlockedAttack(c.evaluation)).length;
- return {recorded:rows.length,rated:rated.length,missing:rows.length-rated.length,
-  kills,errors,blocked,killPct:pct(kills,rated.length),
-  efficiency:skill==='A'?attackRate(kills,errors,blocked,rated.length,'tenth'):null};
+ const tally=tallySkillContacts(arr(contacts),skill,'truthy');
+ const {kills,errors,blocked}=attackCounts(tally);
+ const {recorded,rated}=tally;
+ return {recorded,rated,missing:recorded-rated,
+  kills,errors,blocked,killPct:pct(kills,rated),
+  efficiency:skill==='A'?attackRate(kills,errors,blocked,rated,'tenth'):null};
 }
 
 export function calculateAnalysisPoints(rows:readonly NormalizedRally[]|null|undefined,teamId:unknown):PointsSummary|null{

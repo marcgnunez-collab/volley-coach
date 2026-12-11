@@ -1,4 +1,5 @@
-import {wholePercent as pct,isRatedContact,isPerfect,isPositiveReception,isDirectError,isBlockedAttack,summarizeReception,summarizeAttack,emptyPhaseTotals,recordPhase,type PhaseTotals} from '../../domain/statistical-rates';
+import {emptyContactTally,recordContactGrade,attackCounts,receptionCounts,type ContactTally} from '../../domain/contact-statistics';
+import {wholePercent as pct,isRatedContact,isPerfect,isDirectError,summarizeReception,summarizeAttack,emptyPhaseTotals,recordPhase,type PhaseTotals} from '../../domain/statistical-rates';
 /* V20.5.11 · Confirmed player / rotation boxscore. No second scorer.
  * Facts come exclusively from recorded actions and their rally rotations.
  */
@@ -37,12 +38,12 @@ export interface PlayerBoxscore{
 }
 
 type MutableSkills={
- actions:number;s:number;aces:number;sErrors:number;r:number;rPerfect:number;rPositive:number;
- a:number;kills:number;aErrors:number;blocked:number;b:number;bPoints:number;d:number;e:number;
+ actions:number;s:number;aces:number;sErrors:number;R:ContactTally;
+ A:ContactTally;b:number;bPoints:number;d:number;e:number;
 };
 type MutablePlayer=MutableSkills&{key:string;number:string|null;name:string;identified:boolean};
 type MutableRotation=MutableSkills&{rotation:Rotation;rallies:number;phases:PhaseTotals};
-const zero=():MutableSkills=>({actions:0,s:0,aces:0,sErrors:0,r:0,rPerfect:0,rPositive:0,a:0,kills:0,aErrors:0,blocked:0,b:0,bPoints:0,d:0,e:0});
+const zero=():MutableSkills=>({actions:0,s:0,aces:0,sErrors:0,R:emptyContactTally(),A:emptyContactTally(),b:0,bPoints:0,d:0,e:0});
 const positiveInt=(v:unknown):number|null=>{
  if(typeof v==='number'&&Number.isSafeInteger(v)&&v>0)return v;
  if(typeof v==='string'&&/^\d{1,15}$/.test(v)){const n=Number(v);return Number.isSafeInteger(n)&&n>0?n:null;}
@@ -69,14 +70,15 @@ const accumulate=(target:MutableSkills,raw:Record<string,unknown>)=>{
  if(!['S','R','A','B','D','E'].includes(String(skill)))return false;
  target.actions++;
  if(skill==='S'){target.s++;if(isPerfect(evaluation))target.aces++;if(isDirectError(evaluation))target.sErrors++;}
- else if(skill==='R'){target.r++;if(isPerfect(evaluation))target.rPerfect++;if(isPositiveReception(evaluation))target.rPositive++;}
- else if(skill==='A'){target.a++;if(isPerfect(evaluation))target.kills++;if(isDirectError(evaluation))target.aErrors++;if(isBlockedAttack(evaluation))target.blocked++;}
+ else if(skill==='R')recordContactGrade(target.R,evaluation,'recorded');
+ else if(skill==='A')recordContactGrade(target.A,evaluation,'recorded');
  else if(skill==='B'){target.b++;if(isPerfect(evaluation))target.bPoints++;}
  else if(skill==='D')target.d++;
  else if(skill==='E')target.e++;
  return true;
 };
-const attack=(x:MutableSkills):Readonly<AttackBox>=>summarizeAttack(x.a,x.kills,x.aErrors,x.blocked);
+const attack=(x:MutableSkills):Readonly<AttackBox>=>{const a=attackCounts(x.A);return summarizeAttack(a.attempts,a.kills,a.errors,a.blocked);};
+const reception=(x:MutableSkills):Readonly<ReceiveBox>=>{const r=receptionCounts(x.R);return summarizeReception(r.attempts,r.perfect,r.positive);};
 const rate=(attempts:number,won:number)=>Object.freeze({attempts,won,percent:pct(won,attempts)});
 
 /** Fully recalculates on each explicit observable change, including old edits/undo. */
@@ -133,7 +135,7 @@ export function inspectPlayerBoxscore(match:unknown,filters:BoxscoreFilters):Rea
  const playerRows:Readonly<PlayerBoxRow>[] = allRows.slice(0,LIMIT_PLAYERS).map(p=>Object.freeze({
   key:p.key,number:p.number,name:p.name||'Jugador sin nombre',identified:p.identified,actions:p.actions,
   serve:Object.freeze({attempts:p.s,aces:p.aces,errors:p.sErrors}),
-  receive:summarizeReception(p.r,p.rPerfect,p.rPositive),
+  receive:reception(p),
   attack:attack(p),block:Object.freeze({attempts:p.b,points:p.bPoints}),digs:p.d,sets:p.e
  }));
  const rotationRows:Readonly<RotationBoxRow>[]=[...rotations.values()].map(r=>Object.freeze({

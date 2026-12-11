@@ -1,4 +1,5 @@
-import {wholePercent as pct,summarizeAttack,isPerfect,isDirectError,isBlockedAttack,emptyPhaseTotals,recordPhase} from './statistical-rates';
+import {attackCounts,tallySkillContacts} from './contact-statistics';
+import {wholePercent as pct,summarizeAttack,emptyPhaseTotals,recordPhase} from './statistical-rates';
 import {asList,asRecord,type Team} from './model';
 
 export interface AttackSummary{
@@ -7,11 +8,9 @@ export interface AttackSummary{
 }
 /** Mirrors the legacy formula (kills - direct errors - blocked) / attempts. */
 export function attackEfficiency(actions:unknown):Readonly<AttackSummary>{
- const attacks=asList(actions).map(asRecord).filter((action):action is Record<string,unknown>=>!!action&&action.skill==='A');
- const kills=attacks.filter(a=>isPerfect(a.evaluation)).length;
- const errors=attacks.filter(a=>isDirectError(a.evaluation)).length;
- const blocked=attacks.filter(a=>isBlockedAttack(a.evaluation)).length;
- return summarizeAttack(attacks.length,kills,errors,blocked);
+ const rows=asList(actions).map(asRecord).filter((action):action is Record<string,unknown>=>!!action);
+ const {attempts,kills,errors,blocked}=attackCounts(tallySkillContacts(rows,'A','recorded'));
+ return summarizeAttack(attempts,kills,errors,blocked);
 }
 
 export interface PhaseRate{readonly attempts:number;readonly won:number;readonly percent:number|null;readonly unknown:number;}
