@@ -244,5 +244,6 @@
  "vc21146-worksheet-code-rules.test.cjs",
  "vc21147-worksheet-structure.test.cjs",
  "vc21148-worksheet-evidence.test.cjs",
- "vc21149-worksheet-format-page.test.cjs"
+ "vc21149-worksheet-format-page.test.cjs",
+ "vc21150-chart-analysis.test.cjs"
 ]

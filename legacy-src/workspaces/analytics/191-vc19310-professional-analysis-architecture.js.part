@@ -11,17 +11,17 @@
 })(typeof window!=='undefined'?window:null,function(){
  'use strict';
  const VERSION='19.3.19.4',WORKSPACE_VERSION='21.3.1';
- const SPACES=[['skills','Fundamentos','Acciones y jugadores'],['match','Match Analysis','Tablas y K1/K2'],['atlas','Rotaciones','Seis pistas por fundamento'],['distribution','Distribution','Colocador y ataque'],['court','Court Analysis','Zonas y trayectorias'],['search','Rally Search','Búsquedas tácticas'],['video','Video Analysis','Rallies y vídeo'],['montage','Video Montage','Clips y anotaciones'],['worksheets','Worksheets','Hojas e informes']];
+ const SPACES=[['skills','Fundamentos','Acciones y jugadores'],['match','Match Analysis','Tablas y K1/K2'],['atlas','Rotaciones','Seis pistas por fundamento'],['distribution','Distribution','Colocador y ataque'],['court','Court Analysis','Zonas y trayectorias'],['search','Rally Search','Búsquedas tácticas'],['video','Video Analysis','Rallies y vídeo'],['montage','Video Montage','Clips y anotaciones'],['worksheets','Worksheets','Hojas e informes'],['charts','Chart Analysis','Gráficos estadísticos']];
  const GROUPS=[
   {id:'overview',title:'Resumen',description:'Partido y rotaciones',spaces:['match','atlas']},
   {id:'skills',title:'Fundamentos',description:'Jugadores y acciones',spaces:['skills']},
   {id:'tactics',title:'Análisis táctico',description:'Colocadores y pistas',spaces:['distribution','court']},
   {id:'review',title:'Búsqueda y vídeo',description:'Rallies y clips',spaces:['search','video','montage']},
-  {id:'reports',title:'Hojas e informes',description:'Estadísticas a medida',spaces:['worksheets']}
+  {id:'reports',title:'Hojas e informes',description:'Estadísticas a medida',spaces:['worksheets','charts']}
  ];
  const GROUP_DEFAULT={overview:'match',skills:'skills',tactics:'distribution',review:'search',reports:'worksheets'};
  const GROUP_FOR_SPACE=Object.fromEntries(GROUPS.flatMap(group=>group.spaces.map(space=>[space,group.id])));
- const SUBTAB_LABELS={match:'Resumen del partido',atlas:'Seis rotaciones',distribution:'Distribución',court:'Análisis de pista',search:'Buscar rallies',video:'Vídeo y contactos',montage:'Video Montage'};
+ const SUBTAB_LABELS={worksheets:'Hojas de trabajo',charts:'Chart Analysis',match:'Resumen del partido',atlas:'Seis rotaciones',distribution:'Distribución',court:'Análisis de pista',search:'Buscar rallies',video:'Vídeo y contactos',montage:'Video Montage'};
  const SKILLS={S:'Saque',R:'Recepción',E:'Colocación',A:'Ataque',B:'Bloqueo',D:'Defensa',F:'Freeball',C:'Control'};
  const val=x=>String(x??'').trim();
  const esc=x=>val(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -200,7 +200,7 @@
  function mount(win){const doc=win.document;const view=doc.getElementById('scout-analysis');if(!view||view.dataset.vc19310Mounted)return;
   view.dataset.vc19310Mounted='1';const state=initialState();let node=null,initialized=false,paintTimer=null,ctx=null,projection=null,filteredRallies=[],legacyRallies=[],watcher=null;
   let worksheetRefreshPending=false;
-  const worksheetEditing=()=>state.space==='worksheets'&&!!node?.querySelector('.vc2140-sheet')?.contains(doc.activeElement);
+  const worksheetEditing=()=>['worksheets','charts'].includes(state.space)&&!!node?.querySelector(state.space==='charts'?'.vc2150-chart':'.vc2140-sheet')?.contains(doc.activeElement);
   const delay=()=>{win.clearTimeout(paintTimer);paintTimer=win.setTimeout(()=>{if(worksheetEditing()){worksheetRefreshPending=true;return;}worksheetRefreshPending=false;paint();},80)};
   view.addEventListener('focusout',()=>{if(worksheetRefreshPending)delay();});
   function setStatus(msg){const target=node?.querySelector('.vc19310-status');if(target)target.textContent=msg;}
@@ -273,7 +273,7 @@
    // Only render the legacy tactical view if the new one is unavailable.
    // Avoid calculating two full court/statistical surfaces per refresh.
    if(state.space==='atlas')enhanced=atlasView(ctx,projection,state);
-   if(state.space!=='skills'&&!tactical&&!enhanced)try{enhanced=(state.space==='distribution'?win.VC_DISTRIBUTION_193161?.render?.({space:state.space,ctx,projection,state,win}):null)||(state.space==='worksheets'?win.VC_WORKSHEETS_19318?.render?.({space:state.space,ctx,projection,state,win}):null)||win.VC_ANALYSIS_SCREENS_19311?.render?.({space:state.space,ctx,projection,state,win})||null;}
+   if(state.space!=='skills'&&!tactical&&!enhanced)try{enhanced=(state.space==='distribution'?win.VC_DISTRIBUTION_193161?.render?.({space:state.space,ctx,projection,state,win}):null)||(['worksheets','charts'].includes(state.space)?win.VC_WORKSHEETS_19318?.render?.({space:state.space,ctx,projection,state,win}):null)||win.VC_ANALYSIS_SCREENS_19311?.render?.({space:state.space,ctx,projection,state,win})||null;}
    catch(e){setStatus('La vista profesional no ha podido cargarse; se utiliza la vista anterior.');}
    const reference=win.VC_ANALYSIS_OPERATIONS_20525?.reference;
    const skills=state.space==='skills'?(typeof reference==='function'?referenceSkillsView(ctx,projection,state,reference):skillsView(ctx,projection,state)):null;
@@ -287,6 +287,7 @@
    else if(state.space==='search')body.innerHTML=searchView(ctx,projection,state,win.VC_RALLY_SEARCH_1939);
    else if(state.space==='video')body.innerHTML=win.VC_INTEGRATED_VIDEO_19314?.render?.(ctx,projection)||win.VC_VIDEO_SCORE_19312?.renderAnalysis?.(ctx,projection)||videoView(ctx,projection);
    else if(state.space==='montage')body.innerHTML=win.VC_VIDEO_MONTAGE_19317?.render?.()?.html||'<p>No se ha cargado Video Montage Pro. Comprueba los archivos de V19.3.17.</p>';
+   else if(state.space==='charts')body.innerHTML='<p>Chart Analysis no disponible. Comprueba los recursos de la versión.</p>';
    else body.innerHTML=worksheetsView(ctx,projection);
    body.dataset.vc19314Signature=sig;
    const source=state.space==='search'?(win.VC_RALLY_SEARCH_1939?.query?.(projection.model,{...state.search,team:ctx.team,set:ctx.set,rotation:ctx.rotation,phase:ctx.phase})?.rallies||[]):projection.base.rallies;
@@ -349,7 +350,7 @@
     }
     if(distributionAction.repaint)paint();return;
    }
-   const wsAction=state.space==='worksheets'?win.VC_WORKSHEETS_19318?.handleClick?.({button:b,state,node,ctx,projection,win,status:setStatus}):null;
+   const wsAction=['worksheets','charts'].includes(state.space)?win.VC_WORKSHEETS_19318?.handleClick?.({button:b,state,node,ctx,projection,win,status:setStatus}):null;
    if(wsAction?.handled){
     if(wsAction.navigateVideo){
      const key=wsAction.navigateVideo;
@@ -400,6 +401,7 @@
    if(['vc157-match','vc157-team','vc157-set','vc157-phase','vc157-rotation'].includes(t.id)){state.zone=null;state.selected=null;delay();return;}
    if(t.dataset?.vc19310Preset!==undefined&&node?.contains(t)){state.searchPreset=t.value;return;}
    if(node?.contains(t)&&state.space==='montage'&&t.dataset?.vc19317Input!==undefined){win.VC_VIDEO_MONTAGE_19317?.change?.(win,t);return;}
+   if(node?.contains(t)&&state.space==='charts'&&t.closest?.('.vc2150-chart')){if(win.VC_WORKSHEETS_19318?.chartChange?.({target:t,state})){paint();}return;}
    if(node?.contains(t)&&state.space==='worksheets'){
     const format=/^vc2142-(align|size|decimals|color|fill)$/.test(t.id||''),draft=format?node.querySelector('#vc2140-expression')?.value:undefined;
     if(win.VC_WORKSHEETS_19318?.handleChange?.({target:t,state,node,ctx,projection,status:setStatus})){paint();if(format){const expression=node.querySelector('#vc2140-expression');if(expression&&draft!==undefined)expression.value=draft;doc.getElementById(t.id)?.focus({preventScroll:true});}return;}
