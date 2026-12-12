@@ -242,5 +242,6 @@
  "vc21144-worksheet-templates.test.cjs",
  "vc21145-worksheet-workup.test.cjs",
  "vc21146-worksheet-code-rules.test.cjs",
- "vc21147-worksheet-structure.test.cjs"
+ "vc21147-worksheet-structure.test.cjs",
+ "vc21148-worksheet-evidence.test.cjs"
 ]

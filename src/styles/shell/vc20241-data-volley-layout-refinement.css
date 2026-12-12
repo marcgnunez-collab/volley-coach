@@ -923,3 +923,20 @@ body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout
 #scout-analysis.vc19310-active .vc2140-scroll td button[aria-pressed=true]{background:#dbeafe!important;outline:2px solid #176dcc;outline-offset:-2px}
 #scout-analysis.vc19310-active .vc2140-scroll :is(th,td){height:23px}
 #scout-analysis.vc19310-active .vc2140-scroll td button{min-height:22px!important;padding:2px 5px!important}
+
+/* V21.14.8 · worksheet Find and Click to Rally, same worksheet owner. */
+#scout-analysis.vc19310-active .vc2148-find,#scout-analysis.vc19310-active .vc2148-evidence{border:1px solid #aebed0;background:#f4f7fb;color:#17365d;margin:6px 0;font:12px Arial,sans-serif;min-width:0}
+#scout-analysis.vc19310-active .vc2148-find>header,#scout-analysis.vc19310-active .vc2148-evidence>header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:5px 8px;background:#17365d;color:#fff}
+#scout-analysis.vc19310-active .vc2148-find>header>b,#scout-analysis.vc19310-active .vc2148-evidence>header>b{margin-right:auto}
+#scout-analysis.vc19310-active .vc2148-find>div{display:flex;align-items:end;flex-wrap:wrap;gap:6px;padding:8px}
+#scout-analysis.vc19310-active .vc2148-find label{display:flex;flex-direction:column;gap:3px;flex:1;min-width:130px;font-size:11px}
+#scout-analysis.vc19310-active .vc2148-find input{width:100%;min-width:0;box-sizing:border-box;padding:4px 6px;border:1px solid #aebed0;background:#fff;color:#17365d}
+#scout-analysis.vc19310-active .vc2148-find button,#scout-analysis.vc19310-active .vc2148-evidence>header button{font:11px Arial,sans-serif!important;padding:4px 8px!important;border:1px solid #9aacc2!important;border-radius:2px!important;background:#fff!important;color:#17365d!important}
+#scout-analysis.vc19310-active .vc2148-find small,#scout-analysis.vc19310-active .vc2148-evidence>p{display:block;padding:5px 8px;margin:0;font-size:11px}
+#scout-analysis.vc19310-active .vc2148-evidence>.vc19318-rally-list{padding:5px 8px;max-height:250px;overflow:auto}
+#scout-analysis.vc19310-active .vc2140-scroll td button[data-evidence-cell=true]{background:#e5edf7!important;color:#176dcc!important;cursor:pointer!important;text-decoration:underline;outline:1px solid #aebed0;outline-offset:-1px}
+#scout-analysis.vc19310-active .vc2140-scroll td button[data-evidence-active=true]{background:#176dcc!important;color:#fff!important;outline:2px solid #17365d;outline-offset:-2px}
+#scout-analysis.vc19310-active .vc2140-toolbar button[aria-pressed=true]{background:#176dcc!important;color:#fff!important}
+#scout-analysis.vc19310-active .vc2148-evidence .vc19318-rally-list button{display:grid;grid-template-columns:minmax(90px,1fr) minmax(100px,2fr) auto;align-items:center;gap:8px;width:100%;text-align:left;padding:6px 8px!important;margin:2px 0;border:1px solid #aebed0!important;background:#fff!important;color:#17365d!important;font:12px Arial,sans-serif!important;border-radius:2px!important}
+#scout-analysis.vc19310-active .vc2148-evidence .vc19318-rally-list button strong{color:#176dcc;text-align:right}
+#scout-analysis.vc19310-active .vc2148-evidence>header button:disabled{opacity:.55;cursor:default}
