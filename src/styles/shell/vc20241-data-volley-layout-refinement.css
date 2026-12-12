@@ -840,3 +840,19 @@ body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout
 #scout-analysis.vc19310-active .vc2140-scroll td button[aria-pressed=true]{background:#e5edf7!important;outline:2px solid #176dcc;outline-offset:-2px}
 #scout-analysis.vc19310-active .vc2140-scroll td button.vc2140-error{color:#a61c37!important}
 #scout-analysis.vc19310-active .vc2140-sheet footer{padding:7px 9px;background:#f4f7fb;line-height:1.55;border-top:1px solid #9aacc2}
+/* V21.14.2 · Worksheet editor and formula wizard. Scoped to the analysis owner. */
+#scout-analysis.vc19310-active .vc2142-format{display:flex;align-items:center;flex-wrap:wrap;gap:3px;padding:4px 5px;background:#dbe5f1;border-bottom:1px solid #9aacc2}
+#scout-analysis.vc19310-active .vc2142-format :is(button,select),#scout-analysis.vc19310-active .vc2142-wizard :is(button,select,input){font:12px Arial,sans-serif!important;min-height:25px!important;padding:4px 7px!important;border-radius:2px!important;border:1px solid #9aacc2!important;color:#17365d!important;background:#fff!important}
+#scout-analysis.vc19310-active .vc2142-format button[aria-pressed=true],#scout-analysis.vc19310-active .vc2142-wizard button[aria-pressed=true]{background:#176dcc!important;color:#fff!important}
+#scout-analysis.vc19310-active .vc2142-format button:disabled{opacity:.45}
+#scout-analysis.vc19310-active .vc2142-wizard{border:1px solid #9aacc2;margin:6px;background:#f4f7fb;color:#17365d;max-width:760px}
+#scout-analysis.vc19310-active .vc2142-wizard>header{display:flex;justify-content:space-between;align-items:center;background:#17365d;color:#fff;padding:4px 8px}
+#scout-analysis.vc19310-active .vc2142-wizbody{display:grid;grid-template-columns:145px minmax(0,1fr);min-width:0}
+#scout-analysis.vc19310-active .vc2142-wizbody nav{display:grid;align-content:start;gap:3px;padding:6px;background:#e5edf7;border-right:1px solid #9aacc2}
+#scout-analysis.vc19310-active .vc2142-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:8px;align-items:end}
+#scout-analysis.vc19310-active .vc2142-fields label{display:grid;gap:3px;font-size:12px;min-width:0}
+#scout-analysis.vc19310-active .vc2142-fields :is(input,select){width:100%;min-width:0;box-sizing:border-box}
+#scout-analysis.vc19310-active .vc2142-preview,#scout-analysis.vc19310-active .vc2142-wizactions{grid-column:1/-1;margin:0;overflow-wrap:anywhere}
+#scout-analysis.vc19310-active .vc2142-preview{padding:7px;background:white;border:1px solid #b9c9dc;min-height:24px}
+#scout-analysis.vc19310-active .vc2142-wizactions{display:flex;gap:5px;justify-content:flex-end}
+@media(max-width:600px){#scout-analysis.vc19310-active .vc2142-wizbody{grid-template-columns:minmax(0,1fr)}#scout-analysis.vc19310-active .vc2142-wizbody nav{display:flex;flex-wrap:wrap}#scout-analysis.vc19310-active .vc2142-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
