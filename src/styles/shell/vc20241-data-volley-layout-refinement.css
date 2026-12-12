@@ -864,3 +864,20 @@ body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout
 #scout-analysis.vc19310-active .vc2143-filtergrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:7px}
 #scout-analysis.vc19310-active .vc2143-advanced small{display:block;padding:0 7px 7px;color:#425b77;line-height:1.4}
 @media(max-width:600px){#scout-analysis.vc19310-active .vc2143-filtergrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* V21.14.4 · Worksheet template manager and printable preview. */
+#scout-analysis.vc19310-active .vc2144-library,#scout-analysis.vc19310-active .vc2144-preview{margin:6px;border:1px solid #9aacc2;background:#f4f7fb;color:#17365d;min-width:0}
+#scout-analysis.vc19310-active :is(.vc2144-library,.vc2144-preview)>header{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#17365d;color:#fff;padding:5px 8px}
+#scout-analysis.vc19310-active :is(.vc2144-library,.vc2144-preview)>header strong{flex:1;color:#fff}
+#scout-analysis.vc19310-active .vc2144-fields{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;padding:8px}
+#scout-analysis.vc19310-active .vc2144-fields label{display:grid;gap:3px;min-width:0;font:12px Arial,sans-serif}
+#scout-analysis.vc19310-active .vc2144-fields :is(input,select){min-width:0;width:100%;box-sizing:border-box}
+#scout-analysis.vc19310-active :is(.vc2144-library,.vc2144-preview) :is(button,input,select,.vc2144-import){font:12px Arial,sans-serif!important;min-height:25px!important;padding:4px 7px!important;border-radius:2px!important;border:1px solid #9aacc2!important;color:#17365d!important;background:#fff!important}
+#scout-analysis.vc19310-active .vc2144-actions{display:flex;flex-wrap:wrap;gap:4px;padding:0 8px 6px}
+#scout-analysis.vc19310-active .vc2144-import{position:relative;display:inline-flex;align-items:center;cursor:pointer;overflow:hidden}
+#scout-analysis.vc19310-active .vc2144-import input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+#scout-analysis.vc19310-active .vc2144-import:focus-within{outline:2px solid #176dcc}
+#scout-analysis.vc19310-active .vc2144-library p{margin:0;padding:5px 8px;border-top:1px solid #c7d4e4;font-size:12px}
+#scout-analysis.vc19310-active .vc2144-preview{overflow:auto}
+#scout-analysis.vc19310-active .vc2144-report-table{border-collapse:collapse;width:100%;margin:0;font:12px Arial,sans-serif;background:#fff}
+#scout-analysis.vc19310-active .vc2144-report-table td{border:1px solid #c7d4e4;padding:5px 7px;white-space:pre-wrap;overflow-wrap:anywhere;min-width:45px}
+@media(max-width:600px){#scout-analysis.vc19310-active .vc2144-fields{grid-template-columns:minmax(0,1fr)}}
