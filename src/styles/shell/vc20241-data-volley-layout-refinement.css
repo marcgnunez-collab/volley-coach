@@ -856,3 +856,11 @@ body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout
 #scout-analysis.vc19310-active .vc2142-preview{padding:7px;background:white;border:1px solid #b9c9dc;min-height:24px}
 #scout-analysis.vc19310-active .vc2142-wizactions{display:flex;gap:5px;justify-content:flex-end}
 @media(max-width:600px){#scout-analysis.vc19310-active .vc2142-wizbody{grid-template-columns:minmax(0,1fr)}#scout-analysis.vc19310-active .vc2142-wizbody nav{display:flex;flex-wrap:wrap}#scout-analysis.vc19310-active .vc2142-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* V21.14.3 · Advanced worksheet filters, existing analysis owner. */
+#scout-analysis.vc19310-active .vc2142-wizard{max-width:980px}
+#scout-analysis.vc19310-active .vc2142-fields select[multiple]{height:66px;padding:2px!important}
+#scout-analysis.vc19310-active .vc2143-advanced{grid-column:1/-1;border:1px solid #9aacc2;background:#fff;min-width:0}
+#scout-analysis.vc19310-active .vc2143-advanced summary{cursor:pointer;background:#e5edf7;padding:5px 8px;font-weight:bold}
+#scout-analysis.vc19310-active .vc2143-filtergrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:7px}
+#scout-analysis.vc19310-active .vc2143-advanced small{display:block;padding:0 7px 7px;color:#425b77;line-height:1.4}
+@media(max-width:600px){#scout-analysis.vc19310-active .vc2143-filtergrid{grid-template-columns:repeat(2,minmax(0,1fr))}}

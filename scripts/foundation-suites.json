@@ -237,5 +237,6 @@
  "vc21132-attack-catalog-editor.test.cjs",
  "vc21134-catalog-conversion.test.cjs",
  "vc21140-season-worksheet.test.cjs",
- "vc21142-worksheet-editor.test.cjs"
+ "vc21142-worksheet-editor.test.cjs",
+ "vc21143-worksheet-advanced.test.cjs"
 ]
