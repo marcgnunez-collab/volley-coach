@@ -977,8 +977,26 @@ body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout
 #scout-analysis.vc19310-active .vc2150-tools span{font-size:11px;min-width:0;overflow-wrap:anywhere}
 #scout-analysis.vc19310-active .vc2150-plot{max-width:100%;overflow:auto;background:#fff;border:1px solid #b5c5d6;margin:8px 10px 0}
 #scout-analysis.vc19310-active .vc2150-plot svg{display:block;margin-inline:auto;max-width:none!important;min-width:0!important;flex:none;height:auto!important}
-#scout-analysis.vc19310-active .vc2150-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;padding:8px 10px;background:#fff;margin:0 10px;border:1px solid #b5c5d6;border-top:0}
-#scout-analysis.vc19310-active .vc2150-legend span{display:inline-flex;align-items:center;gap:5px;min-width:0;overflow-wrap:anywhere}
-#scout-analysis.vc19310-active .vc2150-legend i{width:13px;height:9px;display:inline-block;flex:none}
 #scout-analysis.vc19310-active .vc2150-note{margin:0;padding:7px 10px;font-size:11px;color:#425b77}
 @media(max-width:600px){#scout-analysis.vc19310-active .vc2150-settings{grid-template-columns:1fr}#scout-analysis.vc19310-active .vc2150-table{padding:5px}#scout-analysis.vc19310-active .vc2150-title{padding:6px}}
+
+/* V21.15.1 · Graph Wizard replaces the result while editing; no overlay or duplicate legend. */
+#scout-analysis.vc19310-active .vc2151-wizard{min-width:0;background:#f4f7fb;padding:8px 10px;color:#17365d}
+#scout-analysis.vc19310-active .vc2151-wizard>header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;padding:7px 9px;background:#17365d;color:#fff}
+#scout-analysis.vc19310-active .vc2151-wizard>nav,#scout-analysis.vc19310-active .vc2151-wizard>footer{display:flex;flex-wrap:wrap;gap:4px;padding:6px;background:#e5edf7;border:1px solid #b5c5d6;align-items:center}
+#scout-analysis.vc19310-active .vc2151-wizard>footer>span{flex:1 1 0}
+#scout-analysis.vc19310-active .vc2151-body{display:grid;grid-template-columns:minmax(210px,250px) minmax(0,1fr);gap:10px;padding:10px 0;align-items:start;min-width:0}
+#scout-analysis.vc19310-active .vc2151-controls{display:grid;gap:8px;min-width:0;padding:9px;background:#fff;border:1px solid #b5c5d6}
+#scout-analysis.vc19310-active .vc2151-controls fieldset{display:grid;gap:6px;min-width:0;border:1px solid #b5c5d6;padding:8px;margin:0}
+#scout-analysis.vc19310-active .vc2151-controls legend{font-weight:700;font-size:12px;padding:0 3px}
+#scout-analysis.vc19310-active .vc2151-controls label{display:grid;gap:3px;min-width:0;margin:0;color:#17365d;font:12px Arial,sans-serif}
+#scout-analysis.vc19310-active .vc2151-controls label.vc2151-check{display:flex;align-items:center;gap:6px;min-height:22px}
+#scout-analysis.vc19310-active .vc2151-controls :is(select,input[type=text]){width:100%!important;min-width:0!important;max-width:100%!important;height:28px!important;min-height:28px!important;padding:3px 6px!important;margin:0!important;border:1px solid #9aacc2!important;border-radius:2px!important;box-shadow:none!important;background:#fff!important;color:#17365d!important;font:12px Arial,sans-serif!important}
+#scout-analysis.vc19310-active .vc2151-controls :is(input[type=checkbox],input[type=radio]){appearance:auto!important;width:15px!important;height:15px!important;min-height:0!important;min-width:15px!important;margin:0!important;padding:0!important;flex:none;accent-color:#176dcc}
+#scout-analysis.vc19310-active .vc2151-controls p{margin:0;font-size:11px;line-height:1.5}
+#scout-analysis.vc19310-active .vc2151-preview{min-width:0;border:1px solid #b5c5d6;background:#fff}
+#scout-analysis.vc19310-active .vc2151-preview>span{display:block;padding:6px 8px;background:#e5edf7;font-size:11px}
+#scout-analysis.vc19310-active .vc2151-preview-plot{overflow:auto;max-width:100%;max-height:520px;min-width:0}
+#scout-analysis.vc19310-active .vc2151-preview-plot svg{display:block;width:100%!important;min-width:680px!important;height:auto!important;max-width:none!important}
+#scout-analysis.vc19310-active .vc2151-wizard button[data-vc19318-act=chart-options-finish]{background:#176dcc!important;color:#fff!important;border-color:#176dcc!important}
+@media(max-width:720px){#scout-analysis.vc19310-active .vc2151-body{grid-template-columns:minmax(0,1fr)}#scout-analysis.vc19310-active .vc2151-wizard{padding:5px}#scout-analysis.vc19310-active .vc2151-wizard>footer>span{display:none}}
