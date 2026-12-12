@@ -239,5 +239,6 @@
  "vc21140-season-worksheet.test.cjs",
  "vc21142-worksheet-editor.test.cjs",
  "vc21143-worksheet-advanced.test.cjs",
- "vc21144-worksheet-templates.test.cjs"
+ "vc21144-worksheet-templates.test.cjs",
+ "vc21145-worksheet-workup.test.cjs"
 ]

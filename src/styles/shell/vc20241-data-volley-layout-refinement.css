@@ -881,3 +881,19 @@ body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout
 #scout-analysis.vc19310-active .vc2144-report-table{border-collapse:collapse;width:100%;margin:0;font:12px Arial,sans-serif;background:#fff}
 #scout-analysis.vc19310-active .vc2144-report-table td{border:1px solid #c7d4e4;padding:5px 7px;white-space:pre-wrap;overflow-wrap:anywhere;min-width:45px}
 @media(max-width:600px){#scout-analysis.vc19310-active .vc2144-fields{grid-template-columns:minmax(0,1fr)}}
+/* V21.14.5 · DV4 Work Up properties, in the existing worksheet workspace. */
+#scout-analysis.vc19310-active .vc2145-workup{border:1px solid #9eb4cf;background:#f4f7fb;color:#17365d;margin:6px 0;font:12px Arial,sans-serif;min-width:0}
+#scout-analysis.vc19310-active .vc2145-workup>header{display:flex;align-items:center;justify-content:space-between;padding:5px 8px;background:#17365d;color:white}
+#scout-analysis.vc19310-active .vc2145-properties{display:grid;grid-template-columns:1fr 1.4fr 1.3fr;gap:7px;padding:8px}
+#scout-analysis.vc19310-active .vc2145-properties fieldset{min-width:0;border:1px solid #aebed0;padding:7px;margin:0;display:grid;align-content:start;gap:5px}
+#scout-analysis.vc19310-active .vc2145-properties legend{color:#176dcc;font-weight:700;padding:0 4px}
+#scout-analysis.vc19310-active .vc2145-properties label{display:grid;gap:3px;font-size:11px}
+#scout-analysis.vc19310-active .vc2145-properties select,#scout-analysis.vc19310-active .vc2145-properties input:not([type=checkbox]){width:100%;min-width:0;box-sizing:border-box;color:#17365d;background:white;border:1px solid #aebed0;border-radius:2px;padding:3px}
+#scout-analysis.vc19310-active .vc2145-properties input[type=checkbox]{justify-self:start}
+#scout-analysis.vc19310-active .vc2145-workactions{display:flex;gap:6px;justify-content:center;padding:3px 8px}
+#scout-analysis.vc19310-active .vc2145-workactions button:first-child{background:#176dcc;color:white}
+#scout-analysis.vc19310-active .vc2145-workup p{margin:5px 8px;color:#425d7e;font-size:11px}
+#scout-analysis.vc19310-active .vc2140-scroll button.vc2145-origin{outline:1px dashed #176dcc;outline-offset:-2px}
+#scout-analysis.vc19310-active .vc2140-scroll button.vc2145-generated{outline:1px dotted #9eb4cf;outline-offset:-2px;background:#e5edf7;color:#17365d;opacity:1;cursor:default}
+#scout-analysis.vc19310-active .vc2145-error{padding:7px;background:#fff2f2;color:#8b2230;border:1px solid #c78790;font-size:12px}
+@media(max-width:680px){#scout-analysis.vc19310-active .vc2145-properties{grid-template-columns:1fr}}
