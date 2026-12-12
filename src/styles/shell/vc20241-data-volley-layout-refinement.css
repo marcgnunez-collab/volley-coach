@@ -940,3 +940,16 @@ body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout
 #scout-analysis.vc19310-active .vc2148-evidence .vc19318-rally-list button{display:grid;grid-template-columns:minmax(90px,1fr) minmax(100px,2fr) auto;align-items:center;gap:8px;width:100%;text-align:left;padding:6px 8px!important;margin:2px 0;border:1px solid #aebed0!important;background:#fff!important;color:#17365d!important;font:12px Arial,sans-serif!important;border-radius:2px!important}
 #scout-analysis.vc19310-active .vc2148-evidence .vc19318-rally-list button strong{color:#176dcc;text-align:right}
 #scout-analysis.vc19310-active .vc2148-evidence>header button:disabled{opacity:.55;cursor:default}
+/* V21.14.9 · compact worksheet controls, independent of global form sizing. */
+#scout-analysis.vc19310-active .vc2140-sheet .vc2142-format select{width:auto!important;min-width:64px!important;max-width:145px!important;flex:0 0 auto!important;min-height:25px!important;height:25px!important;margin:0!important;padding:2px 6px!important;box-shadow:none!important;border-radius:2px!important}
+#scout-analysis.vc19310-active .vc2140-sheet .vc2142-format .vc2149-relative{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font:11px Arial,sans-serif;color:#17365d;margin:0}
+#scout-analysis.vc19310-active .vc2140-sheet .vc2149-relative input{width:auto!important;min-height:0!important;margin:0!important}
+#scout-analysis.vc19310-active .vc2149-sized table{width:var(--vc-sheet-width)!important;min-width:var(--vc-sheet-width)!important}
+#scout-analysis.vc19310-active .vc2149-sized tr>td,#scout-analysis.vc19310-active .vc2149-sized thead th:not(:first-child){width:var(--vc-sheet-col)!important;height:var(--vc-sheet-row)!important}
+#scout-analysis.vc19310-active .vc2149-sized tbody th{height:var(--vc-sheet-row)!important}
+#scout-analysis.vc19310-active .vc2149-sized td button{height:var(--vc-sheet-row)!important;min-height:0!important}
+#scout-analysis.vc19310-active .vc2149-page{padding:6px;background:#f4f7fb;border-bottom:1px solid #9aacc2;color:#17365d;font:12px Arial,sans-serif}
+#scout-analysis.vc19310-active .vc2149-page header{display:flex;justify-content:space-between;align-items:center;background:#17365d;color:white;padding:5px 7px}
+#scout-analysis.vc19310-active .vc2149-page>div{display:flex;flex-wrap:wrap;gap:8px;align-items:end;padding:6px 0}
+#scout-analysis.vc19310-active .vc2149-page label{display:grid;gap:3px;flex:0 1 auto}
+#scout-analysis.vc19310-active .vc2149-page :is(select,input,button){width:auto!important;min-width:0!important;max-width:150px!important;min-height:25px!important;font:12px Arial,sans-serif!important;border:1px solid #9aacc2!important;border-radius:2px!important;background:#fff!important;color:#17365d!important;padding:3px 6px!important;margin:0!important}

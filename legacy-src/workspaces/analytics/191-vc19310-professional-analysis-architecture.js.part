@@ -199,7 +199,10 @@
  }
  function mount(win){const doc=win.document;const view=doc.getElementById('scout-analysis');if(!view||view.dataset.vc19310Mounted)return;
   view.dataset.vc19310Mounted='1';const state=initialState();let node=null,initialized=false,paintTimer=null,ctx=null,projection=null,filteredRallies=[],legacyRallies=[],watcher=null;
-  const delay=()=>{win.clearTimeout(paintTimer);paintTimer=win.setTimeout(paint,80)};
+  let worksheetRefreshPending=false;
+  const worksheetEditing=()=>state.space==='worksheets'&&!!node?.querySelector('.vc2140-sheet')?.contains(doc.activeElement);
+  const delay=()=>{win.clearTimeout(paintTimer);paintTimer=win.setTimeout(()=>{if(worksheetEditing()){worksheetRefreshPending=true;return;}worksheetRefreshPending=false;paint();},80)};
+  view.addEventListener('focusout',()=>{if(worksheetRefreshPending)delay();});
   function setStatus(msg){const target=node?.querySelector('.vc19310-status');if(target)target.textContent=msg;}
   function showNavigation(){
    const group=GROUP_FOR_SPACE[state.space]||'overview';
@@ -397,7 +400,12 @@
    if(['vc157-match','vc157-team','vc157-set','vc157-phase','vc157-rotation'].includes(t.id)){state.zone=null;state.selected=null;delay();return;}
    if(t.dataset?.vc19310Preset!==undefined&&node?.contains(t)){state.searchPreset=t.value;return;}
    if(node?.contains(t)&&state.space==='montage'&&t.dataset?.vc19317Input!==undefined){win.VC_VIDEO_MONTAGE_19317?.change?.(win,t);return;}
-   if(node?.contains(t)&&state.space==='worksheets'&&win.VC_WORKSHEETS_19318?.handleChange?.({target:t,state})){paint();return;}
+   if(node?.contains(t)&&state.space==='worksheets'){
+    const format=/^vc2142-(align|size|decimals|color|fill)$/.test(t.id||''),draft=format?node.querySelector('#vc2140-expression')?.value:undefined;
+    if(win.VC_WORKSHEETS_19318?.handleChange?.({target:t,state,node,ctx,projection,status:setStatus})){paint();if(format){const expression=node.querySelector('#vc2140-expression');if(expression&&draft!==undefined)expression.value=draft;doc.getElementById(t.id)?.focus({preventScroll:true});}return;}
+    // Worksheet-owned controls that do not request a repaint keep their native selection.
+    if(t.closest?.('.vc2140-sheet'))return;
+   }
    if(node?.contains(t)&&state.space==='court'&&win.VC_TACTICAL_TABLES_193195?.handleChange?.({target:t,state})){paint();return;}
    if(node?.contains(t)&&state.space==='distribution'&&win.VC_DISTRIBUTION_193161?.handleChange?.({target:t,state})){paint();return;}
    if(node?.contains(t)&&win.VC_ANALYSIS_SCREENS_19311?.handleChange?.({target:t,state})){paint();return;}
