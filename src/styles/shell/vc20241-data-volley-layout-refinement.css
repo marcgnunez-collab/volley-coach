@@ -970,7 +970,7 @@ body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout
 #scout-analysis.vc19310-active .vc2150-wizard{margin:0 10px 8px;border:1px solid #9aacc2;background:#e5edf7;min-width:0}
 #scout-analysis.vc19310-active .vc2150-wizard>header{background:#17365d;color:white;padding:6px 8px;font-weight:bold}
 #scout-analysis.vc19310-active .vc2150-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:8px;padding:8px 10px;align-items:end;min-width:0}
-#scout-analysis.vc19310-active .vc2150-settings{border-top:1px solid #b5c5d6;grid-template-columns:repeat(2,minmax(0,240px))}
+#scout-analysis.vc19310-active .vc2150-settings{border-top:1px solid #b5c5d6;grid-template-columns:repeat(3,minmax(0,240px))}
 #scout-analysis.vc19310-active .vc2150-fields label{display:grid;gap:4px;min-width:0;margin:0;font:11px Arial,sans-serif;color:#17365d}
 #scout-analysis.vc19310-active .vc2150-fields :is(input,select){width:100%!important;min-width:0!important;max-width:100%!important;min-height:27px!important;height:27px!important;border:1px solid #9aacc2!important;border-radius:2px!important;background:#fff!important;color:#17365d!important;font:12px Arial,sans-serif!important;padding:3px 6px!important;margin:0!important;box-shadow:none!important}
 #scout-analysis.vc19310-active .vc2150-tools{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:8px 10px;border-top:1px solid #b5c5d6;background:#e5edf7}
@@ -1000,3 +1000,7 @@ body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout
 #scout-analysis.vc19310-active .vc2151-preview-plot svg{display:block;width:100%!important;min-width:680px!important;height:auto!important;max-width:none!important}
 #scout-analysis.vc19310-active .vc2151-wizard button[data-vc19318-act=chart-options-finish]{background:#176dcc!important;color:#fff!important;border-color:#176dcc!important}
 @media(max-width:720px){#scout-analysis.vc19310-active .vc2151-body{grid-template-columns:minmax(0,1fr)}#scout-analysis.vc19310-active .vc2151-wizard{padding:5px}#scout-analysis.vc19310-active .vc2151-wizard>footer>span{display:none}}
+
+/* V21.15.2: multiple selections use the existing chart wizard, not a second panel. */
+#scout-analysis.vc19310-active .vc2150-fields select[multiple]{height:86px!important;min-height:86px!important;padding:3px!important}
+#scout-analysis.vc19310-active .vc2150-wizard .vc2150-fields{align-items:start}

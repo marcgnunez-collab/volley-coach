@@ -246,5 +246,6 @@
  "vc21148-worksheet-evidence.test.cjs",
  "vc21149-worksheet-format-page.test.cjs",
  "vc21150-chart-analysis.test.cjs",
- "vc21151-chart-visual.test.cjs"
+ "vc21151-chart-visual.test.cjs",
+ "vc21152-chart-statistical.test.cjs"
 ]
