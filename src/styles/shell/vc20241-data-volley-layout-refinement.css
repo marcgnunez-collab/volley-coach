@@ -1004,3 +1004,14 @@ body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout
 /* V21.15.2: multiple selections use the existing chart wizard, not a second panel. */
 #scout-analysis.vc19310-active .vc2150-fields select[multiple]{height:86px!important;min-height:86px!important;padding:3px!important}
 #scout-analysis.vc19310-active .vc2150-wizard .vc2150-fields{align-items:start}
+
+/* V21.15.3 · Chart evidence: one result, inline detail, no floating overlays. */
+#scout-analysis.vc19310-active .vc2150-plot [data-chart-hit]{cursor:pointer}
+#scout-analysis.vc19310-active .vc2150-plot [data-chart-hit]:hover,#scout-analysis.vc19310-active .vc2150-plot [data-chart-selected=true]{filter:drop-shadow(0 0 2px #176dcc)}
+#scout-analysis.vc19310-active .vc2150-plot svg text,#scout-analysis.vc19310-active .vc2150-plot svg path:not([data-chart-hit] path){pointer-events:none}
+#scout-analysis.vc19310-active .vc2153-evidence{min-width:0;margin:0 10px 8px;border:1px solid #b5c5d6;background:#fff;color:#17365d;padding:8px}
+#scout-analysis.vc19310-active .vc2153-evidence header{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:6px;background:#e5edf7;overflow-wrap:anywhere}
+#scout-analysis.vc19310-active .vc2153-evidence header b{flex:1 1 180px;min-width:0}
+#scout-analysis.vc19310-active .vc2153-evidence p{font-size:11px;margin:6px 0}
+#scout-analysis.vc19310-active .vc2153-evidence .vc19318-rally-list{grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));max-height:300px}
+#scout-analysis.vc19310-active .vc2150-table button[data-vc19318-act=chart-select]{width:100%!important;text-align:right;font-variant-numeric:tabular-nums}

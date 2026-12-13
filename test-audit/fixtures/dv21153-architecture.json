@@ -1,0 +1,6 @@
+[
+  {
+    "active": "  view.addEventListener('click',e=>{const b=e.target.closest(state.space==='court'?'button,[data-vc193195-path]':state.space==='charts'?'button,[data-chart-hit]':'button');if(!b||!node?.contains(b))return;\n",
+    "original": "  view.addEventListener('click',e=>{const b=e.target.closest(state.space==='court'?'button,[data-vc193195-path]':'button');if(!b||!node?.contains(b))return;\n"
+  }
+]
