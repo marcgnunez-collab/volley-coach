@@ -227,15 +227,80 @@
  }
  function saveComposition(store,value){const clean=validateComposition(value);if(!store)throw Error('Almacenamiento no disponible.');store.setItem(COMPOSITION_KEY,JSON.stringify({schema:1,...clean}));return clean;}
  function loadComposition(store){const raw=store?.getItem(COMPOSITION_KEY);if(raw==null)return null;if(raw.length>4096)throw Error('Disposición demasiado grande.');const data=JSON.parse(raw);if(data.schema!==1)throw Error('Formato de disposición no compatible.');return validateComposition(data);}
+ // Named compositions: only reusable definitions, never projections, results,
+ // match identities, video keys, evidence selections or undo history.
+ const COMPOSITION_LIBRARY_KEY='vc21161:screen-compositions:1',COMPOSITION_LIBRARY_LIMIT=30,COMPOSITION_LIBRARY_BYTES=1500000;
+ function compositionName(raw){if(typeof raw!=='string'||!raw.trim()||raw.trim().length>55||/[\x00-\x1f\x7f]/.test(raw))throw Error('Nombre de composición inválido (1–55 caracteres).');return raw.trim();}
+ const compositionNameKey=name=>name.normalize('NFC').toLocaleLowerCase('es');
+ const compositionClone=value=>JSON.parse(JSON.stringify(value));
+ // Keep only fields declared by the owning module's defaults. Bound strings,
+ // arrays and numbers, and never accept arbitrary nested keys from storage.
+ function compositionFields(raw,defaults,skip=[]){
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('Parámetros de análisis inválidos.');
+  const out=compositionClone(defaults);
+  for(const [k,d] of Object.entries(defaults)){
+   if(skip.includes(k)||!Object.hasOwn(raw,k)||d===null)continue;const v=raw[k];
+   if(typeof d==='string'&&typeof v==='string'&&v.length<=120&&!/[\x00-\x1f]/.test(v))out[k]=v;
+   else if(typeof d==='boolean'&&typeof v==='boolean')out[k]=v;
+   else if(typeof d==='number'&&Number.isFinite(v)&&Math.abs(v)<=100000)out[k]=v;
+   else if(Array.isArray(d)&&Array.isArray(v)&&v.length<=100&&v.every(x=>typeof x==='string'&&x.length<=120&&!/[\x00-\x1f]/.test(x)))out[k]=[...new Set(v)];
+   else if(d&&typeof d==='object'&&!Array.isArray(d)&&Object.keys(d).length)out[k]=compositionFields(v,d);
+  }
+  return out;
+ }
+ function compositionParameters(tool,raw,win){
+  const spec=COMPOSITION_TOOLS[tool];if(!spec||!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('Parámetros de panel inválidos.');
+  if(tool==='match')return {};
+  if(tool==='skills')return {skill:Object.hasOwn(SKILLS,raw.skill)?raw.skill:'A'};
+  if(tool==='atlas'){const atlas=compositionFields(raw.atlas||{},atlasDefaults());if(!Object.hasOwn(SKILLS,atlas.skill))atlas.skill='A';if(!['auto','startZone','endZone','contactZone','setTarget'].includes(atlas.field))atlas.field='auto';return {atlas};}
+  if(spec.chart){const api=win.VC_TACTICAL_TABLES_193195;if(!api)throw Error('Análisis de pista no disponible.');const f=compositionFields(raw.vc193195||{},api.DEFAULT,['chart','page','zoneSettings','dirSettings','quadrant','dirColors']);f.chart=spec.chart;if(!Object.hasOwn(SKILLS,f.skill)||spec.chart==='directions'&&!['S','A'].includes(f.skill))f.skill='A';
+   for(const [k,allowed] of Object.entries({zoneLayout:['single','rotation'],dirLayout:['combined','rotation','origin','combo'],mode:['classic','target'],rotationBasis:['recorded','setter'],rotation:['','1','2','3','4','5','6','unknown'],field:['','startZone','endZone','contactZone','setTarget'],table:['zones','targets','players','rotations','evaluations'],dirPalette:['groups','symbols','mono'],dirConeFill:['density','outline'],dirConeLabel:['both','count','pct'],dirConeFamily:['all','front','back','middle'],combDetail:['team','players','rotation','sets','reception','phase','call','target'],combOrder:['count','name','catalog'],order:['count','name'],dirPhase:['','reception','dig','freeball','unknown'],combPhase:['','reception','dig','freeball','unknown'],dirHit:['','unknown','HSP','SSP','TIP'],evaluation:['','#','+','!','-','/','=']}))if(!allowed.includes(f[k]))f[k]=api.DEFAULT[k];
+   f.dirTurn=[0,1,2,3].includes(f.dirTurn)?f.dirTurn:api.DEFAULT.dirTurn;f.dirConeMinN=Math.max(1,Math.trunc(f.dirConeMinN));f.dirConeMinPct=Math.max(0,Math.min(100,f.dirConeMinPct));
+   const colors=raw.vc193195?.dirColors||{};f.dirColors=Object.fromEntries(Object.entries(colors).filter(([k,v])=>['#','+','!','-','/','=','?'].includes(k)&&typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)).slice(0,7));return {vc193195:f};}
+  if(tool==='distribution'){const api=win.VC_DISTRIBUTION_193161;if(!api)throw Error('Distribución no disponible.');const defaults=api.dvDefaults(),f=compositionFields(raw.dvSetter||{},defaults,['showEff']);for(const [k,allowed] of Object.entries({view:['rotation','reception','calls','sequence','connections','advanced','sets'],dimension:['zone','attacker','type','position','outcome','setterZone','setterTarget'],rotationBasis:['recorded','setter'],setterScope:['explicit','lineup'],negativePolicy:['explicit','observed'],callLayout:['both','combined','individual'],advancedDimension:['attacker','zone','type','combo'],phase:['','reception','dig','freeball','unknown']}))if(!allowed.includes(f[k]))f[k]=defaults[k];for(const k of ['A','E']){const rule=f.effRules[k];if(!/^[#+!\-/=]*$/.test(rule.positive)||! /^[#+!\-/=]*$/.test(rule.negative)||[...rule.positive].some(g=>rule.negative.includes(g))||new Set(rule.positive).size!==rule.positive.length||new Set(rule.negative).size!==rule.negative.length)f.effRules[k]=defaults.effRules[k];}return {dvSetter:f,dvSetterOpen:raw.dvSetterOpen!==false,...(raw.dvSetterOpen===false?{vc193161:compositionFields(raw.vc193161||{},api.DEFAULT,['advanced','help'])}:{})};}
+  const api=win.VC_WORKSHEETS_19318;if(!api)throw Error('Hojas y gráficos no disponibles.');
+  if(tool==='charts'){const c=api.chartProfile({name:'Composición',...(raw.chartAnalysis||api.chartState({}))});delete c.name;return {chartAnalysis:{...c,processed:true,edit:null}};}
+  const s=raw.vc19318||api.ensureState({}),cfg=api.sanitizeConfig(s.config);if(!cfg)throw Error('Configuración de hoja estadística inválida.');cfg.focus='';
+  const result={config:cfg,template:typeof s.template==='string'?s.template.slice(0,120):'',editor:false,showReport:s.showReport!==false};
+  if(s.grid){const g=s.grid,t=api.gridTemplate({name:'Composición',folder:'',cells:g.cells||{},formats:g.formats||{},workups:g.workups||[],layout:g.layout});result.grid={mode:!!g.mode,cells:t.cells,formats:t.formats,workups:t.workups,layout:t.layout||api.sheetLayout(),selected:'A1',relativeCopy:!!g.relativeCopy};}
+  return {vc19318:result};
+ }
+ function compositionProfile(raw,win){
+  const name=compositionName(raw?.name),layout=validateComposition(raw?.layout),parameters={};
+  if(raw.parameters!=null&&(typeof raw.parameters!=='object'||Array.isArray(raw.parameters)))throw Error('Parámetros de composición inválidos.');
+  for(const {tool} of layout.panels)if(Object.hasOwn(raw.parameters||{},tool))parameters[tool]=compositionParameters(tool,raw.parameters[tool],win);
+  return {name,layout,parameters};
+ }
+ function captureComposition(state,name,win,ctx){const layout=validateComposition(compositionState(state)),parameters={};for(const {tool} of layout.panels){const copy=compositionToolState(state,tool,win);if(tool==='distribution'&&ctx&&copy.dvSetterIdentity!==undefined&&copy.dvSetterIdentity!==JSON.stringify([ctx.match?.id??'',ctx.team]))delete copy.dvSetter;parameters[tool]=compositionParameters(tool,copy,win);}return compositionProfile({name,layout,parameters},win);}
+ function compositionLibrary(store,win){
+  if(!store)throw Error('Almacenamiento local no disponible.');const raw=store.getItem(COMPOSITION_LIBRARY_KEY);
+  if(raw==null){const old=loadComposition(store);return old?[{name:'Disposición anterior',layout:old,parameters:{}}]:[];}
+  if(raw.length>COMPOSITION_LIBRARY_BYTES)throw Error('Biblioteca demasiado grande.');const data=JSON.parse(raw);
+  if(data?.schema!==1||!Array.isArray(data.profiles)||data.profiles.length>COMPOSITION_LIBRARY_LIMIT)throw Error('Biblioteca de composiciones inválida.');
+  const profiles=data.profiles.map(p=>compositionProfile(p,win));if(new Set(profiles.map(p=>compositionNameKey(p.name))).size!==profiles.length)throw Error('Biblioteca con nombres duplicados.');return profiles;
+ }
+ function writeCompositionLibrary(store,profiles){const raw=JSON.stringify({schema:1,profiles});if(raw.length>COMPOSITION_LIBRARY_BYTES)throw Error('Biblioteca demasiado grande.');store.setItem(COMPOSITION_LIBRARY_KEY,raw);}
+ function saveCompositionProfile(store,raw,win,replace=null){const p=compositionProfile(raw,win),rows=compositionLibrary(store,win),i=rows.findIndex(x=>compositionNameKey(x.name)===compositionNameKey(p.name));if(replace!==null){const j=rows.findIndex(x=>x.name===replace);if(j<0||i>=0&&i!==j)throw Error('Composición no encontrada o nombre duplicado.');rows[j]=p;}else{if(i>=0)throw Error('Ya existe una composición con ese nombre.');if(rows.length>=COMPOSITION_LIBRARY_LIMIT)throw Error('Biblioteca completa (30 composiciones).');rows.push(p);}writeCompositionLibrary(store,rows);return p;}
+ function deleteCompositionProfile(store,name,win){const rows=compositionLibrary(store,win),next=rows.filter(p=>p.name!==name);if(next.length===rows.length)throw Error('Composición no encontrada.');writeCompositionLibrary(store,next);}
+ function restoreCompositionProfile(state,raw,win,ctx){
+  const p=compositionProfile(raw,win),next={composition:p.layout,compositionChoice:p.name,compositionName:p.name,compositionReturn:false,selected:null,selections:{}};
+  const court={...state.compositionCourtStates};for(const {tool} of p.layout.panels){const params=p.parameters[tool];if(!params)continue;if(COMPOSITION_TOOLS[tool].chart){court[tool]=params.vc193195;if(state.vc193195?.chart===tool)next.vc193195=compositionClone(params.vc193195);}else Object.assign(next,params);}
+  next.compositionCourtStates=court;if(next.dvSetter)next.dvSetterIdentity=JSON.stringify([ctx?.match?.id??'',ctx?.team]);
+  Object.assign(state,next);return p;
+ }
+ function compositionLibraryView(state,win,button){let rows=[],error='';try{rows=compositionLibrary(win.localStorage,win);}catch(e){error=e.message;}
+  const choice=state.compositionChoice||'',selected=rows.some(p=>p.name===choice),disabled=error?'disabled':'',selectedDisabled=error||!selected?'disabled':'';
+  return `<section class="vc21161-library" aria-label="Biblioteca de composiciones"><header><b>Composiciones guardadas</b><span>${rows.length}/${COMPOSITION_LIBRARY_LIMIT} · dispositivo local</span></header><div class="vc21161-fields"><label>Composición<select data-vc21161-choice aria-label="Composición guardada" ${disabled}><option value="">Seleccionar…</option>${rows.map(p=>`<option value="${esc(p.name)}" ${p.name===choice?'selected':''}>${esc(p.name)} · ${p.layout.panels.length} paneles</option>`).join('')}</select></label><label>Nombre<input data-vc21161-name maxlength="55" value="${esc(state.compositionName||'')}" placeholder="Ej. Análisis del rival" ${disabled}></label></div><div class="vc21160-tools">${button('profile-open','','Abrir',selectedDisabled)}${button('profile-save','','Guardar como',disabled)}${button('profile-update','','Actualizar',selectedDisabled)}${button('profile-delete','','Eliminar',selectedDisabled)}${button('library','','Cerrar')}</div><p>Guarda la distribución y los parámetros de cada panel, incluida la definición de la hoja. Al abrir se recalcula con el partido y los filtros globales actuales. Revisa los filtros de jugador al cambiar de equipo.</p>${error?`<p role="alert">${esc(error)}</p>`:''}</section>`;
+ }
  function compositionState(state){return state.composition||(state.composition=compositionDefaults());}
  function compositionToolState(state,tool,win){
   const spec=COMPOSITION_TOOLS[tool],copy=initialState(),clone=x=>JSON.parse(JSON.stringify(x));copy.space=spec.space;
   if(tool==='skills')copy.skill=state.skill;
   if(tool==='atlas')copy.atlas=clone(state.atlas||atlasDefaults());
   if(spec.chart){const current=state.vc193195;copy.vc193195=clone(current?.chart===spec.chart?current:state.compositionCourtStates?.[spec.chart]||win.VC_TACTICAL_TABLES_193195.DEFAULT);copy.vc193195.chart=spec.chart;}
-  if(tool==='distribution'){if(state.dvSetter)copy.dvSetter=clone(state.dvSetter);copy.dvSetterIdentity=state.dvSetterIdentity;}
-  if(tool==='worksheets'&&state.vc19318){const {grid,...rest}=state.vc19318;copy.vc19318=clone(rest);if(grid){const {undo,redo,...content}=grid;copy.vc19318.grid=clone(content);}}
-  if(tool==='charts'){const api=win.VC_WORKSHEETS_19318;copy.chartAnalysis=state.chartAnalysis?clone(state.chartAnalysis):api.chartState(copy);Object.assign(copy.chartAnalysis,{processed:true,edit:null,graphWizard:null,profileOpen:false,rallyMode:false,selection:null});}
+  if(tool==='distribution'){if(state.dvSetter)copy.dvSetter=clone(state.dvSetter);copy.dvSetterIdentity=state.dvSetterIdentity;copy.dvSetterOpen=state.dvSetterOpen;if(state.vc193161)copy.vc193161=clone(state.vc193161);}
+  if(tool==='worksheets'&&state.vc19318){const {grid,...rest}=state.vc19318;copy.vc19318=clone(rest);if(grid){const {mode,cells,formats,workups,layout,relativeCopy,activeTemplate}=grid;copy.vc19318.grid=clone({mode,cells,formats,workups,layout,relativeCopy,activeTemplate,selected:'A1'});}}
+  if(tool==='charts'){const api=win.VC_WORKSHEETS_19318,c=state.chartAnalysis||api.chartState({});const {group,type,series,mixedUnits,options}=c;copy.chartAnalysis=clone({group,type,series,mixedUnits,options,processed:true,edit:null,graphWizard:null,profileOpen:false,rallyMode:false,selection:null});}
   return copy;
  }
  function compositionResult(tool,state,ctx,projection,win){
@@ -266,7 +331,7 @@
   const button=(act,tool,label,extra='')=>`<button type="button" data-vc21160-action="${act}" data-tool="${esc(tool)}" ${extra}>${label}</button>`;
   const panels=layout.panels.map((p,i)=>{const title=COMPOSITION_TOOLS[p.tool].title;let preview='';try{const result=compositionResult(p.tool,state,ctx,projection,win);if(result?.html)preview=compositionPreview(win.document,result.html,p.tool);}catch(_){/* An unavailable optional renderer must not hide the other panels. */}
    return `<article class="vc21160-panel" data-composition-panel="${p.tool}" data-wide="${p.wide}"><header><h3>${esc(title)}</h3>${button('open',p.tool,'Abrir análisis',`aria-label="Abrir ${esc(title)}"`)}<button type="button" data-vc21160-action="menu" data-tool="${p.tool}" aria-expanded="false" aria-label="Organizar ${esc(title)}">⋯</button></header><div class="vc21160-panel-menu" hidden>${button('prev',p.tool,'← Anterior',i===0?'disabled':'')}${button('next',p.tool,'Siguiente →',i===layout.panels.length-1?'disabled':'')}${button('wide',p.tool,p.wide?'Ancho normal':'Ancho completo',`aria-pressed="${p.wide}"`)}${button('remove',p.tool,'Quitar panel')}</div><div class="vc21160-preview" tabindex="0" aria-label="Vista previa de ${esc(title)}"><div inert>${preview||'<p class="vc21160-empty">Sin resultado disponible. Abre el análisis para configurar su muestra.</p>'}</div></div></article>`;}).join('');
-  return `<section class="vc21160-composition"><header class="vc21160-heading"><div><h2>Screen Composition</h2><p>Consulta varios análisis del mismo partido. Abre cada panel para modificar sus filtros o seleccionar rallies.</p></div><div class="vc21160-tools">${button('save','','Guardar disposición')}${button('load','','Recuperar')}${button('reset','','Restablecer')}</div></header><div class="vc21160-toolbar"><div class="vc21160-tools" role="group" aria-label="Número de columnas">${[1,2,3].map(n=>button('columns',String(n),`${n} col.`,`aria-pressed="${layout.columns===n}"`)).join('')}</div><label>Añadir análisis <select data-vc21160-add aria-label="Añadir análisis" ${!available.length||layout.panels.length>=COMPOSITION_MAX?'disabled':''}><option value="">Seleccionar…</option>${available.map(([id,s])=>`<option value="${id}">${esc(s.title)}</option>`).join('')}</select></label>${button('add','','Añadir',layout.panels.length>=COMPOSITION_MAX||!available.length?'disabled':'')}<span>${layout.panels.length}/${COMPOSITION_MAX} paneles · filtros globales compartidos</span></div><div class="vc21160-grid" data-columns="${layout.columns}">${panels||'<p class="vc21160-empty">Añade un análisis para comenzar.</p>'}</div><p class="vc21160-note">Vistas de consulta del motor existente. La disposición guarda solo orden, anchura y tipos de análisis en este dispositivo; no guarda estadísticas ni modifica el scouting.</p></section>`;
+  return `<section class="vc21160-composition"><header class="vc21160-heading"><div><h2>Screen Composition</h2><p>Consulta varios análisis del mismo partido. Abre cada panel para modificar sus filtros o seleccionar rallies.</p></div><div class="vc21160-tools">${button('library','','Composiciones guardadas',`aria-expanded="${!!state.compositionLibraryOpen}"`)}${button('reset','','Restablecer disposición')}</div></header>${state.compositionLibraryOpen?compositionLibraryView(state,win,button):''}<div class="vc21160-toolbar"><div class="vc21160-tools" role="group" aria-label="Número de columnas">${[1,2,3].map(n=>button('columns',String(n),`${n} col.`,`aria-pressed="${layout.columns===n}"`)).join('')}</div><label>Añadir análisis <select data-vc21160-add aria-label="Añadir análisis" ${!available.length||layout.panels.length>=COMPOSITION_MAX?'disabled':''}><option value="">Seleccionar…</option>${available.map(([id,s])=>`<option value="${id}">${esc(s.title)}</option>`).join('')}</select></label>${button('add','','Añadir',layout.panels.length>=COMPOSITION_MAX||!available.length?'disabled':'')}<span>${layout.panels.length}/${COMPOSITION_MAX} paneles · filtros globales compartidos</span></div><div class="vc21160-grid" data-columns="${layout.columns}">${panels||'<p class="vc21160-empty">Añade un análisis para comenzar.</p>'}</div><p class="vc21160-note">Vistas de consulta del motor existente. Las composiciones guardan la disposición y las definiciones de análisis en este dispositivo; no guardan resultados calculados ni modifican el scouting.</p></section>`;
  }
  function mount(win){const doc=win.document;const view=doc.getElementById('scout-analysis');if(!view||view.dataset.vc19310Mounted)return;
   view.dataset.vc19310Mounted='1';const state=initialState();let node=null,initialized=false,paintTimer=null,ctx=null,projection=null,filteredRallies=[],legacyRallies=[],watcher=null;
@@ -390,10 +455,19 @@
     try{
      if(action==='menu'){const menu=b.closest('.vc21160-panel')?.querySelector('.vc21160-panel-menu');if(menu){menu.hidden=!menu.hidden;b.setAttribute('aria-expanded',String(!menu.hidden));}return;}
      if(action==='open'){const spec=COMPOSITION_TOOLS[tool];if(!spec||!compositionState(state).panels.some(p=>p.tool===tool))return;if(spec.chart){const api=win.VC_TACTICAL_TABLES_193195;if(!api)throw Error('Análisis de pista no disponible.');const f=api.ensureState(state);if(f.chart!==spec.chart){state.compositionCourtStates??={};state.compositionCourtStates[f.chart]=JSON.parse(JSON.stringify(f));state.vc193195=compositionToolState(state,tool,win).vc193195;}}state.compositionReturn=true;switchSpace(spec.space);return;}
-     if(action==='save'){saveComposition(win.localStorage,compositionState(state));setStatus('Disposición guardada en este dispositivo.');return;}
-     if(action==='load'){const saved=loadComposition(win.localStorage);if(!saved)throw Error('No hay una disposición guardada.');state.composition=saved;}
-     else state.composition=editComposition(compositionState(state),action,action==='add'?node.querySelector('[data-vc21160-add]')?.value:tool);
-     paint();setStatus(action==='load'?'Disposición recuperada.':'Disposición actualizada.');
+     if(action==='library'){state.compositionLibraryOpen=!state.compositionLibraryOpen;paint();return;}
+     if(action.startsWith('profile-')){
+      const store=win.localStorage,choice=state.compositionChoice||'',name=node.querySelector('[data-vc21161-name]')?.value||'';state.compositionName=name;
+      if(action==='profile-save'||action==='profile-update'){
+       if(action==='profile-update'&&!win.confirm(`¿Actualizar la composición «${choice}»?`))return;
+       const saved=saveCompositionProfile(store,captureComposition(state,name,win,ctx),win,action==='profile-update'?choice:null);state.compositionChoice=saved.name;state.compositionName=saved.name;paint();setStatus('Composición guardada.');return;
+      }
+      if(action==='profile-delete'){if(!win.confirm(`¿Eliminar la composición «${choice}»?`))return;deleteCompositionProfile(store,choice,win);state.compositionChoice='';state.compositionName='';paint();setStatus('Composición eliminada.');return;}
+      if(action==='profile-open'){const p=compositionLibrary(store,win).find(x=>x.name===choice);if(!p)throw Error('Selecciona una composición guardada.');if(p.parameters.worksheets&&state.vc19318&&!win.confirm('Se sustituirá la definición de la hoja de trabajo actual. Guarda antes cualquier cambio que quieras conservar. ¿Abrir composición?'))return;restoreCompositionProfile(state,p,win,ctx);paint();setStatus('Composición recuperada y recalculada con el partido actual.');return;}
+      throw Error('Operación no válida.');
+     }
+     state.composition=editComposition(compositionState(state),action,action==='add'?node.querySelector('[data-vc21160-add]')?.value:tool);
+     paint();setStatus('Disposición actualizada.');
     }catch(error){setStatus(error.message||'No se pudo modificar la disposición.');}return;
    }
    if(state.space==='composition'&&b.closest('.vc21160-composition'))return;
@@ -411,7 +485,10 @@
     if(integrated?.handled)return;
    }
    if(state.space==='court'){
+    const oldCourt=state.vc193195,oldChart=oldCourt?.chart,nextChart=b.dataset.vc193195Action?.match(/^chart-(zone|directions|combinations)$/)?.[1];
+    const oldCopy=nextChart&&oldChart!==nextChart&&oldCourt?compositionClone(oldCourt):null;
     const tacticalAction=win.VC_TACTICAL_TABLES_193195?.handleClick?.({button:b,state,ctx,projection,win,status:setStatus});
+    if(oldCopy&&tacticalAction?.handled){state.compositionCourtStates??={};state.compositionCourtStates[oldChart]=oldCopy;if(state.compositionCourtStates[nextChart])state.vc193195=compositionClone(state.compositionCourtStates[nextChart]);}
     if(tacticalAction?.handled){
      if(tacticalAction.navigateVideo){
       const key=tacticalAction.navigateVideo;
@@ -484,8 +561,9 @@
    const container=state.vc193161;if(container)container.advanced=e.target.open;
   }},true);
   view.addEventListener('input',e=>{if(state.space==='charts'&&node?.contains(e.target)&&e.target?.dataset?.chartOption&&e.target.type==='text'){win.VC_WORKSHEETS_19318?.chartOptionChange?.({target:e.target,state,node});return;}if(state.space==='video'&&e.target?.matches?.('[data-vc19314-search]'))win.VC_INTEGRATED_VIDEO_19314?.filterCodes?.(node,e.target.value);});
+  view.addEventListener('input',e=>{if(state.space==='composition'&&e.target.matches?.('[data-vc21161-name]'))state.compositionName=e.target.value;});
   view.addEventListener('change',e=>{const t=e.target;if(!t)return;
-   if(state.space==='composition'&&t.closest?.('.vc21160-composition'))return;
+   if(state.space==='composition'&&t.closest?.('.vc21160-composition')){if(t.matches('[data-vc21161-choice]')){state.compositionChoice=t.value;state.compositionName=t.value;paint();node.querySelector('[data-vc21161-choice]')?.focus({preventScroll:true});}return;}
    if(node?.contains(t)&&state.space==='atlas'&&['skill','player','evaluation','field'].includes(t.dataset?.vc2130Filter)){const key=t.dataset.vc2130Filter;state.atlas[key]=t.value;if(key==='skill')state.atlas.player='';state.atlas.selection=null;state.selected=null;paint();return;}
    if(node?.contains(t)&&state.space==='worksheets'&&t.dataset?.vc19318Import!==undefined){win.VC_WORKSHEETS_19318?.handleFile?.({target:t,state,win,status:setStatus});return;}
    if(['vc157-match','vc157-team','vc157-set','vc157-phase','vc157-rotation'].includes(t.id)){state.zone=null;state.selected=null;delay();return;}
@@ -512,5 +590,5 @@
   if(view.classList.contains('active'))delay();
   win.VC_PRO_ANALYSIS_19310_STATE={get space(){return state.space},get mounted(){return initialized},show:space=>{if(SPACES.some(x=>x[0]===space)){state.space=space;toggleLegacy(false);paint();}},refresh:delay};
  }
- return {VERSION,COMPOSITION_TOOLS,compositionDefaults,validateComposition,editComposition,saveComposition,loadComposition,compositionToolState,compositionResult,compositionPreview,compositionView,SPACES,GROUPS,GROUP_DEFAULT,GROUP_FOR_SPACE,skillsView,referenceSkillsView,rotationAtlas,atlasView,initialState,baseProjection,pointSummary,rotationReport,groupContacts,attackEff,collectZones,distribution,filterCourtRallies,evidenceCandidates,reportTable,distributionSvg,createShell,mount};
+ return {VERSION,COMPOSITION_TOOLS,compositionDefaults,validateComposition,editComposition,saveComposition,loadComposition,compositionParameters,compositionProfile,captureComposition,compositionLibrary,saveCompositionProfile,deleteCompositionProfile,restoreCompositionProfile,compositionToolState,compositionResult,compositionPreview,compositionView,SPACES,GROUPS,GROUP_DEFAULT,GROUP_FOR_SPACE,skillsView,referenceSkillsView,rotationAtlas,atlasView,initialState,baseProjection,pointSummary,rotationReport,groupContacts,attackEff,collectZones,distribution,filterCourtRallies,evidenceCandidates,reportTable,distributionSvg,createShell,mount};
 });
