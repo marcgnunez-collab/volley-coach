@@ -248,5 +248,6 @@
  "vc21150-chart-analysis.test.cjs",
  "vc21151-chart-visual.test.cjs",
  "vc21152-chart-statistical.test.cjs",
- "vc21153-chart-interactive.test.cjs"
+ "vc21153-chart-interactive.test.cjs",
+ "vc21154-chart-options.test.cjs"
 ]

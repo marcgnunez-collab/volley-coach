@@ -1015,3 +1015,9 @@ body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout
 #scout-analysis.vc19310-active .vc2153-evidence p{font-size:11px;margin:6px 0}
 #scout-analysis.vc19310-active .vc2153-evidence .vc19318-rally-list{grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));max-height:300px}
 #scout-analysis.vc19310-active .vc2150-table button[data-vc19318-act=chart-select]{width:100%!important;text-align:right;font-variant-numeric:tabular-nums}
+
+/* V21.15.4 · Existing chart owner: advanced filters and saved definitions, in flow. */
+#scout-analysis.vc19310-active .vc2154-filters{margin:0 10px 8px;border:1px solid #b5c5d6;background:#f4f7fb;min-width:0}
+#scout-analysis.vc19310-active .vc2154-filters summary{cursor:pointer;padding:7px 9px;color:#17365d;font-weight:700;font-size:12px}
+#scout-analysis.vc19310-active .vc2154-profiles{margin-top:8px}
+#scout-analysis.vc19310-active .vc2154-profiles [role=alert]{margin:8px 10px;color:#9b2530;overflow-wrap:anywhere}
