@@ -2,14 +2,16 @@ const fs=require('node:fs');
 const path=require('node:path');
 const assert=require('node:assert/strict');
 const original=fs.readFileSync(path.join(__dirname,'v20751-report-layout-reference.mjs'),'utf8');
-// Only the new report workspace is removed when reconstructing old snapshots.
+// Only the approved V21.17.5 report workspace is removed when reconstructing old snapshots.
+// The V21.17.4 digest was independently reproduced by reversing the V21.17.5 patch.
 function stripPrintWorkspace(pdf){
  const start='/* VC21173_PRINT_WORKSPACE_BEGIN */\n',end='/* VC21173_PRINT_WORKSPACE_END */\n';
  const a=pdf.indexOf(start);if(a<0)return pdf;
- const b=pdf.indexOf(end,a)+end.length;
- assert.ok(b>a&&pdf.indexOf(start,a+1)<0&&pdf.indexOf(end,b)<0);
+ const endAt=pdf.indexOf(end,a+start.length);
+ assert.ok(endAt>=a+start.length&&pdf.indexOf(start,a+1)<0&&pdf.indexOf(end,endAt+end.length)<0);
+ const b=endAt+end.length;
  const sha=s=>require('node:crypto').createHash('sha256').update(s).digest('hex');
- assert.equal(sha(pdf.slice(a,b)),'f1e71d3df632e74f17f59e52e71e943256f0d8ec0fbdd28a3d0555442f85a1ee','exact approved print workspace');
+ assert.equal(sha(pdf.slice(a,b)),'d0d69cb340044de615c5617088fd0fdd91d83a677a083404d5aca1f83b28debc','exact approved print workspace');
  return pdf.slice(0,a)+pdf.slice(b);
 }
 function historicalReportProjection(pdf){
