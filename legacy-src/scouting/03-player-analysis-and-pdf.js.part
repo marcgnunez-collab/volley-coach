@@ -183,13 +183,9 @@ window.scoutV757ExportOfficialPDF=async function(id){
 };
 /* V21.17.0 — one official report markup, shared by direct PDF and preview. */
 async function v21170SavePDF(markup,filename){
-  if(!window.html2canvas||!window.jspdf?.jsPDF)throw Error('Motor PDF no disponible');
-  const composed=markup.includes('data-report-kind="composition"'),orientation=composed&&markup.includes('data-orientation="landscape"')?'landscape':'portrait';
-  const {jsPDF}=window.jspdf,pdf=new jsPDF({orientation,unit:'mm',format:'a4',compress:true});
-  const pages=v21172ReportPages(markup);
-  const W=pdf.internal.pageSize.getWidth(),H=pdf.internal.pageSize.getHeight(),margin=composed?0:4;
-  for(let i=0;i<pages.length;i++){const canvas=await v757Canvas(pages[i],composed?Math.ceil((orientation==='landscape'?297:210)*96/25.4):1180,1.45),ratio=Math.min((W-margin*2)/canvas.width,(H-margin*2)/canvas.height),w=canvas.width*ratio,h=canvas.height*ratio;if(i)pdf.addPage();pdf.addImage(canvas.toDataURL('image/jpeg',.93),'JPEG',(W-w)/2,(H-h)/2,w,h,undefined,'FAST');}
-  v757DownloadJsPDF(pdf,filename);
+  const workspace=window.VC_PRINT_WORKSPACE_21173;if(!workspace?.prepare||!workspace?.savePDF)throw Error('Recarga Volley Coach para actualizar el módulo de informes.');
+  const plan=await workspace.prepare(markup,v21172ReportPages);
+  return workspace.savePDF(plan,workspace.selection('',plan.pages.length),2,v757Canvas,v757DownloadJsPDF,filename);
 }
 /* V21.17.2 — Print Sequence: saved definitions only, no match data or duplicate statistics. */
 function v21172ReportPages(markup){
@@ -204,7 +200,7 @@ function v21172ReportPages(markup){
 window.scoutOpenMatchReport=async function(id){
   const workspace=window.VC_PRINT_WORKSPACE_21173;
   if(!workspace||typeof workspace.open!=='function'){alert('Recarga Volley Coach para actualizar el módulo de informes.');return false;}
-  return workspace.open(id,{scoutArr,scoutSession,scoutExportMatch,esc,EQUIPOS,equipoActivo,v21170ReportHTML,v21172ReportPages,scoutSafeFilename,scoutDownloadBlob,v21170SavePDF,v757Canvas,v20750EnsureReportLayout});
+  return workspace.open(id,{scoutArr,scoutSession,scoutExportMatch,esc,EQUIPOS,equipoActivo,v21170ReportHTML,v21172ReportPages,scoutSafeFilename,scoutDownloadBlob,v757DownloadJsPDF,v757Canvas,v20750EnsureReportLayout});
 };
 window.scoutV757ExportAnalysisPDF=async function(id){
   const m=scoutExportMatch(id);

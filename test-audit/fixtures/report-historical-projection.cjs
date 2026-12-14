@@ -9,7 +9,7 @@ function stripPrintWorkspace(pdf){
  const b=pdf.indexOf(end,a)+end.length;
  assert.ok(b>a&&pdf.indexOf(start,a+1)<0&&pdf.indexOf(end,b)<0);
  const sha=s=>require('node:crypto').createHash('sha256').update(s).digest('hex');
- assert.equal(sha(pdf.slice(a,b)),'8cf6b57cba76cabc5db4e1deb1c5b4b717804ef38d7ed46bd540fd6a7f70fc57','exact approved print workspace');
+ assert.equal(sha(pdf.slice(a,b)),'f1e71d3df632e74f17f59e52e71e943256f0d8ec0fbdd28a3d0555442f85a1ee','exact approved print workspace');
  return pdf.slice(0,a)+pdf.slice(b);
 }
 function historicalReportProjection(pdf){

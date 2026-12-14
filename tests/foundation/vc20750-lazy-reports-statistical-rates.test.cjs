@@ -68,6 +68,14 @@ function pdfHarness({fail=false,classic=false}={}){
  const window={html2canvas(){},jspdf:{jsPDF:PDF},VC_REPORT_LOADER_20750:{VERSION:'20.7.50',async load(){trace.push('load');if(fail)throw Error('network');await Promise.resolve();window.VC_SCOUT_REPORT_LAYOUT_2078=api;return api;}}};
  if(classic)window.VC_SCOUT_REPORT_LAYOUT_2078=api;
  const assertReady=()=>assert.equal(window.VC_SCOUT_REPORT_LAYOUT_2078,api);
+ // The official handler delegates physical output to the report workspace.
+ // This harness isolates lazy loading; the real page planner and PDF contract
+ // are exercised independently by vc21174-report-output.test.cjs.
+ window.VC_PRINT_WORKSPACE_21173={
+  async prepare(markup,split){assertReady();assert.equal(markup,'sheet');assert.equal(typeof split,'function');trace.push('prepare');return {orientation:'portrait',pages:[markup]};},
+  selection(value,count){assert.equal(value,'');assert.equal(count,1);return [0];},
+  async savePDF(plan,indices,quality,canvas,download,filename){assertReady();assert.deepEqual(Array.from(indices),[0]);assert.equal(quality,2);await canvas(plan.pages[0]);download({},filename);}
+ };
  const sandbox={window,console:{error(){}},alert:()=>trace.push('alert'),scoutExportMatch:()=>match,scoutExportNotice:on=>trace.push(on?'busy':'idle'),
   v757OfficialHTML:()=>{assertReady();trace.push('official');return 'sheet';},v757ProPages:()=>{assertReady();trace.push('analysis');return ['one','two'];},
   v757Canvas:async html=>{trace.push(html);return {width:1180,height:840,toDataURL:()=>''};},scoutSafeFilename:s=>s,

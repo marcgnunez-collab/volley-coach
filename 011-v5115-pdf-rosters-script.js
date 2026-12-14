@@ -709,8 +709,92 @@ function v21173CompositionHTML(layout,content,editing=false,esc){
   </style>${blocks}</div>`;
 }
 
+/* V21.17.4 — One physical page plan for preview, printing and raster export. */
+const v21174Paper=Object.freeze({portrait:{w:210,h:297},landscape:{w:297,h:210}});
+function v21174Selection(value,count){
+  if(!Number.isSafeInteger(count)||count<1||count>60)throw Error('Número de páginas inválido (1–60).');
+  const text=String(value??'').trim();if(!text)return Array.from({length:count},(_,i)=>i);
+  if(text.length>240)throw Error('Selección de páginas demasiado larga.');
+  const selected=new Set();
+  for(const token of text.split(',')){
+    const match=/^\s*(\d{1,2})(?:\s*-\s*(\d{1,2}))?\s*$/.exec(token);
+    if(!match)throw Error('Indica páginas como 1-3,5.');
+    const a=Number(match[1]),b=Number(match[2]??match[1]);
+    if(a<1||b<a||b>count)throw Error(`Páginas fuera del intervalo 1–${count}.`);
+    for(let n=a;n<=b;n++)selected.add(n-1);
+  }
+  return [...selected].sort((a,b)=>a-b);
+}
+function v21174Page(item,orientation='portrait'){
+  const paper=v21174Paper[orientation];if(!paper)throw Error('Orientación inválida.');
+  const mm=96/25.4,margin=8;
+  if(!item||typeof item.markup!=='string'||!Number.isFinite(item.height)||item.height<=0)throw Error('Página no disponible.');
+  const scale=Math.min((paper.w-2*margin)*mm/1180,(paper.h-2*margin)*mm/item.height);
+  // Explicit physical geometry; no print-only rescaling or page cropping.
+  return `<section class="vc174-paper" style="width:${paper.w}mm;height:${paper.h}mm"><style>.vc174-paper{position:relative;box-sizing:border-box;overflow:hidden;background:#fff;margin:0;padding:0;isolation:isolate}.vc174-paper .vc174-fit{position:absolute;left:8mm;top:8mm;width:1180px;transform-origin:top left}.vc174-paper .vc174-fit>.v757-report{width:1180px!important;max-width:none!important;margin:0!important}</style><div class="vc174-fit" style="height:${item.height}px;transform:scale(${scale})">${item.markup}</div></section>`;
+}
+async function v21174Measure(markup){
+  // Measure in an isolated document, at the same width as the report renderer.
+  const template=document.createElement('template');template.innerHTML=markup;
+  for(const style of template.content.querySelectorAll('style'))style.textContent=style.textContent.replace(/@media\s+print\s*\{(?:[^{}]|\{[^{}]*\})*\}/g,'');
+  const root=template.content.firstElementChild;
+  if(!root?.classList.contains('v757-report'))throw Error('Formato de informe no reconocido.');
+  const scope=root.classList.contains('official')?'official':root.dataset.reportKind==='p2'?'p2':'play';
+  const wrapper=document.createElement('div');wrapper.className='vc174-scope-'+scope;wrapper.style.width='1180px';wrapper.appendChild(root);
+  const clean=wrapper.outerHTML,measure=document.createElement('iframe');measure.setAttribute('sandbox','allow-same-origin');measure.setAttribute('aria-hidden','true');measure.tabIndex=-1;measure.style.cssText='position:fixed;left:-20000px;top:0;width:1180px;height:1200px;visibility:hidden;pointer-events:none';
+  try{
+    await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('No se pudo medir el análisis.')),5000);measure.addEventListener('load',()=>{clearTimeout(timer);resolve();},{once:true});measure.srcdoc='<!doctype html><meta charset="utf-8"><style>body{margin:0}</style>'+clean;document.body.appendChild(measure);});
+    const doc=measure.contentDocument,scoped=doc?.querySelector('.vc174-scope-'+scope),report=scoped?.querySelector('.v757-report');
+    if(!report)throw Error('Informe no disponible.');
+    // Scope the trusted report styles before combining different report types.
+    // Otherwise a generic selector such as .v757-report or .phase can alter
+    // another page or the live application during rasterization.
+    for(const style of scoped.querySelectorAll('style')){
+      const rules=[...style.sheet.cssRules];
+      if(rules.some(rule=>rule.type!==1))throw Error('Estilo de informe no compatible con la impresión.');
+      style.textContent=rules.map(rule=>rule.selectorText.split(',').map(selector=>`:where(.vc174-scope-${scope}) ${selector.trim()}`).join(',')+'{'+rule.style.cssText+'}').join('\n');
+    }
+    const height=Math.ceil(report.getBoundingClientRect().height);
+    if(!height||height>20000||report.scrollWidth>1181)throw Error('Tamaño de análisis no válido o contenido demasiado ancho.');
+    return {markup:scoped.outerHTML,height};
+  }finally{measure.remove();}
+}
+async function v21174Prepare(markup,split,measure=v21174Measure,isCurrent=()=>true){
+  const template=document.createElement('template');template.innerHTML=markup;const root=template.content.firstElementChild;
+  if(!root)throw Error('Informe vacío.');
+  if(root.dataset.reportKind==='composition'){
+    const orientation=root.dataset.orientation;if(!v21174Paper[orientation]||root.classList.contains('vc173-editing'))throw Error('Composición no preparada para exportar.');
+    return {orientation,pages:[root.outerHTML]};
+  }
+  const parts=split(markup);if(!Array.isArray(parts)||!parts.length||parts.length>60)throw Error('El informe debe contener entre 1 y 60 páginas.');
+  const pages=[];for(const part of parts){if(!isCurrent())throw Error('Vista previa sustituida.');pages.push(v21174Page(await measure(part)));}
+  return {orientation:'portrait',pages};
+}
+function v21174Document(plan,indices,revision=0){
+  if(!v21174Paper[plan.orientation]||!indices.length||indices.some(i=>!plan.pages[i]))throw Error('Páginas no disponibles.');
+  const body=indices.map(i=>`<div class="vc174-sheet" data-page="${i+1}">${plan.pages[i]}</div>`).join('');
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Volley Coach · Informes</title><style>html,body{margin:0;padding:0;background:#e6edf5} @page{size:A4 ${plan.orientation};margin:0}.vc174-sheet{width:max-content;margin:12px auto;box-shadow:0 1px 5px #789}.vc174-sheet>.vc173-page{margin:0!important;box-shadow:none}@media print{html,body{background:white!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.vc174-sheet{margin:0!important;box-shadow:none;width:auto;break-inside:avoid;break-after:page}.vc174-sheet:last-child{break-after:auto}}</style></head><body data-report-revision="${revision}">${body}</body></html>`;
+}
+async function v21174Raster(plan,index,quality,canvas){
+  const paper=v21174Paper[plan.orientation];if(!paper||!plan.pages[index]||![1.45,2,3].includes(quality))throw Error('Configuración de imagen inválida.');
+  const result=await canvas(plan.pages[index],Math.ceil(paper.w*96/25.4),quality);
+  if(!result||!result.width||!result.height||Math.abs(result.width/result.height-paper.w/paper.h)>0.008)throw Error('El motor de imagen no ha respetado las dimensiones A4.');
+  return result;
+}
+async function v21174PDF(plan,indices,quality,canvas,download,filename,progress=()=>{}){
+  if(!window.html2canvas||!window.jspdf?.jsPDF)throw Error('Motor PDF no disponible. Utiliza Imprimir o HTML.');
+  if(!indices.length||indices.some(i=>!plan.pages[i]))throw Error('Páginas no disponibles.');
+  const paper=v21174Paper[plan.orientation];if(!paper)throw Error('Orientación inválida.');
+  const pdf=new window.jspdf.jsPDF({orientation:plan.orientation,unit:'mm',format:'a4',compress:true});
+  for(let n=0;n<indices.length;n++){
+    progress(n+1,indices.length);const image=await v21174Raster(plan,indices[n],quality,canvas);
+    if(n)pdf.addPage();pdf.addImage(image.toDataURL('image/jpeg',.95),'JPEG',0,0,paper.w,paper.h,undefined,'FAST');
+  }
+  download(pdf,filename);
+}
+
 async function open(id,ctx){
-  const {scoutArr,scoutSession,scoutExportMatch,esc,EQUIPOS,equipoActivo,v21170ReportHTML,v21172ReportPages,scoutSafeFilename,scoutDownloadBlob,v21170SavePDF,v757Canvas,v20750EnsureReportLayout}=ctx;
+  const {scoutArr,scoutSession,scoutExportMatch,esc,EQUIPOS,equipoActivo,v21170ReportHTML,v21172ReportPages,scoutSafeFilename,scoutDownloadBlob,v757DownloadJsPDF,v757Canvas,v20750EnsureReportLayout}=ctx;
   const existing=document.getElementById('vc21170-match-report');if(existing?.open){existing.focus();return false;}if(existing)existing.remove();
   const explicit=id!=null&&String(id)!=='',m=explicit?scoutArr(scoutSession.scoutingMatches).find(x=>String(x.id)===String(id)):scoutExportMatch();
   if(!m){alert('No se encuentra el partido seleccionado.');return false;}
@@ -718,7 +802,7 @@ async function open(id,ctx){
   const dialog=document.createElement('dialog');dialog.id='vc21170-match-report';dialog.setAttribute('aria-labelledby','vc21170-title');
   dialog.innerHTML=`<header><div><h2 id="vc21170-title">Match Report</h2><p>${esc(EQUIPOS[equipoActivo]?.nombre||'Equipo')} · ${esc(snapshot.opponent||'Rival')} · ${esc(snapshot.date||'')}</p></div><button type="button" data-report="close" aria-label="Cerrar informe">×</button></header>
   <nav class="vc172-tabs" aria-label="Herramientas de informes"><button type="button" data-report="single" aria-pressed="true">Informe individual</button><button type="button" data-report="sequence" aria-pressed="false">Print Sequence</button><button type="button" data-report="composition" aria-pressed="false">Print Composition</button></nav>
-  <div class="vc21170-toolbar"><fieldset><legend>Tipo de informe</legend><select aria-label="Tipo de informe" data-report-kind><option value="match">Match Report</option><option value="p2">FIVB P2</option><option value="play">Play by Play</option></select></fieldset><fieldset><legend>Ámbito del informe</legend><label><input type="radio" name="vc21170-scope" value="all" checked> Partido completo</label><label><input type="radio" name="vc21170-scope" value="sets"> Sets seleccionados</label><div class="vc21170-sets">${scoutArr(snapshot.sets).map(s=>`<label><input type="checkbox" data-report-set="${esc(s.number)}" checked disabled> Set ${esc(s.number)}</label>`).join('')}</div></fieldset><div class="vc21170-actions"><button type="button" data-report="pdf" disabled>PDF</button><button type="button" data-report="jpeg" disabled>JPEG</button><button type="button" data-report="html" disabled>HTML</button><button type="button" data-report="print" disabled>Imprimir</button></div></div>
+  <div class="vc21170-toolbar"><fieldset><legend>Tipo de informe</legend><select aria-label="Tipo de informe" data-report-kind><option value="match">Match Report</option><option value="p2">FIVB P2</option><option value="play">Play by Play</option></select></fieldset><fieldset><legend>Ámbito del informe</legend><label><input type="radio" name="vc21170-scope" value="all" checked> Partido completo</label><label><input type="radio" name="vc21170-scope" value="sets"> Sets seleccionados</label><div class="vc21170-sets">${scoutArr(snapshot.sets).map(s=>`<label><input type="checkbox" data-report-set="${esc(s.number)}" checked disabled> Set ${esc(s.number)}</label>`).join('')}</div></fieldset><div class="vc174-output"><label>Páginas <input data-output="range" aria-label="Páginas a exportar" placeholder="Todas · 1-3,5" maxlength="240" disabled></label><label>Calidad <select data-output="quality" aria-label="Calidad de imagen"><option value="1.45">Estándar</option><option value="2" selected>Alta</option><option value="3">Máxima</option></select></label><small data-output="count" aria-live="polite">Sin vista previa</small></div><div class="vc21170-actions"><button type="button" data-report="pdf" disabled>PDF</button><button type="button" data-report="jpeg" disabled>JPEG</button><button type="button" data-report="png" disabled>PNG</button><button type="button" data-report="html" disabled>HTML</button><button type="button" data-report="print" disabled>Imprimir</button></div></div>
   <section class="vc172-editor" hidden aria-label="Secuencias de impresión"><div class="vc172-columns"><section><h3>Secuencias guardadas</h3><select data-seq="list" size="5" aria-label="Secuencias guardadas"></select><div class="vc172-line"><input data-seq="name" maxlength="60" aria-label="Nombre de secuencia" placeholder="Nombre de secuencia"><button type="button" data-seq-action="new">Nueva</button><button type="button" data-seq-action="rename">Renombrar</button><button type="button" data-seq-action="delete">Eliminar</button></div></section><section><h3>Análisis de la secuencia · orden de impresión</h3><select data-seq="items" size="5" aria-label="Orden de impresión"></select><div class="vc172-line"><button type="button" data-seq-action="up">↑ Subir</button><button type="button" data-seq-action="down">↓ Bajar</button><button type="button" data-seq-action="remove">Retirar</button><button type="button" data-seq-action="preview">Vista previa</button></div></section></div><div class="vc172-library"><h3>Biblioteca de análisis</h3><div class="vc172-line"><select data-seq="analyses" aria-label="Análisis guardados"></select><button type="button" data-seq-action="add">Añadir a secuencia</button><button type="button" data-seq-action="deleteAnalysis">Eliminar análisis</button></div><div class="vc172-line"><input data-seq="analysisName" maxlength="60" aria-label="Nombre de análisis" placeholder="Nombre del análisis"><button type="button" data-seq-action="saveAnalysis">Guardar informe seleccionado</button><small data-seq="scope"></small></div><small>Se guardan configuraciones, no resultados. Se recalculan con la instantánea del partido abierto.</small></div></section>
 <section class="vc173-editor" hidden aria-label="Composición de impresión">
   <div class="vc173-library"><label>Composición <select data-comp="saved" aria-label="Composición guardada"></select></label><label>Nombre <input data-comp="name" maxlength="60" placeholder="Nombre de composición"></label><button type="button" data-comp-action="new">Nueva</button><button type="button" data-comp-action="open">Abrir</button><button type="button" data-comp-action="save">Guardar como</button><button type="button" data-comp-action="update">Actualizar</button><button type="button" data-comp-action="delete">Eliminar</button></div>
@@ -733,12 +817,24 @@ async function open(id,ctx){
   const kindSelect=dialog.querySelector('[data-report-kind]');
   const editor=dialog.querySelector('.vc172-editor'),get=k=>editor.querySelector(`[data-seq="${k}"]`),scopeField=dialog.querySelector('.vc21170-toolbar fieldset:nth-child(2)'),kindField=kindSelect.closest('fieldset');
   let library;try{library=v21172Library(window.localStorage);}catch(_){library=v21172Library(null);}
-  let api=null,markup='',filename='',busy=false,revision=0,mode='single';
-  const enable=on=>buttons.forEach(b=>b.disabled=!on||busy||(mode!=='single'&&b.dataset.report==='jpeg'));
+  let api=null,markup='',filename='',busy=false,revision=0,mode='single',plan=null,previewReady=false;
+  const range=dialog.querySelector('[data-output=range]'),quality=dialog.querySelector('[data-output=quality]'),pageCount=dialog.querySelector('[data-output=count]');
+  function enable(on){
+    previewReady=!!on;range.disabled=!plan||busy||!previewReady;quality.disabled=busy;let indices=[],error='';
+    if(plan&&previewReady)try{indices=v21174Selection(range.value,plan.pages.length);}catch(e){error=e.message;}
+    range.setAttribute('aria-invalid',String(!!error));pageCount.textContent=error||(plan&&previewReady?`${indices.length}/${plan.pages.length} páginas${indices.length>1?' · Imagen: elige una página':''}`:'Sin vista previa');
+    for(const b of buttons)b.disabled=!previewReady||busy||!indices.length||(['jpeg','png'].includes(b.dataset.report)&&indices.length!==1);
+  }
+  range.addEventListener('input',()=>enable(previewReady));
+  async function preparePreview(body,rev){
+    try{const next=await v21174Prepare(body,v21172ReportPages,v21174Measure,()=>rev===revision&&dialog.isConnected);if(rev!==revision||!dialog.isConnected)return;
+      plan=next;range.value='';frame.srcdoc=v21174Document(plan,v21174Selection('',plan.pages.length),rev);
+    }catch(e){if(rev===revision&&dialog.isConnected){plan=null;markup='';enable(false);status.textContent=e.message;}}
+  }
   const selectedScope=()=>dialog.querySelector('[name=vc21170-scope]:checked').value==='all'?null:checks.filter(c=>c.checked).map(c=>Number(c.dataset.reportSet));
   const scopeText=sets=>sets===null?'Partido completo':'Sets '+sets.join(', ');
   function options(select,rows,preferred){select.replaceChildren(...rows.map(([value,label])=>{const opt=document.createElement('option');opt.value=value;opt.textContent=label;return opt;}));if(rows.some(r=>r[0]===preferred))select.value=preferred;else if(rows.length)select.selectedIndex=0;}
-  function invalidate(){markup='';revision++;enable(false);frame.srcdoc='';}
+  function invalidate(){markup='';plan=null;revision++;range.value='';enable(false);frame.srcdoc='';}
   function refreshLibrary(preferred=get('list').value,item=get('items').value,analysis=get('analyses').value){
     const d=library.read();options(get('list'),d.sequences.map(q=>[q.name,q.name]),preferred);const q=d.sequences.find(x=>x.name===get('list').value);get('name').value=q?.name||'';
     options(get('items'),(q?.items||[]).map((n,i)=>{const a=d.analyses.find(x=>x.name===n);return [n,`${i+1}. ${n} · ${library.kinds[a.kind]} · ${scopeText(a.sets)}`];}),item);
@@ -751,7 +847,7 @@ async function open(id,ctx){
     invalidate();const d=library.read(),q=d.sequences.find(x=>x.name===get('list').value);if(!q?.items.length)throw Error('Añade al menos un análisis guardado.');
     const pages=[];for(const n of q.items){const a=d.analyses.find(x=>x.name===n);let scoped;try{scoped=api.scopeMatch(snapshot,a.sets);}catch(e){throw Error(n+': '+e.message);}
       const body=v21170ReportHTML(scoped,scopeText(a.sets),a.kind);for(const page of v21172ReportPages(body)){pages.push(`<section class="vc172-page">${page}</section>`);if(pages.length>60)throw Error('Máximo 60 páginas por secuencia. Divide el informe.');}}
-    markup=`<div class="vc172-document" data-report-kind="sequence">${pages.join('')}</div>`;filename=scoutSafeFilename(`${snapshot.date||'partido'}_${q.name}_Print_Sequence`);frame.srcdoc=html(markup,revision);status.textContent=`${q.name} · ${q.items.length} análisis · ${pages.length} páginas previstas · Instantánea`;
+    markup=`<div class="vc172-document" data-report-kind="sequence">${pages.join('')}</div>`;filename=scoutSafeFilename(`${snapshot.date||'partido'}_${q.name}_Print_Sequence`);void preparePreview(markup,revision);status.textContent=`${q.name} · ${q.items.length} análisis · ${pages.length} páginas previstas · Instantánea`;
   }
   const compEditor=dialog.querySelector('.vc173-editor'),cf=k=>compEditor.querySelector(`[data-comp="${k}"]`);
   let compModel;try{compModel=v21173CompositionModel(window.localStorage);}catch(_){compModel=v21173CompositionModel(null);}
@@ -778,29 +874,19 @@ async function open(id,ctx){
   }
   function compReset(next,name=''){composition=compModel.validate(next);compName=name;compDirty=false;undo=[];redo=[];selectedBlock=null;cf('name').value=name;compOptions();compFields();void renderComposition();}
   const confirmDiscard=()=>!compDirty||window.confirm('Hay cambios sin guardar en la composición. ¿Descartarlos?');
-  async function compMeasure(markup){
-    // Isolate report styles from the live scouting DOM. Print media rules would
-    // otherwise resize the embedded report independently of the page geometry.
-    const template=document.createElement('template');template.innerHTML=markup;
-    for(const style of template.content.querySelectorAll('style'))style.textContent=style.textContent.replace(/@media\s+print\s*\{(?:[^{}]|\{[^{}]*\})*\}/g,'');
-    const clean=template.innerHTML,measure=document.createElement('iframe');measure.setAttribute('sandbox','allow-same-origin');measure.setAttribute('aria-hidden','true');measure.tabIndex=-1;measure.style.cssText='position:fixed;left:-20000px;top:0;width:1180px;height:1200px;visibility:hidden;pointer-events:none';
-    try{await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('No se pudo medir el análisis.')),5000);measure.addEventListener('load',()=>{clearTimeout(timer);resolve();},{once:true});measure.srcdoc='<!doctype html><meta charset="utf-8"><style>body{margin:0}</style>'+clean;document.body.appendChild(measure);});
-      const report=measure.contentDocument?.querySelector('.v757-report'),height=Math.ceil(report?.getBoundingClientRect().height||0);if(!height||height>20000)throw Error('Tamaño de análisis no válido.');return {markup:clean,height};
-    }finally{measure.remove();}
-  }
   async function compContent(b){
     const key=JSON.stringify([b.kind,b.sets,b.page]);if(compCache.has(key))return compCache.get(key);
     const scoped=api.scopeMatch(snapshot,b.sets),pages=v21172ReportPages(v21170ReportHTML(scoped,scopeText(b.sets),b.kind));if(b.page>pages.length)throw Error(`${b.label}: página ${b.page} no disponible (1–${pages.length}).`);
-    const result=await compMeasure(pages[b.page-1]);if(compCache.size>=24)compCache.delete(compCache.keys().next().value);compCache.set(key,result);return result;
+    const result=await v21174Measure(pages[b.page-1]);if(compCache.size>=24)compCache.delete(compCache.keys().next().value);compCache.set(key,result);return result;
   }
   async function renderComposition(){
-    const ticket=++compTicket,layout=composition;markup='';revision++;enable(false);const rev=revision;
+    const ticket=++compTicket,layout=composition;markup='';plan=null;revision++;range.value='';enable(false);const rev=revision;
     compStatus('Preparando composición…');
     try{const content=new Map();for(const b of layout.blocks){if(b.type==='report')content.set(b.id,await compContent(b));if(ticket!==compTicket||mode!=='composition'||!dialog.isConnected)return;}
       if(ticket!==compTicket||mode!=='composition'||!dialog.isConnected)return;
-      const page=v21173CompositionHTML(layout,content,false,esc);markup=layout.blocks.length?page:'';filename=scoutSafeFilename(`${snapshot.date||'partido'}_${compName||'Composicion'}_Print_Composition`);
+      const page=v21173CompositionHTML(layout,content,false,esc);markup=layout.blocks.length?page:'';const nextPlan=markup?await v21174Prepare(markup,v21172ReportPages):null;if(ticket!==compTicket||mode!=='composition'||!dialog.isConnected)return;plan=nextPlan;filename=scoutSafeFilename(`${snapshot.date||'partido'}_${compName||'Composicion'}_Print_Composition`);
       frame.srcdoc=html(v21173CompositionHTML(layout,content,true,esc),rev);compStatus(`${layout.orientation==='portrait'?'A4 vertical':'A4 horizontal'} · ${layout.blocks.length} elementos · Instantánea${compDirty?' · Sin guardar':''}`);
-    }catch(e){if(ticket===compTicket&&mode==='composition'){markup='';frame.srcdoc=html(v21173CompositionHTML({...layout,blocks:[]},new Map(),true,esc),rev);compStatus(e.message);}}
+    }catch(e){if(ticket===compTicket&&mode==='composition'){markup='';plan=null;enable(false);frame.srcdoc=html(v21173CompositionHTML({...layout,blocks:[]},new Map(),true,esc),rev);compStatus(e.message);}}
   }
   function compBindFrame(){
     const doc=frame.contentDocument,page=doc?.querySelector('.vc173-editing');if(!page)return false;
@@ -839,19 +925,19 @@ async function open(id,ctx){
 
   function switchMode(next){mode=next;dialog.dataset.reportMode=mode;compTicket++;invalidate();editor.hidden=mode!=='sequence';compEditor.hidden=mode!=='composition';scopeField.hidden=kindField.hidden=mode!=='single';dialog.querySelector('#vc21170-title').textContent=({single:'Match Report',sequence:'Print Sequence',composition:'Print Composition'})[mode];for(const b of dialog.querySelectorAll('.vc172-tabs button'))b.setAttribute('aria-pressed',String(b.dataset.report===mode));if(mode==='single')render();else if(mode==='composition'){compOptions();compFields();void renderComposition();}else{try{refreshLibrary();status.textContent='Selecciona una secuencia y pulsa Vista previa.';}catch(e){status.textContent=e.message;}}}
 
-  const html=(body,version=0)=>`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Volley Coach · Match Report</title><style>body{margin:0;background:#e6edf5} @page{size:A4 ${body.includes('data-orientation="landscape"')?'landscape':'portrait'};margin:${body.includes('data-report-kind="composition"')?'0':'8mm'}}.vc172-page{margin:12px auto;width:1180px;background:white;box-shadow:0 1px 5px #789}.vc172-document{width:max-content;min-width:100%}@media print{body{background:white}.vc172-document{width:auto;min-width:0}.vc172-page{margin:0;box-shadow:none;width:1180px;zoom:.61;break-after:page;break-inside:avoid}.vc172-page:last-child{break-after:auto}}</style></head><body data-report-revision="${version}">${body}</body></html>`;
+  const html=(body,version=0)=>v21174Document({orientation:composition.orientation,pages:[body]},[0],version);
   function render(){
     const all=dialog.querySelector('[name=vc21170-scope]:checked').value==='all';checks.forEach(c=>c.disabled=all||busy);
-    markup='';revision++;enable(false);frame.srcdoc='';if(!api)return;
+    invalidate();if(!api)return;
     try{
       const selected=all?null:checks.filter(c=>c.checked).map(c=>Number(c.dataset.reportSet));
       const scoped=api.scopeMatch(snapshot,selected),label=all?'Partido completo':'Sets '+scoped.sets.map(s=>s.number).join(', ');
       const kind=kindSelect.value;markup=v21170ReportHTML(scoped,label,kind);filename=scoutSafeFilename(`${snapshot.date||'partido'}_${snapshot.opponent||'rival'}_${({match:'Match_Report',p2:'FIVB_P2',play:'Play_by_Play'})[kind]}_${all?'completo':scoped.sets.map(s=>s.number).join('-')}`);
-      frame.srcdoc=html(markup,revision);status.textContent=label+' · '+scoped.sets.length+' sets · '+scoped.sets.reduce((n,s)=>n+s.rallies.length,0)+' rallies cerrados · Instantánea';
+      void preparePreview(markup,revision);status.textContent=label+' · '+scoped.sets.length+' sets · '+scoped.sets.reduce((n,s)=>n+s.rallies.length,0)+' rallies cerrados · Instantánea';
     }catch(error){status.textContent=String(error?.message||error);}
   }
-  frame.addEventListener('load',()=>{const current=frame.contentDocument?.body?.dataset.reportRevision===String(revision);if(!current)return;if(mode==='composition'){const valid=compBindFrame();enable(!!markup&&valid);}else enable(!!markup&&!!frame.contentDocument?.querySelector('.v757-report'));});
-  dialog.addEventListener('change',event=>{if(busy)return;if(mode==='single'){render();return;}if(mode==='composition'||!editor.contains(event.target))return;if(event.target===get('list')){invalidate();status.textContent='Pulsa Vista previa para generar la secuencia.';}if(event.target.tagName==='SELECT')try{refreshLibrary();}catch(e){status.textContent=e.message;}});
+  frame.addEventListener('load',()=>{const current=frame.contentDocument?.body?.dataset.reportRevision===String(revision);if(!current)return;if(mode==='composition'){const valid=compBindFrame();enable(!!markup&&valid);}else enable(!!plan&&!!frame.contentDocument?.querySelector('.vc174-sheet'));});
+  dialog.addEventListener('change',event=>{if(busy||event.target.closest('.vc174-output'))return;if(mode==='single'){render();return;}if(mode==='composition'||!editor.contains(event.target))return;if(event.target===get('list')){invalidate();status.textContent='Pulsa Vista previa para generar la secuencia.';}if(event.target.tagName==='SELECT')try{refreshLibrary();}catch(e){status.textContent=e.message;}});
   dialog.addEventListener('click',async event=>{
     const button=event.target.closest('button'),action=button?.dataset.report,seq=button?.dataset.seqAction,comp=button?.dataset.compAction;
     if(comp){void compAction(comp);return;}
@@ -867,26 +953,35 @@ async function open(id,ctx){
     }catch(e){status.textContent=String(e?.message||e);}return;}
     if(!action)return;if(['single','sequence','composition'].includes(action)){if(!busy&&api&&mode!==action)switchMode(action);return;}
     if(action==='close'){if(!busy&&confirmDiscard()){dialog.close();dialog.remove();}return;}
-    if(!markup||busy||button.disabled)return;
-    if(action==='print'){frame.contentWindow?.focus();frame.contentWindow?.print();return;}
-    if(action==='html'){scoutDownloadBlob(html(markup),'text/html;charset=utf-8',filename+'.html');return;}
+    if(!plan||!previewReady||busy||button.disabled)return;
+    const output=plan,indices=v21174Selection(range.value,output.pages.length),scale=Number(quality.value);
+    const suffix=indices.length===output.pages.length?'':`_p${indices.map(i=>i+1).join('-')}`;
+    const base=filename+suffix;
+    if(action==='html'){scoutDownloadBlob(v21174Document(output,indices),'text/html;charset=utf-8',base+'.html');return;}
     busy=true;kindSelect.disabled=true;editor.inert=true;compEditor.inert=true;enable(false);dialog.querySelectorAll('[name=vc21170-scope]').forEach(x=>x.disabled=true);checks.forEach(x=>x.disabled=true);
     try{
-      if(action==='pdf')await v21170SavePDF(markup,filename+'.pdf');
-      else if(action==='jpeg'){
-        if(!window.html2canvas)throw Error('Motor de imagen no disponible');
-        if(frame.contentDocument?.querySelector('.v757-report')?.scrollHeight>12000)throw Error('Informe demasiado largo para una sola imagen. Utiliza PDF o selecciona menos sets.');
-        const canvas=await v757Canvas(markup,1180,1.45),blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.94));
-        if(!blob)throw Error('No se pudo crear la imagen');scoutDownloadBlob(blob,'image/jpeg',filename+'.jpg');
+      if(action==='print'){
+        // Print the clean export document, never the editable composition iframe.
+        const printFrame=document.createElement('iframe');printFrame.title='Documento de impresión';printFrame.setAttribute('sandbox','allow-same-origin allow-modals');printFrame.style.cssText='position:fixed;left:-20000px;top:0;width:1180px;height:1200px;pointer-events:none';
+        try{await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('No se pudo preparar la impresión.')),5000);printFrame.addEventListener('load',()=>{clearTimeout(timer);resolve();},{once:true});printFrame.srcdoc=v21174Document(output,indices);document.body.appendChild(printFrame);});
+          printFrame.contentWindow.focus();printFrame.contentWindow.print();status.textContent='Documento enviado al diálogo de impresión.';
+        }finally{printFrame.remove();}
+      }else if(action==='pdf'){
+        await v21174PDF(output,indices,scale,v757Canvas,v757DownloadJsPDF,base+'.pdf',(n,total)=>status.textContent=`Generando PDF · ${n}/${total} páginas…`);status.textContent='PDF generado.';
+      }else if(action==='jpeg'||action==='png'){
+        if(!window.html2canvas)throw Error('Motor de imagen no disponible. Utiliza HTML o Imprimir.');
+        const image=await v21174Raster(output,indices[0],scale,v757Canvas),type=action==='png'?'image/png':'image/jpeg';
+        const blob=await new Promise(resolve=>image.toBlob(resolve,type,.95));if(!blob)throw Error('No se pudo crear la imagen.');
+        scoutDownloadBlob(blob,type,base+(action==='png'?'.png':'.jpg'));status.textContent='Imagen generada.';
       }
     }catch(error){status.textContent='Exportación: '+String(error?.message||error);}
-    finally{busy=false;editor.inert=false;compEditor.inert=false;kindSelect.disabled=false;dialog.querySelectorAll('[name=vc21170-scope]').forEach(x=>x.disabled=false);const all=dialog.querySelector('[name=vc21170-scope]:checked').value==='all';checks.forEach(x=>x.disabled=all);enable(!!markup);if(mode==='composition')compFields();}
+    finally{busy=false;editor.inert=false;compEditor.inert=false;kindSelect.disabled=false;dialog.querySelectorAll('[name=vc21170-scope]').forEach(x=>x.disabled=false);const all=dialog.querySelector('[name=vc21170-scope]:checked').value==='all';checks.forEach(x=>x.disabled=all);enable(!!plan);if(mode==='composition')compFields();}
   });
   try{api=await v20750EnsureReportLayout();if(typeof api.scopeMatch!=='function')throw Error('Recarga Volley Coach para actualizar el módulo de informes.');if(dialog.isConnected)render();}
   catch(error){status.textContent=String(error?.message||error);}
   return false;
 }
-window.VC_PRINT_WORKSPACE_21173=Object.freeze({open,library:v21172Library,compositionModel:v21173CompositionModel,compositionHTML:v21173CompositionHTML});
+window.VC_PRINT_WORKSPACE_21173=Object.freeze({open,library:v21172Library,compositionModel:v21173CompositionModel,compositionHTML:v21173CompositionHTML,prepare:v21174Prepare,selection:v21174Selection,document:v21174Document,page:v21174Page,raster:v21174Raster,savePDF:v21174PDF});
 })();
 /* VC21173_PRINT_WORKSPACE_END */
 /* VC2078_SCOUT_REPORT_LAYOUT_BEGIN: exact V7.5.7 HTML bodies, read-only. */
