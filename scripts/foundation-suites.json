@@ -258,5 +258,6 @@
  "vc21171-advanced-reports.test.cjs",
  "vc21172-print-sequence.test.cjs",
  "vc21173-print-composition.test.cjs",
- "vc21174-report-output.test.cjs"
+ "vc21174-report-output.test.cjs",
+ "vc21175-report-integration.test.cjs"
 ]

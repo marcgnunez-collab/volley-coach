@@ -1183,3 +1183,10 @@ body.v11-shell.vc-design-v1 #vc21170-match-report .vc174-output input{width:125p
 body.v11-shell.vc-design-v1 #vc21170-match-report .vc174-output input[aria-invalid=true]{border-color:#b45309}
 body.v11-shell.vc-design-v1 #vc21170-match-report .vc174-output small{font-size:11px;color:#405a76;white-space:normal;overflow-wrap:anywhere;max-width:100%}
 @media(max-width:600px){body.v11-shell.vc-design-v1 #vc21170-match-report .vc174-output{flex:1 1 100%}body.v11-shell.vc-design-v1 #vc21170-match-report .vc174-output small{flex:1 1 100%}}
+/* V21.17.5: tactical report definitions use the same report dialog. */
+body.v11-shell.vc-design-v1 #vc21170-match-report [data-tactical]:not([hidden]){display:flex;align-items:end;gap:5px;flex-wrap:wrap;min-width:0;max-width:100%}
+body.v11-shell.vc-design-v1 #vc21170-match-report [data-tactical][hidden]{display:none!important}
+body.v11-shell.vc-design-v1 #vc21170-match-report [data-tactical] label{min-width:0;flex-wrap:wrap;white-space:normal}
+body.v11-shell.vc-design-v1 #vc21170-match-report [data-tactical] select{min-width:0;max-width:100%;width:auto}
+body.v11-shell.vc-design-v1 #vc21170-match-report [data-tactical=composition]:not([hidden]){flex:1 1 100%}
+body.v11-shell.vc-design-v1 #vc21170-match-report [data-tactical=composition] label{flex:1 1 100%}
