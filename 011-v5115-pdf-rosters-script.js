@@ -648,6 +648,79 @@ function scopeMatch(match,selection=null){
  const lineup=first?.rallies?.[0]?.lineupBefore||match.workflow?.setLineups?.[String(first.number)]?.lineup||{ours:{},opponent:{}};
  return {...match,sets,currentSet:last.number,lineup,liveRally:null};
 }
+/* V21.17.1 — report-specific grades, using native player counts and historical lineups.
+ * DV4 handbook 9.7.1.1. Unspecified legal evaluation weights contribute zero;
+ * unknown evaluations do not receive a grade. No current lineup is backdated. */
+const REPORT_GRADE_WEIGHTS=Object.freeze({S:{'=':0,'-':4,'+':7,'/':8,'#':10},R:{'=':-3,'/':-3,'-':-1,'+':7,'#':10},A:{'=':0,'/':0,'-':5,'+':5,'#':10}});
+function reportWeightedGrade(stat,teamTotal,skill,minimum,floor=true,strict=false){
+ const total=stat?.total||0,weights=REPORT_GRADE_WEIGHTS[skill];
+ if(!weights||!total||!teamTotal||(strict?total*100<=teamTotal*minimum:total*100<teamTotal*minimum))return null;
+ const evals=stat.evals||{},valid=['#','+','!','-','/','='];
+ if(valid.reduce((n,k)=>n+(evals[k]||0),0)!==total)return null;
+ const raw=valid.reduce((n,k)=>n+(evals[k]||0)*(weights[k]??0),0)/total;
+ return floor?Math.max(5.5,raw):raw;
+}
+function reportGradeContext(m,team,rows,keyOf){
+ const played=new Map(),setterAttacks=new Map(),setterKeys=new Set(),positions=['p1','p2','p3','p4','p5','p6'];
+ const keyFor=value=>team==='ours'?(Number(value)>0?keyOf({team,playerId:Number(value)}):null):(String(value||'').trim()?keyOf({team,playerLabel:String(value).trim()}):null);
+ const mark=(key,n)=>{if(!key)return;if(!played.has(key))played.set(key,new Set());played.get(key).add(n);};
+ for(const a of rows)mark(keyOf(a),Number(a.set));
+ for(const set of m.sets||[]){
+  for(const rally of set.rallies||[]){
+   const lineup=rally.lineupBefore?.[team]||{},roles=rally.lineupRolesBefore?.[team]||{};
+   const setters=positions.filter(p=>/^(colocador(?:a)?|coloc|setter|s)$/i.test(String(roles[p]||'').trim())).map(p=>keyFor(lineup[p])).filter(Boolean);
+   for(const p of positions)mark(keyFor(lineup[p]),Number(set.number));
+   for(const key of setters)setterKeys.add(key);
+   if(setters.length!==1)continue;
+   // First attack in the reception possession only; never attribute a transition attack.
+   const actions=rally.actions||[];let reception=false;
+   for(const a of actions){
+    if(a.team!==team){if(reception)break;continue;}
+    if(a.skill==='R'){reception=['#','+'].includes(a.evaluation);if(!reception)break;continue;}
+    if(a.skill==='A'){if(reception){const key=setters[0],stat=setterAttacks.get(key)||{total:0,evals:{}};stat.total++;stat.evals[a.evaluation]=(stat.evals[a.evaluation]||0)+1;setterAttacks.set(key,stat);}break;}
+   }
+  }
+ }
+ const totals=Object.fromEntries(['S','R','A'].map(skill=>[skill,rows.filter(a=>a.skill===skill).length]));
+ return {played,setterAttacks,setterKeys,totals};
+}
+function reportPlayerGrade(st,context){
+ const {totals,played,setterAttacks,setterKeys}=context,skills=st.skills||{};
+ const S=reportWeightedGrade(skills.S,totals.S,'S',5),R=reportWeightedGrade(skills.R,totals.R,'R',12),A=reportWeightedGrade(skills.A,totals.A,'A',7);
+ const sets=played.get(st.key)?.size||0,blocks=skills.B?.evals?.['#']||0;
+ const B=!sets?null:blocks>=sets?8.5:blocks*10>=sets*8?8:blocks*2>=sets?7:null;
+ const setter=setterKeys.has(st.key),C=setter?reportWeightedGrade(setterAttacks.get(st.key),totals.A,'A',30,false,true):null;
+ const grades=[S,R,A,B,C].filter(v=>v!==null);
+ return {S,R,A,B,C,sets,final:grades.length?grades.reduce((n,v)=>n+v,0)/grades.length:null,setter};
+}
+/* P2 and Play by Play share the report scope and native point attribution. */
+function reportAdvancedHTML(m,ctx,kind){
+ const h=v2079CreateReportHelpers(ctx),safe=h.v757Safe,teams=['ours','opponent'],names=[ctx.EQUIPOS[ctx.equipoActivo].nombre,m.opponent||'Rival'];
+ const title=kind==='p2'?'FIVB P2 · Rendimiento de equipos y jugadores':'PLAY BY PLAY · Evolución del marcador';
+ const heading=`<header class="vc171-head"><div><h1>${safe(title)}</h1><p>${safe(m.competition||'')} · ${safe(m.date||'')} · ${safe(ctx.reportOptions.scopeLabel)}</p></div><b>VOLLEY COACH</b></header>`;
+ const score=`<table class="vc171-score"><thead><tr><th>Equipo</th>${m.sets.map(s=>`<th>Set ${safe(s.number)}</th>`).join('')}<th>Sets ganados</th><th>Puntos</th></tr></thead><tbody>${teams.map((team,i)=>{const field=i?'scoreOpponent':'scoreUs',values=m.sets.map(s=>s[field]);return `<tr><th>${safe(names[i])}</th>${values.map(v=>`<td>${safe(v??'—')}</td>`).join('')}<td>${m.sets.filter(s=>s.finished&&s.winner===team).length}</td><td>${values.every(v=>Number.isSafeInteger(v)&&v>=0)?values.reduce((a,b)=>a+b,0):'—'}</td></tr>`;}).join('')}</tbody></table>`;
+ const data=teams.map(team=>{const rows=h.v757Rows(m,team),impact=h.v757Impact(m,team),players=h.v757PlayerStats(m,team);return {rows,impact,players};});
+ const style=`<style>.v757-report.vc171-report{box-sizing:border-box;width:1180px;padding:24px;background:#fff;color:#15304e;font:13px Arial,sans-serif}.vc171-report h1{font-size:23px;margin:0}.vc171-report h2{font-size:15px;margin:14px 0 5px;padding:7px;background:#163b66;color:white}.vc171-report p{margin:5px 0 10px}.vc171-head{display:flex;justify-content:space-between;align-items:start;gap:12px;border-bottom:2px solid #163b66;margin-bottom:12px}.vc171-head>b{white-space:nowrap;color:#2167ae}.vc171-report table{width:100%;border-collapse:collapse;table-layout:fixed;margin:0 0 8px}.vc171-report th,.vc171-report td{border:1px solid #aebed0;padding:5px 7px;text-align:center;overflow-wrap:anywhere}.vc171-report th{background:#dce9f8;font-weight:700}.vc171-report td:first-child,.vc171-score th:first-child{text-align:left}.vc171-score th:first-child{width:32%}.vc171-rosters{display:grid;grid-template-columns:1fr 1fr;gap:12px}.vc171-report .vc171-rosters table th:first-child{width:40%}.vc171-report .vc171-total td{font-weight:bold;background:#e8f1fc}.vc171-report .vc171-rank td:nth-child(3),.vc171-report .vc171-rank td:nth-child(7){text-align:left}.vc171-report .vc171-rank th:nth-child(3),.vc171-report .vc171-rank th:nth-child(7){width:27%}.vc171-report .vc171-rank th:nth-child(4){width:16%}.vc171-report .vc171-pbp th:first-child{width:8%}.vc171-report .vc171-pbp th:nth-child(6){width:32%}.vc171-report .vc171-pbp .winner{font-weight:bold;background:#e8f1fc}.vc171-report small{display:block;color:#405a76;margin-top:8px}.vc171-report tr{break-inside:avoid}.vc171-report thead{display:table-header-group}@media print{.v757-report.vc171-report{width:100%;padding:0;font-size:9px}.vc171-report h1{font-size:16px}.vc171-report h2{font-size:11px}.vc171-report th,.vc171-report td{padding:3px}.vc171-report .vc171-pbp-page+.vc171-pbp-page{break-before:page}.vc171-report .vc171-rosters{gap:6px}}</style>`;
+ let content='';
+ if(kind==='p2'){
+  const roster=data.map((d,i)=>`<section><h2>${safe(names[i])}</h2><table><thead><tr><th>Jugador</th>${m.sets.map(s=>`<th>${safe(s.number)}</th>`).join('')}<th>Pts</th></tr></thead><tbody>${d.players.map(st=>`<tr><td>${safe(st.label)}</td>${m.sets.map(s=>`<td>${safe(ctx.initialPos?.(m,teams[i],st,s.number)||'')}</td>`).join('')}<td>${st._p.won}</td></tr>`).join('')||'<tr><td colspan="2">Sin jugadores registrados</td></tr>'}</tbody></table></section>`).join('');
+  const ranks=(d,skill)=>d.players.map(st=>({label:st.label,points:(st._p.wonRows||[]).filter(a=>!skill||a.skill===skill).length,attempts:skill?(st.skills?.[skill]?.total||0):['S','A','B'].reduce((n,k)=>n+(st.skills?.[k]?.total||0),0)})).filter(x=>x.points>0).sort((a,b)=>b.points-a.points||a.label.localeCompare(b.label,'es'));
+  const groups=[['Ataque','A'],['Bloqueo','B'],['Saque','S']];
+  const side=(points,attempts,label)=>`<td>${points??'—'}</td><td>${attempts??'—'}</td><td>${safe(label||'—')}</td>`;
+  const row=(left,label,right,cls='')=>`<tr class="${cls}">${side(left?.points,left?.attempts,left?.label)}<th>${safe(label)}</th>${side(right?.points,right?.attempts,right?.label)}</tr>`;
+  const groupRows=groups.map(([label,skill])=>{const totals=data.map(d=>({points:(d.impact.wonRows||[]).filter(a=>a.skill===skill).length,attempts:d.rows.filter(a=>a.skill===skill).length,label:'Total equipo'}));const ranked=data.map(d=>{const a=ranks(d,skill);return a.filter((x,i)=>i<3||x.points===a[2]?.points);});return row(totals[0],label,totals[1],'vc171-total')+Array.from({length:Math.max(...ranked.map(a=>a.length))},(_,i)=>row(ranked[0][i],String(i+1),ranked[1][i])).join('');}).join('');
+  const won=teams.map(team=>m.sets.reduce((n,s)=>n+s.rallies.filter(r=>r.winner===team).length,0));
+  const residual=data.map((d,i)=>({points:won[i]-d.impact.won,label:'Sin punto directo atribuido'}));
+  const best=data.map(d=>{const a=ranks(d,null);return a.filter(x=>x.points===a[0]?.points);});
+  content=`<div class="vc171-rosters">${roster}</div><h2>Rendimiento de equipos y jugadores</h2><table class="vc171-rank"><thead><tr><th colspan="3">${safe(names[0])}</th><th>Fundamento</th><th colspan="3">${safe(names[1])}</th></tr><tr><th>Pts</th><th>Int.</th><th>Jugador</th><th></th><th>Pts</th><th>Int.</th><th>Jugador</th></tr></thead><tbody>${groupRows}${row(residual[0],'Residual',residual[1],'vc171-total')}${row({points:won[0],label:'Total equipo'},'Total',{points:won[1],label:'Total equipo'},'vc171-total')}${Array.from({length:Math.max(...best.map(a=>a.length))},(_,i)=>row(best[0][i],'Máx. anotador',best[1][i])).join('')}</tbody></table><small>Formato de referencia P2, no acta oficial FIVB. Puntos directos atribuidos a un único contacto por rally. Residual: puntos sin atribución directa (incluye errores adversarios y datos incompletos). Top 3 por fundamento, incluidos empates; sin datos no se asigna un líder.</small>`;
+ }else{
+  const pointMaps=data.map(d=>new Map((d.impact.wonRows||[]).map(a=>[`${a.set}:${a.rallyIndex}`,a])));
+  const scoreText=s=>s&&Number.isSafeInteger(s.us)&&Number.isSafeInteger(s.opponent)&&s.us>=0&&s.opponent>=0?`${s.us} – ${s.opponent}`:'—';
+  const teamName=t=>t==='ours'?names[0]:t==='opponent'?names[1]:'—';
+  content=m.sets.map(set=>{const rallies=set.rallies,parts=[];for(let start=0;start<Math.max(1,rallies.length);start+=30){const body=rallies.slice(start,start+30).map((r,j)=>{const i=start+j,idx=r.winner==='ours'?0:1,point=pointMaps[idx].get(`${set.number}:${i+1}`),player=point?data[idx].players.find(st=>st.key===ctx.scoutPlayerKey(point))?.label:'';const lead=scoreText(r.scoreAfter)==='—'?'—':r.scoreAfter.us-r.scoreAfter.opponent;return `<tr><td>${i+1}</td><td>${scoreText(r.scoreBefore)}</td><td>${scoreText(r.scoreAfter)}</td><td>${safe(teamName(r.servingBefore))}</td><td class="winner">${safe(teamName(r.winner))}</td><td>${point?safe(({S:'Saque',A:'Ataque',B:'Bloqueo'})[point.skill]+' · '+(player||'Sin jugador')):'Sin atribución directa'}</td><td>${lead==='—'?lead:lead>0?'+'+lead:lead}</td></tr>`;}).join('');parts.push(`<section class="vc171-pbp-page"><h2>Set ${safe(set.number)} · ${rallies.length?`Rallies ${start+1}–${Math.min(start+30,rallies.length)}`:'Sin rallies cerrados'}</h2><table class="vc171-pbp"><thead><tr><th>Rally</th><th>Antes</th><th>Después</th><th>Servicio</th><th>Punto</th><th>Acción decisiva</th><th>Dif.</th></tr></thead><tbody>${body||'<tr><td colspan="7">Sin datos</td></tr>'}</tbody></table><small>Diferencia = puntos del equipo propio menos rival. Marcadores registrados, no reconstruidos.</small></section>`);}return parts.join('');}).join('')||'<p>Sin sets registrados.</p>';
+ }
+ return `<div class="v757-report vc171-report" data-report-kind="${kind}">${style}${heading}${score}${content}</div>`;
+}
 /* VC2079_SCOUT_REPORT_HELPERS_BEGIN: 26 original read-only declarations */
 function v2079CreateReportHelpers(ctx){
 const {scoutArr,EQUIPOS,equipoActivo,scoutActionRows,scoutPlayerKey,scoutV61010FullStats,scoutSkillMetric,esc}=ctx;
@@ -730,9 +803,11 @@ function v757TableTeam(m,team){
   const name=team==='ours'?EQUIPOS[equipoActivo].nombre:(m.opponent||'Rival'),players=v757PlayerStats(m,team),rows=v757Rows(m,team),tot=v757Impact(m,team),
     ts=v757SkillRows(rows,'S'),tr=v757SkillRows(rows,'R'),ta=v757SkillRows(rows,'A'),tb=v757SkillRows(rows,'B');
   const formSets=ctx.reportOptions?scoutArr(m.sets).map(s=>Number(s.number)):[];
+  const gradeContext=ctx.reportOptions?reportGradeContext(m,team,rows,scoutPlayerKey):null;
+  const gradeCell=st=>{if(!gradeContext)return '';const g=reportPlayerGrade(st,gradeContext),fmt=v=>v===null?'—':v.toFixed(2);return `<td class="vc171-grade" title="${v757Safe(`S ${fmt(g.S)} · R ${fmt(g.R)} · A ${fmt(g.A)} · B ${fmt(g.B)} · Col ${fmt(g.C)} · Sets ${g.sets}`)}">${fmt(g.final)}</td>`;};
   const formation=st=>formSets.map(n=>`<td class="formation">${v757Safe(ctx.initialPos?.(m,team,st,n)||'')}</td>`).join('');
   const body=players.map(st=>`<tr>
-    <td class="name">${v757Safe(st.label)}</td>${formation(st)}
+    <td class="name">${v757Safe(st.label)}</td>${formation(st)}${gradeCell(st)}
     <td>${st._p.won||'·'}</td><td>${st._p.fp||'·'}</td><td class="gp">${v757Gp(st._p.gp)}</td>
     <td>${st._s.total||'·'}</td><td>${st._s.total?st._s.error:'·'}</td><td>${st._s.total?st._s.perfect:'·'}</td>
     <td>${st._r.total||'·'}</td><td>${st._r.total?st._r.error:'·'}</td><td>${st._r.total?st._r.posPct+'%':'·'}</td><td>${st._r.total?'('+st._r.perfPct+'%)':'·'}</td>
@@ -749,9 +824,9 @@ function v757TableTeam(m,team){
     return `<tr><td><b>Set ${set.number}</b></td><td>${serve||'·'}</td><td>${attack||'·'}</td><td>${block||'·'}</td><td>${oppErr||'·'}</td><td>${x.s.total||'·'}</td><td>${x.s.error||'·'}</td><td>${x.s.perfect||'·'}</td><td>${x.r.total||'·'}</td><td>${x.r.error||'·'}</td><td>${x.r.total?x.r.posPct+'%':'·'}</td><td>${x.r.total?'('+x.r.excPct+'%)':'·'}</td><td>${x.a.total||'·'}</td><td>${x.a.error||'·'}</td><td>${x.a.blocked||'·'}</td><td>${x.a.perfect||'·'}</td><td>${x.a.total?x.a.ptsPct+'%':'·'}</td><td>${x.b.perfect||'·'}</td></tr>`;
   }).join('');
   return `<section class="v757-team"><h2>${v757Safe(name)}</h2>
-  <table><thead><tr><th rowspan="2" class="name">Jugador</th>${formSets.length?`<th colspan="${formSets.length}">Sets</th>`:''}<th colspan="3">Puntos</th><th colspan="3">Saque</th><th colspan="4">Recepción</th><th colspan="5">Ataque</th><th>BLQ</th></tr>
+  <table><thead><tr><th rowspan="2" class="name">Jugador</th>${formSets.length?`<th colspan="${formSets.length}">Sets</th>`:''}${gradeContext?'<th rowspan="2">Nota</th>':''}<th colspan="3">Puntos</th><th colspan="3">Saque</th><th colspan="4">Recepción</th><th colspan="5">Ataque</th><th>BLQ</th></tr>
   <tr>${formSets.map(n=>`<th>${n}</th>`).join('')}<th>Tot</th><th>FP</th><th>G-P</th><th>Tot</th><th>Err</th><th>Pts</th><th>Tot</th><th>Err</th><th>Pos%</th><th>Exc%</th><th>Tot</th><th>Err</th><th>Blq</th><th>Pts</th><th>Pts%</th><th>Pts</th></tr></thead>
-  <tbody>${body}<tr class="total"><td class="name">Totales jugadores</td>${formSets.map(()=>'<td></td>').join('')}<td>${tot.won}</td><td>${tot.fp}</td><td class="gp">${v757Gp(tot.gp)}</td><td>${ts.total}</td><td>${ts.error}</td><td>${ts.perfect}</td><td>${tr.total}</td><td>${tr.error}</td><td>${tr.total?tr.posPct+'%':'·'}</td><td>${tr.total?'('+tr.excPct+'%)':'·'}</td><td>${ta.total}</td><td>${ta.error}</td><td>${ta.blocked}</td><td>${ta.perfect}</td><td>${ta.total?ta.ptsPct+'%':'·'}</td><td>${tb.perfect}</td></tr></tbody></table>
+  <tbody>${body}<tr class="total"><td class="name">Totales jugadores</td>${formSets.map(()=>'<td></td>').join('')}${gradeContext?'<td></td>':''}<td>${tot.won}</td><td>${tot.fp}</td><td class="gp">${v757Gp(tot.gp)}</td><td>${ts.total}</td><td>${ts.error}</td><td>${ts.perfect}</td><td>${tr.total}</td><td>${tr.error}</td><td>${tr.total?tr.posPct+'%':'·'}</td><td>${tr.total?'('+tr.excPct+'%)':'·'}</td><td>${ta.total}</td><td>${ta.error}</td><td>${ta.blocked}</td><td>${ta.perfect}</td><td>${ta.total?ta.ptsPct+'%':'·'}</td><td>${tb.perfect}</td></tr></tbody></table>
   <table class="sets"><thead><tr><th></th><th>Saq</th><th>Att</th><th>BLQ</th><th>Er.Ad.</th><th>Saq T</th><th>Err</th><th>Pts</th><th>Rec T</th><th>Err</th><th>Pos%</th><th>Exc%</th><th>Atq T</th><th>Err</th><th>Blq</th><th>Pts</th><th>Pts%</th><th>BLQ</th></tr></thead><tbody>${sets}</tbody></table>
   </section>`;
 }
@@ -881,6 +956,7 @@ return {v757Pct,v757Gp,v757Rows,v757SkillRows,v757Impact,v757PlayerStats,v757Pha
 /* VC2078_FN_BEGIN:v757OfficialHTML */
 function v757OfficialHTML(m,ctx){const {scoutAnalysis,scoutSetsScore,scoutSequenceSummary,scoutArr,scoutDistributionRows,v757Safe,v757TableTeam,v757Gp,v757Rows,v757SkillRows,v757Pct,v757PhaseAttack,v757PlayerStats,v757SetStats,v961Group,v961Rows,v961GroupTable,v961CoverageTable,v961Integrity,v890PdfSimpleGroups,v890PdfRecSubtype,v890PdfSetTempo,v890PdfAttackTempo,v890PdfAttackCodes,EQUIPOS,equipoActivo}={...ctx,...v2079CreateReportHelpers(ctx)};
 
+  if(['p2','play'].includes(ctx.reportOptions?.kind))return reportAdvancedHTML(m,ctx,ctx.reportOptions.kind);
   const score=scoutSetsScore(m),a=scoutAnalysis(m),ours=scoutSequenceSummary(m,'ours'),opp=scoutSequenceSummary(m,'opponent'),
     op=v757PhaseAttack(ours.rows,'positive'),on=v757PhaseAttack(ours.rows,'negative'),oc=v757PhaseAttack(ours.rows,'counter'),
     rp=v757PhaseAttack(opp.rows,'positive'),rn=v757PhaseAttack(opp.rows,'negative'),rc=v757PhaseAttack(opp.rows,'counter');
@@ -893,7 +969,7 @@ function v757OfficialHTML(m,ctx){const {scoutAnalysis,scoutSetsScore,scoutSequen
     .v757-score th,.v757-team th,.phase th{background:#e4e6e7;font-weight:900}.v757-team{border:1px solid #555;margin-top:7px}.v757-team h2{margin:0;padding:4px 6px;background:#d8dadb;font-size:13px}.v757-team table{font-size:7px}.v757-team .name{text-align:left;width:185px;overflow:hidden}.v757-team .total td{font-weight:900;background:#e4e6e7}.v757-team .sets{margin-top:3px;font-size:6.7px}.gp{font-weight:900}
     .phase{display:grid;grid-template-columns:150px 1fr 150px;gap:5px;margin-top:7px}.side,.center{border:1px solid #555;padding:6px}.side h3,.center h3{text-align:center;font-size:9px;margin:0 0 5px}.side .kv{display:grid;grid-template-columns:1fr auto;gap:3px}.rot{display:grid;grid-template-columns:1fr 1fr;margin-top:5px}.rot span{border:1px solid #ccc;padding:2px;display:flex;justify-content:space-between}.phase table{font-size:7px}
     .legend{border:1px solid #777;margin-top:7px;padding:5px;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;font-size:6.5px}.foot{margin-top:5px;font-size:6.5px;color:#666;display:flex;justify-content:space-between}
-  ${professional?`.v757-report{width:1180px;padding:24px;color:#15304e;font-size:12px}.v757-report .v757-head{grid-template-columns:minmax(0,1fr) 430px}.v757-report .v757-title h1{font-size:23px;overflow-wrap:anywhere}.v757-report .v757-info{grid-template-columns:70px minmax(0,1fr) 65px minmax(0,1fr)}.v757-report .v757-info span,.v757-report .team span{overflow-wrap:anywhere;min-width:0}.v757-report .v757-score .team{gap:10px}.v757-report .v757-team h2{background:#163b66;color:#fff;font-size:14px}.v757-report .v757-team table{font-size:10px}.v757-report .v757-team th,.v757-report .v757-score th,.v757-report .phase th{background:#dce9f8;color:#163b66}.v757-report .v757-team .total td{background:#e8f1fc}.v757-report .v757-team .name{width:180px;overflow-wrap:anywhere}.v757-report .v757-team .formation{color:#185da6}.v757-report .phase table{font-size:10px}.v757-report .side h3,.v757-report .center h3{font-size:11px}.v757-report .legend,.v757-report .foot{font-size:10px}.v757-report .v757-team tr{break-inside:avoid}.v757-report .v757-team thead{display:table-header-group}@media print{.v757-report{width:100%;padding:0}.v757-report .v757-team table,.v757-report .phase table{font-size:7px}.v757-report .v757-team .name{width:100px}.v757-report .v757-head{grid-template-columns:1fr 40%}.v757-report .phase{grid-template-columns:18% 1fr 18%}.v757-report .legend,.v757-report .foot{font-size:7px}body{margin:0}}`+'\n  ':''}</style>
+  ${professional?`.v757-report{width:1180px;padding:24px;color:#15304e;font-size:12px}.v757-report .v757-head{grid-template-columns:minmax(0,1fr) 430px}.v757-report .v757-title h1{font-size:23px;overflow-wrap:anywhere}.v757-report .v757-info{grid-template-columns:70px minmax(0,1fr) 65px minmax(0,1fr)}.v757-report .v757-info span,.v757-report .team span{overflow-wrap:anywhere;min-width:0}.v757-report .v757-score .team{gap:10px}.v757-report .v757-team h2{background:#163b66;color:#fff;font-size:14px}.v757-report .v757-team table{font-size:10px}.v757-report .v757-team th,.v757-report .v757-score th,.v757-report .phase th{background:#dce9f8;color:#163b66}.v757-report .v757-team .total td{background:#e8f1fc}.v757-report .v757-team .name{width:180px;overflow-wrap:anywhere}.v757-report .v757-team .formation{color:#185da6}.v757-report .vc171-grade{font-weight:700;background:#edf4fc}.v757-report .phase table{font-size:10px}.v757-report .side h3,.v757-report .center h3{font-size:11px}.v757-report .legend,.v757-report .foot{font-size:10px}.v757-report .v757-team tr{break-inside:avoid}.v757-report .v757-team thead{display:table-header-group}@media print{.v757-report{width:100%;padding:0}.v757-report .v757-team table,.v757-report .phase table{font-size:7px}.v757-report .v757-team .name{width:100px}.v757-report .v757-head{grid-template-columns:1fr 40%}.v757-report .phase{grid-template-columns:18% 1fr 18%}.v757-report .legend,.v757-report .foot{font-size:7px}body{margin:0}}`+'\n  ':''}</style>
   <div class="v757-head"><div class="v757-title"><h1>${v757Safe(m.competition||'Volley Coach · Informe de partido')}</h1><div>${v757Safe(m.date||'')} ${m.venue?'· '+v757Safe(m.venue):''}</div><div class="report">${professional?'MATCH REPORT · '+v757Safe(professional.scopeLabel||'Partido completo'):'Informe'}</div><div class="v757-info"><b>Partido</b><span>VC-${professional?v757Safe(m.id):m.id}</span><b>Fecha</b><span>${v757Safe(m.date||'—')}</span><b>Rival</b><span>${v757Safe(m.opponent||'Rival')}</span><b>Estado</b><span>${m.status==='finished'?'Finalizado':'Guardado'}</span></div></div>
   <div class="v757-score"><div class="team"><span>${v757Safe(EQUIPOS[equipoActivo].nombre)}</span><b>${score.us}</b></div><div class="team"><span>${v757Safe(m.opponent||'Rival')}</span><b>${score.opponent}</b></div>
   <table><thead><tr><th>Set</th><th>Marcador</th><th>Ganador</th></tr></thead><tbody>${scoutArr(m.sets).map(s=>`<tr><td>${professional?v757Safe(s.number):s.number}</td><td><b>${professional?v757Safe(s.scoreUs):s.scoreUs}-${professional?v757Safe(s.scoreOpponent):s.scoreOpponent}</b></td><td>${s.finished?(s.winner==='ours'?v757Safe(EQUIPOS[equipoActivo].nombre):v757Safe(m.opponent||'Rival')):'—'}</td></tr>`).join('')}</tbody></table></div></div>
@@ -905,7 +981,7 @@ function v757OfficialHTML(m,ctx){const {scoutAnalysis,scoutSetsScore,scoutSequen
   <tr><td>Contraataque (K2)</td><td>${oc.total}</td><td>${oc.pts}</td><td>${oc.err}/${oc.blq}</td><td>${professional&&!oc.total?'—':oc.pct+'%'}</td><td>${rc.total}</td><td>${rc.pts}</td><td>${rc.err}/${rc.blq}</td><td>${professional&&!rc.total?'—':rc.pct+'%'}</td></tr></tbody></table></div>
   <div class="side"><h3>${v757Safe(m.opponent||'Rival')}</h3><div class="kv"><span>Recepciones</span><b>${opp.k1.length}</b><span>Puntos SO</span><b>${opp.k1Won}</b><span>Cada</span><b>${opp.k1Won?(opp.k1.length/opp.k1Won).toFixed(2):'·'}</b><span>Saques</span><b>${opp.k2.length}</b><span>Puntos FP</span><b>${opp.k2Won}</b></div><div class="rot">${a.opponentRotations.map(r=>`<span><i>R${r.no}</i><b>${r.total?v757Gp(r.won-(r.total-r.won)):'·'}</b></span>`).join('')}</div></div></div>
   <div class="legend"><span><b>FP</b> Fase punto</span><span><b>G-P</b> Ganados - perdidos</span><span><b>Pos%</b> Recepción +/#</span><span><b>Exc%</b> Recepción #</span><span><b>Pts%</b> Puntos / intentos</span></div>
-  <div class="foot"><span>${professional?'Volley Coach · Match Report':'Volley Coach V7.5.7 · Hoja estadística'}</span><span>${professional?'Rallies cerrados · * Participación sin posición inicial confirmada · Er.Ad. = residual · Calificación pendiente':'Datos calculados desde las acciones registradas.'}</span></div></div>`;
+  <div class="foot"><span>${professional?'Volley Coach · Match Report':'Volley Coach V7.5.7 · Hoja estadística'}</span><span>${professional?'Rallies cerrados · * Participación sin posición inicial confirmada · Er.Ad. = residual · Nota DV4 según manual (colocador si rol histórico disponible; — sin muestra suficiente)':'Datos calculados desde las acciones registradas.'}</span></div></div>`;
 }
 /* VC2078_FN_END:v757OfficialHTML */
 /* VC2078_FN_BEGIN:v757ProPages */

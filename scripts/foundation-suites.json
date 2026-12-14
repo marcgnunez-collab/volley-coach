@@ -254,5 +254,6 @@
  "vc21161-saved-layouts.test.cjs",
  "vc21162-last-hits.test.cjs",
  "vc21163-action-details.test.cjs",
- "vc21170-match-report.test.cjs"
+ "vc21170-match-report.test.cjs",
+ "vc21171-advanced-reports.test.cjs"
 ]

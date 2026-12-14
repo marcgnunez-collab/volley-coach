@@ -2,6 +2,8 @@
 // digests remain frozen; no scoring, training, sync or persistence edits allowed.
 const assert=require('node:assert/strict');
 function restoreDeferredScoutDialogs(source){
+ // Reverse only the exact approved report-only changes before native-writer digests.
+ if(source.includes('/* V21.17.0 — one official report markup'))for(const row of require('./vc21170-scout-report-history.json')){assert.equal(source.split(row.active).length,2,'Exact approved Match Report change');source=source.replace(row.active,()=>row.original);}
  source=require("./dv229-historical.cjs").core(source);
  for(const n of ['640','650']){
   const old=`window.scoutV${n}OpenDrill=function(kind,encoded){`;

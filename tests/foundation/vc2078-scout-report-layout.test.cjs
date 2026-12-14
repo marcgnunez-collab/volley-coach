@@ -95,7 +95,8 @@ test('existing synchronous PDF script initializes before Scouting, with both ass
 });
 
 test('Scouting keeps the report entrypoint and native writers, with one release version',()=>{
- assert.match(scout,/function v757OfficialHTML\(m,scopeLabel="Partido completo"\)\{return window\.VC_SCOUT_REPORT_LAYOUT_2078\.officialHTML\(/);
+ assert.match(scout,/function v757OfficialHTML\(m\)\{return v21170ReportHTML\(m\)\}/);
+ assert.match(scout,/function v21170ReportHTML\(m,scopeLabel="Partido completo",kind="match"\)\{return window\.VC_SCOUT_REPORT_LAYOUT_2078\.officialHTML\(/);
  assert.match(scout,/function v757ProPages\(m\)\{return window\.VC_SCOUT_REPORT_LAYOUT_2078\.proPages\(/);
  assert.ok(scout.includes('window.scoutAwardPoint='));
  assert.ok(scout.includes('window.scoutUndoRally='));

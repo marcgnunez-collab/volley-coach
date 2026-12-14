@@ -130,7 +130,8 @@ test('analytics module loads before scouting without adding any request',()=>{
   const revision=require('../../package.json').version.replaceAll('.','\\.');
   assert.match(html,new RegExp(name+'\\.js\\?v=[^"]+&amp;rev='+revision));
  }
- assert.ok(Buffer.byteLength(core)<669627-6000,'core shrinks at least 6KB');
+ const historical=require('../../test-audit/fixtures/deferred-dialog-historic.cjs').restoreDeferredScoutDialogs(core);
+ assert.ok(Buffer.byteLength(historical)<669627-6000,'core shrinks at least 6KB before approved later report/UI additions');
  assert.equal(names.length,28);
 });
 

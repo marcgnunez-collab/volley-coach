@@ -13,4 +13,16 @@ function historicalReportProjection(pdf){
  const a=pdf.indexOf(start),b=pdf.indexOf(end);
  assert.ok(a>=0&&b>a);return pdf.slice(0,a)+block+pdf.slice(b+end.length);
 }
-module.exports={historicalReportProjection,original};
+// Exact approved report-only replacement, for the later tactical migration digest.
+// Both the active and archived blocks are authenticated; all other bytes are tested unchanged.
+function restoreProfessionalReportBlock(pdf){
+ const start='/* VC2078_SCOUT_REPORT_LAYOUT_BEGIN:',end='/* VC2078_SCOUT_REPORT_LAYOUT_END */';
+ const a=pdf.indexOf(start),b=pdf.indexOf(end,a)+end.length;
+ assert.ok(a>=0&&b>a&&pdf.indexOf(start,a+1)<0);
+ const fixture=require('./vc21171-report-layout-history.json'),sha=s=>require('node:crypto').createHash('sha256').update(s).digest('hex');
+ assert.equal(sha(pdf.slice(a,b)),fixture.activeSha256,'exact approved professional report block');
+ const archived=require('node:zlib').gunzipSync(Buffer.from(fixture.originalGzip,'base64')).toString('utf8');
+ assert.equal(sha(archived),fixture.originalSha256,'historical report block checksum');
+ return pdf.slice(0,a)+archived+pdf.slice(b);
+}
+module.exports={historicalReportProjection,original,restoreProfessionalReportBlock};

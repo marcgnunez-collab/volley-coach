@@ -1134,3 +1134,5 @@ body.v11-shell.vc-design-v1 #vc21170-match-report input{width:auto;height:auto;m
 body.v11-shell.vc-design-v1 #vc21170-match-report .vc21170-sets,body.v11-shell.vc-design-v1 #vc21170-match-report .vc21170-actions{display:flex;gap:7px;flex-wrap:wrap}
 body.v11-shell.vc-design-v1 #vc21170-match-report .vc21170-status{margin:0;padding:6px 14px;font-size:11px;flex:none;background:#fff}
 body.v11-shell.vc-design-v1 #vc21170-match-report iframe{display:block;width:100%;flex:1;min-height:0;border:0;background:#e6edf5}
+
+body.v11-shell.vc-design-v1 #vc21170-match-report select[data-report-kind]{width:auto;max-width:100%;min-width:135px;min-height:30px;padding:4px 8px;border:1px solid #9ab0c9;border-radius:2px;background:#fff;color:#163b66;font-size:12px}

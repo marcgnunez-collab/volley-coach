@@ -62,10 +62,11 @@ test('all 26 archived report helpers retain original hashes and are absent from 
 });
 
 test('Scouting passes only native read-only dependencies when requesting PDF reports',()=>{
- for(const name of ['v757OfficialHTML','v757ProPages']){
+ assert.match(core,/function v757OfficialHTML\(m\)\{return v21170ReportHTML\(m\)\}/);
+ for(const name of ['v21170ReportHTML','v757ProPages']){
   const source=core.split('\n').find(line=>line.startsWith('function '+name+'('));
   assert.ok(source,'native report adapter '+name);
-  const expected=nativeNames.join(',')+(name==='v757OfficialHTML'?',reportOptions:{scopeLabel},initialPos:scoutV6109InitialPos,pointMetrics:scoutV61010PointMetrics,reportPlayers:(m,team)=>scoutBuildPlayerStats({...m,liveRally:null},team)':'');
+  const expected=nativeNames.join(',')+(name==='v21170ReportHTML'?',reportOptions:{scopeLabel,kind},initialPos:scoutV6109InitialPos,pointMetrics:scoutV61010PointMetrics,reportPlayers:(m,team)=>scoutBuildPlayerStats({...m,liveRally:null},team)':'');
   assert.ok(source.endsWith('(m,{'+expected+'})}'),'only current native data accessors and report options');
  }
  for(const name of ['window.scoutAwardPoint=','window.scoutUndoRally=','window.scoutSaveLineup=','window.scoutAddManualAction='])assert.ok(core.includes(name),name);
