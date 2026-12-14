@@ -118,7 +118,7 @@ const scoutV757LegacyPDF=window.scoutExportPDF;
 
 
 
-function v757OfficialHTML(m){return window.VC_SCOUT_REPORT_LAYOUT_2078.officialHTML(m,{scoutAnalysis,scoutSetsScore,scoutSequenceSummary,scoutArr,scoutDistributionRows,EQUIPOS,equipoActivo,scoutActionRows,scoutPlayerKey,scoutV61010FullStats,scoutSkillMetric,esc})}
+function v757OfficialHTML(m,scopeLabel="Partido completo"){return window.VC_SCOUT_REPORT_LAYOUT_2078.officialHTML(m,{scoutAnalysis,scoutSetsScore,scoutSequenceSummary,scoutArr,scoutDistributionRows,EQUIPOS,equipoActivo,scoutActionRows,scoutPlayerKey,scoutV61010FullStats,scoutSkillMetric,esc,reportOptions:{scopeLabel},initialPos:scoutV6109InitialPos,pointMetrics:scoutV61010PointMetrics,reportPlayers:(m,team)=>scoutBuildPlayerStats({...m,liveRally:null},team)})}
 
 
 
@@ -171,10 +171,7 @@ window.scoutV757ExportOfficialPDF=async function(id){
   scoutExportNotice(true,'Generando hoja estadística…');
   try{
     await v20750EnsureReportLayout();
-    const canvas=await v757Canvas(v757OfficialHTML(m),1180,1.45),{jsPDF}=window.jspdf,pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
-    const W=pdf.internal.pageSize.getWidth(),H=pdf.internal.pageSize.getHeight(),margin=4,ratio=Math.min((W-margin*2)/canvas.width,(H-margin*2)/canvas.height),w=canvas.width*ratio,h=canvas.height*ratio;
-    pdf.addImage(canvas.toDataURL('image/jpeg',.93),'JPEG',(W-w)/2,(H-h)/2,w,h,undefined,'FAST');
-    v757DownloadJsPDF(pdf,`${scoutSafeFilename((m.date||'partido')+'_'+(m.opponent||'rival'))}_Hoja_Oficial_V961.pdf`);
+    await v21170SavePDF(v757OfficialHTML(window.VC_SCOUT_REPORT_LAYOUT_2078.scopeMatch?.(m,null)||m),`${scoutSafeFilename((m.date||'partido')+'_'+(m.opponent||'rival'))}_Match_Report.pdf`);
     return false;
   }catch(err){
     console.error('V7.5.7 hoja oficial',err);
@@ -182,6 +179,61 @@ window.scoutV757ExportOfficialPDF=async function(id){
     alert('La hoja profesional ha encontrado un error. Se ha intentado generar automáticamente el PDF clásico como respaldo.');
     return false;
   }finally{scoutExportNotice(false)}
+};
+/* V21.17.0 — one official report markup, shared by direct PDF and preview. */
+async function v21170SavePDF(markup,filename){
+  if(!window.html2canvas||!window.jspdf?.jsPDF)throw Error('Motor PDF no disponible');
+  const canvas=await v757Canvas(markup,1180,1.45),{jsPDF}=window.jspdf,pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
+  const W=pdf.internal.pageSize.getWidth(),H=pdf.internal.pageSize.getHeight(),margin=4,ratio=Math.min((W-margin*2)/canvas.width,(H-margin*2)/canvas.height),w=canvas.width*ratio,h=canvas.height*ratio;
+  pdf.addImage(canvas.toDataURL('image/jpeg',.93),'JPEG',(W-w)/2,(H-h)/2,w,h,undefined,'FAST');
+  v757DownloadJsPDF(pdf,filename);
+}
+window.scoutOpenMatchReport=async function(id){
+  const existing=document.getElementById('vc21170-match-report');if(existing?.open){existing.focus();return false;}if(existing)existing.remove();
+  const explicit=id!=null&&String(id)!=='',m=explicit?scoutArr(scoutSession.scoutingMatches).find(x=>String(x.id)===String(id)):scoutExportMatch();
+  if(!m){alert('No se encuentra el partido seleccionado.');return false;}
+  const snapshot=JSON.parse(JSON.stringify(m));
+  const dialog=document.createElement('dialog');dialog.id='vc21170-match-report';dialog.setAttribute('aria-labelledby','vc21170-title');
+  dialog.innerHTML=`<header><div><h2 id="vc21170-title">Match Report</h2><p>${esc(EQUIPOS[equipoActivo]?.nombre||'Equipo')} · ${esc(snapshot.opponent||'Rival')} · ${esc(snapshot.date||'')}</p></div><button type="button" data-report="close" aria-label="Cerrar informe">×</button></header>
+  <div class="vc21170-toolbar"><fieldset><legend>Ámbito del informe</legend><label><input type="radio" name="vc21170-scope" value="all" checked> Partido completo</label><label><input type="radio" name="vc21170-scope" value="sets"> Sets seleccionados</label><div class="vc21170-sets">${scoutArr(snapshot.sets).map(s=>`<label><input type="checkbox" data-report-set="${esc(s.number)}" checked disabled> Set ${esc(s.number)}</label>`).join('')}</div></fieldset><div class="vc21170-actions"><button type="button" data-report="pdf" disabled>PDF</button><button type="button" data-report="jpeg" disabled>JPEG</button><button type="button" data-report="html" disabled>HTML</button><button type="button" data-report="print" disabled>Imprimir</button></div></div>
+  <p class="vc21170-status" role="status">Cargando informe…</p><iframe title="Vista previa del Match Report" sandbox="allow-same-origin allow-modals"></iframe>`;
+  document.body.appendChild(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
+  const frame=dialog.querySelector('iframe'),status=dialog.querySelector('[role=status]'),buttons=[...dialog.querySelectorAll('.vc21170-actions button')],checks=[...dialog.querySelectorAll('[data-report-set]')];
+  let api=null,markup='',filename='',busy=false,revision=0;
+  const enable=on=>buttons.forEach(b=>b.disabled=!on||busy);
+  const html=(body,version=0)=>`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Volley Coach · Match Report</title><style>body{margin:0;background:#e6edf5} @page{size:A4 portrait;margin:8mm}@media print{body{background:white}}</style></head><body data-report-revision="${version}">${body}</body></html>`;
+  function render(){
+    const all=dialog.querySelector('[name=vc21170-scope]:checked').value==='all';checks.forEach(c=>c.disabled=all||busy);
+    markup='';revision++;enable(false);frame.srcdoc='';if(!api)return;
+    try{
+      const selected=all?null:checks.filter(c=>c.checked).map(c=>Number(c.dataset.reportSet));
+      const scoped=api.scopeMatch(snapshot,selected),label=all?'Partido completo':'Sets '+scoped.sets.map(s=>s.number).join(', ');
+      markup=v757OfficialHTML(scoped,label);filename=scoutSafeFilename(`${snapshot.date||'partido'}_${snapshot.opponent||'rival'}_Match_Report_${all?'completo':scoped.sets.map(s=>s.number).join('-')}`);
+      frame.srcdoc=html(markup,revision);status.textContent=label+' · '+scoped.sets.length+' sets · '+scoped.sets.reduce((n,s)=>n+s.rallies.length,0)+' rallies cerrados · Instantánea';
+    }catch(error){status.textContent=String(error?.message||error);}
+  }
+  frame.addEventListener('load',()=>enable(!!markup&&frame.contentDocument?.body?.dataset.reportRevision===String(revision)&&!!frame.contentDocument?.querySelector('.v757-report')));
+  dialog.addEventListener('change',()=>{if(!busy)render();});
+  dialog.addEventListener('click',async event=>{
+    const action=event.target.closest('button')?.dataset.report;if(!action)return;
+    if(action==='close'){dialog.close();dialog.remove();return;}
+    if(!markup||busy)return;
+    if(action==='print'){frame.contentWindow?.focus();frame.contentWindow?.print();return;}
+    if(action==='html'){scoutDownloadBlob(html(markup),'text/html;charset=utf-8',filename+'.html');return;}
+    busy=true;enable(false);dialog.querySelectorAll('[name=vc21170-scope]').forEach(x=>x.disabled=true);checks.forEach(x=>x.disabled=true);
+    try{
+      if(action==='pdf')await v21170SavePDF(markup,filename+'.pdf');
+      else if(action==='jpeg'){
+        if(!window.html2canvas)throw Error('Motor de imagen no disponible');
+        const canvas=await v757Canvas(markup,1180,1.45),blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.94));
+        if(!blob)throw Error('No se pudo crear la imagen');scoutDownloadBlob(blob,'image/jpeg',filename+'.jpg');
+      }
+    }catch(error){status.textContent='Exportación: '+String(error?.message||error);}
+    finally{busy=false;dialog.querySelectorAll('[name=vc21170-scope]').forEach(x=>x.disabled=false);const all=dialog.querySelector('[name=vc21170-scope]:checked').value==='all';checks.forEach(x=>x.disabled=all);enable(!!markup);}
+  });
+  try{api=await v20750EnsureReportLayout();if(typeof api.scopeMatch!=='function')throw Error('Recarga Volley Coach para actualizar el módulo de informes.');if(dialog.isConnected)render();}
+  catch(error){status.textContent=String(error?.message||error);}
+  return false;
 };
 window.scoutV757ExportAnalysisPDF=async function(id){
   const m=scoutExportMatch(id);

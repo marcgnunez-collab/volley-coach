@@ -253,5 +253,6 @@
  "vc21160-screen-composition.test.cjs",
  "vc21161-saved-layouts.test.cjs",
  "vc21162-last-hits.test.cjs",
- "vc21163-action-details.test.cjs"
+ "vc21163-action-details.test.cjs",
+ "vc21170-match-report.test.cjs"
 ]

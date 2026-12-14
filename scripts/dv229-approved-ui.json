@@ -114,6 +114,11 @@
       "active": "      <button class=\"v118-module coding\" onclick=\"v11Navigate('scouting')\"><span>01</span><div><small>PARTIDO Y SCOUTING</small><b>Scouting Studio</b><p>Codificación, marcador, pista, vídeo, rallies y estadísticas en una pantalla.</p></div><strong>→</strong></button>\n",
       "original": "      <button class=\"v118-module coding\" onclick=\"v11Navigate('scouting')\"><span>01</span><div><small>PARTIDO Y SCOUTING</small><b>Scouting Pro Unificado</b><p>Codificación, marcador, pista, vídeo, rallies y estadísticas en una pantalla.</p></div><strong>→</strong></button>\n",
       "count": 1
+    },
+    {
+      "active": "      <span>DATA SHEET</span><h3>Match Report</h3>\n      <p>Hoja oficial de ambos equipos, partido completo o sets seleccionados, con vista previa y exportación.</p>\n      <button class=\"ghost\" onclick=\"scoutOpenMatchReport()\">Abrir Match Report</button>\n",
+      "original": "      <span>DATA SHEET</span><h3>PDF hoja oficial</h3>\n      <p>Formato compacto con rendimiento individual y resumen estadístico del partido.</p>\n      <button class=\"ghost\" onclick=\"return scoutV752ExportOfficialPDF()\">Generar hoja oficial</button>\n",
+      "count": 1
     }
   ]
 }

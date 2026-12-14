@@ -1116,3 +1116,21 @@ body.v11-shell.vc-design-v1 #scout-analysis :is(.vc21163-table,.vc21163-legend) 
 body.v11-shell.vc-design-v1 #scout-analysis :is(.vc21163-table,.vc21163-legend) .side-unknown{color:#64748b;}
 body.v11-shell.vc-design-v1 #scout-analysis .vc21163-legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin:8px 0;color:#43556d;font-size:11px;}
 body.v11-shell.vc-design-v1 #scout-analysis .vc21163-table thead th:first-child{left:0;z-index:3;}
+
+/* V21.17.0 — official report preview; one modal, independent of analysis grid. */
+body.v11-shell.vc-design-v1 #vc21170-match-report{box-sizing:border-box;width:min(1280px,96vw);max-width:96vw;height:min(900px,94dvh);max-height:94dvh;margin:auto;padding:0;border:1px solid #a6b8ce;border-radius:4px;background:#fff;color:#15304e;overflow:hidden}
+body.v11-shell.vc-design-v1 #vc21170-match-report[open]{display:flex;flex-direction:column}
+body.v11-shell.vc-design-v1 #vc21170-match-report::backdrop{background:rgba(15,35,60,.55)}
+body.v11-shell.vc-design-v1 #vc21170-match-report>header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;background:#153b66;color:white;flex:none}
+body.v11-shell.vc-design-v1 #vc21170-match-report h2{margin:0;font-size:17px;color:inherit}
+body.v11-shell.vc-design-v1 #vc21170-match-report header p{margin:3px 0 0;color:inherit;font-size:12px;overflow-wrap:anywhere}
+body.v11-shell.vc-design-v1 #vc21170-match-report button{width:auto;min-width:0;min-height:30px;padding:5px 12px;border:1px solid #9ab0c9;border-radius:2px;background:#fff;color:#163b66;font-size:12px;white-space:nowrap;cursor:pointer}
+body.v11-shell.vc-design-v1 #vc21170-match-report button:disabled{opacity:.5;cursor:default}
+body.v11-shell.vc-design-v1 #vc21170-match-report .vc21170-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 14px;background:#eaf1fa;border-bottom:1px solid #b8c8db;flex:none}
+body.v11-shell.vc-design-v1 #vc21170-match-report fieldset{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;border:0;margin:0;padding:0}
+body.v11-shell.vc-design-v1 #vc21170-match-report legend{font-weight:700;font-size:11px;padding:0 0 4px}
+body.v11-shell.vc-design-v1 #vc21170-match-report label{display:inline-flex;align-items:center;gap:4px;font-size:12px;margin:0;white-space:nowrap}
+body.v11-shell.vc-design-v1 #vc21170-match-report input{width:auto;height:auto;min-width:0;min-height:0;margin:0;accent-color:#2167ae}
+body.v11-shell.vc-design-v1 #vc21170-match-report .vc21170-sets,body.v11-shell.vc-design-v1 #vc21170-match-report .vc21170-actions{display:flex;gap:7px;flex-wrap:wrap}
+body.v11-shell.vc-design-v1 #vc21170-match-report .vc21170-status{margin:0;padding:6px 14px;font-size:11px;flex:none;background:#fff}
+body.v11-shell.vc-design-v1 #vc21170-match-report iframe{display:block;width:100%;flex:1;min-height:0;border:0;background:#e6edf5}

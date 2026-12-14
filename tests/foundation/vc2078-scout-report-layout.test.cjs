@@ -21,8 +21,11 @@ function original(name){
  const moved=pdf.slice(from+start.length,to);
  const injected=`function ${name}(m,ctx){const {${depsNames.join(',')}}={...ctx,...v2079CreateReportHelpers(ctx)};\n`;
  assert.ok(moved.startsWith(injected),'dependencies are explicit and passed on each report invocation');
- const body='{'+moved.slice(injected.length);
- assert.equal(sha(body),hash[name],'original HTML generator body remains byte for byte');
+ const archived=require('../../test-audit/fixtures/report-historical-projection.cjs').original;
+ const a=archived.indexOf(start),b=archived.indexOf(end,a+start.length);
+ const body='{'+archived.slice(a+start.length,b).slice(injected.length);
+ assert.equal(sha(body),hash[name],'archived original generator remains byte for byte');
+ if(name==='v757ProPages')assert.equal('{'+moved.slice(injected.length),body);
  return {moved,source:`function ${name}(m)`+body};
 }
 function fixture(){
@@ -92,7 +95,7 @@ test('existing synchronous PDF script initializes before Scouting, with both ass
 });
 
 test('Scouting keeps the report entrypoint and native writers, with one release version',()=>{
- assert.match(scout,/function v757OfficialHTML\(m\)\{return window\.VC_SCOUT_REPORT_LAYOUT_2078\.officialHTML\(/);
+ assert.match(scout,/function v757OfficialHTML\(m,scopeLabel="Partido completo"\)\{return window\.VC_SCOUT_REPORT_LAYOUT_2078\.officialHTML\(/);
  assert.match(scout,/function v757ProPages\(m\)\{return window\.VC_SCOUT_REPORT_LAYOUT_2078\.proPages\(/);
  assert.ok(scout.includes('window.scoutAwardPoint='));
  assert.ok(scout.includes('window.scoutUndoRally='));

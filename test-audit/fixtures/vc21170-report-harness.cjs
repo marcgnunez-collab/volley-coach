@@ -1,0 +1,23 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),ts=require('typescript');
+const root=path.resolve(__dirname,'../..'),read=name=>fs.readFileSync(path.join(root,name),'utf8');
+function functions(file,names){const source=read(file),ast=ts.createSourceFile(file,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS);return names.map(name=>{let f;function visit(s){if(ts.isFunctionDeclaration(s)&&s.name?.text===name){f=s;return;}if(!f)ts.forEachChild(s,visit);}visit(ast);if(!f)throw Error('Missing '+name);return f.getText(ast);}).join('\n');}
+function browserSource(){
+ const player='legacy-src/scouting/03-player-analysis-and-pdf.js.part',summary='legacy-src/scouting/02-team-state-and-match.js.part',seq='legacy-src/scouting/04-rotation-and-tactical-sequences.js.part',formation='legacy-src/scouting/10-action-migration-and-statistics.js.part';
+ const pdf=read('011-v5115-pdf-rosters-script.js'),start=pdf.indexOf('/* VC2078_SCOUT_REPORT_LAYOUT_BEGIN'),end=pdf.indexOf('/* VC2078_SCOUT_REPORT_LAYOUT_END */');
+ const adapter=read(player),a=adapter.indexOf('window.scoutV757ExportOfficialPDF=async function(id)'),b=adapter.indexOf('window.scoutV757ExportAnalysisPDF=async function(id)');
+ return [pdf.slice(start,end),`const scoutArr=x=>Array.isArray(x)?x:[],SCOUT_POS=['p1','p2','p3','p4','p5','p6'],SCOUT_SKILLS={S:'S',R:'R',A:'A',B:'B',D:'D',E:'E'},EQUIPOS={demo:{nombre:'VC Azul'}},equipoActivo='demo';
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const scoutPlayer=id=>({id,number:id,name:'Jugador '+id}),scoutPlayerName=id=>'#'+id+' · Jugador '+id;
+ const scoutExportMatch=()=>window.fixture,scoutSession={get scoutingMatches(){return [window.fixture]}},scoutSafeFilename=s=>String(s).replace(/[^a-zA-Z0-9_-]/g,'_');
+ const scoutV61010FullStats=()=>{throw Error('No debe recalcular estadísticas en el modo profesional');};
+ const scoutV61010PointMetrics=(m,team,key,rows)=>scoutV61010PointImpact(rows,team,key,{scoutArr,scoutPlayerKey,scoutV61010TerminalLoss:a=>!!a&&(a.evaluation==='='||(a.skill==='A'&&a.evaluation==='/'))});
+ const v20750EnsureReportLayout=async()=>window.VC_SCOUT_REPORT_LAYOUT_2078;`,
+ functions(player,['scoutOwnActionName','scoutActionRows','scoutActionPlayerLabel','scoutPlayerKey','scoutBuildPlayerStats','scoutSkillMetric','v757OfficialHTML','scoutDownloadBlob']),
+ functions(summary,['scoutSetsScore','scoutAllRallies','scoutAnalysis']),functions(seq,['scoutSequenceRows','scoutSequenceSummary','scoutDistributionRows']),functions(formation,['scoutV6109InitialPos']),functions('011-v5115-pdf-rosters-script.js',['scoutV61010PointImpact']),adapter.slice(a,b),`window.renderReport=(selection=null)=>{const m=window.VC_SCOUT_REPORT_LAYOUT_2078.scopeMatch(window.fixture,selection);return v757OfficialHTML(m,selection?'Sets '+m.sets.map(s=>s.number).join(', '):'Partido completo');};`].join('\n');
+}
+function fixture(){const lineup={ours:{p1:1,p2:2,p3:3,p4:4,p5:5,p6:6},opponent:{p1:'#1 · Rival 1',p2:'#2 · Rival 2',p3:'#3 · Rival 3',p4:'#4 · Rival 4',p5:'#5 · Rival 5',p6:'#6 · Rival 6'}};
+ const sets=[1,2,3].map(set=>{let us=0,opponent=0;const rallies=Array.from({length:42},(_,i)=>{const serving=i%2?'ours':'opponent',receiver=serving==='ours'?'opponent':'ours',leading=set===2?'opponent':'ours',winner=(i===41||(i%5<3&&i!==40))?leading:(leading==='ours'?'opponent':'ours'),before={us,opponent};if(winner==='ours')us++;else opponent++;const ace=winner===serving&&i%5===0,sequence=ace?[[serving,'S','#'],[receiver,'R','=']]:[[serving,'S','+'],[receiver,'R',['#','+','!','-','/'][i%5]],[receiver,'E','+'],[receiver,'A',winner===receiver?'#':i%4===0?'=':'/'],...(winner===serving&&i%4!==0?[[serving,'B','#']]:[])];const actions=sequence.map(([team,skill,evaluation],j)=>{const n=(i+j+set)%10+1;return {id:`${set}-${i}-${j}`,team,skill,evaluation,playerId:team==='ours'?n:null,playerLabel:team==='opponent'?`#${n} · Rival ${n}`:'',playerNumberSnapshot:n,playerNameSnapshot:`Jugador ${n}`};});return {id:`r${set}-${i}`,winner,servingBefore:serving,rotationBefore:i%6+1,opponentRotationBefore:(i+2)%6+1,scoreBefore:before,scoreAfter:{us,opponent},lineupBefore:lineup,actions};});return {number:set,scoreUs:us,scoreOpponent:opponent,finished:true,winner:us>opponent?'ours':'opponent',rallies};});
+ return {id:71,competition:'Liga · Jornada 10',date:'2026-12-14',opponent:'VC Rival',status:'finished',lineup,sets,workflow:{setLineups:Object.fromEntries(sets.map(s=>[s.number,{lineup}]))},liveRally:{actions:[{team:'ours',skill:'S',evaluation:'#',playerId:99}]}};
+}
+module.exports={browserSource,fixture};

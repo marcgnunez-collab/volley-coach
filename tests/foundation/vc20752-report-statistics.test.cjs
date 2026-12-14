@@ -36,10 +36,12 @@ test('active report helpers agree with frozen V20.7.51 over grade mixtures, phas
   assert.equal(JSON.stringify(rows),snapshot);
  }
 });
-test('untouched helpers and both HTML templates are byte-identical to reference; only seven declared helpers change',()=>{
+test('untouched helpers and Pro report are byte-identical; official report changes are explicit',()=>{
  const reference=read('test-audit/fixtures/v20751-report-layout-reference.mjs'),current=read('src/features/reports/match-report-layout.mjs');
  const blocks=(s,tag)=>new Map([...s.matchAll(new RegExp(`/\\* ${tag}_BEGIN:([^ ]+) \\*/\\n([\\s\\S]*?)\\n/\\* ${tag}_END:\\1 \\*/`,'g'))].map(m=>[m[1],m[2]]));
  const a=blocks(reference,'VC2079_HELPER'),b=blocks(current,'VC2079_HELPER');assert.equal(a.size,26);assert.equal(b.size,26);
- assert.deepEqual([...a.keys()].filter(k=>a.get(k)!==b.get(k)),['v757Pct','v757SkillRows','v757PhaseAttack','v890PdfPct','v890PdfOutcome','v961Pct','v961Group']);
- assert.deepEqual(blocks(current,'VC2078_FN'),blocks(reference,'VC2078_FN'));
+ assert.deepEqual([...a.keys()].filter(k=>a.get(k)!==b.get(k)),['v757Pct','v757SkillRows','v757Impact','v757PlayerStats','v757PhaseAttack','v757TableTeam','v890PdfPct','v890PdfOutcome','v961Pct','v961Group']);
+ const oldTemplates=blocks(reference,'VC2078_FN'),newTemplates=blocks(current,'VC2078_FN');
+ assert.equal(newTemplates.get('v757ProPages'),oldTemplates.get('v757ProPages'));
+ assert.deepEqual([...newTemplates.keys()],[...oldTemplates.keys()]);
 });

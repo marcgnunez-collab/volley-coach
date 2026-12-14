@@ -29,6 +29,7 @@ function restoreWorkspaceBoundary(core){
  return core.replace(stub,source.slice(header.length,-2));
 }
 function restoreSessionBindings(core){
+ if(core.includes('/* V21.17.0 — one official report markup'))for(const row of require('./vc21170-scout-report-history.json')){assert.equal(core.split(row.active).length,2,'Exact approved Match Report change');core=core.replace(row.active,()=>row.original);}
  core=require('./scout-writers-v2140.cjs').restoreNativeWriters(core);
  core=restoreWorkspaceBoundary(core);
  const begin='/* VC2094_SESSION_BEGIN */',end='/* VC2094_SESSION_END */';

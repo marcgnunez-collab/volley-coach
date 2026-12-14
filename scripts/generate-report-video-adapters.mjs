@@ -14,7 +14,7 @@ export const REPORT_FILE='011-v5115-pdf-rosters-script.js';
 export const TIMELINE_FILE='179-vc1923-video-timeline-model.js';
 const REPORT_START='/* VC2078_SCOUT_REPORT_LAYOUT_BEGIN: exact V7.5.7 HTML bodies, read-only. */';
 const REPORT_END='/* VC2078_SCOUT_REPORT_LAYOUT_END */';
-const REPORT_EXPORT='export const reportLayout=Object.freeze({VERSION:"20.7.8",pureOnly:true,officialHTML:v757OfficialHTML,proPages:v757ProPages});\nexport {v2079CreateReportHelpers as createReportHelpers};\n';
+const REPORT_EXPORT='export const reportLayout=Object.freeze({VERSION:"20.7.8",pureOnly:true,officialHTML:v757OfficialHTML,proPages:v757ProPages,scopeMatch});\nexport {v2079CreateReportHelpers as createReportHelpers};\n';
 const TIMELINE_EXPORT='export {VERSION,matchStart,recordingStart,windows,wallAtScoutMs,mediaTime,scoutMsAtMediaTime,liveKeys,staleClips};\n';
 function moduleBody(source,tail){
  assert.ok(source.startsWith('/* V20.7.49 · Canonical')&&source.endsWith(tail),'Unexpected canonical module boundary');
@@ -32,7 +32,7 @@ function reportBounds(source){
 export function renderReportBlock(source){
  const body=moduleBody(source,REPORT_EXPORT);
  return REPORT_START+'\n;(()=>{\n"use strict";\n'+body+
-  'window.VC_SCOUT_REPORT_LAYOUT_2078=Object.freeze({VERSION:"20.7.8",pureOnly:true,officialHTML:v757OfficialHTML,proPages:v757ProPages});\n})();\n'+REPORT_END;
+  'window.VC_SCOUT_REPORT_LAYOUT_2078=Object.freeze({VERSION:"20.7.8",pureOnly:true,officialHTML:v757OfficialHTML,proPages:v757ProPages,scopeMatch});\n})();\n'+REPORT_END;
 }
 export function renderClassicTimeline(source){
  return '/* Volley Coach V19.2.3 · A single clock for REC and scouting.\n * Pure, source-aware mapping; no media, DOM, cloud or match mutations.\n */\n'+
