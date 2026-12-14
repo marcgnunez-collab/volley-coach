@@ -1,3 +1,4 @@
+import {actionDetails} from './action-details';
 import {lastHits} from './last-hits';
 import {defaultFormulaProfile,evaluateFormulaProfile,formatFormulaIndex,type FormulaSkill} from '../../domain/dv-formula-profile';
 import {summarizeDVReference,type DVSkill,type DVRule,type DVReferenceSummary} from '../../domain/dv-reference-statistics';
@@ -30,6 +31,7 @@ export interface AnalysisOperationsBridge{
  readonly reconcile:(data:Pick<NormalizedAnalysis,'rallies'>,previous:unknown,teamId:unknown)=>PointsReconciliation|null;
  readonly reference:(contacts:readonly NormalizedContact[],skill:DVSkill,rule?:DVRule)=>DVReferenceSummary;
  readonly lastHits:typeof lastHits;
+ readonly actionDetails:typeof actionDetails;
  readonly referenceIndex:(contacts:readonly NormalizedContact[],skill:FormulaSkill)=>string;
  readonly diagnostics:()=>Readonly<AnalysisOperationDiagnostics>;
 }
@@ -78,6 +80,7 @@ export function installAnalysisOperationsBridge(win:AnalysisOperationsWindow):Re
    measure('reconcile',()=>reconcileAnalysisPoints(data,previous,teamId)),
   reference:(contacts:readonly NormalizedContact[],skill:DVSkill,rule?:DVRule)=>summarizeDVReference(contacts,skill,rule),
   lastHits,
+  actionDetails,
   referenceIndex:(contacts:readonly NormalizedContact[],skill:FormulaSkill)=>formatFormulaIndex(evaluateFormulaProfile(contacts,skill,indexProfile).index,indexProfile.format),
   diagnostics:()=>Object.freeze({readOnly:true as const,operations,filters,evaluations,points,
    coverage,reconciliations,failures,slowOperations,lastMs,

@@ -1095,3 +1095,24 @@ body.v11-shell.vc-design-v1 #scout-analysis .vc21162-hit.tone-error{background:#
 body.v11-shell.vc-design-v1 #scout-analysis .vc21162-hit.tone-unknown,body.v11-shell.vc-design-v1 #scout-analysis .vc21162-hit.is-empty{background:transparent;color:#64748b;border-color:#cbd5e1;}
 body.v11-shell.vc-design-v1 #scout-analysis button.vc21162-hit.is-selected,body.v11-shell.vc-design-v1 #scout-analysis button.vc21162-hit:focus-visible{outline:2px solid #1478df;outline-offset:1px;}
 body.v11-shell.vc-design-v1 #scout-analysis .vc21162-legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:8px 0;color:#43556d;font-size:11px;}
+/* V21.16.3 · Action Details: compact DV4-style chronological code grid. */
+body.v11-shell.vc-design-v1 #scout-analysis .vc21163-details{min-width:0;max-width:100%;}
+body.v11-shell.vc-design-v1 #scout-analysis .vc21163-scroll{max-width:100%;min-width:0;max-height:65vh;overflow:auto;border:1px solid #b5c5d8;border-radius:3px;}
+body.v11-shell.vc-design-v1 #scout-analysis .vc21163-table{width:max-content;min-width:100%;border-collapse:separate;border-spacing:0;font:12px/1.35 Arial,sans-serif;font-variant-numeric:tabular-nums;}
+body.v11-shell.vc-design-v1 #scout-analysis .vc21163-table :is(th,td){padding:4px 8px;border-right:1px solid #c9d5e4;border-bottom:1px solid #c9d5e4;white-space:nowrap;text-align:left;}
+body.v11-shell.vc-design-v1 #scout-analysis .vc21163-table thead th{position:sticky;top:0;z-index:2;background:#163a63;color:#fff;text-align:center;}
+body.v11-shell.vc-design-v1 #scout-analysis .vc21163-table tbody tr{background:#fff;}
+body.v11-shell.vc-design-v1 #scout-analysis .vc21163-table tbody tr:nth-child(even){background:#edf3fa;}
+body.v11-shell.vc-design-v1 #scout-analysis .vc21163-table tbody tr:has(.is-selected){background:#d7e7fa;}
+body.v11-shell.vc-design-v1 #scout-analysis .vc21163-table .vc21163-score{position:sticky;left:0;z-index:1;background:inherit;min-width:90px;}
+body.v11-shell.vc-design-v1 #scout-analysis .vc21163-table .vc21163-score button{display:inline-block;width:auto;min-width:0;min-height:0;padding:2px 5px;border:1px solid transparent;border-radius:3px;background:transparent;color:#15385e;font:inherit;font-weight:700;cursor:pointer;}
+body.v11-shell.vc-design-v1 #scout-analysis .vc21163-table .vc21163-score button:is(.is-selected,:focus-visible){background:#15385e;color:#fff;outline:1px solid #1478df;}
+body.v11-shell.vc-design-v1 #scout-analysis .vc21163-table .vc21163-score.is-inconsistent{box-shadow:inset 3px 0 #a52331;}
+body.v11-shell.vc-design-v1 #scout-analysis .vc21163-score small{font-size:10px;font-weight:400;color:#536981;margin-left:4px;}
+body.v11-shell.vc-design-v1 #scout-analysis .vc21163-table .vc21163-code{min-width:88px;font-family:ui-monospace,Consolas,monospace;}
+body.v11-shell.vc-design-v1 #scout-analysis .vc21163-table .vc21163-rotation{text-align:center;}
+body.v11-shell.vc-design-v1 #scout-analysis :is(.vc21163-table,.vc21163-legend) .side-own{color:#15385e;font-weight:700;}
+body.v11-shell.vc-design-v1 #scout-analysis :is(.vc21163-table,.vc21163-legend) .side-rival{color:#1264b5;font-weight:600;}
+body.v11-shell.vc-design-v1 #scout-analysis :is(.vc21163-table,.vc21163-legend) .side-unknown{color:#64748b;}
+body.v11-shell.vc-design-v1 #scout-analysis .vc21163-legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin:8px 0;color:#43556d;font-size:11px;}
+body.v11-shell.vc-design-v1 #scout-analysis .vc21163-table thead th:first-child{left:0;z-index:3;}
