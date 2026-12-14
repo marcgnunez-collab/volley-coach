@@ -256,5 +256,6 @@
  "vc21163-action-details.test.cjs",
  "vc21170-match-report.test.cjs",
  "vc21171-advanced-reports.test.cjs",
- "vc21172-print-sequence.test.cjs"
+ "vc21172-print-sequence.test.cjs",
+ "vc21173-print-composition.test.cjs"
 ]

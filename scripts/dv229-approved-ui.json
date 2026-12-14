@@ -116,7 +116,7 @@
       "count": 1
     },
     {
-      "active": "      <span>DATA SHEET</span><h3>Match Report</h3>\n      <p>Hoja oficial, FIVB P2, Play by Play y secuencias de impresión, con selección de sets y vista previa.</p>\n      <button class=\"ghost\" onclick=\"scoutOpenMatchReport()\">Abrir Match Report</button>\n",
+      "active": "      <span>DATA SHEET</span><h3>Match Report</h3>\n      <p>Hoja oficial, FIVB P2, Play by Play, secuencias y composición de impresión.</p>\n      <button class=\"ghost\" onclick=\"scoutOpenMatchReport()\">Abrir Match Report</button>\n",
       "original": "      <span>DATA SHEET</span><h3>PDF hoja oficial</h3>\n      <p>Formato compacto con rendimiento individual y resumen estadístico del partido.</p>\n      <button class=\"ghost\" onclick=\"return scoutV752ExportOfficialPDF()\">Generar hoja oficial</button>\n",
       "count": 1
     }

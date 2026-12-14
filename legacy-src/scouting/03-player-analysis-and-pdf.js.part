@@ -184,10 +184,11 @@ window.scoutV757ExportOfficialPDF=async function(id){
 /* V21.17.0 — one official report markup, shared by direct PDF and preview. */
 async function v21170SavePDF(markup,filename){
   if(!window.html2canvas||!window.jspdf?.jsPDF)throw Error('Motor PDF no disponible');
-  const {jsPDF}=window.jspdf,pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
+  const composed=markup.includes('data-report-kind="composition"'),orientation=composed&&markup.includes('data-orientation="landscape"')?'landscape':'portrait';
+  const {jsPDF}=window.jspdf,pdf=new jsPDF({orientation,unit:'mm',format:'a4',compress:true});
   const pages=v21172ReportPages(markup);
-  const W=pdf.internal.pageSize.getWidth(),H=pdf.internal.pageSize.getHeight(),margin=4;
-  for(let i=0;i<pages.length;i++){const canvas=await v757Canvas(pages[i],1180,1.45),ratio=Math.min((W-margin*2)/canvas.width,(H-margin*2)/canvas.height),w=canvas.width*ratio,h=canvas.height*ratio;if(i)pdf.addPage();pdf.addImage(canvas.toDataURL('image/jpeg',.93),'JPEG',(W-w)/2,(H-h)/2,w,h,undefined,'FAST');}
+  const W=pdf.internal.pageSize.getWidth(),H=pdf.internal.pageSize.getHeight(),margin=composed?0:4;
+  for(let i=0;i<pages.length;i++){const canvas=await v757Canvas(pages[i],composed?Math.ceil((orientation==='landscape'?297:210)*96/25.4):1180,1.45),ratio=Math.min((W-margin*2)/canvas.width,(H-margin*2)/canvas.height),w=canvas.width*ratio,h=canvas.height*ratio;if(i)pdf.addPage();pdf.addImage(canvas.toDataURL('image/jpeg',.93),'JPEG',(W-w)/2,(H-h)/2,w,h,undefined,'FAST');}
   v757DownloadJsPDF(pdf,filename);
 }
 /* V21.17.2 — Print Sequence: saved definitions only, no match data or duplicate statistics. */
@@ -200,116 +201,10 @@ function v21172ReportPages(markup){
   const sections=[...root.querySelectorAll('.vc171-pbp-page')];
   return sections.length?sections.map((_,i)=>{const clone=root.cloneNode(true);clone.querySelectorAll('.vc171-pbp-page').forEach((section,j)=>{if(i!==j)section.remove();});return clone.outerHTML;}):[markup];
 }
-function v21172Library(store){
-  const key='vc21172:print-sequences:1',limit=30,kinds={match:'Match Report',p2:'FIVB P2',play:'Play by Play'};
-  const name=v=>{if(typeof v!=='string'||!v.trim()||v.trim().length>60||/[\x00-\x1f\x7f]/.test(v))throw Error('Nombre inválido (1–60 caracteres).');return v.trim().normalize('NFC');};
-  const fold=v=>v.toLocaleLowerCase('es');
-  function validate(d){
-    if(d?.schema!==1||!Array.isArray(d.analyses)||!Array.isArray(d.sequences)||d.analyses.length>limit||d.sequences.length>limit)throw Error('Biblioteca de impresión inválida.');
-    const analyses=d.analyses.map(a=>{if(!a||!Object.hasOwn(kinds,a.kind)||!(a.sets===null||Array.isArray(a.sets)&&a.sets.length>0&&a.sets.length<=20&&a.sets.every(n=>Number.isSafeInteger(n)&&n>0&&n<=99)))throw Error('Análisis guardado inválido.');return {name:name(a.name),kind:a.kind,sets:a.sets===null?null:[...new Set(a.sets)].sort((a,b)=>a-b)};});
-    const sequences=d.sequences.map(q=>{if(!q||!Array.isArray(q.items)||q.items.length>20||new Set(q.items).size!==q.items.length||!q.items.every(n=>analyses.some(a=>a.name===n)))throw Error('Secuencia inválida o análisis no encontrado.');return {name:name(q.name),items:[...q.items]};});
-    for(const rows of [analyses,sequences])if(new Set(rows.map(a=>fold(a.name))).size!==rows.length)throw Error('Nombres duplicados en la biblioteca.');
-    return {schema:1,analyses,sequences};
-  }
-  function read(){if(!store)throw Error('Almacenamiento local no disponible.');const raw=store.getItem(key);if(raw===null)return {schema:1,analyses:[],sequences:[]};if(raw.length>150000)throw Error('Biblioteca demasiado grande.');return validate(JSON.parse(raw));}
-  function change(action,value){const d=read(),n=name(value.name),q=d.sequences.find(x=>x.name===n),a=d.analyses.find(x=>x.name===n);
-    if(action==='saveAnalysis'){if(d.analyses.some(x=>fold(x.name)===fold(n)))throw Error('Ya existe un análisis con ese nombre.');d.analyses.push({name:n,kind:value.kind,sets:value.sets});}
-    else if(action==='deleteAnalysis'){if(!a)throw Error('Análisis no encontrado.');if(d.sequences.some(q=>q.items.includes(n)))throw Error('Retira el análisis de las secuencias antes de eliminarlo.');d.analyses=d.analyses.filter(x=>x!==a);}
-    else if(action==='new'){if(d.sequences.some(x=>fold(x.name)===fold(n)))throw Error('Ya existe una secuencia con ese nombre.');d.sequences.push({name:n,items:[]});}
-    else {if(!q)throw Error('Secuencia no encontrada.');const i=q.items.indexOf(value.item);
-      if(action==='rename'){q.name=name(value.next);}
-      else if(action==='delete'){d.sequences=d.sequences.filter(x=>x!==q);}
-      else if(action==='add'){if(i>=0||!d.analyses.some(a=>a.name===value.item))throw Error('Análisis no disponible o ya incluido.');q.items.push(value.item);}
-      else if(['remove','up','down'].includes(action)){if(i<0)throw Error('Análisis no incluido.');if(action==='remove')q.items.splice(i,1);else {const j=i+(action==='up'?-1:1);if(j>=0&&j<q.items.length)[q.items[i],q.items[j]]=[q.items[j],q.items[i]];}}
-      else throw Error('Operación no válida.');
-    }
-    const clean=validate(d);store.setItem(key,JSON.stringify(clean));return clean;
-  }
-  return {read,change,kinds};
-}
 window.scoutOpenMatchReport=async function(id){
-  const existing=document.getElementById('vc21170-match-report');if(existing?.open){existing.focus();return false;}if(existing)existing.remove();
-  const explicit=id!=null&&String(id)!=='',m=explicit?scoutArr(scoutSession.scoutingMatches).find(x=>String(x.id)===String(id)):scoutExportMatch();
-  if(!m){alert('No se encuentra el partido seleccionado.');return false;}
-  const snapshot=JSON.parse(JSON.stringify(m));
-  const dialog=document.createElement('dialog');dialog.id='vc21170-match-report';dialog.setAttribute('aria-labelledby','vc21170-title');
-  dialog.innerHTML=`<header><div><h2 id="vc21170-title">Match Report</h2><p>${esc(EQUIPOS[equipoActivo]?.nombre||'Equipo')} · ${esc(snapshot.opponent||'Rival')} · ${esc(snapshot.date||'')}</p></div><button type="button" data-report="close" aria-label="Cerrar informe">×</button></header>
-  <nav class="vc172-tabs" aria-label="Herramientas de informes"><button type="button" data-report="single" aria-pressed="true">Informe individual</button><button type="button" data-report="sequence" aria-pressed="false">Print Sequence</button></nav>
-  <div class="vc21170-toolbar"><fieldset><legend>Tipo de informe</legend><select aria-label="Tipo de informe" data-report-kind><option value="match">Match Report</option><option value="p2">FIVB P2</option><option value="play">Play by Play</option></select></fieldset><fieldset><legend>Ámbito del informe</legend><label><input type="radio" name="vc21170-scope" value="all" checked> Partido completo</label><label><input type="radio" name="vc21170-scope" value="sets"> Sets seleccionados</label><div class="vc21170-sets">${scoutArr(snapshot.sets).map(s=>`<label><input type="checkbox" data-report-set="${esc(s.number)}" checked disabled> Set ${esc(s.number)}</label>`).join('')}</div></fieldset><div class="vc21170-actions"><button type="button" data-report="pdf" disabled>PDF</button><button type="button" data-report="jpeg" disabled>JPEG</button><button type="button" data-report="html" disabled>HTML</button><button type="button" data-report="print" disabled>Imprimir</button></div></div>
-  <section class="vc172-editor" hidden aria-label="Secuencias de impresión"><div class="vc172-columns"><section><h3>Secuencias guardadas</h3><select data-seq="list" size="5" aria-label="Secuencias guardadas"></select><div class="vc172-line"><input data-seq="name" maxlength="60" aria-label="Nombre de secuencia" placeholder="Nombre de secuencia"><button type="button" data-seq-action="new">Nueva</button><button type="button" data-seq-action="rename">Renombrar</button><button type="button" data-seq-action="delete">Eliminar</button></div></section><section><h3>Análisis de la secuencia · orden de impresión</h3><select data-seq="items" size="5" aria-label="Orden de impresión"></select><div class="vc172-line"><button type="button" data-seq-action="up">↑ Subir</button><button type="button" data-seq-action="down">↓ Bajar</button><button type="button" data-seq-action="remove">Retirar</button><button type="button" data-seq-action="preview">Vista previa</button></div></section></div><div class="vc172-library"><h3>Biblioteca de análisis</h3><div class="vc172-line"><select data-seq="analyses" aria-label="Análisis guardados"></select><button type="button" data-seq-action="add">Añadir a secuencia</button><button type="button" data-seq-action="deleteAnalysis">Eliminar análisis</button></div><div class="vc172-line"><input data-seq="analysisName" maxlength="60" aria-label="Nombre de análisis" placeholder="Nombre del análisis"><button type="button" data-seq-action="saveAnalysis">Guardar informe seleccionado</button><small data-seq="scope"></small></div><small>Se guardan configuraciones, no resultados. Se recalculan con la instantánea del partido abierto.</small></div></section>
-  <p class="vc21170-status" role="status">Cargando informe…</p><iframe title="Vista previa del Match Report" sandbox="allow-same-origin allow-modals"></iframe>`;
-  document.body.appendChild(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
-  const frame=dialog.querySelector('iframe'),status=dialog.querySelector('[role=status]'),buttons=[...dialog.querySelectorAll('.vc21170-actions button')],checks=[...dialog.querySelectorAll('[data-report-set]')];
-  const kindSelect=dialog.querySelector('[data-report-kind]');
-  const editor=dialog.querySelector('.vc172-editor'),get=k=>editor.querySelector(`[data-seq="${k}"]`),scopeField=dialog.querySelector('.vc21170-toolbar fieldset:nth-child(2)'),kindField=kindSelect.closest('fieldset');
-  let library;try{library=v21172Library(window.localStorage);}catch(_){library=v21172Library(null);}
-  let api=null,markup='',filename='',busy=false,revision=0,mode='single';
-  const enable=on=>buttons.forEach(b=>b.disabled=!on||busy||(mode==='sequence'&&b.dataset.report==='jpeg'));
-  const selectedScope=()=>dialog.querySelector('[name=vc21170-scope]:checked').value==='all'?null:checks.filter(c=>c.checked).map(c=>Number(c.dataset.reportSet));
-  const scopeText=sets=>sets===null?'Partido completo':'Sets '+sets.join(', ');
-  function options(select,rows,preferred){select.replaceChildren(...rows.map(([value,label])=>{const opt=document.createElement('option');opt.value=value;opt.textContent=label;return opt;}));if(rows.some(r=>r[0]===preferred))select.value=preferred;else if(rows.length)select.selectedIndex=0;}
-  function invalidate(){markup='';revision++;enable(false);frame.srcdoc='';}
-  function refreshLibrary(preferred=get('list').value,item=get('items').value,analysis=get('analyses').value){
-    const d=library.read();options(get('list'),d.sequences.map(q=>[q.name,q.name]),preferred);const q=d.sequences.find(x=>x.name===get('list').value);get('name').value=q?.name||'';
-    options(get('items'),(q?.items||[]).map((n,i)=>{const a=d.analyses.find(x=>x.name===n);return [n,`${i+1}. ${n} · ${library.kinds[a.kind]} · ${scopeText(a.sets)}`];}),item);
-    options(get('analyses'),d.analyses.map(a=>[a.name,`${a.name} · ${library.kinds[a.kind]} · ${scopeText(a.sets)}`]),analysis);
-    get('scope').textContent=library.kinds[kindSelect.value]+' · '+scopeText(selectedScope());
-    const i=q?.items.indexOf(get('items').value)??-1;
-    for(const b of editor.querySelectorAll('[data-seq-action]')){const a=b.dataset.seqAction;b.disabled=busy||!api||(['rename','delete','add','preview','remove','up','down'].includes(a)&&!q)||(a==='add'&&(!get('analyses').value||q?.items.includes(get('analyses').value)))||(a==='deleteAnalysis'&&!get('analyses').value)||(a==='preview'&&!q?.items.length)||(['remove','up','down'].includes(a)&&i<0)||(a==='up'&&i===0)||(a==='down'&&i===q?.items.length-1);}
-  }
-  function previewSequence(){
-    invalidate();const d=library.read(),q=d.sequences.find(x=>x.name===get('list').value);if(!q?.items.length)throw Error('Añade al menos un análisis guardado.');
-    const pages=[];for(const n of q.items){const a=d.analyses.find(x=>x.name===n);let scoped;try{scoped=api.scopeMatch(snapshot,a.sets);}catch(e){throw Error(n+': '+e.message);}
-      const body=v21170ReportHTML(scoped,scopeText(a.sets),a.kind);for(const page of v21172ReportPages(body)){pages.push(`<section class="vc172-page">${page}</section>`);if(pages.length>60)throw Error('Máximo 60 páginas por secuencia. Divide el informe.');}}
-    markup=`<div class="vc172-document" data-report-kind="sequence">${pages.join('')}</div>`;filename=scoutSafeFilename(`${snapshot.date||'partido'}_${q.name}_Print_Sequence`);frame.srcdoc=html(markup,revision);status.textContent=`${q.name} · ${q.items.length} análisis · ${pages.length} páginas previstas · Instantánea`;
-  }
-  function switchMode(next){mode=next;invalidate();editor.hidden=mode!=='sequence';scopeField.hidden=kindField.hidden=mode==='sequence';dialog.querySelector('#vc21170-title').textContent=mode==='sequence'?'Print Sequence':'Match Report';for(const b of dialog.querySelectorAll('.vc172-tabs button'))b.setAttribute('aria-pressed',String(b.dataset.report===mode));if(mode==='single')render();else{try{refreshLibrary();status.textContent='Selecciona una secuencia y pulsa Vista previa.';}catch(e){status.textContent=e.message;}}}
-
-  const html=(body,version=0)=>`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Volley Coach · Match Report</title><style>body{margin:0;background:#e6edf5} @page{size:A4 portrait;margin:8mm}.vc172-page{margin:12px auto;width:1180px;background:white;box-shadow:0 1px 5px #789}.vc172-document{width:max-content;min-width:100%}@media print{body{background:white}.vc172-document{width:auto;min-width:0}.vc172-page{margin:0;box-shadow:none;width:1180px;zoom:.61;break-after:page;break-inside:avoid}.vc172-page:last-child{break-after:auto}}</style></head><body data-report-revision="${version}">${body}</body></html>`;
-  function render(){
-    const all=dialog.querySelector('[name=vc21170-scope]:checked').value==='all';checks.forEach(c=>c.disabled=all||busy);
-    markup='';revision++;enable(false);frame.srcdoc='';if(!api)return;
-    try{
-      const selected=all?null:checks.filter(c=>c.checked).map(c=>Number(c.dataset.reportSet));
-      const scoped=api.scopeMatch(snapshot,selected),label=all?'Partido completo':'Sets '+scoped.sets.map(s=>s.number).join(', ');
-      const kind=kindSelect.value;markup=v21170ReportHTML(scoped,label,kind);filename=scoutSafeFilename(`${snapshot.date||'partido'}_${snapshot.opponent||'rival'}_${({match:'Match_Report',p2:'FIVB_P2',play:'Play_by_Play'})[kind]}_${all?'completo':scoped.sets.map(s=>s.number).join('-')}`);
-      frame.srcdoc=html(markup,revision);status.textContent=label+' · '+scoped.sets.length+' sets · '+scoped.sets.reduce((n,s)=>n+s.rallies.length,0)+' rallies cerrados · Instantánea';
-    }catch(error){status.textContent=String(error?.message||error);}
-  }
-  frame.addEventListener('load',()=>enable(!!markup&&frame.contentDocument?.body?.dataset.reportRevision===String(revision)&&!!frame.contentDocument?.querySelector('.v757-report')));
-  dialog.addEventListener('change',event=>{if(busy)return;if(mode==='single'){render();return;}if(!editor.contains(event.target))return;if(event.target===get('list')){invalidate();status.textContent='Pulsa Vista previa para generar la secuencia.';}if(event.target.tagName==='SELECT')try{refreshLibrary();}catch(e){status.textContent=e.message;}});
-  dialog.addEventListener('click',async event=>{
-    const button=event.target.closest('button'),action=button?.dataset.report,seq=button?.dataset.seqAction;
-    if(seq){if(busy||!api)return;try{const current=get('list').value,item=get('items').value,analysis=get('analyses').value;
-      if(seq==='preview'){previewSequence();return;}
-      if(seq==='saveAnalysis'){const sets=selectedScope();api.scopeMatch(snapshot,sets);library.change(seq,{name:get('analysisName').value,kind:kindSelect.value,sets});refreshLibrary(current,item,get('analysisName').value.trim().normalize('NFC'));get('analysisName').value='';}
-      else if(seq==='deleteAnalysis'){library.change(seq,{name:analysis});refreshLibrary(current,item);}
-      else if(seq==='new'){const n=get('name').value;library.change(seq,{name:n});refreshLibrary(n.trim().normalize('NFC'));}
-      else if(seq==='rename'){const n=get('name').value;library.change(seq,{name:current,next:n});refreshLibrary(n.trim().normalize('NFC'),item);}
-      else if(seq==='delete'){if(!window.confirm('¿Eliminar esta secuencia? Los análisis guardados se conservan.'))return;library.change(seq,{name:current});refreshLibrary();}
-      else {library.change(seq,{name:current,item:seq==='add'?analysis:item});refreshLibrary(current,seq==='add'?analysis:item);}
-      invalidate();status.textContent='Biblioteca actualizada. Pulsa Vista previa para generar la secuencia.';
-    }catch(e){status.textContent=String(e?.message||e);}return;}
-    if(!action)return;if(['single','sequence'].includes(action)){if(!busy&&api&&mode!==action)switchMode(action);return;}
-    if(action==='close'){dialog.close();dialog.remove();return;}
-    if(!markup||busy)return;
-    if(action==='print'){frame.contentWindow?.focus();frame.contentWindow?.print();return;}
-    if(action==='html'){scoutDownloadBlob(html(markup),'text/html;charset=utf-8',filename+'.html');return;}
-    busy=true;kindSelect.disabled=true;editor.inert=true;enable(false);dialog.querySelectorAll('[name=vc21170-scope]').forEach(x=>x.disabled=true);checks.forEach(x=>x.disabled=true);
-    try{
-      if(action==='pdf')await v21170SavePDF(markup,filename+'.pdf');
-      else if(action==='jpeg'){
-        if(!window.html2canvas)throw Error('Motor de imagen no disponible');
-        if(frame.contentDocument?.querySelector('.v757-report')?.scrollHeight>12000)throw Error('Informe demasiado largo para una sola imagen. Utiliza PDF o selecciona menos sets.');
-        const canvas=await v757Canvas(markup,1180,1.45),blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.94));
-        if(!blob)throw Error('No se pudo crear la imagen');scoutDownloadBlob(blob,'image/jpeg',filename+'.jpg');
-      }
-    }catch(error){status.textContent='Exportación: '+String(error?.message||error);}
-    finally{busy=false;editor.inert=false;kindSelect.disabled=false;dialog.querySelectorAll('[name=vc21170-scope]').forEach(x=>x.disabled=false);const all=dialog.querySelector('[name=vc21170-scope]:checked').value==='all';checks.forEach(x=>x.disabled=all);enable(!!markup);}
-  });
-  try{api=await v20750EnsureReportLayout();if(typeof api.scopeMatch!=='function')throw Error('Recarga Volley Coach para actualizar el módulo de informes.');if(dialog.isConnected)render();}
-  catch(error){status.textContent=String(error?.message||error);}
-  return false;
+  const workspace=window.VC_PRINT_WORKSPACE_21173;
+  if(!workspace||typeof workspace.open!=='function'){alert('Recarga Volley Coach para actualizar el módulo de informes.');return false;}
+  return workspace.open(id,{scoutArr,scoutSession,scoutExportMatch,esc,EQUIPOS,equipoActivo,v21170ReportHTML,v21172ReportPages,scoutSafeFilename,scoutDownloadBlob,v21170SavePDF,v757Canvas,v20750EnsureReportLayout});
 };
 window.scoutV757ExportAnalysisPDF=async function(id){
   const m=scoutExportMatch(id);
