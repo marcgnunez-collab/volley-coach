@@ -251,5 +251,6 @@
  "vc21153-chart-interactive.test.cjs",
  "vc21154-chart-options.test.cjs",
  "vc21160-screen-composition.test.cjs",
- "vc21161-saved-layouts.test.cjs"
+ "vc21161-saved-layouts.test.cjs",
+ "vc21162-last-hits.test.cjs"
 ]
