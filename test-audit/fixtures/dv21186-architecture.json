@@ -1,0 +1,22 @@
+[
+  {
+    "active": " function historicalProjection(api,context,{includePlayers=true}={}){\n",
+    "original": " function historicalProjection(api,context){\n"
+  },
+  {
+    "active": "  const base={rallies:[],contacts:[]},ids=new Set(),identityContacts=[];\n",
+    "original": "  const base={rallies:[],contacts:[]},ids=new Set();\n"
+  },
+  {
+    "active": "   if(includePlayers&&context.team==='ours'&&rotation!=='')identityContacts.push(p.base.contacts);\n",
+    "original": ""
+  },
+  {
+    "active": "  // Lazy, per-projection catalogue. Include the whole selection, even if a\n  // reference rotation hides every contact of a known player.\n  if(!includePlayers)return {base};\n  let players;return {base,historicalPlayers:()=>players??=(historicalPlayerGroups(context,rotation===''?base.contacts:identityContacts.flat()).filter(g=>g.key!=='unknown').map(g=>({...g,token:'H:'+encodeURIComponent(g.key)})))};\n",
+    "original": "  return {base};\n"
+  },
+  {
+    "active": "   try{projection=historicalProjection(win.VC_DATA_ENGINE_1938,context,{includePlayers:state.space==='worksheets'});const reference=win.VC_ANALYSIS_OPERATIONS_20525?.reference;\n",
+    "original": "   try{projection=historicalProjection(win.VC_DATA_ENGINE_1938,context);const reference=win.VC_ANALYSIS_OPERATIONS_20525?.reference;\n"
+  }
+]

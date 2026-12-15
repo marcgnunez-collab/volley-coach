@@ -88,18 +88,22 @@
  }
  // Historical contexts share the existing normalizer and filter. Never merge raw
  // sets or invent a match ID. Original source indexes and match IDs stay intact.
- function historicalProjection(api,context){
+ function historicalProjection(api,context,{includePlayers=true}={}){
   if(!['ours','opponent'].includes(context?.team)||!Array.isArray(context.matches))throw Error('Contexto histórico inválido');
   historicalTeamScope(context);
   const rotation=context.referenceRotation??'';if(rotation!==''&&!/^[1-6]$/.test(String(rotation)))throw Error('Rotación histórica inválida');
-  const base={rallies:[],contacts:[]},ids=new Set();
+  const base={rallies:[],contacts:[]},ids=new Set(),identityContacts=[];
   for(const match of context.matches){const id=val(match?.id);if(!id||ids.has(id))throw Error('Identidad de partido ambigua');ids.add(id);
    const p=baseProjection(api,match,{team:context.team});if(!p||p.model.matchId!==id)throw Error('No se pudo normalizar el partido '+id);
+   if(includePlayers&&context.team==='ours'&&rotation!=='')identityContacts.push(p.base.contacts);
    if(rotation===''){for(const field of Object.keys(base))for(const row of p.base[field])base[field].push(row);continue;}
    const keys=new Set();for(const r of p.base.rallies)if(r.ownRotation===Number(rotation)){keys.add(r.key);base.rallies.push(r);}
    for(const c of p.base.contacts)if(keys.has(c.rallyKey))base.contacts.push(c);
   }
-  return {base};
+  // Lazy, per-projection catalogue. Include the whole selection, even if a
+  // reference rotation hides every contact of a known player.
+  if(!includePlayers)return {base};
+  let players;return {base,historicalPlayers:()=>players??=(historicalPlayerGroups(context,rotation===''?base.contacts:identityContacts.flat()).filter(g=>g.key!=='unknown').map(g=>({...g,token:'H:'+encodeURIComponent(g.key)})))};
  }
  function pointSummary(rallies,team,historical=false){
   const valid=arr(rallies).filter(r=>r.closed),known=historical?valid.filter(r=>['ours','opponent'].includes(r.winner)&&['ours','opponent'].includes(r.serving)):valid,k1=known.filter(r=>r.serving&&r.serving!==team),k2=known.filter(r=>r.serving===team);
@@ -503,7 +507,7 @@
    node.querySelector('#vc19310-sample').textContent=`Selección ordenada · ${context.referenceRotation?'R'+context.referenceRotation+' del equipo seleccionado':'todas las rotaciones'} · todos los sets y fases · sin modificar el scouting`;
    const body=node.querySelector('#vc19310-body');body.dataset.vc19314Signature='';
    const header=`<div class="vc-ds-actions"><button type="button" data-vc21181="edit">Modificar selección y orden</button><button type="button" data-vc21181="exit">Volver a partido individual</button><label>Rotación del equipo seleccionado <select data-vc21182-rotation aria-label="Rotación del equipo seleccionado">${rotations.map(([v,label])=>`<option value="${v}"${v===context.referenceRotation?' selected':''}>${v?label:'Todas'}</option>`).join('')}</select></label></div><p class="vc19310-note">Disponible: Resumen, Fundamentos, Worksheet libre acumulado y Chart Analysis (gráficos e impresión estadística). Rivales solo total; las herramientas restantes todavía requieren un partido individual. ${context.matches.map(m=>esc(m.date||'')+' · '+esc(m.opponent||m.id)).join(' / ')}</p>`;
-   try{projection=historicalProjection(win.VC_DATA_ENGINE_1938,context);const reference=win.VC_ANALYSIS_OPERATIONS_20525?.reference;
+   try{projection=historicalProjection(win.VC_DATA_ENGINE_1938,context,{includePlayers:state.space==='worksheets'});const reference=win.VC_ANALYSIS_OPERATIONS_20525?.reference;
     const charts=win.VC_WORKSHEETS_19318;if(state.space==='charts'&&charts&&!historicalChartState){historicalChartState={};charts.chartState(historicalChartState).group='match';}if(state.space==='worksheets'&&!historicalWorksheetState)historicalWorksheetState={};
     body.innerHTML=header+(!context.matches.length?'<p>La selección ya no contiene partidos. Modifícala para continuar.</p>':state.space==='charts'?charts?.render?.({space:'charts',ctx,projection,state:historicalChartState,win})?.html||'<p>Chart Analysis no disponible.</p>':state.space==='worksheets'?charts?.render?.({space:'worksheets',ctx,projection,state:historicalWorksheetState,win})?.html||'<p>Worksheet no disponible.</p>':state.space==='match'?matchView(ctx,projection,win):typeof reference==='function'?referenceSkillsView(ctx,projection,state,reference).html:'<p>Motor estadístico no disponible.</p>');
    }catch(error){body.innerHTML=header+'<p>'+esc(error.message)+'</p>';}
