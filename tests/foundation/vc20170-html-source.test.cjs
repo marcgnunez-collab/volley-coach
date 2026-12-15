@@ -8,6 +8,7 @@ const digest=s=>crypto.createHash('sha256').update(s).digest('hex');
 // Keep the migration digest frozen. Reverse only explicitly approved
 // asset-specific cache-key changes before the usual release normalization.
 const nativeLayoutUrls=[
+ ['./193-vc19312-video-scoreboard.js?v=19.3.14&amp;rev=21.18.30','./193-vc19312-video-scoreboard.js?v=19.3.14&amp;rev=20.7.27'],
  ['./099-vc158-bench-runtime.js?v=16.0.2.1&amp;rev=20.7.18&amp;historical=21.18.4','./099-vc158-bench-runtime.js?v=16.0.2.1&amp;rev=20.7.18'],
  ['./106-vc16033-scouting-clips.js?v=19.2.4&amp;rev=21.18.25','./106-vc16033-scouting-clips.js?v=19.2.4'],
  ['./162-vc1830-video-workspaces.js?v=18.4.3&amp;rev=21.18.25','./162-vc1830-video-workspaces.js?v=18.4.3&amp;rev=20.15.1'],
