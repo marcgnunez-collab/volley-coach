@@ -131,7 +131,9 @@
       </label>
       <label id="live-delay-local-camera-field" class="live-delay-field camera">
         <span>Cámara local</span>
-        <select id="live-delay-camera"></select>
+        <select id="live-delay-camera"><option value="">Cámara predeterminada</option></select>
+        <button type="button" class="ghost" id="live-delay-camera-refresh">Actualizar cámaras</button>
+        <small id="live-delay-camera-note" role="status">Selecciona la cámara antes de iniciar. Para cambiarla, finaliza REC y detén la captura.</small>
       </label>
       <label class="live-delay-field">
         <span>Retraso</span>

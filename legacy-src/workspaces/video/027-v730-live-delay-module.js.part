@@ -27,6 +27,7 @@ const state={
   prunePending:false,
   cameraReady:false,
   lastCameraId:'',
+  cameraListRevision:0,
   streamStartedAt:0,
   generation:0,
   chunkSerial:Promise.resolve(),
@@ -157,7 +158,15 @@ function loadPrefs(){
     state.autoRecovery=x.autoRecovery!==false;
   }catch(_){}
 }
+function cameraSelectionLocked(){
+  if(state.running||state.starting)return true;
+  try{const r=window.vcRecordingDiagnostics?.();return !!(r?.active||r?.stopping);}catch(_){return true;}
+}
 function updateUi(){
+  const locked=cameraSelectionLocked();
+  for(const id of ['live-delay-camera','live-delay-source','live-delay-camera-refresh']){
+    const el=$(id);if(el)el.disabled=locked;
+  }
   if($('live-delay-quality')){
     $('live-delay-quality').value=state.qualityProfile;
     $('live-delay-quality').disabled=state.running||state.starting;
@@ -198,14 +207,43 @@ function updateUi(){
   $('live-delay-resume')?.classList.toggle('hidden',!state.autoplayBlocked);
 }
 
+// Keep the device preference independent of the transient device list. A missing
+// explicit camera remains selected until the operator chooses another one.
+function renderCameraOptions(sel,devices){
+  const rows=[{id:'',label:'Cámara predeterminada'}],seen=new Set(['']);
+  for(const d of devices){
+    if(d.kind!=='videoinput'||typeof d.deviceId!=='string'||seen.has(d.deviceId))continue;
+    seen.add(d.deviceId);rows.push({id:d.deviceId,label:d.label||`Cámara ${rows.length}`});
+  }
+  if(state.lastCameraId&&!seen.has(state.lastCameraId))rows.push({id:state.lastCameraId,label:'Cámara seleccionada (no detectada)'});
+  sel.replaceChildren(...rows.map(row=>{const option=document.createElement('option');option.value=row.id;option.textContent=row.label;return option;}));
+  sel.value=state.lastCameraId;
+  return rows.length-1-(state.lastCameraId&&!seen.has(state.lastCameraId)?1:0);
+}
 async function populateCameras(){
-  const sel=$('live-delay-camera');if(!sel||!navigator.mediaDevices?.enumerateDevices)return;
+  const sel=$('live-delay-camera'),note=$('live-delay-camera-note');if(!sel)return false;
+  const revision=++state.cameraListRevision,generation=state.generation;
+  const current=()=>revision===state.cameraListRevision&&generation===state.generation&&$('live-delay-camera')===sel;
   try{
-    const devices=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
-    if(!devices.length){sel.innerHTML='<option value="">Cámara predeterminada</option>';return}
-    sel.innerHTML=devices.map((d,i)=>`<option value="${String(d.deviceId).replace(/"/g,'&quot;')}">${d.label||`Cámara ${i+1}`}</option>`).join('');
-    if(state.lastCameraId&&devices.some(d=>d.deviceId===state.lastCameraId))sel.value=state.lastCameraId;
-  }catch(_){}
+    if(!navigator.mediaDevices?.enumerateDevices)throw Error('enumerateDevices unavailable');
+    const devices=await navigator.mediaDevices.enumerateDevices();
+    if(!current())return false;
+    const count=renderCameraOptions(sel,devices);
+    if(note)note.textContent=count?`${count} cámara(s) identificadas. Los nombres pueden aparecer tras autorizar el acceso.`:'Sin cámaras identificadas. Puedes solicitar la predeterminada.';
+    return true;
+  }catch(_){
+    if(!current())return false;
+    // Do not discard a previously identified camera on a transient API failure.
+    if(!Array.from(sel.options).some(o=>o.value===state.lastCameraId))renderCameraOptions(sel,[]);
+    sel.value=state.lastCameraId;
+    if(note)note.textContent='No se pudo actualizar la lista. Se conserva la selección.';
+    return false;
+  }
+}
+function selectLocalCamera(sel){
+  if(cameraSelectionLocked()) {sel.value=state.lastCameraId;return false;}
+  if(!Array.from(sel.options).some(o=>o.value===sel.value))return false;
+  state.lastCameraId=sel.value;savePrefs();return true;
 }
 // A bounded telemetry ring: no video frames or personal data leave the browser.
 function resetProTelemetry(){
@@ -710,7 +748,7 @@ async function requestStream(){
     /* Use cloned tracks so stopping Live Delay does not kill the remote WebRTC receiver. */
     return new MediaStream(tracks.map(t=>t.clone()));
   }
-  const sel=$('live-delay-camera'),deviceId=sel?.value||state.lastCameraId||'';
+  const deviceId=state.lastCameraId;
   const q=quality();
   const videoConstraints=deviceId?{
     deviceId:{exact:deviceId},
@@ -719,17 +757,14 @@ async function requestStream(){
     facingMode:{ideal:'environment'},
     width:{ideal:q.width},height:{ideal:q.height},frameRate:{ideal:q.fps,max:q.fps}
   };
-  try{
-    return await navigator.mediaDevices.getUserMedia({video:videoConstraints,audio:false});
-  }catch(err){
-    // An unplugged/repaired USB camera can have a new deviceId. Retry using
-    // the default camera, but never retry a permission denial.
-    if(!deviceId||!['NotFoundError','OverconstrainedError','DevicesNotFoundError'].includes(err?.name))throw err;
-    state.lastCameraId='';
-    if(sel)sel.value='';
-    const fallback={facingMode:{ideal:'environment'},width:{ideal:q.width},height:{ideal:q.height},frameRate:{ideal:q.fps,max:q.fps}};
-    return navigator.mediaDevices.getUserMedia({video:fallback,audio:false});
+  // No fallback to a different camera if an explicit device disappears.
+  const captured=await navigator.mediaDevices.getUserMedia({video:videoConstraints,audio:false});
+  const actual=captured?.getVideoTracks?.()[0]?.getSettings?.().deviceId;
+  if(deviceId&&actual&&actual!==deviceId){
+    captured.getTracks?.().forEach(t=>t.stop());
+    throw Error('La cámara recibida no coincide con la seleccionada.');
   }
+  return captured;
 }
 async function startRecorder(){
   const generation=state.generation,raw=state.stream;
@@ -849,7 +884,7 @@ window.startLiveDelay=async function(){
     if(!current())return;
     const track=state.stream.getVideoTracks()[0];
     if(sourceMode!=='remote'){
-      state.lastCameraId=track?.getSettings?.().deviceId||$('live-delay-camera')?.value||'';
+      state.lastCameraId=track?.getSettings?.().deviceId||state.lastCameraId;
       await populateCameras();
       if(!current())return;
       if(state.lastCameraId&&$('live-delay-camera'))$('live-delay-camera').value=state.lastCameraId;
@@ -1069,7 +1104,7 @@ window.liveDelayTogglePause=function(){
 };
 window.openLiveDelay=async function(context='training'){
   state.context=context==='scouting'?'scouting':'training';
-  loadPrefs();updateUi();
+  if(!state.running&&!state.starting)loadPrefs();updateUi();
   $('live-delay-modal')?.classList.add('open');
   updateMetrics();
   await populateCameras();
@@ -1152,6 +1187,19 @@ window.liveDelayDiagnostics=function(){
   };
 };
 
+// The existing settings dialog is the single camera-selection owner.
+document.addEventListener('change',event=>{
+  const el=event.target;
+  if(el?.id==='live-delay-camera')selectLocalCamera(el);
+  if(el?.id==='live-delay-source'&&cameraSelectionLocked()){
+    let mode=state.sourceMode;
+    if(!state.running&&!state.starting){try{mode=window.vcRecordingDiagnostics?.()?.sourceKind||mode;}catch(_){}}
+    el.value=mode==='remote'?'remote':'local';event.stopImmediatePropagation();
+  }
+},true);
+document.addEventListener('click',event=>{
+  if(event.target?.closest?.('#live-delay-camera-refresh')&&!cameraSelectionLocked())void populateCameras();
+});
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='hidden'&&state.running){
     setStatus('<b>Live Delay sigue activo.</b> Mantén esta pestaña visible para una reproducción retrasada estable.','warn');
