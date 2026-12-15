@@ -439,7 +439,7 @@
  }
  function mount(win){const doc=win.document;const view=doc.getElementById('scout-analysis');if(!view||view.dataset.vc19310Mounted)return;
   view.dataset.vc19310Mounted='1';const state=initialState();let node=null,initialized=false,paintTimer=null,ctx=null,projection=null,filteredRallies=[],legacyRallies=[],watcher=null;
-  let worksheetRefreshPending=false;let historicalVisible=false;const historicalControls=new Map();
+  let worksheetRefreshPending=false;let historicalVisible=false;let historicalChartState=null;const historicalControls=new Map();
   function historicalMode(active){
    if(active){for(const control of view.querySelectorAll('.vc157-filterbar select,.vc157-filterbar button,#vc157-official,#vc157-propdf,[data-vc19310-command="official"],[data-vc19310-command="advanced"]')){if(!historicalControls.has(control))historicalControls.set(control,control.disabled);control.disabled=true;}}
    else{for(const [control,disabled] of historicalControls)control.disabled=disabled;historicalControls.clear();}
@@ -491,19 +491,20 @@
    const source=doc.getElementById('vc157-sample');if(source){watcher=new win.MutationObserver(delay);watcher.observe(source,{childList:true,subtree:true,characterData:true});}
    return true;}
   function paintHistorical(context){
-   if(!historicalVisible)state.historicalRotation='';
+   if(!historicalVisible){state.historicalRotation='';historicalChartState=null;}
    context={...context,referenceRotation:state.historicalRotation||''};
    historicalVisible=true;historicalMode(true);ctx=context;projection=null;filteredRallies=[];legacyRallies=[];state.selected=null;state.selections={};state.analysisIdentity=null;node._vc19310VideoKeys=[];
-   if(!['match','skills'].includes(state.space))state.space='match';
+   if(!['match','skills','charts'].includes(state.space))state.space='match';
    win.VC_VIDEO_MONTAGE_19317?.unmount?.(win);win.VC_INTEGRATED_VIDEO_19314?.park?.(win);
-   showNavigation();node.querySelectorAll('[data-vc193194-group]').forEach(b=>b.disabled=!['overview','skills'].includes(b.dataset.vc193194Group));node.querySelectorAll('[data-vc19310-space]').forEach(b=>b.disabled=!['match','skills'].includes(b.dataset.vc19310Space));node.querySelector('.vc193194-selection-dock').hidden=true;
+   showNavigation();node.querySelectorAll('[data-vc193194-group]').forEach(b=>b.disabled=!['overview','skills','reports'].includes(b.dataset.vc193194Group));node.querySelectorAll('[data-vc19310-space]').forEach(b=>b.disabled=!['match','skills','charts'].includes(b.dataset.vc19310Space));node.querySelector('.vc193194-selection-dock').hidden=true;
    node.querySelector('[data-vc21160-action=back]').hidden=true;
    node.querySelector('#vc19310-match-label').textContent=`Histórico · ${context.matches.length} partidos · ${context.team==='ours'?'Equipo seleccionado':'Rivales (total)'}`;
    node.querySelector('#vc19310-sample').textContent=`Selección ordenada · ${context.referenceRotation?'R'+context.referenceRotation+' del equipo seleccionado':'todas las rotaciones'} · todos los sets y fases · sin modificar el scouting`;
    const body=node.querySelector('#vc19310-body');body.dataset.vc19314Signature='';
-   const header=`<div class="vc-ds-actions"><button type="button" data-vc21181="edit">Modificar selección y orden</button><button type="button" data-vc21181="exit">Volver a partido individual</button><label>Rotación del equipo seleccionado <select data-vc21182-rotation aria-label="Rotación del equipo seleccionado">${rotations.map(([v,label])=>`<option value="${v}"${v===context.referenceRotation?' selected':''}>${v?label:'Todas'}</option>`).join('')}</select></label></div><p class="vc19310-note">Disponible: Resumen y Fundamentos (jugadores del equipo seleccionado; rivales solo total). Las otras herramientas todavía requieren un partido individual. ${context.matches.map(m=>esc(m.date||'')+' · '+esc(m.opponent||m.id)).join(' / ')}</p>`;
+   const header=`<div class="vc-ds-actions"><button type="button" data-vc21181="edit">Modificar selección y orden</button><button type="button" data-vc21181="exit">Volver a partido individual</button><label>Rotación del equipo seleccionado <select data-vc21182-rotation aria-label="Rotación del equipo seleccionado">${rotations.map(([v,label])=>`<option value="${v}"${v===context.referenceRotation?' selected':''}>${v?label:'Todas'}</option>`).join('')}</select></label></div><p class="vc19310-note">Disponible: Resumen, Fundamentos y Chart Analysis (gráficos e impresión estadística). Rivales solo total; las herramientas restantes todavía requieren un partido individual. ${context.matches.map(m=>esc(m.date||'')+' · '+esc(m.opponent||m.id)).join(' / ')}</p>`;
    try{projection=historicalProjection(win.VC_DATA_ENGINE_1938,context);const reference=win.VC_ANALYSIS_OPERATIONS_20525?.reference;
-    body.innerHTML=header+(!context.matches.length?'<p>La selección ya no contiene partidos. Modifícala para continuar.</p>':state.space==='match'?matchView(ctx,projection,win):typeof reference==='function'?referenceSkillsView(ctx,projection,state,reference).html:'<p>Motor estadístico no disponible.</p>');
+    const charts=win.VC_WORKSHEETS_19318;if(state.space==='charts'&&charts&&!historicalChartState){historicalChartState={};charts.chartState(historicalChartState).group='match';}
+    body.innerHTML=header+(!context.matches.length?'<p>La selección ya no contiene partidos. Modifícala para continuar.</p>':state.space==='charts'?charts?.render?.({space:'charts',ctx,projection,state:historicalChartState,win})?.html||'<p>Chart Analysis no disponible.</p>':state.space==='match'?matchView(ctx,projection,win):typeof reference==='function'?referenceSkillsView(ctx,projection,state,reference).html:'<p>Motor estadístico no disponible.</p>');
    }catch(error){body.innerHTML=header+'<p>'+esc(error.message)+'</p>';}
   }
   function paint(){if(!view.classList.contains('active')){win.VC_VIDEO_MONTAGE_19317?.unmount?.(win);win.VC_INTEGRATED_VIDEO_19314?.park?.(win);return;}if(!build())return;if(state.advanced||view.classList.contains('vc1930-active')){win.VC_VIDEO_MONTAGE_19317?.unmount?.(win);win.VC_INTEGRATED_VIDEO_19314?.park?.(win);return;}
@@ -581,11 +582,12 @@
   view.addEventListener('click',e=>{const b=e.target.closest(state.space==='court'?'button,[data-vc193195-path]':state.space==='charts'?'button,[data-chart-hit]':'button');if(!b||!node?.contains(b))return;
    if(historicalVisible){
     if(b.dataset.vc19310Command==='refresh'){paint();return;}
-    if(b.dataset.vc21181==='edit'){state.historicalRotation='';win.VC_V156_HISTORY?.editAnalysis?.();return;}
-    if(b.dataset.vc21181==='exit'){state.historicalRotation='';win.VC_V156_HISTORY?.endAnalysis?.();state.space='match';paint();return;}
+    if(b.dataset.vc21181==='edit'){historicalChartState=null;state.historicalRotation='';win.VC_V156_HISTORY?.editAnalysis?.();return;}
+    if(b.dataset.vc21181==='exit'){historicalChartState=null;state.historicalRotation='';win.VC_V156_HISTORY?.endAnalysis?.();state.space='match';paint();return;}
     if(b.dataset.vc193194Skill){state.skill=b.dataset.vc193194Skill;state.space='skills';paint();return;}
-    const next=b.dataset.vc19310Space||(b.dataset.vc193194Group==='overview'?'match':b.dataset.vc193194Group==='skills'?'skills':'');
-    if(['match','skills'].includes(next)){state.space=next;paint();return;}
+    if(state.space==='charts'&&historicalChartState&&projection){const a=win.VC_WORKSHEETS_19318?.handleClick?.({button:b,state:historicalChartState,node,ctx,projection,win,status:setStatus});if(a?.handled){if(a.repaint)paint();return;}}
+    const next=b.dataset.vc19310Space||(b.dataset.vc193194Group==='overview'?'match':b.dataset.vc193194Group==='skills'?'skills':b.dataset.vc193194Group==='reports'?'charts':'');
+    if(['match','skills','charts'].includes(next)){state.space=next;paint();return;}
     setStatus('Esta herramienta requiere un partido individual. Sal del contexto histórico para utilizarla.');return;
    }
    const action=b.dataset.vc21160Action,tool=b.dataset.tool;
@@ -700,10 +702,10 @@
   view.addEventListener('toggle',e=>{if(state.space==='distribution'&&e.target?.matches?.('.vc193161-advanced')){
    const container=state.vc193161;if(container)container.advanced=e.target.open;
   }},true);
-  view.addEventListener('input',e=>{if(state.space==='charts'&&node?.contains(e.target)&&e.target?.dataset?.chartOption&&e.target.type==='text'){win.VC_WORKSHEETS_19318?.chartOptionChange?.({target:e.target,state,node});return;}if(state.space==='video'&&e.target?.matches?.('[data-vc19314-search]'))win.VC_INTEGRATED_VIDEO_19314?.filterCodes?.(node,e.target.value);});
+  view.addEventListener('input',e=>{if(state.space==='charts'&&node?.contains(e.target)&&e.target?.dataset?.chartOption&&e.target.type==='text'){win.VC_WORKSHEETS_19318?.chartOptionChange?.({target:e.target,state:historicalVisible?historicalChartState:state,node});return;}if(state.space==='video'&&e.target?.matches?.('[data-vc19314-search]'))win.VC_INTEGRATED_VIDEO_19314?.filterCodes?.(node,e.target.value);});
   view.addEventListener('input',e=>{if(state.space==='composition'&&e.target.matches?.('[data-vc21161-name]'))state.compositionName=e.target.value;});
   view.addEventListener('change',e=>{const t=e.target;if(!t)return;
-   if(historicalVisible){if(node?.contains(t)&&t.hasAttribute('data-vc21182-rotation')){state.historicalRotation=/^[1-6]$/.test(t.value)?t.value:'';paint();node.querySelector('[data-vc21182-rotation]')?.focus();return;}if(['vc157-match','vc157-team','vc157-set','vc157-phase','vc157-rotation'].includes(t.id)){win.VC_V156_HISTORY?.endAnalysis?.();state.space='match';delay();}return;}
+   if(historicalVisible){if(state.space==='charts'&&historicalChartState&&node?.contains(t)&&t.closest?.('.vc2150-chart')){const charts=win.VC_WORKSHEETS_19318;if(t.dataset?.chartOption)charts?.chartOptionChange?.({target:t,state:historicalChartState,node});else if(charts?.chartChange?.({target:t,state:historicalChartState,ctx}))paint();return;}if(node?.contains(t)&&t.hasAttribute('data-vc21182-rotation')){state.historicalRotation=/^[1-6]$/.test(t.value)?t.value:'';paint();node.querySelector('[data-vc21182-rotation]')?.focus();return;}if(['vc157-match','vc157-team','vc157-set','vc157-phase','vc157-rotation'].includes(t.id)){win.VC_V156_HISTORY?.endAnalysis?.();state.space='match';delay();}return;}
    if(state.space==='composition'&&t.closest?.('.vc21160-composition')){if(t.matches('[data-vc21161-choice]')){state.compositionChoice=t.value;state.compositionName=t.value;paint();node.querySelector('[data-vc21161-choice]')?.focus({preventScroll:true});}return;}
    if(node?.contains(t)&&state.space==='atlas'&&['skill','player','evaluation','field'].includes(t.dataset?.vc2130Filter)){const key=t.dataset.vc2130Filter;state.atlas[key]=t.value;if(key==='skill')state.atlas.player='';state.atlas.selection=null;state.selected=null;paint();return;}
    if(node?.contains(t)&&state.space==='worksheets'&&t.dataset?.vc19318Import!==undefined){win.VC_WORKSHEETS_19318?.handleFile?.({target:t,state,win,status:setStatus});return;}
