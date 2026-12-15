@@ -60,3 +60,9 @@ test('the same generated workspace keeps native recording and camera adapters in
  assert.match(workspaces,/root\.v117ReviewStartLive\(\)/);assert.match(workspaces,/root\.v117ReviewStopLive\(\)/);assert.match(workspaces,/if\(recording.active\|\|recording.stopping\)/);
  for(const part of [layout,reliability,workspaces])assert.doesNotMatch(part,/new MediaRecorder\(|getUserMedia\(|indexedDB\.open\(/);
 });
+
+test('timeline keeps late-match markers rather than truncating at 500',async()=>{
+ const {normalizeMarkers}=await import('../../src/features/video/runtime/timeline-markers.mjs');
+ const items=normalizeMarkers(Array.from({length:750},(_,i)=>({key:String(i),range:{center:i*5}})),x=>x.range);
+ assert.equal(items.length,750);assert.equal(items.at(-1).time,3745);
+});

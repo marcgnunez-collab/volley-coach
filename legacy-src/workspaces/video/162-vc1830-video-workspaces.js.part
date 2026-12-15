@@ -66,7 +66,7 @@
     <p id="vc183-note" class="vc183-note" role="status" aria-live="polite">Inicia la cámara para ver LIVE y DELAY conectados. La grabación REC es independiente.</p>`;
    main.appendChild(controls);
    const timeline=doc.createElement('section');timeline.id='vc183-timeline';timeline.className='vc183-timeline';
-   timeline.innerHTML=`<div class="vc183-timeline-head"><div><span>TIME LINE PRO</span><h3>Rallies y acciones vinculados</h3><p>Selecciona una marca para abrir el momento asociado al vídeo cargado.</p></div><div class="vc183-timeline-filters"><label>Mostrar<select id="vc183-mark-filter"><option value="all">Todas</option><option value="rally">Rallies</option><option value="ataque">Ataques</option><option value="saque">Saques</option><option value="recepcion">Recepciones</option></select></label><span id="vc183-mark-count">0 referencias</span></div></div><div class="vc183-marker-rail" id="vc183-marker-rail" aria-label="Marcas de vídeo"></div><div id="vc183-marker-list" class="vc183-marker-list"></div><p class="vc183-timeline-help">Las marcas solo aparecen cuando el scouting contiene referencias temporales. Sin vídeo sincronizado no se puede reproducir la jugada.</p>`;
+   timeline.innerHTML=`<div class="vc183-timeline-head"><div><span>TIME LINE PRO</span><h3>Rallies y acciones vinculados</h3><p>Selecciona una marca para abrir el momento asociado al vídeo cargado.</p></div><div class="vc183-timeline-filters"><label>Mostrar<select id="vc183-mark-filter"><option value="all">Todas</option><option value="rally">Rallies</option><option value="ataque">Ataques</option><option value="saque">Saques</option><option value="recepcion">Recepciones</option></select></label><span id="vc183-mark-count">0 referencias</span></div></div><div class="vc183-marker-rail" id="vc183-marker-rail" aria-label="Marcas de vídeo"></div><div id="vc183-marker-list" class="vc183-marker-list"></div><p class="vc183-timeline-help">Escala del vídeo completo · marcas agrupadas visualmente · últimas 30 referencias en la lista. Solo se muestran tiempos válidos para la fuente activa.</p>`;
    hub.insertBefore(timeline,main.nextSibling);
    // V18.4.2: the old stats finder must not render as a giant workspace before
    // the video player. Keep the original DOM/handlers, in a review-only drawer.
@@ -110,12 +110,12 @@
    function feedback(message,error=false){state.lastError=error?clean(message):'';const el=$('vc183-note');if(el){el.textContent=clean(message);el.dataset.error=error?'1':'0'}}
    function currentSource(){return ['live','delay','local','youtube'].find(v=>$('v117-review-source-'+v)?.classList.contains('active'))||'local'}
    const {captureDiagnostics,recordDiagnostics,cameraView,startCamera,stopCamera,delaySeconds}=createVideoCaptureController({root,studio,controls,state,$,clean,feedback,update});
-   const {drawTimeline,openMarker}=createVideoReviewController({root,doc,state,$,feedback,normalizeMarkers,clipTime,renderTimelineIfChanged});
+   const {drawTimeline,syncTimeline,openMarker}=createVideoReviewController({root,doc,state,$,feedback,normalizeMarkers,clipTime,renderTimelineIfChanged});
    const {setScreen,extraAction}=createVideoWorkspaceController({root,studio,menu,clipsHead,statsDrawer,state,$,ctx,feedback,validScreen,captureDiagnostics,recordDiagnostics,cameraView,attachStats,drawTimeline,update});
    const {paint,recordingAction}=createVideoPresentationController({root,studio,controls,state,$,ctx,feedback,update,captureDiagnostics,recordDiagnostics});
    const technicalLayout=mountTechnicalVideoLayout({root,studio,panel:originalVideo});
    const explorer=createVideoMatchExplorer({root,slot:$('vc183-match-slot'),$,teamScope:()=>String(root.VC_SCOUT_VIDEO_BRIDGE?.getTeamId?.()??''),canSelect:()=>{const c=captureDiagnostics(),r=recordDiagnostics();return ctx()!=='entrenamiento'&&state.screen==='revision'&&!state.busy&&!c.running&&!c.starting&&!r.active&&!r.stopping}});
-   function update(){placeMatchSelector();attachStats();paint();technicalLayout?.refresh();explorer.refresh(state.screen==='revision'&&ctx()!=='entrenamiento');}
+   function update(){placeMatchSelector();attachStats();paint();technicalLayout?.refresh();explorer.refresh(state.screen==='revision'&&ctx()!=='entrenamiento');if(state.screen==='revision')syncTimeline();}
    menu.addEventListener('click',event=>{const b=event.target.closest('[data-vc183-screen]');if(b) setScreen(b.dataset.vc183Screen)});
    controls.addEventListener('click',event=>{
     const b=event.target.closest('button');if(!b||b.disabled)return;

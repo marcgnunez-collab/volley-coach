@@ -15,13 +15,13 @@ export function normalizeMarkers(rows,rangeForRow){
    seen.add(String(row.key));
    result.push({key:String(row.key),time:sec,type,label:String(row.label??'').replace(/\s+/g,' ').trim()||'Jugada'});
   }
-  return result.sort((a,b)=>a.time-b.time).slice(0,500);
+  return result.sort((a,b)=>a.time-b.time);
  }
 /* Preserve buttons and keyboard focus when an unchanged projection arrives. */
 export function createVideoTimelineRevision(){
  let previous=null;
- return function renderIfChanged(rail,list,filter,items,render){
-  const signature=JSON.stringify([filter,items]);
+ return function renderIfChanged(rail,list,filter,items,render,scope=null){
+  const signature=JSON.stringify([filter,items,scope]);
   if(previous?.signature===signature&&previous.rail===rail&&previous.list===list)return false;
   render();previous={rail,list,signature};return true;
  };

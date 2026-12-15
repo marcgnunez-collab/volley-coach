@@ -49,16 +49,22 @@ test('stale library completion cannot overwrite newer screen or later library re
  n.setScreen('biblioteca');await flush();n.setScreen('revision');n.setScreen('biblioteca');await flush();pending[1].resolve(false);await flush();assert.equal(f.messages.length,0);
  pending[2].reject(Error('current'));await flush();assert.equal(f.messages.length,1);assert.match(f.messages[0][0],/current/);
 });
-test('review projects valid time references, preserves unchanged DOM, and delegates playback without inventing timestamps',async()=>{
+test('review projects source-scoped marks against actual duration, preserves DOM and rejects stale playback',async()=>{
  const f=fixture(),{normalizeMarkers,clipTime,createVideoTimelineRevision}=await moduleApi('timeline-markers'),{createVideoReviewController}=await moduleApi('review-controller');
- const rows=[{key:'a',skill:'A',label:'Attack',range:{center:7}},{key:'b',type:'rally',label:'Rally',range:{start:0}},{key:'bad',range:{start:null}}];
- f.root.VC_VIDEO_REVIEW_API={timeline:()=>rows};f.root.VC_SCOUT_CLIPS_PRO={rangeForRow:x=>x.range};
- const a=createVideoReviewController({...f,doc:{createElement:()=>node()},normalizeMarkers,clipTime,renderTimelineIfChanged:createVideoTimelineRevision()});
- f.$('vc183-mark-filter').value='all';a.drawTimeline();assert.deepEqual(f.state.markers.map(x=>[x.key,x.time]),[['b',0],['a',7]]);const old=f.$('vc183-marker-list').children[0];a.drawTimeline();assert.equal(f.$('vc183-marker-list').children[0],old);
- assert.equal(a.openMarker('bad'),false);f.root.VC_SMART_VIDEO_CORE={playKey:key=>{f.calls.push(['play',key]);return true}};assert.equal(a.openMarker('a'),true);assert.deepEqual(f.calls.at(-1),['play','a']);
- delete f.root.VC_SMART_VIDEO_CORE;f.root.v780Select=key=>f.calls.push(['select',key]);f.root.v780Diagnostics=()=>({videoLoaded:false});assert.equal(a.openMarker('b'),false);assert.match(f.messages.at(-1)[0],/Selecciona el archivo/);
- f.root.v780Diagnostics=()=>({videoLoaded:true});f.root.v780OpenAt=(...args)=>{f.calls.push(args);return true};assert.equal(a.openMarker('b'),true);assert.deepEqual(f.calls.at(-1),[0,'b',{pre:0,post:5}]);
- f.$('vc183-mark-filter').value='ataque';a.drawTimeline();assert.deepEqual(f.state.markers.map(x=>x.key),['a']);assert.equal(a.openMarker('b'),false);
+ const rows=[{key:'a',skill:'A',label:'Attack',range:{center:7}},{key:'b',type:'rally',label:'Rally',range:{start:0}},{key:'bad',range:{start:null}},{key:'outside',range:{center:101}}];
+ let d={videoLoaded:true,mediaType:'local',match:1,sourceEpoch:1,sourceKey:'file:a',duration:100,syncOffset:0},active='local',reads=0;
+ f.root.v780Diagnostics=opts=>{assert.equal(opts.includeRows,false);return d};
+ const $=id=>id.startsWith('v117-review-source-')?{classList:{contains:()=>id==='v117-review-source-'+active}}:f.$(id);
+ f.root.VC_VIDEO_REVIEW_API={timeline:()=>{reads++;return rows},rangeForRow:x=>x.range,rangeForKey:key=>rows.find(x=>x.key===key)?.range,play:key=>{f.calls.push(['play',key]);return true}};
+ const a=createVideoReviewController({...f,$,doc:{createElement:()=>node()},normalizeMarkers,clipTime,renderTimelineIfChanged:createVideoTimelineRevision()});
+ f.$('vc183-mark-filter').value='all';a.drawTimeline();assert.deepEqual(f.state.markers.map(x=>[x.key,x.time]),[['b',0],['a',7]]);assert.ok(Math.abs(parseFloat(f.$('vc183-marker-rail').children[1].style.left)-7)<1e-9);
+ const old=f.$('vc183-marker-list').children[0];a.drawTimeline();assert.equal(f.$('vc183-marker-list').children[0],old);let count=reads;for(let i=0;i<100;i++)a.syncTimeline();assert.equal(reads,count);
+ assert.equal(a.openMarker('bad'),false);assert.equal(a.openMarker('a'),true);assert.deepEqual(f.calls.at(-1),['play','a']);
+ d={...d,sourceEpoch:2};assert.equal(a.openMarker('a'),false);assert.equal(f.calls.length,1);assert.equal(a.openMarker('a'),true);
+ rows[0].range.center=8;assert.equal(a.openMarker('a'),false);assert.equal(a.openMarker('a'),true);
+ active='delay';a.syncTimeline();assert.deepEqual(f.state.markers,[]);assert.equal(a.openMarker('a'),false);
+ active='local';d={...d,duration:5};a.syncTimeline();assert.deepEqual(f.state.markers.map(x=>x.key),['b']);
+ d={...d,duration:100};f.$('vc183-mark-filter').value='ataque';a.drawTimeline();assert.deepEqual(f.state.markers.map(x=>x.key),['a']);assert.equal(a.openMarker('b'),false);
 });
 test('presentation disables capture start/source while saving REC; record controls delegate to the original handlers',async()=>{
  const f=fixture(),c=await captureApi(f),{createVideoPresentationController}=await moduleApi('presentation-controller'),p=createVideoPresentationController({...f,...c});
