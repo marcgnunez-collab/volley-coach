@@ -39,10 +39,58 @@
   const out=api.filter(model,{team:options.team,set:options.set,rotation:options.rotation,phase:options.phase});
   return {model,base:out};
  }
+ // The DVW importer already preserves both original team and player codes.
+ // Match-local generated IDs are not the identity used for historical DVW analysis.
+ function historicalTeam(match,scope){
+  if(match?.dvImport){
+   const dv=match.dvImport,teams=arr(dv.teams).filter(t=>t?.side===dv.ownSide),code=teams.length===1?val(teams[0].id):'';
+   return {kind:'dv',key:code?JSON.stringify(['dv',code]):null,code};
+  }
+  const explicit=val(match?.teamIdV136),archive=val(scope);
+  if(explicit&&archive&&explicit!==archive)throw Error('Partido de otro equipo en la selección histórica.');
+  return {kind:'local',key:JSON.stringify(['local',explicit||archive]),code:explicit||archive};
+ }
+ function historicalTeamScope(context){
+  let first=null;
+  for(const match of context.matches){const team=historicalTeam(match,context.scopeKey);
+   if(first&&(first.kind!==team.kind||!first.key||!team.key||first.key!==team.key))throw Error('Selecciona partidos de un mismo equipo verificable. Los equipos DVW y locales necesitan una equivalencia explícita.');
+   first=team;
+  }
+  return first;
+ }
+ function historicalPlayerGroups(ctx,contacts){
+  if(ctx.team!=='ours')return [];
+  const team=historicalTeamScope(ctx),matches=new Map(),groups=new Map();
+  for(const m of ctx.matches){
+   const ids=new Map(),numbers=new Map(),codes=new Map();
+   if(m.dvImport){
+    const dv=m.dvImport;
+    for(const p of arr(dv.nativeRoster)){const id=val(p?.id);if(id)ids.set(id,ids.has(id)?null:p);}
+    for(const p of arr(dv.players)){if(p?.side!==dv.ownSide)continue;const no=val(p.number),code=val(p.id);if(no)numbers.set(no,numbers.has(no)?null:p);if(code)codes.set(code,(codes.get(code)||0)+1);}
+   }else for(const p of arr(m.rosterSnapshotV136)){const id=val(p?.id);if(id)ids.set(id,ids.has(id)?null:p);}
+   matches.set(val(m.id),{m,ids,numbers,codes});
+  }
+  for(const c of contacts){if(c.team!=='ours')continue;
+   const src=c.source,entry=matches.get(val(src?.matchId)),raw=entry?.m.sets?.[src.setIndex]?.rallies?.[src.rallyIndex]?.actions?.[src.actionIndex];
+   const valid=raw&&raw.team===c.team&&val(raw.skill).toUpperCase()===c.skill&&val(raw.id)===val(c.nativeId)&&val(c.matchId)===val(src.matchId);
+   const id=valid?val(raw.playerId):'',number=valid?val(raw.playerNumberSnapshot??raw.playerNumber):'';
+   let key='unknown',name='Sin identidad verificable',code='';
+   if(valid&&id&&team?.kind==='dv'&&team.key){
+    const roster=entry.ids.get(id),p=roster&&entry.numbers.get(val(roster.number));
+    if(p&&(!number||number===val(roster.number))&&val(p.id)&&entry.codes.get(val(p.id))===1){code=val(p.id);key=JSON.stringify([team.key,code]);name=[p.name,p.surname].filter(Boolean).join(' ')||code;}
+   }else if(valid&&team?.kind==='local'&&team.code&&/^\d+$/.test(id)&&Number.isSafeInteger(Number(id))&&Number(id)>0&&Number(id)<4000000000000000&&(!entry.ids.has(id)||entry.ids.get(id))){
+    key=JSON.stringify([team.key,String(Number(id))]);code=id;name=val(raw.playerNameSnapshot)||val(entry.ids.get(id)?.name)||'Jugador '+id;
+   }
+   if(!groups.has(key))groups.set(key,{key,name,code,contacts:[],numbers:new Set(),matches:new Set()});
+   const g=groups.get(key);g.contacts.push(c);g.matches.add(val(c.matchId));if(key!=='unknown'&&/^\d{1,2}$/.test(number)&&Number(number)>0)g.numbers.add(Number(number));
+  }
+  return [...groups.values()].map(g=>({...g,label:g.key==='unknown'?g.name:`${g.name} · ${team.kind==='dv'?'Código DV':'ID'} ${g.code}${g.numbers.size?' · '+[...g.numbers].sort((a,b)=>a-b).map(n=>'#'+n).join(', '):''} · ${g.matches.size} partido(s)`}));
+ }
  // Historical contexts share the existing normalizer and filter. Never merge raw
  // sets or invent a match ID. Original source indexes and match IDs stay intact.
  function historicalProjection(api,context){
   if(!['ours','opponent'].includes(context?.team)||!Array.isArray(context.matches))throw Error('Contexto histórico inválido');
+  historicalTeamScope(context);
   const rotation=context.referenceRotation??'';if(rotation!==''&&!/^[1-6]$/.test(String(rotation)))throw Error('Rotación histórica inválida');
   const base={rallies:[],contacts:[]},ids=new Set();
   for(const match of context.matches){const id=val(match?.id);if(!id||ids.has(id))throw Error('Identidad de partido ambigua');ids.add(id);
@@ -117,7 +165,7 @@
   // Stable player ID when the original contact still resolves. Do not merge
   // two players just because their display names match. Unresolved rows are
   // retained in the team total but grouped separately, not assigned by guess.
-  const playerGroups=new Map();
+  const playerGroups=new Map(ctx.historical?historicalPlayerGroups(ctx,contacts).map(g=>[g.key,g]):[]);
   for(const c of ctx.historical?[]:contacts){
    const src=c.source,raw=src&&ctx.match?.sets?.[src.setIndex]?.rallies?.[src.rallyIndex]?.actions?.[src.actionIndex];
    const valid=raw&&raw.team===c.team&&raw.skill===c.skill&&String(raw.id??'').trim()===String(c.nativeId??'').trim();
@@ -129,7 +177,7 @@
   const renderRow=(label,m)=>`<tr><th>${esc(label)}</th><td>${m.recorded}</td><td>${m.rated}</td><td>${m.missing}</td>${grades.map(g=>`<td>${m.counts[g]}</td>`).join('')}<td>${format(m.referencePct)}</td><td>${format(m.perfectPct)}</td></tr>`;
   const items=[renderRow('TOTAL EQUIPO',total),...[...playerGroups.values()].map(g=>renderRow(g.label,calculate(g.contacts,skill)))];
   const buttons=Object.entries(SKILLS).map(([id,title])=>`<button type="button" data-vc193194-skill="${id}" aria-pressed="${id===skill}" class="${id===skill?'is-active':''}"><b>${id}</b>${title}</button>`).join('');
-  return {rallies,html:`<section class="vc193194-skills"><header class="vc193194-section-heading"><div><small>PERFIL ESTADÍSTICO DE REFERENCIA · DV MEDIA 4.2024.01</small><h3>${esc(SKILLS[skill])}</h3><p>${esc(formula)} · pendiente de contrastar con las tablas de tu temporada DV4.</p></div><span>${total.recorded} contactos</span></header><div class="vc193194-skills-nav" aria-label="Seleccionar fundamento">${buttons}</div><div class="vc19310-kpis vc193194-kpis"><div><small>Registrados / evaluados</small><strong>${total.recorded} / ${total.rated}</strong></div><div><small>Sin evaluación válida</small><strong>${total.missing}</strong></div><div><small>Índice de referencia</small><strong>${format(total.referencePct)}</strong><span>${total.numerator??'—'} / ${total.rated}</span></div><div><small>Valoración #</small><strong>${format(total.perfectPct)}</strong><span>${total.counts['#']} / ${total.rated}</span></div></div><div class="vc193194-data-grid"><section class="vc19310-panel"><div class="vc19310-panelhead"><strong>DESGLOSE AUDITABLE</strong><span>Rallies cerrados · filtros activos</span></div>${tableHtml([ctx.historical?'Equipo':'Jugador','N','Eval.','Sin eval.','#','+','!','-','/','=','Índice ref. %','# %'],items)}<p class="vc19310-note">El denominador es N evaluado. Sin muestra = —. No se asignan valoraciones ausentes. ${ctx.historical?'Totales históricos; no se agrupan jugadores entre partidos.':'Los dorsales solo identifican jugadores dentro de este partido; sin ID ni dorsal verificable se agrupan como desconocidos.'} Las otras pantallas conservan sus fórmulas históricas hasta su migración.</p></section>${ctx.historical?'':evidenceHtml(rallies)}</div></section>`};
+  return {rallies,html:`<section class="vc193194-skills"><header class="vc193194-section-heading"><div><small>PERFIL ESTADÍSTICO DE REFERENCIA · DV MEDIA 4.2024.01</small><h3>${esc(SKILLS[skill])}</h3><p>${esc(formula)} · pendiente de contrastar con las tablas de tu temporada DV4.</p></div><span>${total.recorded} contactos</span></header><div class="vc193194-skills-nav" aria-label="Seleccionar fundamento">${buttons}</div><div class="vc19310-kpis vc193194-kpis"><div><small>Registrados / evaluados</small><strong>${total.recorded} / ${total.rated}</strong></div><div><small>Sin evaluación válida</small><strong>${total.missing}</strong></div><div><small>Índice de referencia</small><strong>${format(total.referencePct)}</strong><span>${total.numerator??'—'} / ${total.rated}</span></div><div><small>Valoración #</small><strong>${format(total.perfectPct)}</strong><span>${total.counts['#']} / ${total.rated}</span></div></div><div class="vc193194-data-grid"><section class="vc19310-panel"><div class="vc19310-panelhead"><strong>DESGLOSE AUDITABLE</strong><span>Rallies cerrados · filtros activos</span></div>${tableHtml([ctx.historical&&ctx.team==='opponent'?'Equipo':'Jugador','N','Eval.','Sin eval.','#','+','!','-','/','=','Índice ref. %','# %'],items)}<p class="vc19310-note">El denominador es N evaluado. Sin muestra = —. No se asignan valoraciones ausentes. ${ctx.historical?(ctx.team==='opponent'?'Rivales: solo total de equipo.':'Identidad histórica: código original DVW o ID local del equipo; nunca por dorsal o nombre. Las acciones sin identidad verificable se conservan en el total y en una fila separada.'):'Los dorsales solo identifican jugadores dentro de este partido; sin ID ni dorsal verificable se agrupan como desconocidos.'} Las otras pantallas conservan sus fórmulas históricas hasta su migración.</p></section>${ctx.historical?'':evidenceHtml(rallies)}</div></section>`};
  }
  function skillsView(ctx,projection,state){
   const base=projection.base,skill=SKILLS[state.skill]?state.skill:'A',contacts=base.contacts.filter(c=>c.team===ctx.team&&c.skill===skill);
@@ -453,7 +501,7 @@
    node.querySelector('#vc19310-match-label').textContent=`Histórico · ${context.matches.length} partidos · ${context.team==='ours'?'Equipo seleccionado':'Rivales (total)'}`;
    node.querySelector('#vc19310-sample').textContent=`Selección ordenada · ${context.referenceRotation?'R'+context.referenceRotation+' del equipo seleccionado':'todas las rotaciones'} · todos los sets y fases · sin modificar el scouting`;
    const body=node.querySelector('#vc19310-body');body.dataset.vc19314Signature='';
-   const header=`<div class="vc-ds-actions"><button type="button" data-vc21181="edit">Modificar selección y orden</button><button type="button" data-vc21181="exit">Volver a partido individual</button><label>Rotación del equipo seleccionado <select data-vc21182-rotation aria-label="Rotación del equipo seleccionado">${rotations.map(([v,label])=>`<option value="${v}"${v===context.referenceRotation?' selected':''}>${v?label:'Todas'}</option>`).join('')}</select></label></div><p class="vc19310-note">Disponible: Resumen y Fundamentos (totales). Las otras herramientas todavía requieren un partido individual. ${context.matches.map(m=>esc(m.date||'')+' · '+esc(m.opponent||m.id)).join(' / ')}</p>`;
+   const header=`<div class="vc-ds-actions"><button type="button" data-vc21181="edit">Modificar selección y orden</button><button type="button" data-vc21181="exit">Volver a partido individual</button><label>Rotación del equipo seleccionado <select data-vc21182-rotation aria-label="Rotación del equipo seleccionado">${rotations.map(([v,label])=>`<option value="${v}"${v===context.referenceRotation?' selected':''}>${v?label:'Todas'}</option>`).join('')}</select></label></div><p class="vc19310-note">Disponible: Resumen y Fundamentos (jugadores del equipo seleccionado; rivales solo total). Las otras herramientas todavía requieren un partido individual. ${context.matches.map(m=>esc(m.date||'')+' · '+esc(m.opponent||m.id)).join(' / ')}</p>`;
    try{projection=historicalProjection(win.VC_DATA_ENGINE_1938,context);const reference=win.VC_ANALYSIS_OPERATIONS_20525?.reference;
     body.innerHTML=header+(!context.matches.length?'<p>La selección ya no contiene partidos. Modifícala para continuar.</p>':state.space==='match'?matchView(ctx,projection,win):typeof reference==='function'?referenceSkillsView(ctx,projection,state,reference).html:'<p>Motor estadístico no disponible.</p>');
    }catch(error){body.innerHTML=header+'<p>'+esc(error.message)+'</p>';}
@@ -683,5 +731,5 @@
   if(view.classList.contains('active'))delay();
   win.VC_PRO_ANALYSIS_19310_STATE={get space(){return state.space},get mounted(){return initialized},show:space=>{if(SPACES.some(x=>x[0]===space)){state.space=space;toggleLegacy(false);paint();}},refresh:delay};
  }
- return {VERSION,actionDetailsView,lastHitsView,lastHitTone,COMPOSITION_TOOLS,compositionDefaults,validateComposition,editComposition,saveComposition,loadComposition,compositionParameters,compositionProfile,captureComposition,compositionLibrary,saveCompositionProfile,deleteCompositionProfile,restoreCompositionProfile,compositionToolState,compositionResult,compositionPreview,compositionView,SPACES,GROUPS,GROUP_DEFAULT,GROUP_FOR_SPACE,skillsView,referenceSkillsView,rotationAtlas,atlasView,initialState,baseProjection,historicalProjection,pointSummary,rotationReport,groupContacts,attackEff,collectZones,distribution,filterCourtRallies,evidenceCandidates,reportTable,distributionSvg,createShell,mount};
+ return {VERSION,historicalTeamScope,historicalPlayerGroups,actionDetailsView,lastHitsView,lastHitTone,COMPOSITION_TOOLS,compositionDefaults,validateComposition,editComposition,saveComposition,loadComposition,compositionParameters,compositionProfile,captureComposition,compositionLibrary,saveCompositionProfile,deleteCompositionProfile,restoreCompositionProfile,compositionToolState,compositionResult,compositionPreview,compositionView,SPACES,GROUPS,GROUP_DEFAULT,GROUP_FOR_SPACE,skillsView,referenceSkillsView,rotationAtlas,atlasView,initialState,baseProjection,historicalProjection,pointSummary,rotationReport,groupContacts,attackEff,collectZones,distribution,filterCourtRallies,evidenceCandidates,reportTable,distributionSvg,createShell,mount};
 });

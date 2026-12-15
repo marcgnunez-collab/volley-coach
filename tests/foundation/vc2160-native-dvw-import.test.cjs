@@ -54,3 +54,11 @@ test('native analytical projection counts each imported contact and keeps histor
 test('UI routes the chosen side through preview, backup and existing protected writer; no file auto-open',()=>{
  const compat=fs.readFileSync(path.resolve(__dirname,'../../208-vc19320-compatibility-audit.js'),'utf8');assert.match(compat,/data-vc216-side/);assert.match(compat,/vc-dvw-native-preview/);assert.match(source,/previewNativeDVW\(e.detail\)/);assert.match(source,/if\(!requireSafeBackup\(\)\)return/);assert.match(source,/await protectBeforeImport\(\)/);assert.match(compat,/videoTime:null,videoAction:null,dvVideoTime/);
 });
+
+test('historical analysis uses preserved player codes from two independently converted DVW files',()=>{
+ const analysis=require('../../legacy-src/workspaces/analytics/191-vc19310-professional-analysis-architecture.js.part'),engine=require('../../legacy-src/workspaces/analytics/189-vc1938-professional-data-engine.js.part');
+ const a=convert(fixture('21/04/2018')).match,b=convert(fixture('22/04/2018')).match;
+ assert.notEqual(a.id,b.id);assert.notEqual(a.dvImport.nativeRoster[0].id,b.dvImport.nativeRoster[0].id);
+ const ctx={historical:true,team:'ours',scopeKey:'archive',matches:[a,b]},before=JSON.stringify(ctx),p=analysis.historicalProjection(engine,ctx),groups=analysis.historicalPlayerGroups(ctx,p.base.contacts.filter(c=>c.skill==='S'));
+ assert.equal(groups.length,1);assert.equal(groups[0].code,'p1');assert.equal(groups[0].contacts.length,100);assert.equal(groups[0].matches.size,2);assert.equal(JSON.stringify(ctx),before);
+});

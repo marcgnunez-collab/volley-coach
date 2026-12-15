@@ -1,0 +1,34 @@
+[
+  {
+    "active": "function selectionError(ms){try{const validate=window.VC_PRO_ANALYSIS_19310?.historicalTeamScope;if(validate)validate({matches:ms,scopeKey:state.scopeKey});else if(ms.some(m=>m.dvImport))return 'Motor de identidad histórica aún no disponible. Actualiza la vista.';return '';}catch(error){return String(error.message||error)}}\nfunction beginAnalysis(){resetScope();const ms=scoped();if(!ms.length||selectionError(ms))return null;state.ids=ms.map(m=>String(m.id));state.analysisActive=true;return analysisContext()}\n",
+    "original": "function beginAnalysis(){resetScope();const ms=scoped();if(!ms.length)return null;state.ids=ms.map(m=>String(m.id));state.analysisActive=true;return analysisContext()}\n"
+  },
+  {
+    "active": "function selected(cache=null){resetScope();const candidates=filtered(),ms=scoped(candidates),error=selectionError(ms);if(ms.some(m=>m.dvImport))state.player='';if(error){const empty=aggregate([]);return {candidates,matches:ms,rows:[],latest:[],previous:[],total:empty,latestStats:empty,previousStats:empty,error}}const key=state.team==='ours'?state.player:'',ordered=ms.slice().sort(compareMatches),comparison=new Set(ordered.slice(-2*state.n)),rows=ms.map(m=>stats(m,key,state.team,comparison.has(m)?cache:null));const byId=new Map(rows.map(r=>[r.id,r])),chronological=ordered.map(m=>byId.get(String(m.id))),latest=chronological.slice(-state.n),previous=chronological.slice(-2*state.n,-state.n);\n",
+    "original": "function selected(cache=null){resetScope();const candidates=filtered(),ms=scoped(candidates),key=state.team==='ours'?state.player:'',ordered=ms.slice().sort(compareMatches),comparison=new Set(ordered.slice(-2*state.n)),rows=ms.map(m=>stats(m,key,state.team,comparison.has(m)?cache:null));const byId=new Map(rows.map(r=>[r.id,r])),chronological=ordered.map(m=>byId.get(String(m.id))),latest=chronological.slice(-state.n),previous=chronological.slice(-2*state.n,-state.n);\n"
+  },
+  {
+    "active": "function renderSelection(candidates,ms,total,error=''){\n",
+    "original": "function renderSelection(candidates,ms,total){\n"
+  },
+  {
+    "active": " if(summary)summary.innerHTML=`<thead><tr><th colspan=\"2\">Acumulado de la selección · ${ms.length} de ${available.length} partidos · ${state.team==='ours'?'Equipo seleccionado':'Rivales (total)'}</th></tr></thead><tbody>${error?`<tr><td colspan=\"2\">${esc(error)}</td></tr>`:ms.length?[['Acciones',total.actions],['G-P',signed(total.gp)],['Recepción positiva',`${pct(total.recPct)} (${total.recPos}/${total.rec})`],['Recepción excelente',`${pct(total.recExcPct)} (${total.recExc}/${total.rec})`],['Ataque punto',`${pct(total.attPtsPct)} (${total.attPts}/${total.att})`],['Eficiencia de ataque',`${pct(total.attEff)} (${total.attPts}-${total.attErr}-${total.attBlk}/${total.att})`],['Aces / saques',`${total.aces}/${total.serve}`],['Bloqueos punto',total.blocks],...(!state.player?[['Side-out',`${pct(total.sideout)} (${total.k1w}/${total.k1})`],['Break point',`${pct(total.breakPct)} (${total.k2w}/${total.k2})`]]:[])].map(([label,v])=>`<tr><td>${esc(label)}</td><td>${esc(v)}</td></tr>`).join(''):'<tr><td colspan=\"2\">Selecciona al menos un partido para calcular el acumulado.</td></tr>'}</tbody>`;\n",
+    "original": " if(summary)summary.innerHTML=`<thead><tr><th colspan=\"2\">Acumulado de la selección · ${ms.length} de ${available.length} partidos · ${state.team==='ours'?'Equipo seleccionado':'Rivales (total)'}</th></tr></thead><tbody>${ms.length?[['Acciones',total.actions],['G-P',signed(total.gp)],['Recepción positiva',`${pct(total.recPct)} (${total.recPos}/${total.rec})`],['Recepción excelente',`${pct(total.recExcPct)} (${total.recExc}/${total.rec})`],['Ataque punto',`${pct(total.attPtsPct)} (${total.attPts}/${total.att})`],['Eficiencia de ataque',`${pct(total.attEff)} (${total.attPts}-${total.attErr}-${total.attBlk}/${total.att})`],['Aces / saques',`${total.aces}/${total.serve}`],['Bloqueos punto',total.blocks],...(!state.player?[['Side-out',`${pct(total.sideout)} (${total.k1w}/${total.k1})`],['Break point',`${pct(total.breakPct)} (${total.k2w}/${total.k2})`]]:[])].map(([label,v])=>`<tr><td>${esc(label)}</td><td>${esc(v)}</td></tr>`).join(''):'<tr><td colspan=\"2\">Selecciona al menos un partido para calcular el acumulado.</td></tr>'}</tbody>`;\n"
+  },
+  {
+    "active": " const imported=ms.some(m=>m.dvImport),player=$('v156-player');if(player){player.disabled=state.team==='opponent'||imported||!!error;player.value=state.player;}\n const report=$('v156-to-report');if(report)report.disabled=state.team==='opponent'||imported||!!error;const launch=$('v156-analyze');if(launch)launch.disabled=!ms.length||!!error;const exportButton=$('v156-export');if(exportButton)exportButton.disabled=!!error;\n",
+    "original": " const player=$('v156-player');if(player){player.disabled=state.team==='opponent';player.value=state.player;}\n const report=$('v156-to-report');if(report)report.disabled=state.team==='opponent';const launch=$('v156-analyze');if(launch)launch.disabled=!ms.length;\n"
+  },
+  {
+    "active": "function render(){ensure();if(!$('v156-history'))return;const cache=new Map(),{candidates,matches:ms,rows,latest,previous,total,latestStats:b,previousStats:a,error}=selected(cache);state.lastRows=rows;renderSelection(candidates,ms,total,error);\n",
+    "original": "function render(){ensure();if(!$('v156-history'))return;const cache=new Map(),{candidates,matches:ms,rows,latest,previous,total,latestStats:b,previousStats:a}=selected(cache);state.lastRows=rows;renderSelection(candidates,ms,total);\n"
+  },
+  {
+    "active": " if(error){if(info)info.textContent=`${ms.length} partidos seleccionados · identidad incompatible`;if(note){note.hidden=false;note.textContent=error;}for(const el of [sum,table,history,rot,players])if(el)el.replaceChildren();return;}\n",
+    "original": ""
+  },
+  {
+    "active": " if(players){if(state.team==='opponent'){players.innerHTML='<tbody><tr><td>DV4: rivales en total de equipo, sin análisis individual.</td></tr></tbody>';return;}if(ms.some(m=>m.dvImport)){players.innerHTML='<tbody><tr><td>Para jugadores DVW, abre Analizar selección → Fundamentos. El código original identifica al jugador entre partidos; la evolución individual por periodos aún no usa ese código.</td></tr></tbody>';return;}const all=ms.slice().sort(compareMatches);\n",
+    "original": " if(players){if(state.team==='opponent'){players.innerHTML='<tbody><tr><td>DV4: rivales en total de equipo, sin análisis individual.</td></tr></tbody>';return;}const all=ms.slice().sort(compareMatches);\n"
+  }
+]
