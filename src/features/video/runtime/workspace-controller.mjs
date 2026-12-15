@@ -58,3 +58,51 @@ export function createVideoWorkspaceController({root,studio,menu,clipsHead,stats
  }
  return {setScreen,extraAction};
 }
+
+// Read-only projection of the native match selector. No copied match store,
+// no media probing, and no work until the user opens the list.
+export function videoMatchRows(matches, options, teamName){
+ const counts=new Map(),byId=new Map();
+ for(const m of Array.isArray(matches)?matches:[]){const id=String(m?.id??'');counts.set(id,(counts.get(id)||0)+1);byId.set(id,m)}
+ return Array.from(options||[]).flatMap(option=>{
+  const id=String(option.value??'');if(!id||counts.get(id)!==1)return [];
+  const m=byId.get(id),v=m.video||{},d=m.dvImport||{};
+  const own=String(d.ownTeam||teamName||'Equipo'),rival=String(m.opponent||'Rival');
+  const finished=(Array.isArray(m.sets)?m.sets:[]).filter(s=>s?.finished&&['ours','opponent'].includes(s.winner));
+  const a=finished.filter(s=>s.winner==='ours').length,b=finished.length-a;
+  const offset=v.syncOffset,aligned=(typeof offset==='number'||typeof offset==='string'&&offset.trim()!=='')&&Number.isFinite(Number(offset));
+  return [{id,date:String(m.date||''),own,rival,sets:finished.length?`${a} – ${b}`:'—',competition:String(m.competition||''),phase:String(m.phase||''),source:String(v.source||v.sourceKey||v.youtubeId||''),aligned}];
+ });
+}
+export function createVideoMatchExplorer({root,slot,$,canSelect,teamScope}){
+ const doc=root.document,make=(tag,copy='')=>{const el=doc.createElement(tag);el.textContent=copy;return el};
+ const trigger=make('button','Partidos…');trigger.type='button';trigger.id='vc183-match-explorer';trigger.setAttribute('aria-haspopup','dialog');slot.append(trigger);
+ const dialog=make('dialog');dialog.id='vc183-match-browser';dialog.setAttribute('aria-labelledby','vc183-match-browser-title');
+ const title=make('h2','Abrir partido');title.id='vc183-match-browser-title';
+ const catalogue=make('div');catalogue.className='vc183-match-catalogue';const filters=make('div');filters.className='vc183-match-filters';
+ const field=(label)=>{const l=make('label',label),s=make('select');l.append(s);filters.append(l);return s};
+ const competition=field('Competición / fase'),rival=field('Rival');
+ const status=make('p');status.setAttribute('role','status');
+ const wrap=make('div');wrap.className='vc183-match-table-wrap';const table=make('table'),head=make('thead'),tr=make('tr'),body=make('tbody');
+ for(const label of ['Fecha','Equipo','Sets','Rival','Competición / fase','Vídeo registrado']){const th=make('th',label);th.scope='col';tr.append(th)}head.append(tr);table.append(head,body);wrap.append(table);
+ const close=make('button','Cerrar');close.type='button';close.className='vc183-match-close';const list=make('div');list.className='vc183-match-results';list.append(status,wrap);catalogue.append(filters,list);dialog.append(title,catalogue,close);doc.body.append(dialog);
+ let scope=null,rows=[];
+ const native=()=>$('v780-match');
+ const getRows=()=>{const bridge=root.VC_SCOUT_VIDEO_BRIDGE;return videoMatchRows(bridge?.getMatches?.(),native()?.options,bridge?.teamName?.())};
+ const group=r=>[r.competition,r.phase].filter(Boolean).join(' · ');
+ function fill(select,values){const all=make('option','Todos');all.value='';select.replaceChildren(all);for(const v of [...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b))){const o=make('option',v);o.value=v;select.append(o)}}
+ function draw(){
+  const visible=rows.filter(r=>(!competition.value||group(r)===competition.value)&&(!rival.value||r.rival===rival.value));body.replaceChildren();
+  status.textContent=`${visible.length} de ${rows.length} partidos · referencia registrada no garantiza disponibilidad del archivo`;
+  for(const r of visible){const line=make('tr');if(native()?.value===r.id)line.dataset.selected='true';const cell=make('td'),button=make('button',r.date||'Sin fecha');button.type='button';button.dataset.matchId=r.id;button.setAttribute('aria-label',`Abrir ${r.own} – ${r.rival}, ${r.date||'sin fecha'}`);cell.append(button);line.append(cell);for(const v of [r.own,r.sets,r.rival,group(r)||'—',r.source?`${r.source}${r.aligned?' · Alineado':''}`:'Sin referencia'])line.append(make('td',v));body.append(line)}
+ }
+ function release(){rows=[];scope=null;body.replaceChildren()}
+ trigger.addEventListener('click',()=>{if(dialog.open||!canSelect())return;try{scope=teamScope();rows=getRows();fill(competition,rows.map(group));fill(rival,rows.map(r=>r.rival));draw();dialog.showModal()}catch(_){release()}});
+ competition.addEventListener('change',draw);rival.addEventListener('change',draw);
+ body.addEventListener('click',e=>{const id=e.target.closest?.('[data-match-id]')?.dataset.matchId,select=native();if(!id||!select||!dialog.open)return;
+  if(!canSelect()||scope!==teamScope()||!getRows().some(r=>r.id===id)){status.textContent='La selección ha cambiado o hay una captura activa. Cierra y vuelve a abrir la lista.';return}
+  if(select.value!==id){select.value=id;select.dispatchEvent(new root.Event('change',{bubbles:true}))}dialog.close();release();
+ });
+ close.addEventListener('click',()=>{dialog.close();release()});dialog.addEventListener('close',()=>{if(!dialog.open)release()});dialog.addEventListener('keydown',e=>e.stopPropagation());
+ return {trigger,refresh(enabled){trigger.hidden=!enabled;trigger.disabled=enabled&&!canSelect();if(!enabled&&dialog.open){dialog.close();release()}}};
+}

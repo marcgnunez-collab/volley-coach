@@ -87,7 +87,7 @@ test('published app: create match, register a real quick code, award and undo a 
   assert.equal(await evaluate(`['v800-live-video','v113-video-code','vc1613-board','vc212-code-history'].every((id,i)=>document.getElementById(id)===window.__vc21719Nodes[i])`),true,'No native controls replaced by resizing');
   assert.deepEqual(await evaluate(state),initial,'Panel resizing cannot change the match');
   const resetSizes=await evaluate(`(()=>{const v=document.getElementById('v800-video-frame').getBoundingClientRect(),h=document.getElementById('vc212-code-history').getBoundingClientRect();return [v.width,v.height,h.width];})()`);
-  assert.ok(resetSizes.every((n,i)=>Math.abs(n-originalSizes[i])<1),'Reset restores original panel sizes');
+  assert.ok(resetSizes.every((n,i)=>Math.abs(n-originalSizes[i])<1),`Reset restores original panel sizes: before=${JSON.stringify(originalSizes)} after=${JSON.stringify(resetSizes)}`);
   // V21.7.5: explicit persistent analyst settings, not part of match state.
   await until(`!!document.getElementById('vc217-video-codes')`);
   await evaluate(`document.getElementById('vc217-video-codes').click();true`);

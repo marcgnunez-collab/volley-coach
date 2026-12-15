@@ -10,7 +10,10 @@ export function panelDimensions(preference,availableHeight){
  };
 }
 export function createStudioPanelSizing(win,{drawer,active,preset,fit}){
- const d=win.document;let preference={history:null,control:null};
+ const d=win.document;let preference={history:null,control:null},viewport=null;
+ // A modal can scroll the underlying page when focus moves. Restore the
+ // opening viewport before fitting the native grid; never keep modal geometry.
+ function restoreViewport(){if(!viewport)return;const {x,y}=viewport;viewport=null;button.focus?.({preventScroll:true});win.scrollTo?.({left:x,top:y,behavior:'instant'});fit();}
  const make=(tag,text='')=>{const el=d.createElement(tag);el.textContent=text;return el;};
  const button=make('button','Ajustar paneles');button.id='vc21719-adjust';button.type='button';button.setAttribute('aria-haspopup','dialog');
  const dialog=make('dialog');dialog.id='vc21719-panel-settings';dialog.setAttribute('aria-labelledby','vc21719-panel-title');
@@ -34,11 +37,12 @@ export function createStudioPanelSizing(win,{drawer,active,preset,fit}){
   }
  }
  function refresh(){history.input.value=String(preference.history??historyPresets[preset()]??31);const rect=d.getElementById('vc2171-match-control')?.getBoundingClientRect();control.input.value=String(preference.control??clamp(Math.round((rect?.height||220)/5)*5,170,300));fit();}
- button.addEventListener('click',()=>{if(!active()||dialog.open)return;dialog.showModal();refresh();});
+ button.addEventListener('click',()=>{if(!active()||dialog.open)return;viewport={x:win.scrollX||0,y:win.scrollY||0};dialog.showModal();refresh();});
  history.input.addEventListener('input',()=>{if(!active())return;preference.history=Number(history.input.value);fit();});
  control.input.addEventListener('input',()=>{if(!active())return;preference.control=Number(control.input.value);fit();});
  reset.addEventListener('click',()=>{preference={history:null,control:null};fit();refresh();});
- close.addEventListener('click',()=>dialog.close());
+ close.addEventListener('click',()=>{dialog.close();restoreViewport();});
+ dialog.addEventListener('close',()=>{if(dialog.open)return;if(active())restoreViewport();else viewport=null;});
  dialog.addEventListener('keydown',e=>{e.stopPropagation();});
- return {button,update,clearWidth(){preference.history=null;},sync(on){button.hidden=!on;if(!on&&dialog.open)dialog.close();}};
+ return {button,update,clearWidth(){preference.history=null;},sync(on){button.hidden=!on;if(!on&&dialog.open){viewport=null;dialog.close();}}};
 }

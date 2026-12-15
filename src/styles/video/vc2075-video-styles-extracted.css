@@ -537,3 +537,26 @@
 #scout-video-hub.vc183-ready .vc183-capture-side>#vc181-technical[open] .v117-review-sourcebar{display:grid!important}
 #scout-video-hub.vc183-ready .vc183-capture-side>#vc181-technical[open] #vc-rec34-strip{display:flex!important;flex-wrap:wrap!important}
 
+
+/* V21.18.15: compact match catalogue, only opened on explicit request. */
+#scout-video-hub.vc183-ready #vc183-match-explorer{border:1px solid #9db5d0;border-radius:2px;background:#e5edf7;color:#17365d;padding:5px 9px;white-space:nowrap;font:600 11px system-ui;cursor:pointer}
+#scout-video-hub #vc183-match-explorer[hidden]{display:none!important}
+#vc183-match-browser{box-sizing:border-box;width:min(940px,94vw);max-height:85dvh;padding:0;border:1px solid #5b7fa8;border-radius:2px;background:#f0f4f9;color:#17365d;font:12px system-ui;overflow:auto}
+#vc183-match-browser::backdrop{background:#10223d88}
+#vc183-match-browser h2{margin:0;padding:7px 12px;background:#17365d;color:white;font:600 14px system-ui}
+#vc183-match-browser .vc183-match-catalogue{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr);align-items:start}
+#vc183-match-browser .vc183-match-filters{display:grid;gap:8px;padding:8px;background:#dce7f3;border-right:1px solid #aebfd1}
+#vc183-match-browser .vc183-match-results{min-width:0}
+#vc183-match-browser label{display:grid;gap:4px;max-width:100%}
+#vc183-match-browser select{min-width:0;max-width:100%;padding:4px;border:1px solid #9db5d0;border-radius:2px;background:white;color:#17365d;font:inherit}
+#vc183-match-browser p{margin:0;padding:4px 8px}
+#vc183-match-browser .vc183-match-table-wrap{overflow:auto;max-height:55dvh;margin:4px 8px;border:1px solid #aebfd1}
+#vc183-match-browser table{border-collapse:collapse;width:100%;min-width:660px;font:inherit;text-align:left}
+#vc183-match-browser th{position:sticky;top:0;background:#d5e2f0;z-index:1}
+#vc183-match-browser :is(th,td){padding:4px 6px;border-bottom:1px solid #b9c9dc;overflow-wrap:anywhere;max-width:220px}
+#vc183-match-browser tr:nth-child(even){background:#e5edf7}
+#vc183-match-browser tr[data-selected=true]{background:#c9e0ff}
+#vc183-match-browser button{border:1px solid #739ac8;border-radius:2px;background:#fff;color:#17365d;padding:4px 7px;font:inherit;cursor:pointer}
+#vc183-match-browser button:hover{background:#d6e8ff}
+#vc183-match-browser .vc183-match-close{margin:6px 8px;background:#176dcc;color:white}
+@media(max-width:680px){#vc183-match-browser .vc183-match-catalogue{grid-template-columns:minmax(0,1fr)}#vc183-match-browser .vc183-match-filters{grid-template-columns:repeat(2,minmax(0,1fr));border-right:0;border-bottom:1px solid #aebfd1}}

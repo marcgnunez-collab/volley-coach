@@ -114,7 +114,8 @@
    const {setScreen,extraAction}=createVideoWorkspaceController({root,studio,menu,clipsHead,statsDrawer,state,$,ctx,feedback,validScreen,captureDiagnostics,recordDiagnostics,cameraView,attachStats,drawTimeline,update});
    const {paint,recordingAction}=createVideoPresentationController({root,studio,controls,state,$,ctx,feedback,update,captureDiagnostics,recordDiagnostics});
    const technicalLayout=mountTechnicalVideoLayout({root,studio,panel:originalVideo});
-   function update(){placeMatchSelector();attachStats();paint();technicalLayout?.refresh();}
+   const explorer=createVideoMatchExplorer({root,slot:$('vc183-match-slot'),$,teamScope:()=>String(root.VC_SCOUT_VIDEO_BRIDGE?.getTeamId?.()??''),canSelect:()=>{const c=captureDiagnostics(),r=recordDiagnostics();return ctx()!=='entrenamiento'&&state.screen==='revision'&&!state.busy&&!c.running&&!c.starting&&!r.active&&!r.stopping}});
+   function update(){placeMatchSelector();attachStats();paint();technicalLayout?.refresh();explorer.refresh(state.screen==='revision'&&ctx()!=='entrenamiento');}
    menu.addEventListener('click',event=>{const b=event.target.closest('[data-vc183-screen]');if(b) setScreen(b.dataset.vc183Screen)});
    controls.addEventListener('click',event=>{
     const b=event.target.closest('button');if(!b||b.disabled)return;
