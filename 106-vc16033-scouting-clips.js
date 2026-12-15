@@ -5,7 +5,7 @@
 // no second action store, no score/rotation/sync engine modifications.
 const VERSION='19.2.4', $=id=>document.getElementById(id), A=x=>Array.isArray(x)?x:[];
 const root=$('scout-video-hub'),panel=$('vc-clip33');if(!root||!panel)return;
-const state={in:null,out:null,exporting:false,playingId:null,lastMatch:'',refreshKey:'',error:'',selected:new Set()};
+const state={in:null,out:null,markScope:null,exporting:false,playingId:null,lastMatch:'',refreshKey:'',error:'',selected:new Set()};
 const finite=x=>(x===null||x===undefined||x==='')?null:(Number.isFinite(Number(x))?Number(x):null);
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const fmt=t=>{if(!Number.isFinite(t))return '—';t=Math.max(0,t);let h=Math.floor(t/3600),m=Math.floor((t%3600)/60),s=(t%60).toFixed(1).padStart(4,'0');return (h?`${String(h).padStart(2,'0')}:`:'')+`${String(m).padStart(2,'0')}:${s}`};
@@ -122,10 +122,29 @@ function createFromRow(key,custom=null){const m=match(),r=rows().find(x=>x.key==
  return addClip(c,m)}
 function visibleRows(){const keys=new Set([...($('v780-timeline')?.querySelectorAll('.v780-row[data-key]')||[])].map(el=>el.dataset.key));return rows().filter(r=>keys.has(r.key))}
 function createVisible(){const m=match();if(!m){notify('Selecciona un partido.',true);return 0}const list=ensureClips(m),seen=new Set(list.map(c=>String(c.sourceKey||'')).filter(Boolean));let added=0,missing=0;for(const r of visibleRows()){if(seen.has(r.key))continue;const c=clipForRow(r,m);if(!c){missing++;continue}list.push(c);seen.add(r.key);added++}if(added&&!persist(m)){list.splice(-added,added);return 0}render(true);notify(`${added} clips creados${missing?` · ${missing} sin timestamp`:''}`);return added}
-function sourceReady(){const d=media(),source=activeSource();return !!d.videoLoaded&&String(d.match??'')===String(match()?.id??'')&&(source==='local'||source==='youtube')&&((d.mediaType==='youtube')===(source==='youtube'))}
-function captureMark(which){if(!sourceReady()){notify('Abre el archivo o YouTube del partido. LIVE y DELAY temporal no sirven para marcar un clip exportable.',true);return}const t=finite(api().currentTime?.());if(t===null){notify('No se puede leer la posición del vídeo.',true);return}state[which]=t;updateMarks();notify(`Marca ${which.toUpperCase()} en ${fmt(t)}`)}
+function sourceReady(d=media()){const source=activeSource();return !!d.videoLoaded&&String(d.match??'')===String(match()?.id??'')&&(source==='local'||source==='youtube')&&((d.mediaType==='youtube')===(source==='youtube'))}
+// The manual marks have one owner and are invalidated on a media/team change.
+function markContext(d){
+ const source=activeSource(),duration=finite(d.duration),time=finite(d.currentTime);
+ if(window.VC17_VIDEO_CONTEXT?.kind==='training'||!d.videoLoaded||d.match==null||!d.sourceKey||d.mediaType!==source||!['local','youtube'].includes(source)||duration===null||duration<=0)return null;
+ return {key:JSON.stringify([bridge().getTeamId?.()??null,d.match,source,d.sourceKey,d.sourceEpoch,duration]),duration,time:time!==null&&time>=0&&time<=duration?time:null};
+}
+function readMarks(d=window.v780Diagnostics?.({includeRows:false})||{}){
+ const context=markContext(d),key=context?.key??null;
+ if(state.markScope!==key){state.markScope=key;state.in=null;state.out=null;updateMarks();}
+ return {available:!!context,canMark:context?.time!=null,in:state.in,out:state.out,valid:state.in!==null&&state.out!==null&&state.out-state.in>=.15};
+}
+function clearMarks(){state.in=null;state.out=null;updateMarks();return true;}
+function captureMark(which){
+ const d=window.v780Diagnostics?.({includeRows:false})||{},marks=readMarks(d),context=markContext(d);
+ if(!marks.canMark||!sourceReady(d)){notify('Abre el vídeo vinculado al partido antes de marcar.',true);return false;}
+ const t=context.time;
+ if(which==='out'&&(state.in===null||t-state.in<.15)){notify('Marca primero IN; OUT debe estar al menos 0,15 s después.',true);return false;}
+ if(which==='in'&&state.out!==null&&state.out-t<.15)state.out=null;
+ state[which]=t;updateMarks();notify(`Marca ${which.toUpperCase()} en ${fmt(t)}`);return true;
+}
 function updateMarks(){const i=$('vc-clip33-in'),o=$('vc-clip33-out');if(i)i.textContent=fmt(state.in);if(o)o.textContent=fmt(state.out)}
-function createManual(){const m=match(),a=finite(state.in),b=finite(state.out);if(!m){notify('Selecciona un partido.',true);return false}if(a===null||b===null||b-a<.15){notify('Marca IN y OUT en ese orden. Debe haber al menos 0,15 s.',true);return false}const c={id:`vc33_${Date.now()}_${Math.random().toString(36).slice(2,9)}`,name:`Clip manual · ${fmt(a)}`,tag:'general',note:'Marcado desde Video Review',start:a,end:b,duration:b-a,sourceKey:null,type:'manual',set:finite($('v780-set')?.value),team:'',skill:'',evaluation:'',player:'',createdAt:new Date().toISOString(),source:String(m.video?.source||''),auto:false};const ok=addClip(c,m);if(ok){state.in=null;state.out=null;updateMarks()}return ok}
+function createManual(){const m=match(),marks=readMarks(),a=marks.in,b=marks.out;if(!m||!marks.available||!sourceReady()){notify('Abre el vídeo vinculado al partido antes de guardar.',true);return false}if(a===null||b===null||b-a<.15){notify('Marca IN y OUT en ese orden. Debe haber al menos 0,15 s.',true);return false}const c={id:`vc33_${Date.now()}_${Math.random().toString(36).slice(2,9)}`,name:`Clip manual · ${fmt(a)}`,tag:'general',note:'Marcado desde Video Review',start:a,end:b,duration:b-a,sourceKey:null,type:'manual',set:finite($('v780-set')?.value),team:'',skill:'',evaluation:'',player:'',createdAt:new Date().toISOString(),source:String(m.video?.source||''),auto:false};const ok=addClip(c,m);if(ok)clearMarks();return ok}
 function createFromRecordingMarker(marker,session){
  const m=match();if(!m||!session||!marker){notify('Selecciona el partido de la grabación antes de crear el clip.',true);return false}
  if(session.match?.id&&Number(session.match.id)!==Number(m.id)){
@@ -189,7 +208,7 @@ function render(force=false){
  const m=match(),id=String(m?.id||''),saved=clips(m),items=catalogue(m),generated=items.length-saved.length;
  const filter=$('vc-clip33-filter')?.value||'all',q=String($('vc-clip33-search')?.value||'').trim().toLowerCase();
  const skill=String($('vc1924-skill')?.value||''),player=String($('vc1924-player')?.value||''),set=String($('vc1924-set')?.value||''),evaluation=String($('vc1924-eval')?.value||'');
- if(state.lastMatch!==id){state.lastMatch=id;state.in=null;state.out=null;updateMarks();state.playingId=null;state.selected.clear()}
+ readMarks();if(state.lastMatch!==id){state.lastMatch=id;state.playingId=null;state.selected.clear()}
  const count=$('vc-clip33-count');if(count)count.textContent=`${generated} automáticas · ${saved.length} guardadas`;
  const list=$('vc-clip33-list');if(!list)return;list.replaceChildren();
  const visible=items.filter(c=>(filter==='all'||(filter==='auto'&&c.virtual)||(filter==='rally'&&c.type==='rally')||(filter==='action'&&c.type==='action')||(filter==='manual'&&c.type==='manual'))&&(!q||`${c.name||''} ${c.player||''} ${c.skill||''} ${c.note||''}`.toLowerCase().includes(q))&&(!skill||String(c.skill||'')===skill)&&(!player||String(c.player||'')===player)&&(!set||String(c.set??'')===set)&&(!evaluation||String(c.evaluation||'')===evaluation))
@@ -248,7 +267,7 @@ function attachCockpitActions(){
 }
 
 // All public actions are scoped to Video Review's selected match, not the separate V7.2 modal.
-window.VC_SCOUT_CLIPS_PRO={version:VERSION,updateSaved,removeSavedBatch,saveVirtualBatch,exportJSON,selectedIds:()=>[...state.selected],clearSelection:()=>{state.selected.clear();render(true)},createFromKey:createFromRow,createWindowForKey:(key,pre,post)=>createFromRow(key,{pre,post}),rangeForKey:key=>{const m=match(),r=rows().find(x=>String(x.key)===String(key));return r?timeRange(r,m):null},rangeForRow:row=>timeRange(row,match()),createSelected:()=>{const r=selectedRow();return r?createFromRow(r.key):(notify('Selecciona un rally o una acción de la línea temporal.',true),false)},createVisible,createFromRecordingMarker,markIn:()=>captureMark('in'),markOut:()=>captureMark('out'),createManual,exportCSV:downloadCSV,play:id=>{const c=catalogue().find(x=>String(x.id)===String(id));return c?play(c):false},list:()=>clips().map(c=>({...c})),available:()=>catalogue().map(c=>({...c})),openAction,refresh:()=>render(true),diagnostics:()=>({version:VERSION,matchId:match()?.id||null,clips:clips().length,automatic:derivedClips().length,source:activeSource(),videoReady:sourceReady(),exporting:state.exporting})};
+window.VC_SCOUT_CLIPS_PRO={version:VERSION,updateSaved,removeSavedBatch,saveVirtualBatch,exportJSON,selectedIds:()=>[...state.selected],clearSelection:()=>{state.selected.clear();render(true)},createFromKey:createFromRow,createWindowForKey:(key,pre,post)=>createFromRow(key,{pre,post}),rangeForKey:key=>{const m=match(),r=rows().find(x=>String(x.key)===String(key));return r?timeRange(r,m):null},rangeForRow:row=>timeRange(row,match()),createSelected:()=>{const r=selectedRow();return r?createFromRow(r.key):(notify('Selecciona un rally o una acción de la línea temporal.',true),false)},createVisible,createFromRecordingMarker,markIn:()=>captureMark('in'),markOut:()=>captureMark('out'),readMarks,clearMarks,createManual,exportCSV:downloadCSV,play:id=>{const c=catalogue().find(x=>String(x.id)===String(id));return c?play(c):false},list:()=>clips().map(c=>({...c})),available:()=>catalogue().map(c=>({...c})),openAction,refresh:()=>render(true),diagnostics:()=>({version:VERSION,matchId:match()?.id||null,clips:clips().length,automatic:derivedClips().length,source:activeSource(),videoReady:sourceReady(),exporting:state.exporting})};
 $('vc-clip33-selected')?.addEventListener('click',()=>window.VC_SCOUT_CLIPS_PRO.createSelected());
 $('vc-clip33-filtered')?.addEventListener('click',createVisible);
 $('vc-clip33-in-button')?.addEventListener('click',()=>captureMark('in'));

@@ -601,3 +601,12 @@
 #scout-video-hub.vc183-ready[data-vc183-screen="revision"] .vc183-marker-list{grid-template-columns:minmax(0,1fr);gap:1px;max-height:300px;overscroll-behavior:contain}
 #scout-video-hub.vc183-ready .vc183-marker-row{min-height:32px;border-radius:2px}
 #scout-video-hub.vc183-ready .vc183-marker-tag{justify-self:start;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+
+/* Manual interval projection, using the existing timeline scale and Clip Studio marks. */
+#scout-video-hub.vc181-ready .vc181-interval-track{grid-column:2;position:relative;height:5px;margin:0 6px;background:#dce5ef;border-radius:2px;overflow:hidden}
+#scout-video-hub.vc181-ready .vc181-interval-track span{position:absolute;height:100%;top:0;background:#176dcc;border-radius:2px}
+#scout-video-hub.vc181-ready .vc181-interval-track span[hidden]{display:none!important}
+#scout-video-hub.vc181-ready .vc181-interval-tools{grid-column:1/-1;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#scout-video-hub.vc181-ready .vc181-interval-tools button{border:1px solid #c4dbed;background:#fff;color:#17365d;border-radius:4px;padding:4px 8px;min-height:28px;font-size:11px}
+#scout-video-hub.vc181-ready .vc181-interval-tools button:disabled{opacity:.5}
+#scout-video-hub.vc181-ready .vc181-interval-tools span{overflow-wrap:anywhere;min-width:0;font-weight:600}
