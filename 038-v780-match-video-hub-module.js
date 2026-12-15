@@ -14,7 +14,7 @@ const state={
   lastRows:[],loadedRecording:null,rotation:0,tv:false,
   mediaType:'local',youtubePlayer:null,youtubeId:null,youtubeUrl:'',
   youtubeReady:false,youtubeApiPromise:null,youtubeTicker:null,
-  playheadCache:null,playingRowKey:null,playingRowNode:null,sourceEpoch:0
+  playheadCache:null,playingRowKey:null,playingRowNode:null,sourceEpoch:0,requestEpoch:0,sourceKey:null,sourceStatus:null,sourceRequest:null
 };
 
 function bridge(){return window.VC_SCOUT_VIDEO_BRIDGE||null}
@@ -31,6 +31,17 @@ function video(){return $('v780-player-video')}
 function sourceGuard(match=currentMatch()){
   const epoch=state.sourceEpoch,scope=reviewScope();
   return ()=>epoch===state.sourceEpoch&&match===currentMatch()&&scope===reviewScope();
+}
+// Source requests can be superseded before any media is attached. Keep that
+// generation separate from playback callbacks for the still-visible source.
+function beginSourceRequest(match=currentMatch()){
+  const request=++state.requestEpoch,valid=sourceGuard(match);
+  const current=()=>request===state.requestEpoch&&valid();
+  current.finish=()=>{if(state.sourceRequest===current)state.sourceRequest=null;};
+  state.sourceRequest=current;return current;
+}
+function sourceMatches(m=currentMatch()){
+  return !!m&&Number(state.fileMatchId)===Number(m.id)&&state.fileScope===reviewScope()&&(!state.sourceKey||state.sourceKey===m.video?.sourceKey);
 }
 function cancelPlaylistAdvance(){
   if(state.playlistAdvance!==null){clearTimeout(state.playlistAdvance);state.playlistAdvance=null;}
@@ -67,7 +78,7 @@ function youtubeWrap(){return $('v782-youtube-wrap')}
 function isYouTube(){return state.mediaType==='youtube'}
 function mediaLoaded(){
   const m=currentMatch();
-  if(!m||Number(state.fileMatchId)!==Number(m.id)||state.fileScope!==reviewScope())return false;
+  if(!sourceMatches(m)||state.sourceStatus==='loading'||state.sourceStatus==='error')return false;
   if(isYouTube())return !!state.youtubeReady&&!!state.youtubeId&&!!state.youtubePlayer;
   return !!video()?.src;
 }
@@ -246,7 +257,8 @@ async function loadYouTubeById(id,url=''){
   const m=currentMatch();if(!m)throw new Error('Selecciona primero un partido.');
   releaseVideo();
   state.mediaType='youtube';
-  activateSource(m,`youtube:${id}`,null);
+  state.sourceKey=`youtube:${id}`;state.sourceStatus='loading';
+  activateSource(m,state.sourceKey,null);
   state.fileMatchId=Number(m.id);state.fileScope=reviewScope();
   state.youtubeId=id;
   state.youtubeUrl=url||`https://www.youtube.com/watch?v=${id}`;
@@ -254,19 +266,19 @@ async function loadYouTubeById(id,url=''){
   x.source=`YouTube · ${id}`;x.youtubeId=id;x.youtubeUrl=state.youtubeUrl;x.mimeType='youtube';x.fileSize=0;
   showMediaLayer('youtube');
   $('v780-video-empty')?.classList.remove('hidden');
-  $('v780-video-empty').innerHTML='<b>Cargando YouTube…</b><span>Preparando reproductor integrado.</span>';
+  if($('v780-video-empty'))$('v780-video-empty').innerHTML='<b>Cargando YouTube…</b><span>Preparando reproductor integrado.</span>';
   const stillCurrent=sourceGuard(m);
-  try{await ensureYouTubeAPI()}catch(error){if(!stillCurrent())return;throw error;}
-  if(!stillCurrent())return;
+  try{await ensureYouTubeAPI()}catch(error){if(!stillCurrent())return;showSourceError(String(error?.message||error));throw error;}
+  if(!stillCurrent()||!sourceMatches(m))return;
   resetYouTubeContainer();
-  state.youtubePlayer=new YT.Player('v782-youtube-player',{
+  try{state.youtubePlayer=new YT.Player('v782-youtube-player',{
     width:'100%',height:'100%',videoId:id,
     playerVars:{playsinline:1,controls:1,rel:0},
     events:{
       onReady:e=>{
-        if(!stillCurrent())return;
-        state.youtubeReady=true;
-        try{x.duration=Number(e.target.getDuration())||null}catch(_){}
+        if(!stillCurrent()||!sourceMatches(m)||state.sourceStatus==='error')return;
+        state.youtubeReady=true;state.sourceStatus='ready';
+        try{meta(m).duration=Number(e.target.getDuration())||null}catch(_){}
         $('v780-video-empty')?.classList.add('hidden');
         showMediaLayer('youtube');
         save();renderAll();
@@ -274,20 +286,18 @@ async function loadYouTubeById(id,url=''){
         state.youtubeTicker=setInterval(()=>{if(document.visibilityState==='visible'&&document.getElementById('scout-video-hub')?.classList.contains('active')&&isYouTube()&&state.youtubeReady)mediaTick()},500);
       },
       onStateChange:e=>{
-        if(!stillCurrent())return;
+        if(!stillCurrent()||!sourceMatches(m))return;
         if(e.data===YT.PlayerState.ENDED)mediaEnded();
         mediaTick();
       },
       onError:e=>{
-        if(!stillCurrent())return;
+        if(!stillCurrent()||!sourceMatches(m))return;
         const message=youtubeErrorText(e.data);
-        state.youtubeReady=false;clearPlaylist();clearInterval(state.youtubeTicker);state.youtubeTicker=null;
-        $('v780-video-empty')?.classList.remove('hidden');
-        $('v780-video-empty').innerHTML=`<b>No se puede reproducir este vídeo</b><span>${esc(message)}</span>`;
-        renderStatus();
+        state.youtubeReady=false;clearInterval(state.youtubeTicker);state.youtubeTicker=null;
+        showSourceError(message);
       }
     }
-  });
+  });}catch(error){if(!stillCurrent())return;showSourceError(String(error?.message||error));throw error;}
   save();renderAll();
 }
 window.v782OpenYouTubeDialog=function(){
@@ -337,25 +347,41 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function meta(m){
   if(!m)return null;
   const r=m.video&&typeof m.video==='object'?m.video:{};
-  m.video={...r,syncOffset:r.syncOffset==null?null:Number(r.syncOffset),source:String(r.source||''),duration:r.duration==null?null:Number(r.duration),preRoll:Math.max(0,Number(r.preRoll??2)),postRoll:Math.max(0,Number(r.postRoll??2)),syncedAt:r.syncedAt||null,anchor:r.anchor||null,clips:arr(r.clips)};
+  m.video={...r,syncOffset:validOffset(r.syncOffset)?Number(r.syncOffset):null,source:String(r.source||''),duration:r.duration==null?null:Number(r.duration),preRoll:Math.max(0,Number(r.preRoll??2)),postRoll:Math.max(0,Number(r.postRoll??2)),syncedAt:r.syncedAt||null,anchor:r.anchor||null,clips:arr(r.clips)};
   return m.video;
 }
 function sourceKeyForFile(blob,name){return `file:${String(name||'').slice(0,150)}:${Number(blob?.size)||0}:${Number(blob?.lastModified)||0}`}
+function sourceAlignments(x){
+  if(!x.sourceAlignments||typeof x.sourceAlignments!=='object'||Array.isArray(x.sourceAlignments))x.sourceAlignments={};
+  return x.sourceAlignments;
+}
+function validOffset(value){return (typeof value==='number'||typeof value==='string'&&value.trim()!=='')&&Number.isFinite(Number(value))}
 function activateSource(m,key,defaultOffset=null){
   const x=meta(m);if(!x)return false;
-  const sources=x.sourceAlignments&&typeof x.sourceAlignments==='object'?x.sourceAlignments:{};
-  x.sourceAlignments=sources;
-  if(x.sourceKey&&x.sourceKey!==key&&x.syncOffset!=null&&Number.isFinite(Number(x.syncOffset))){
-    sources[x.sourceKey]={offset:Number(x.syncOffset),anchor:x.anchor||null};
+  const sources=sourceAlignments(x),same=x.sourceKey===key;
+  // The current alignment is authoritative, even if this older match has no
+  // sourceAlignments catalogue yet. Preserve null as unaligned, never zero.
+  if(same){
+    if(validOffset(x.syncOffset)){rememberSource(m);return true;}
+    x.syncOffset=null;x.anchor=null;x.syncedAt=null;delete sources[key];return false;
   }
+  if(/^(?:file|recording|youtube):/.test(String(x.sourceKey||''))){if(validOffset(x.syncOffset))sources[x.sourceKey]={offset:Number(x.syncOffset),anchor:x.anchor||null,syncedAt:x.syncedAt||null};else delete sources[x.sourceKey];}
   x.sourceKey=key;
-  const saved=sources[key];
-  x.syncOffset=saved&&Number.isFinite(Number(saved.offset))?Number(saved.offset):defaultOffset;
-  x.anchor=saved?.anchor||null;
-  x.syncedAt=x.syncOffset==null?null:new Date().toISOString();
-  return !!saved;
+  const saved=Object.hasOwn(sources,key)?sources[key]:null,aligned=validOffset(saved?.offset);
+  x.syncOffset=aligned?Number(saved.offset):validOffset(defaultOffset)?Number(defaultOffset):null;
+  x.anchor=aligned?saved.anchor||null:null;
+  x.syncedAt=x.syncOffset==null?null:aligned?saved.syncedAt||null:new Date().toISOString();
+  // Duration and source metadata belong to the previous media, not the match.
+  x.duration=null;x.fileSize=0;x.mimeType='';x.youtubeId=null;x.youtubeUrl='';
+  return aligned;
 }
-function rememberSource(m){const x=meta(m);if(x?.sourceKey&&x.syncOffset!=null)x.sourceAlignments[x.sourceKey]={offset:Number(x.syncOffset),anchor:x.anchor||null}}
+function rememberSource(m){const x=meta(m);if(x?.sourceKey&&validOffset(x.syncOffset))sourceAlignments(x)[x.sourceKey]={offset:Number(x.syncOffset),anchor:x.anchor||null,syncedAt:x.syncedAt||null}}
+function showSourceError(message){
+  state.sourceStatus='error';clearPlaylist();mediaPause();
+  if(!isYouTube())detachLocalSource();
+  const empty=$('v780-video-empty');if(empty){empty.classList.remove('hidden');empty.innerHTML=`<b>No se puede reproducir este vídeo</b><span>${esc(message)}</span>`;}
+  renderStatus();
+}
 function recordingCorrection(m){
  const rec=state.loadedRecording,x=meta(m);if(!rec||!x)return 0;
  const start=Date.parse(rec.startedAt||''),matchStart=Date.parse(m?.clockStartedAt||m?.createdAt||'');
@@ -394,42 +420,52 @@ function applyMap(m){
     });
   }));
 }
+function detachLocalSource(){
+  const v=video();if(v){v.onloadedmetadata=null;v.onerror=null;try{v.pause()}catch(_){}v.removeAttribute('src');try{v.load()}catch(_){}}
+  if(state.objectUrl){try{URL.revokeObjectURL(state.objectUrl)}catch(_){}state.objectUrl=null}
+  state.file=null;
+}
 function releaseVideo(){
-  state.sourceEpoch++;clearPlaylist();state.playheadCache=null;
+  state.sourceEpoch++;state.requestEpoch++;state.sourceRequest=null;clearPlaylist();state.playheadCache=null;
   if(state.playingRowNode?.isConnected)state.playingRowNode.classList.remove('playing');
   state.playingRowKey=null;state.playingRowNode=null;
   clearInterval(state.youtubeTicker);state.youtubeTicker=null;
-  if(state.objectUrl){try{URL.revokeObjectURL(state.objectUrl)}catch(_){}state.objectUrl=null}
-  state.file=null;state.fileMatchId=null;state.fileScope=null;state.loadedRecording=null;state.stopAt=null;
-  const v=video();if(v){v.onloadedmetadata=null;v.onerror=null;try{v.pause()}catch(_){}v.removeAttribute('src');try{v.load()}catch(_){}}
+  state.file=null;state.fileMatchId=null;state.fileScope=null;state.loadedRecording=null;state.stopAt=null;state.sourceKey=null;state.sourceStatus=null;
+  detachLocalSource();const v=video();
   if(state.youtubePlayer||state.youtubeId)destroyYouTube();
   state.mediaType='local';
   v?.classList.remove('hidden');
   youtubeWrap()?.classList.add('hidden');
+  const empty=$('v780-video-empty');if(empty){empty.classList.remove('hidden');empty.innerHTML='<b>Sin vídeo cargado</b><span>Abre un archivo, una grabación o pega un enlace de YouTube.</span>'; }
 }
 function loadBlob(blob,name='',recording=null){
   const m=currentMatch();if(!m)throw new Error('Selecciona primero un partido.');
+  const v=video();if(!v)throw new Error('Reproductor no disponible.');
+  // Create the replacement URL before releasing the valid current source.
+  const url=URL.createObjectURL(blob);
   releaseVideo();
-  state.objectUrl=URL.createObjectURL(blob);
+  state.objectUrl=url;state.file=blob;state.sourceStatus='loading';
   state.fileMatchId=Number(m.id);state.fileScope=reviewScope();
   state.loadedRecording=recording||null;
   const baseOffset=recording&&Number.isFinite(Date.parse(recording.startedAt||''))&&Number.isFinite(Date.parse(m.clockStartedAt||m.createdAt||''))
     ?(Date.parse(m.clockStartedAt||m.createdAt)-Date.parse(recording.startedAt))/1000:null;
-  const wasAligned=activateSource(m,recording?`recording:${recording.id}`:sourceKeyForFile(blob,name),baseOffset);
+  state.sourceKey=recording?`recording:${recording.id}`:sourceKeyForFile(blob,name);
+  const wasAligned=activateSource(m,state.sourceKey,baseOffset);
   state.mediaType='local';
-  const v=video();v.classList.remove('hidden');youtubeWrap()?.classList.add('hidden');v.src=state.objectUrl;v.load();
+  v.classList.remove('hidden');youtubeWrap()?.classList.add('hidden');
   const x=meta(m);x.source=name||recording?.filename||'Vídeo';
   x.fileSize=blob.size||0;x.mimeType=blob.type||'';
   const stillCurrent=sourceGuard(m);
   v.onloadedmetadata=()=>{
-    if(!stillCurrent())return;
-    x.duration=Number.isFinite(v.duration)?v.duration:null;
+    if(!stillCurrent()||!sourceMatches(m)||state.sourceStatus==='error')return;
+    state.sourceStatus='ready';meta(m).duration=Number.isFinite(v.duration)?v.duration:null;
     $('v780-video-empty')?.classList.add('hidden');
     if(recording&&!wasAligned)autoSyncRecording(recording,m);
     save();renderAll();
   };
-  v.onerror=()=>{if(stillCurrent()){clearPlaylist();alert('No se ha podido reproducir este vídeo.');}};
-  save();renderAll();
+  v.onerror=()=>{if(stillCurrent()&&sourceMatches(m))showSourceError('Archivo no compatible, dañado o no disponible.');};
+  const empty=$('v780-video-empty');if(empty)empty.innerHTML='<b>Cargando vídeo…</b><span>Leyendo el archivo seleccionado.</span>';
+  v.src=url;v.load();save();renderAll();
 }
 function autoSyncRecording(rec,m){
   if(!rec||!m)return false;
@@ -598,11 +634,12 @@ function populateFilters(){
 function renderStatus(){
   const m=currentMatch(),x=meta(m);
   const loaded=mediaLoaded();
-  $('v780-video-state').textContent=loaded?(isYouTube()?'YouTube':'Cargado'):'Sin vídeo';
-  $('v780-video-source').textContent=loaded?(x?.source||state.file?.name||'Vídeo'):(x?.source?`${x.source} · volver a cargar`:'Selecciona archivo, grabación o YouTube');
-  $('v780-sync-state').textContent=x?.syncOffset==null?'Pendiente':'Sincronizado';
-  $('v780-sync-copy').textContent=x?.syncOffset==null?'—':`${x.syncOffset>=0?'+':''}${Number(x.syncOffset).toFixed(2)} s`;
-  $('v780-sync-title').textContent=x?.syncOffset==null?'Vídeo todavía no sincronizado':`Sincronizado · offset ${x.syncOffset>=0?'+':''}${Number(x.syncOffset).toFixed(2)} s`;
+  const status=sourceMatches(m)?state.sourceStatus:null;
+  if($('v780-video-state'))$('v780-video-state').textContent=status==='loading'?'Cargando…':status==='error'?'No disponible':loaded?(isYouTube()?'YouTube':'Cargado'):'Sin vídeo';
+  if($('v780-video-source'))$('v780-video-source').textContent=(loaded||status==='loading')?(x?.source||state.file?.name||'Vídeo'):(x?.source?`${x.source} · volver a cargar`:'Selecciona archivo, grabación o YouTube');
+  if($('v780-sync-state'))$('v780-sync-state').textContent=x?.syncOffset==null?'Pendiente':'Sincronizado';
+  if($('v780-sync-copy'))$('v780-sync-copy').textContent=x?.syncOffset==null?'—':`${x.syncOffset>=0?'+':''}${Number(x.syncOffset).toFixed(2)} s`;
+  if($('v780-sync-title'))$('v780-sync-title').textContent=x?.syncOffset==null?'Vídeo todavía no sincronizado':`Sincronizado · offset ${x.syncOffset>=0?'+':''}${Number(x.syncOffset).toFixed(2)} s`;
 }
 function renderSelection(){
   const row=selectedRow(),t=$('v780-selected-title'),c=$('v780-selected-copy');
@@ -765,10 +802,10 @@ function renderAll(){state.playheadCache=null;state.playingRowNode=null;populate
 window.v780Render=renderAll;
 window.v780Open=function(){
   populateMatches();populateFilters();renderAll();
-  const m=currentMatch();if(m&&!mediaLoaded()){const x=meta(m);if(x?.youtubeId&&(!x.sourceKey||String(x.sourceKey).startsWith('youtube:')))loadYouTubeById(x.youtubeId,x.youtubeUrl||'').catch(()=>{});else tryAutoOpenRecording(m.id)};
+  restoreRegisteredSource();
 };
 function resetReviewMatch(){releaseVideo();state.selectedKey='';state.rotation=0;if($('v781-rotation'))$('v781-rotation').value='';if($('v780-player'))$('v780-player').value='';}
-window.v780MatchChanged=function(){resetReviewMatch();populateFilters();renderAll();tryAutoOpenRecording(Number($('v780-match')?.value)||0)};
+window.v780MatchChanged=function(){resetReviewMatch();populateFilters();renderAll();restoreRegisteredSource()};
 // Explicit native match selection before navigation: never open the previous
 // match's source as an intermediate step, and do not start playback.
 function openReviewMatch(id){
@@ -820,7 +857,7 @@ window.v780Nudge=function(delta){const m=currentMatch(),x=meta(m);if(!m||x?.sync
 window.v780LoadFile=function(ev){
   const f=ev?.target?.files?.[0];if(!f)return;
   if(!String(f.type||'').startsWith('video/')&&!/\.(webm|mp4|mov|m4v)$/i.test(f.name)){alert('Selecciona un archivo de vídeo compatible.');return}
-  state.file=f;loadBlob(f,f.name,null);
+  try{loadBlob(f,f.name,null)}catch(error){alert(String(error?.message||error))}finally{if(ev?.target)ev.target.value='';}
 };
 window.v780CreateClip=function(key){
   state.selectedKey=key;renderSelection();
@@ -868,73 +905,114 @@ function openRecDB(){
     const req=indexedDB.open(REC_DB,REC_DB_VERSION);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
   });
 }
-async function recSessions(){
+async function readRecStore(store,query){
   const db=await openRecDB();
-  const out=await new Promise((resolve,reject)=>{const tx=db.transaction('sessions','readonly'),r=tx.objectStore('sessions').getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error)});
-  db.close();return out.sort((a,b)=>String(b.startedAt||'').localeCompare(String(a.startedAt||'')));
+  try{return await new Promise((resolve,reject)=>{
+    const tx=db.transaction(store,'readonly'),request=query(tx.objectStore(store));
+    request.onsuccess=()=>resolve(request.result||[]);request.onerror=()=>reject(request.error);
+    tx.onabort=()=>reject(tx.error||new Error('Lectura de grabación cancelada.'));
+  });}finally{db.close();}
+}
+async function recSessions(){
+  return (await readRecStore('sessions',s=>s.getAll())).sort((a,b)=>String(b.startedAt||'').localeCompare(String(a.startedAt||'')));
 }
 async function recChunks(id){
-  const db=await openRecDB();
-  const out=await new Promise((resolve,reject)=>{const tx=db.transaction('chunks','readonly'),idx=tx.objectStore('chunks').index('sessionId'),r=idx.getAll(id);r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error)});
-  db.close();return out.sort((a,b)=>a.index-b.index);
+  return (await readRecStore('chunks',s=>s.index('sessionId').getAll(id))).sort((a,b)=>a.index-b.index);
 }
-async function openRecording(rec){
-  const m=currentMatch(),stillCurrent=sourceGuard(m);
-  if(!rec||!m||(rec.match?.id!=null&&String(rec.match.id)!==String(m.id)))return false;
-  if(rec.mode==='browser'||rec.mode==='gallery'){
-    if(Number(rec.bytes||0)>280*1024*1024)throw new Error('Esta grabación es demasiado grande para abrirse directamente desde IndexedDB. Expórtala desde Recording Pro y ábrela como archivo en Video Review.');
-    const chunks=await recChunks(rec.id);if(!stillCurrent())return false;if(!chunks.length)throw new Error('Esta grabación no contiene fragmentos.');
-    const blob=new Blob(chunks.map(x=>x.blob),{type:rec.mime||'video/webm'});loadBlob(blob,`${rec.filename}.${String(rec.mime||'').startsWith('video/mp4')?'mp4':'webm'}`,rec);return true;
+function recordingMatches(rec,m){
+  if(!rec||!m||rec.training)return false;
+  const owner=rec.match;
+  if(!owner)return true; // legacy unassigned files: explicit picker only
+  if(owner.id!=null&&String(owner.id)!==String(m.id))return false;
+  if(owner.teamId!=null&&String(owner.teamId)!==reviewScope())return false;
+  for(const field of ['date','opponent'])if(owner[field]&&m[field]&&String(owner[field])!==String(m[field]))return false;
+  return true;
+}
+function autoRecordingCandidate(m,all){
+  const x=m?.video||{},key=String(x.sourceKey||'');
+  const candidates=all.filter(s=>recordingMatches(s,m)&&s.match?.id!=null&&String(s.match.id)===String(m.id)&&s.completed!==false);
+  if(key.startsWith('recording:')){
+    const exact=candidates.filter(s=>`recording:${s.id}`===key);return exact.length===1?exact[0]:null;
   }
-  if(rec.fileHandle){
-    try{
-      let perm=await rec.fileHandle.queryPermission?.({mode:'read'});
-      if(!stillCurrent())return false;
-      if(perm!=='granted')perm=await rec.fileHandle.requestPermission?.({mode:'read'});
-      if(!stillCurrent())return false;
-      if(perm==='granted'){const file=await rec.fileHandle.getFile();if(!stillCurrent())return false;state.file=file;loadBlob(file,file.name,rec);return true}
-    }catch(err){console.warn('V7.8 file handle',err)}
-  }
-  if(!stillCurrent())return false;
-  alert('Esta grabación se guardó directamente al disco. Selecciona ahora el archivo WebM/MP4 correspondiente.');
-  document.getElementById('v780-file')?.click();
-  return false;
+  // Do not substitute a different recording for a registered local or online
+  // source. Unassigned legacy sessions require explicit selection.
+  if(key||x.source||x.youtubeId)return null;
+  const confirmed=candidates.filter(s=>s.match.teamId!=null||(s.match.date&&m.date&&s.match.opponent&&m.opponent));
+  return confirmed.length===1?confirmed[0]:null;
+}
+async function openRecording(rec,{valid=null,automatic=false}={}){
+  const m=currentMatch();if(!recordingMatches(rec,m)){valid?.finish?.();return false;}
+  const stillCurrent=valid||beginSourceRequest(m);if(!stillCurrent())return false;
+  try{
+    if(rec.mode==='browser'||rec.mode==='gallery'){
+      if(Number(rec.bytes||0)>280*1024*1024)throw new Error('Esta grabación es demasiado grande para abrirse directamente desde IndexedDB. Expórtala desde Recording Pro y ábrela como archivo en Video Review.');
+      const chunks=await recChunks(rec.id);if(!stillCurrent())return false;if(!chunks.length)throw new Error('Esta grabación no contiene fragmentos.');
+      if(chunks.reduce((n,x)=>n+(Number(x.blob?.size)||0),0)>280*1024*1024)throw new Error('Exporta esta grabación desde Recording Pro antes de abrirla.');
+      const blob=new Blob(chunks.map(x=>x.blob),{type:rec.mime||'video/webm'});loadBlob(blob,`${rec.filename}.${String(rec.mime||'').startsWith('video/mp4')?'mp4':'webm'}`,rec);return true;
+    }
+    if(rec.fileHandle){
+      try{
+        let perm=await rec.fileHandle.queryPermission?.({mode:'read'});
+        if(!stillCurrent())return false;
+        if(perm!=='granted'&&!automatic)perm=await rec.fileHandle.requestPermission?.({mode:'read'});
+        if(!stillCurrent())return false;
+        if(perm==='granted'){const file=await rec.fileHandle.getFile();if(!stillCurrent())return false;loadBlob(file,file.name,rec);return true}
+      }catch(err){console.warn('V7.8 file handle',err)}
+    }
+    if(!stillCurrent()||automatic)return false;
+    alert('Esta grabación se guardó directamente al disco. Selecciona ahora el archivo WebM/MP4 correspondiente.');
+    document.getElementById('v780-file')?.click();
+    return false;
+  }finally{stillCurrent.finish?.();}
 }
 window.v780OpenRecordingById=async function(id){
-  const stillCurrent=sourceGuard();
-  const s=(await recSessions()).find(x=>String(x.id)===String(id));
-  if(!stillCurrent())return false;
-  if(!s)throw new Error('Grabación no encontrada en este navegador.');
-  const m=currentMatch();
-  if(!m)throw new Error('Selecciona un partido en Video Review antes de abrir la grabación.');
-  if(s.match?.id&&Number(s.match.id)!==Number(m.id))throw new Error('Esta grabación corresponde a otro partido. Selecciona ese partido en Video Review.');
-  if(!await openRecording(s))return false;
-  try{window.v117ReviewSetSource?.('local')}catch(_){}
-  return true;
+  const stillCurrent=beginSourceRequest();
+  try{
+    const s=(await recSessions()).find(x=>String(x.id)===String(id));
+    if(!stillCurrent())return false;
+    if(!s)throw new Error('Grabación no encontrada en este navegador.');
+    const m=currentMatch();
+    if(!m)throw new Error('Selecciona un partido en Video Review antes de abrir la grabación.');
+    if(!recordingMatches(s,m))throw new Error('Esta grabación corresponde a otro partido o entrenamiento.');
+    if(!await openRecording(s,{valid:stillCurrent}))return false;
+    try{window.v117ReviewSetSource?.('local')}catch(_){}
+    return true;
+  }finally{stillCurrent.finish();}
 };
 window.v780OpenRecordingPicker=async function(){
-  const stillCurrent=sourceGuard();
+  const stillCurrent=beginSourceRequest();
   try{
     const all=await recSessions();if(!stillCurrent())return;
-    const mid=Number(currentMatch()?.id)||0;
-    const list=all.filter(s=>!mid||Number(s.match?.id)===mid||!s.match?.id);
+    const list=all.filter(s=>recordingMatches(s,currentMatch()));
     document.getElementById('v780-recording-modal')?.remove();
     const modal=document.createElement('div');modal.id='v780-recording-modal';modal.className='v780-recording-modal';
     modal.innerHTML=`<div class="v780-recording-card"><div class="v780-section-head"><div><span class="pro-kicker">RECORDING STUDIO</span><h3>Grabaciones disponibles</h3></div><button class="ghost" id="v780-rec-close">Cerrar</button></div><div class="v780-recording-list">${list.length?list.map(s=>`<div class="v780-recording-row"><div><strong>${esc(s.filename||s.id)}</strong><small>${esc(s.startedAt||'')} · ${esc(s.source||'')} · ${s.mode==='browser'?'Navegador':'Disco'}${s.match?.opponent?' · '+esc(s.match.opponent):''}</small></div><button class="primary" data-rec="${esc(s.id)}">Abrir</button></div>`).join(''):'<div class="match-empty">No hay grabaciones compatibles para este partido.</div>'}</div></div>`;
     document.body.appendChild(modal);
-    modal.onclick=e=>{if(e.target===modal)modal.remove()};
-    $('v780-rec-close').onclick=()=>modal.remove();
-    modal.querySelectorAll('[data-rec]').forEach(btn=>btn.onclick=async()=>{const s=all.find(x=>x.id===btn.dataset.rec);modal.remove();if(!stillCurrent())return;try{await openRecording(s)}catch(err){if(stillCurrent())alert('No se ha podido abrir la grabación.\n\n'+String(err?.message||err))}});
-  }catch(err){if(stillCurrent())alert('No se han podido leer las grabaciones de Recording Studio.\n\n'+String(err?.message||err))}
+    const close=()=>{modal.remove();stillCurrent.finish();};
+    modal.onclick=e=>{if(e.target===modal)close()};
+    $('v780-rec-close').onclick=close;
+    modal.querySelectorAll('[data-rec]').forEach(btn=>btn.onclick=async()=>{const s=all.find(x=>x.id===btn.dataset.rec);modal.remove();if(!stillCurrent())return;try{await openRecording(s,{valid:stillCurrent})}catch(err){if(stillCurrent())alert('No se ha podido abrir la grabación.\n\n'+String(err?.message||err))}});
+  }catch(err){if(stillCurrent())alert('No se han podido leer las grabaciones de Recording Studio.\n\n'+String(err?.message||err));stillCurrent.finish();}
 };
 async function tryAutoOpenRecording(matchId){
-  if(!matchId||mediaLoaded())return;
-  const stillCurrent=sourceGuard();
+  const m=currentMatch();if(!m||String(m.id)!==String(matchId)||mediaLoaded())return false;
+  if(state.sourceRequest?.())return false;
+  const valid=beginSourceRequest(m),key=String(m.video?.sourceKey||''),source=String(m.video?.source||'');
+  const unchanged=()=>valid()&&String(m.video?.sourceKey||'')===key&&String(m.video?.source||'')===source;
   try{
-    const all=await recSessions();
-    const candidates=all.filter(s=>Number(s.match?.id)===Number(matchId)&&s.completed!==false);
-    if(candidates.length===1&&stillCurrent()&&!mediaLoaded()&&Number(currentMatch()?.id)===Number(matchId))await openRecording(candidates[0]);
-  }catch(err){console.warn('V7.8 auto recording',err)}
+    const all=await recSessions();if(!unchanged()||mediaLoaded())return false;
+    const candidate=autoRecordingCandidate(m,all);return candidate?await openRecording(candidate,{valid:unchanged,automatic:true}):false;
+  }catch(err){if(unchanged())console.warn('V7.8 auto recording',err);return false;}
+  finally{valid.finish();}
+}
+function restoreRegisteredSource(){
+  const m=currentMatch();if(!m)return;
+  if(state.fileMatchId!=null&&!sourceMatches(m))releaseVideo();
+  if(mediaLoaded()||state.sourceRequest?.()||(sourceMatches(m)&&state.sourceStatus==='loading'))return;
+  const x=m.video||{},key=String(x.sourceKey||'');
+  const id=key.startsWith('youtube:')?key.slice(8):!key?x.youtubeId:null;
+  if(id&&parseYouTubeId(id))loadYouTubeById(id,x.youtubeUrl||'').catch(()=>{});
+  else if((!key&&!x.source&&!x.youtubeId)||key.startsWith('recording:'))tryAutoOpenRecording(m.id);
 }
 
 const v=video();
@@ -983,5 +1061,5 @@ window.VC_V159_VIDEO_ENGINE={
 };
 window.VC_VIDEO_REVIEW_API={version:'19.2.3',openMatch:openReviewMatch,openAt:window.v780OpenAt,select:key=>window.v780Select?.(key),play:key=>window.v780PlayKey?.(key),createClip:key=>window.v780CreateClip?.(key),createVisibleClips:()=>window.v780CreateSmartClips('visible'),currentTime:()=>mediaCurrentTime(),loaded:()=>mediaLoaded(),timeline:()=>timeline(currentMatch()),rangeForRow:row=>rowRange(row),rangeForKey:key=>rowRange(findRow(String(key))),recording:()=>state.loadedRecording};
 
-window.v780Diagnostics=()=>({version:VERSION,matches:matches().length,match:currentMatch()?.id||null,videoLoaded:mediaLoaded(),mediaType:state.mediaType,youtubeId:state.youtubeId||null,fileMatchId:state.fileMatchId,syncOffset:meta(currentMatch())?.syncOffset??null,duration:mediaDuration(),currentTime:mediaCurrentTime(),rows:timeline(currentMatch()).length,recording:state.loadedRecording?.id||null,rotation:state.rotation||null,player:$('v780-player')?.value||null,tv:state.tv});
+window.v780Diagnostics=()=>({version:VERSION,matches:matches().length,match:currentMatch()?.id||null,videoLoaded:mediaLoaded(),mediaType:state.mediaType,sourceStatus:sourceMatches()?state.sourceStatus:null,sourceKey:sourceMatches()?state.sourceKey:null,youtubeId:state.youtubeId||null,fileMatchId:state.fileMatchId,syncOffset:meta(currentMatch())?.syncOffset??null,duration:mediaDuration(),currentTime:mediaCurrentTime(),rows:timeline(currentMatch()).length,recording:state.loadedRecording?.id||null,rotation:state.rotation||null,player:$('v780-player')?.value||null,tv:state.tv});
 })();

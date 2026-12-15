@@ -1,0 +1,98 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync(require.resolve('../../038-v780-match-video-hub-module.js'),'utf8');
+const instrument=source.replace(/\}\)\(\);\s*$/,'window.__test={state,meta,activateSource,rememberSource,loadBlob,releaseVideo,recordingMatches,autoRecordingCandidate,openRecording,tryAutoOpenRecording,restoreRegisteredSource,readRecStore,beginSourceRequest,mediaLoaded,loadYouTubeById};renderAll=()=>meta(currentMatch());})();');
+function fixture(video={}){
+ const m={id:1,date:'2026-12-01',opponent:'Rival',video,sets:[]};let scope='club';
+ const events=[],urls=[],alerts=[],cls={add(){},remove(){},toggle(){}};
+ const player={src:'',duration:120,paused:true,dataset:{},classList:cls,addEventListener(){},pause(){this.paused=true},load(){events.push('load:'+this.src)},removeAttribute(){events.push('detach');this.src=''}};
+ const elements={'v780-player-video':player,'v780-match':{value:'1'},'v780-video-empty':{classList:cls,innerHTML:''},'v780-video-state':{textContent:''},'v780-video-source':{textContent:''}};
+ const window={VC_SCOUT_VIDEO_BRIDGE:{getMatches:()=>[m],getTeamId:()=>scope,save(){}}},document={getElementById:id=>elements[id]||null,addEventListener(){},querySelectorAll:()=>[]};
+ const idb={open(){throw Error('No fake DB configured')}};
+ let seq=0,failURL=false;
+ vm.runInNewContext(instrument,{window,document,console,URL:{createObjectURL(){if(failURL)throw Error('No URL');const url='blob:'+(++seq);urls.push(url);return url},revokeObjectURL:url=>events.push('revoke:'+url)},indexedDB:idb,Blob,alert:x=>alerts.push(x),clearInterval(){},clearTimeout(){}});
+ return {m,api:window.__test,window,player,elements,events,urls,alerts,idb,setScope:s=>scope=s,failURL:()=>failURL=true};
+}
+const file=(name='match.mp4')=>({name,size:100,lastModified:7,type:'video/mp4'});
+const key='file:match.mp4:100:7',other='file:other.mp4:100:7';
+test('same source retains legacy active alignment and exact zero; a stale catalogue is not authoritative',()=>{
+ const anchor={key:'a:1:1:1',videoTime:0};const f=fixture({sourceKey:key,syncOffset:0,anchor,syncedAt:'2026-12-01',sourceAlignments:{[key]:{offset:99}}});
+ assert.equal(f.api.activateSource(f.m,key),true);assert.equal(f.m.video.syncOffset,0);assert.equal(f.m.video.anchor,anchor);assert.equal(f.m.video.syncedAt,'2026-12-01');assert.equal(f.m.video.sourceAlignments[key].offset,0);
+ const g=fixture({sourceKey:key,syncOffset:12,anchor});assert.equal(g.api.activateSource(g.m,key),true);assert.equal(g.m.video.syncOffset,12);assert.equal(g.m.video.sourceAlignments[key].offset,12);
+});
+test('switching and reopening different source preserves its own offset, null stays unaligned and stale media metadata is cleared',()=>{
+ const f=fixture({sourceKey:key,syncOffset:-3,duration:777,youtubeId:'old',sourceAlignments:{[other]:{offset:null,anchor:{invalid:true}}}});
+ assert.equal(f.api.activateSource(f.m,other),false);assert.equal(f.m.video.syncOffset,null);assert.equal(f.m.video.anchor,null);assert.equal(f.m.video.duration,null);assert.equal(f.m.video.youtubeId,null);
+ assert.equal(f.api.activateSource(f.m,key),true);assert.equal(f.m.video.syncOffset,-3);
+ f.m.video.syncOffset=null;f.api.activateSource(f.m,other);f.api.activateSource(f.m,key);assert.equal(f.m.video.syncOffset,null);assert.equal(Object.hasOwn(f.m.video.sourceAlignments,key),false);
+});
+test('local loading, ready, error and release: callbacks refer to current metadata, URL is revoked once and cannot report loaded on error',()=>{
+ const f=fixture({sourceKey:key,syncOffset:2});f.api.loadBlob(file(),'match.mp4');assert.equal(f.api.mediaLoaded(),false);assert.equal(f.api.state.sourceStatus,'loading');assert.equal(f.api.state.file.name,'match.mp4');
+ const oldReady=f.player.onloadedmetadata;f.player.onloadedmetadata();assert.equal(f.api.mediaLoaded(),true);assert.equal(f.m.video.duration,120);assert.equal(f.m.video.syncOffset,2);
+ f.api.loadBlob(file('other.mp4'),'other.mp4');assert.ok(f.events.indexOf('detach')<f.events.indexOf('revoke:blob:1'));oldReady();assert.equal(f.api.state.sourceStatus,'loading');assert.equal(f.m.video.duration,null);
+ f.player.onerror();assert.equal(f.api.mediaLoaded(),false);assert.equal(f.api.state.sourceStatus,'error');assert.equal(f.player.src,'');assert.equal(f.api.state.file,null);assert.ok(f.elements['v780-video-empty'].innerHTML.includes('No se puede'));
+ f.api.releaseVideo();assert.equal(f.events.filter(x=>x==='revoke:blob:2').length,1);assert.equal(f.m.video.sourceKey,other);
+});
+test('URL creation failure does not release current playable source',()=>{
+ const f=fixture();f.api.loadBlob(file(),'match.mp4');f.player.onloadedmetadata();f.failURL();assert.throws(()=>f.api.loadBlob(file('other.mp4'),'other.mp4'),/No URL/);assert.equal(f.api.mediaLoaded(),true);assert.equal(f.player.src,'blob:1');assert.equal(f.m.video.sourceKey,key);
+});
+const rec=(id,extra={})=>({id,mode:'disk',completed:true,match:{id:1,date:'2026-12-01',opponent:'Rival',teamId:'club'},...extra});
+test('automatic selection uses exact registered recording, never substitutes a file, online source or unrelated match',()=>{
+ const f=fixture(),a=rec('a'),b=rec('b'),wrong=rec('wrong',{match:{id:1,date:'2026-12-01',opponent:'Rival',teamId:'other'}}),training=rec('training',{training:{id:5}}),legacy=rec('legacy',{match:{id:1}});
+ f.m.video.sourceKey='recording:b';assert.equal(f.api.autoRecordingCandidate(f.m,[a,b,wrong,training]),b);assert.equal(f.api.autoRecordingCandidate(f.m,[a]),null);assert.equal(f.api.autoRecordingCandidate(f.m,[b,b]),null);
+ for(const sourceKey of [key,'youtube:abcdefghijk']){f.m.video.sourceKey=sourceKey;assert.equal(f.api.autoRecordingCandidate(f.m,[a]),null)}
+ f.m.video={source:'old.mp4'};assert.equal(f.api.autoRecordingCandidate(f.m,[a]),null);
+ f.m.video={};assert.equal(f.api.autoRecordingCandidate(f.m,[a,wrong,training,legacy]),a);assert.equal(f.api.autoRecordingCandidate(f.m,[a,b]),null);assert.equal(f.api.autoRecordingCandidate(f.m,[legacy]),null);
+ assert.equal(f.api.recordingMatches(rec('wrong',{match:{id:1,date:'2026-12-02'}}),f.m),false);
+});
+test('last explicit recording request wins even before either file handle is resolved',async()=>{
+ const f=fixture();let resolveA,resolveB,readsA=0;
+ const a=rec('a',{fileHandle:{queryPermission:()=>new Promise(r=>resolveA=r),getFile:async()=>{readsA++;return file('a.mp4')}}});
+ const b=rec('b',{fileHandle:{queryPermission:()=>new Promise(r=>resolveB=r),getFile:async()=>file('b.mp4')}});
+ const old=f.api.openRecording(a),latest=f.api.openRecording(b);resolveA('granted');assert.equal(await old,false);assert.equal(readsA,0);resolveB('granted');assert.equal(await latest,true);assert.equal(f.m.video.sourceKey,'recording:b');
+});
+test('automatic restoration does not request permissions or launch a file dialog',async()=>{
+ const f=fixture();let prompts=0;const a=rec('a',{fileHandle:{queryPermission:async()=> 'prompt',requestPermission:async()=>{prompts++;return 'granted'}}});
+ assert.equal(await f.api.openRecording(a,{automatic:true}),false);assert.equal(prompts,0);assert.equal(f.alerts.length,0);
+});
+test('recording store always closes on success, failed request and thrown transaction',async()=>{
+ for(const mode of ['success','request','transaction','abort']){const f=fixture();let closes=0;
+  f.idb.open=()=>{const req={result:{close(){closes++},transaction(){if(mode==='transaction')throw Error('transaction');const tx={objectStore(){return {getAll(){const r={result:[1],error:Error('request')};queueMicrotask(()=>mode==='success'?r.onsuccess():mode==='abort'?tx.onabort():r.onerror());return r}}}};return tx}}};queueMicrotask(()=>req.onsuccess());return req};
+  const promise=f.api.readRecStore('sessions',s=>s.getAll());if(mode==='success')assert.deepEqual(await promise,[1]);else await assert.rejects(promise);assert.equal(closes,1);
+ }
+});
+test('a registered source changed by sync is no longer treated as loaded',()=>{
+ const f=fixture();f.api.loadBlob(file(),'match.mp4');f.player.onloadedmetadata();assert.equal(f.api.mediaLoaded(),true);f.m.video.sourceKey=other;assert.equal(f.api.mediaLoaded(),false);
+});
+
+// Real Chromium verifies the actual native blob URL lifecycle. Reuse the
+// synthetic VP8 fixture from the existing transport regression suite.
+const previous=fs.readFileSync(require.resolve('./vc211812-video-core.test.cjs'),'utf8');
+const webm=previous.match(/const webm='([^']+)'/)[1];
+const {launch}=require('../e2e/chromium.cjs'),{spawnSync}=require('node:child_process');
+const browser=[process.env.VC_CHROMIUM,'/usr/bin/chromium','/usr/bin/google-chrome','/usr/bin/google-chrome-stable','/usr/bin/chromium-browser'].find(x=>x&&fs.existsSync(x)&&spawnSync(x,['--version'],{timeout:5000}).status===0);
+test('Chromium: load real WebM, reopen same aligned file, switch to corrupt file and recover', {skip:!browser,timeout:60000},async()=>{
+ let driver;try{
+  driver=await launch();await driver.until("document.readyState==='complete'&&!!document.body");
+  await driver.evaluate(`(()=>{document.body.innerHTML='<select id="v780-match"><option value="1">1</option></select><video id="v780-player-video" muted playsinline></video><span id="v780-video-empty"></span><span id="v780-video-state"></span>';const match={id:1,video:{},sets:[]};window.VC_SCOUT_VIDEO_BRIDGE={getMatches:()=>[match],getTeamId:()=>"club"};${instrument}\nwindow.m=match;window.good=new File([Uint8Array.from(atob('${webm}'),c=>c.charCodeAt(0))],'clip.webm',{type:'video/webm',lastModified:1});window.bad=new File(['invalid'],'bad.webm',{type:'video/webm',lastModified:1});window.__test.loadBlob(window.good,window.good.name);return true;})()`);
+  await driver.until("window.__test.mediaLoaded()&&window.m.video.duration>1",10000);
+  await driver.evaluate("(()=>{window.m.video.syncOffset=0.25;window.__test.loadBlob(window.good,window.good.name);return true})()");
+  await driver.until("window.__test.mediaLoaded()&&window.m.video.syncOffset===0.25",10000);
+  await driver.evaluate("(()=>{window.__test.loadBlob(window.bad,window.bad.name);return true})()");
+  await driver.until("window.__test.state.sourceStatus==='error'",10000);assert.equal(await driver.evaluate("!window.__test.mediaLoaded()&&window.__test.state.objectUrl===null&&!document.querySelector('video').getAttribute('src')"),true);
+  await driver.evaluate("(()=>{window.__test.loadBlob(window.good,window.good.name);return true})()");await driver.until("window.__test.mediaLoaded()&&window.m.video.syncOffset===0.25",10000);
+ }finally{driver?.close()}
+});
+
+test('automatic reads are single flight; an explicit choice takes precedence over pending auto restore',async()=>{
+ const f=fixture({sourceKey:'recording:a'});let pending,reads=0,opens=0;
+ f.idb.open=()=>{reads++;const req={result:{close(){},transaction(){return {objectStore(){return {getAll(){const r={};pending=items=>{r.result=items;r.onsuccess()};return r}}}}}}};queueMicrotask(()=>req.onsuccess());return req};
+ const auto=f.api.tryAutoOpenRecording(1);await new Promise(r=>setImmediate(r));assert.equal(reads,1);assert.equal(await f.api.tryAutoOpenRecording(1),false);assert.equal(reads,1);
+ const explicit=f.api.openRecording(rec('b',{fileHandle:{queryPermission:async()=> 'granted',getFile:async()=>file('b.mp4')}}));
+ pending([rec('a',{fileHandle:{queryPermission:async()=>{opens++;return 'granted'}}})]);assert.equal(await auto,false);assert.equal(await explicit,true);assert.equal(opens,0);assert.equal(f.m.video.sourceKey,'recording:b');
+});
+test('automatic restoration refuses a registration changed while storage is being read',async()=>{
+ const f=fixture({sourceKey:'recording:a'});let pending,opens=0;
+ f.idb.open=()=>{const req={result:{close(){},transaction(){return {objectStore(){return {getAll(){const r={};pending=items=>{r.result=items;r.onsuccess()};return r}}}}}}};queueMicrotask(()=>req.onsuccess());return req};
+ const auto=f.api.tryAutoOpenRecording(1);await new Promise(r=>setImmediate(r));f.m.video.sourceKey=other;pending([rec('a',{fileHandle:{queryPermission:async()=>{opens++;return 'granted'}}})]);assert.equal(await auto,false);assert.equal(opens,0);assert.equal(f.m.video.sourceKey,other);
+});
