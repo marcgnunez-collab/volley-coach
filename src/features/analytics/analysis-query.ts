@@ -3,6 +3,8 @@
  * continue owning their projections, presets, video jumps and exports.
  */
 
+import {compileFreeSearchCode} from './free-search-code';
+
 interface SearchZone{readonly code?:unknown;}
 interface SearchFields{
  readonly attackCode?:unknown;
@@ -27,6 +29,7 @@ export interface SearchContact{
  readonly evaluation?:unknown;
  readonly code?:unknown;
  readonly player?:unknown;
+ readonly playerNumberSnapshot?:unknown;
  readonly video?:unknown;
  readonly fields?:SearchFields;
 }
@@ -147,7 +150,7 @@ export function normalizeRallySearchFilters(filters:Readonly<Record<string,unkno
 export function queryRallies(data:SearchData|null|undefined,filters:SearchFilters={}):SearchResult{
  const f=normalizeRallySearchFilters(filters),target=validTeam(filters.team),set=val(filters.set),
   rotation=val(filters.rotation),phase=val(filters.phase).toUpperCase();
- const code=lc(f.code),actionRequired=!!(code||f.skill||f.player||f.evaluation||f.startZone||f.endZone||f.video);
+ const code=lc(f.code),freeCode=compileFreeSearchCode(f.code),actionRequired=!!(code||f.skill||f.player||f.evaluation||f.startZone||f.endZone||f.video);
  const chainRequired=!!(f.setter||f.attacker||f.tempo||f.combo);
  const sequenceRequired=chainRequired||!!f.reception;
  const selectedRallies:SearchRally[]=[],contactByKey=new Map<string,SearchContact>(),chainByKey=new Map<string,SearchChain>();
@@ -158,9 +161,9 @@ export function queryRallies(data:SearchData|null|undefined,filters:SearchFilter
  }
  const checkContact=(c:SearchContact)=>c&&(!target||c.team===target)&&(!f.skill||c.skill===f.skill)&&
   (!f.evaluation||c.evaluation===f.evaluation)&&(!f.player||lc(c.player)===lc(f.player))&&
-  (!code||[c.code,c.skillRaw,c.fields?.attackCode,c.fields?.specialCode,c.fields?.startZone?.code,
+  (!code||(freeCode?freeCode(c):[c.code,c.skillRaw,c.fields?.attackCode,c.fields?.specialCode,c.fields?.startZone?.code,
    c.fields?.endZone?.code,c.fields?.setTarget?.code,c.fields?.contactZone?.code,c.fields?.combo,
-   c.fields?.direction].some(value=>lc(value).includes(code)))&&
+   c.fields?.direction].some(value=>lc(value).includes(code))))&&
   (!f.startZone||c.fields?.startZone?.code===f.startZone.toUpperCase().replace(/^([^Z])/,'Z$1'))&&
   (!f.endZone||c.fields?.endZone?.code===f.endZone.toUpperCase().replace(/^([^Z])/,'Z$1'))&&
   (!f.video||(f.video==='yes'?!!c.video:!c.video));

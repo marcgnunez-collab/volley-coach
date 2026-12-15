@@ -3,6 +3,7 @@ import {readFileSync,readdirSync,existsSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import vm from 'node:vm';
+import {compileCompatFragment} from './compile-compat-fragment.mjs';
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
 const DIR='legacy-src/workspaces';
 export const WORKSPACE_MANIFEST=DIR+'/manifest.json';
@@ -65,6 +66,12 @@ export function collectWorkspaceAssets(root=ROOT,selected=null){
      const code=readFileSync(path.join(root,'src/features/video/runtime',helper.source),'utf8').replace(/^export (function|const) /gm,'$1 ');
      body=body.replace(marker,()=>code);
     }else if(body.includes(marker))throw Error('Unexpected video helper marker: '+p.name+' '+helper.marker);
+   }
+   if(p.name==='190-vc1939-rally-search-pro.js'){
+    const marker=' /* VC_FREE_SEARCH_CODE */\n';
+    if(body.split(marker).length!==2)throw Error('Missing or duplicated Free Search helper');
+    const helper=readFileSync(path.join(root,'src/features/analytics/free-search-code.ts'),'utf8').replace(/^export function /m,'function ');
+    body=body.replace(marker,()=>compileCompatFragment(helper));
    }
    new vm.Script(body,{filename:p.file});
    new vm.Script(p.after,{filename:b.output+':compatibility-adapter'});

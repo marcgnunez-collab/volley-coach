@@ -27,7 +27,7 @@ export interface NormalizedContact{
  readonly nativeId:string|null;readonly team:Team|null;
  readonly code:string;readonly skill:Skill|null;readonly skillRaw:string;
  readonly evaluation:Evaluation|null;readonly evaluationRaw:string;
- readonly player:string|null;readonly fields:NormalizedFields;readonly video:boolean;
+ readonly player:string|null;readonly playerNumberSnapshot?:string;readonly fields:NormalizedFields;readonly video:boolean;
  readonly scoutMs:number|null;
  readonly source:Readonly<{matchId:string;setIndex:number;rallyIndex:number;actionIndex:number;stableId:boolean}>;
  possessionKey?:string;
@@ -220,7 +220,8 @@ export function normalizeAnalysisMatch(match:unknown):NormalizedAnalysis{
      rallyIndex:ri+1,actionIndex:ai,nativeId:actionId,team:t,code:val(a.code),
      skill:SKILLS.has(skill)?skill as Skill:null,skillRaw:skill,
      evaluation:EVALS.has(evaluation)?evaluation as Evaluation:null,
-     evaluationRaw:evaluation,player:getPlayer(a)||null,fields,video,
+     evaluationRaw:evaluation,player:getPlayer(a)||null,
+     ...(present(a.playerNumberSnapshot)?{playerNumberSnapshot:val(a.playerNumberSnapshot)}:{}),fields,video,
      scoutMs:Number.isFinite(Number(a.scoutMs))&&present(a.scoutMs)?Number(a.scoutMs):null,
      source:{matchId,setIndex:si,rallyIndex:ri,actionIndex:ai,stableId:!!actionId}
     };

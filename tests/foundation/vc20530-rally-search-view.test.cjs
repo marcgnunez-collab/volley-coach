@@ -9,6 +9,7 @@ const search=require('../../test-audit/canonical-analysis-fixture.cjs').requireR
 const engine=require('../../test-audit/canonical-analysis-fixture.cjs').requireRuntimeSource(require('node:path').resolve(__dirname,'../..'),'193-vc19312-video-scoreboard.js').VC_DATA_ENGINE_1938;
 const {readSource}=require('../../test-audit/canonical-analysis-fixture.cjs');
 const read=file=>readSource(require('node:path').resolve(__dirname,'../..'),file);
+const activeSearch=()=>require('../../test-audit/canonical-analysis-fixture.cjs').readActiveAnalysisSegment(path.resolve(__dirname,'../..'),'190-vc1939-rally-search-pro.js');
 const compiled=()=>import('../../dist-domain/vc2055-domain-core.mjs');
 
 function match(count=90){
@@ -71,7 +72,7 @@ test('typed catalogs retain selection order, 250-option cap and safe HTML escapi
 test('historic Rally Search actually delegates to TypeScript and recovers from absent or corrupt renderers',async()=>{
  const {installRallySearchViewBridge}=await compiled();
  const win={performance:{now:()=>1}},bridge=installRallySearchViewBridge(win);
- vm.runInNewContext(read('190-vc1939-rally-search-pro.js'),{window:win});
+ vm.runInNewContext(activeSearch(),{window:win});
  const api=win.VC_RALLY_SEARCH_1939,native=match(37),original=JSON.stringify(native),
   data=engine.normalize(native),result=api.query(data,{team:'ours',status:'all'});
  const expected=search.renderPanel(data,result,{status:'all'});
@@ -108,7 +109,7 @@ test('legacy search decoration keeps native rally IDs, filters and single event 
  const {installRallySearchViewBridge}=await compiled();
  const win={performance:{now:()=>2}},bridge=installRallySearchViewBridge(win);
  win.VC_DATA_ENGINE_1938={normalize:engine.normalize};
- vm.runInNewContext(read('190-vc1939-rally-search-pro.js'),{window:win});
+ vm.runInNewContext(activeSearch(),{window:win});
  const native=match(5),ctx={match:native,data:{rallies:[
   {set:1,id:'r2',index:2,winning:'ours'},{set:2,id:'r3',index:2,winning:'ours'},
   {set:1,id:'made-up',index:8,winning:'ours'}]}};

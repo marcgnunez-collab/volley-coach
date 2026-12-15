@@ -65,7 +65,7 @@
      const video=videoFields.some(field=>present(a[field])&&Number.isFinite(Number(a[field]))&&Number(a[field])>=0);
      const contact={key:key+'|'+(actionId?'id:'+idPart(actionId):'pos:'+ai),rallyKey:key,matchId,set:setId,rallyIndex:ri+1,
       actionIndex:ai,nativeId:actionId,team:t,code:val(a.code),skill:SKILLS.has(skill)?skill:null,skillRaw:skill,evaluation:EVALS.has(evaluation)?evaluation:null,
-      evaluationRaw:evaluation,player:getPlayer(a)||null,fields,video,scoutMs:Number.isFinite(Number(a.scoutMs))&&present(a.scoutMs)?Number(a.scoutMs):null,
+      evaluationRaw:evaluation,player:getPlayer(a)||null,...(present(a.playerNumberSnapshot)?{playerNumberSnapshot:val(a.playerNumberSnapshot)}:{}),fields,video,scoutMs:Number.isFinite(Number(a.scoutMs))&&present(a.scoutMs)?Number(a.scoutMs):null,
       source:{matchId,setIndex:si,rallyIndex:ri,actionIndex:ai,stableId:!!actionId}};
      if(!t)issues.push({type:'unknown-team',key:contact.key,message:'Acción sin equipo identificado'});
      if(!contact.skill)issues.push({type:'unknown-skill',key:contact.key,message:'Fundamento desconocido'});

@@ -11,6 +11,7 @@ test('106 feature-owned sources rebuild 23 legacy assets; reject unregistered fi
  try{
   fs.mkdirSync(path.join(dir,'legacy-src'));fs.cpSync(path.join(root,'legacy-src/workspaces'),path.join(dir,'legacy-src/workspaces'),{recursive:true});
   fs.mkdirSync(path.join(dir,'src/features/video'),{recursive:true});fs.cpSync(path.join(root,'src/features/video/runtime'),path.join(dir,'src/features/video/runtime'),{recursive:true});
+  fs.mkdirSync(path.join(dir,'src/features/analytics'),{recursive:true});fs.copyFileSync(path.join(root,'src/features/analytics/free-search-code.ts'),path.join(dir,'src/features/analytics/free-search-code.ts'));
   for(const b of m.bundles)if(!BUILD_ONLY_WORKSPACES.includes(b.output))fs.copyFileSync(path.join(root,b.output),path.join(dir,b.output));
   const duplicate=path.join(dir,BUILD_ONLY_WORKSPACES[0]);fs.writeFileSync(duplicate,read(BUILD_ONLY_WORKSPACES[0]));assert.throws(()=>assembleWorkspaces(dir),/Duplicate build-only workspace/);fs.unlinkSync(duplicate);
   assert.equal(assembleWorkspaces(dir).bundles,23);
@@ -102,8 +103,8 @@ test('V20.14.0 emits 23 byte-exact workspace assets without tracked duplicates',
    const b=historical.indexOf('\n/* '+(name==='147-vc1730-analysis-workspace.js'?'VC20716':'VC20717')+'_SOURCE_END:'+segment+' */',a);assert.ok(b>a);
    historical=historical.slice(0,a)+project(segment,historical.slice(a,b))+historical.slice(b);
   }
-  if(name==='193-vc19312-video-scoreboard.js'){
-   const begin='VC20717_SOURCE_BEGIN:'+name+' */\n',a=historical.indexOf(begin)+begin.length,b=historical.indexOf('\n/* VC20717_SOURCE_END:'+name+' */',a);assert.ok(a>=begin.length&&b>a);historical=historical.slice(0,a)+project(name,historical.slice(a,b))+historical.slice(b);
+  if(name==='193-vc19312-video-scoreboard.js')for(const segment of ['189-vc1938-professional-data-engine.js','190-vc1939-rally-search-pro.js',name]){
+   const begin='VC20717_SOURCE_BEGIN:'+segment+' */\n',a=historical.indexOf(begin)+begin.length,b=historical.indexOf('\n/* VC20717_SOURCE_END:'+segment+' */',a);assert.ok(a>=begin.length&&b>a);historical=historical.slice(0,a)+project(segment,historical.slice(a,b))+historical.slice(b);
   }
   if(name==='198-vc193161-distribution-intelligence.js')historical=require('../../test-audit/fixtures/dv229-historical.cjs').linkedEdit(historical);
   assert.equal(createHash('sha256').update(historical).digest('hex'),expected[name],name+' migration parity');

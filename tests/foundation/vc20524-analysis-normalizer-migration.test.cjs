@@ -101,7 +101,7 @@ test('compatibility adapter uses TypeScript normalizer and falls back if unavail
  const native=sample(),win={performance:{now:()=>1}};
  const bridge=installAnalysisNormalizeBridge(win);
  assert.strictEqual(installAnalysisNormalizeBridge(win),bridge);
- const sandbox={window:win};vm.runInNewContext(read('189-vc1938-professional-data-engine.js'),sandbox);
+ const sandbox={window:win};vm.runInNewContext(require('../../test-audit/canonical-analysis-fixture.cjs').readActiveAnalysisSegment(path.resolve(__dirname,'../..'),'189-vc1938-professional-data-engine.js'),sandbox);
  const api=win.VC_DATA_ENGINE_1938;
  assert.ok(api);assert.equal(api.VERSION,'19.3.8');
  const output=api.normalize(native);

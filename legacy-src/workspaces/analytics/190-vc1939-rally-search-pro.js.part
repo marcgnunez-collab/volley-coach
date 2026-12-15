@@ -27,16 +27,17 @@
   video:[['','Todos'],['yes','Con marca de vídeo'],['no','Sin marca de vídeo']],
   status:[['closed','Solo cerrados'],['all','Cerrados y abiertos'],['open','Solo abiertos']]
  };
+ /* VC_FREE_SEARCH_CODE */
  const normFilters=f=>Object.fromEntries(FILTERS.map(k=>[k,val(f?.[k]).slice(0,k==='code'?100:80)]));
  function query(data,filters={}){
   const f=normFilters(filters),target=validTeam(filters.team),set=val(filters.set),rotation=val(filters.rotation),phase=val(filters.phase).toUpperCase();
-  const code=lc(f.code),actionRequired=!!(code||f.skill||f.player||f.evaluation||f.startZone||f.endZone||f.video);
+  const code=lc(f.code),freeCode=compileFreeSearchCode(f.code),actionRequired=!!(code||f.skill||f.player||f.evaluation||f.startZone||f.endZone||f.video);
   const chainRequired=!!(f.setter||f.attacker||f.tempo||f.combo);
   const sequenceRequired=chainRequired||!!f.reception;
   const selectedRallies=[],contactByKey=new Map(),chainByKey=new Map();
   const chainsByRally=new Map();for(const chain of arr(data?.chains)){if(!chainsByRally.has(chain.rallyKey))chainsByRally.set(chain.rallyKey,[]);chainsByRally.get(chain.rallyKey).push(chain)}
   const checkContact=c=>c&&(!target||c.team===target)&&(!f.skill||c.skill===f.skill)&&(!f.evaluation||c.evaluation===f.evaluation)&&
-   (!f.player||lc(c.player)===lc(f.player))&&(!code||[c.code,c.skillRaw,c.fields?.attackCode,c.fields?.specialCode,c.fields?.startZone?.code,c.fields?.endZone?.code,c.fields?.setTarget?.code,c.fields?.contactZone?.code,c.fields?.combo,c.fields?.direction].some(s=>lc(s).includes(code)))&&
+   (!f.player||lc(c.player)===lc(f.player))&&(!code||(freeCode?freeCode(c):[c.code,c.skillRaw,c.fields?.attackCode,c.fields?.specialCode,c.fields?.startZone?.code,c.fields?.endZone?.code,c.fields?.setTarget?.code,c.fields?.contactZone?.code,c.fields?.combo,c.fields?.direction].some(s=>lc(s).includes(code))))&&
    (!f.startZone||c.fields?.startZone?.code===f.startZone.toUpperCase().replace(/^([^Z])/, 'Z$1'))&&
    (!f.endZone||c.fields?.endZone?.code===f.endZone.toUpperCase().replace(/^([^Z])/, 'Z$1'))&&
    (!f.video||(f.video==='yes'?!!c.video:!c.video));
@@ -120,8 +121,8 @@
    }
   }catch(_){/* A missing or broken Vite view cannot block scouting search. */}
   const c=catalog(data),f=normFilters(filters),selectOptions=(choices)=>[['','Todos'],...choices.map(x=>[x,x])];
-  const filterBlock=`<div class="vc1939-search" aria-label="Buscar rallies con filtros cruzados"><div class="vc1939-intro"><strong>RALLY SEARCH PRO</strong><small>Todos los criterios se combinan · un contacto no hereda la valoración de otro</small></div>
-  <div class="vc1939-grid vc1939-basic"><label>Código / texto<input data-vc1939-filter="code" maxlength="100" placeholder="Ej.: A4#, Z4 o código de scouting"></label>
+  const filterBlock=`<div class="vc1939-search" aria-label="Buscar rallies con filtros cruzados"><div class="vc1939-intro"><strong>RALLY SEARCH PRO</strong><small>Búsqueda libre: *05 o a05A# · * propio, a rival · criterios sobre el mismo contacto</small></div>
+  <div class="vc1939-grid vc1939-basic"><label>Código / texto<input data-vc1939-filter="code" maxlength="100" placeholder="Ej.: *05, a05A#, Z4" title="* = equipo propio; a = rival. Dorsal, fundamento y valoración opcionales según formato corto; otros textos usan búsqueda literal."></label>
   ${field('Fundamento','skill',selectors.skill)}${field('Jugador','player',selectOptions(c.players))}${field('Valoración','evaluation',selectors.evaluation)}</div>
   <details class="vc1939-advanced"><summary>Más criterios · rotaciones, colocador y secuencias</summary><div class="vc1939-grid">
   ${field('Rotación propia','ownRotation',selectors.ownRotation)}${field('Rotación rival','rivalRotation',selectors.rivalRotation)}

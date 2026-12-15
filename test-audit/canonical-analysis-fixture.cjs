@@ -52,6 +52,16 @@ const SOURCES=Object.freeze({
  '192-vc19311-professional-analysis-screens.js':{bundle:'193-vc19312-video-scoreboard.js',prefix:'VC20717',newline:false},
  '200-vc19318-worksheets-reports-pro.js':{bundle:'vc2075-review-tools-unified.js',prefix:'VC2075',newline:true}
 });
+// Integration tests exercise the current browser segment; frozen byte parity
+// remains independently verified by readSource().
+function readActiveAnalysisSegment(root,name){
+ if(!['189-vc1938-professional-data-engine.js','190-vc1939-rally-search-pro.js'].includes(name))throw Error('Unsupported analysis segment '+name);
+ const content=readRuntimeSource(root,'193-vc19312-video-scoreboard.js');
+ const begin='/* VC20717_SOURCE_BEGIN:'+name+' */\n',end='\n/* VC20717_SOURCE_END:'+name+' */';
+ const from=content.indexOf(begin),to=content.indexOf(end,from+begin.length);
+ if(from<0||to<0)throw Error('Missing active analysis segment '+name);
+ return content.slice(from+begin.length,to);
+}
 /* Additional test suites may pass their own frozen bundle metadata. This keeps
  * every historical SHA beside its original parity test instead of copying
  * entire source files or repeating a mutable hash in multiple registries. */
@@ -126,4 +136,4 @@ function requireRuntimeSource(root,name){
  original._compile(readRuntimeSource(root,name),filename);
  return original.exports;
 }
-module.exports={requireRuntimeSource,readRuntimeSource,readSource,requireFrozenSource,DIGESTS};
+module.exports={readActiveAnalysisSegment,requireRuntimeSource,readRuntimeSource,readSource,requireFrozenSource,DIGESTS};

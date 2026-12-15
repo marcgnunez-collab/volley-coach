@@ -1,0 +1,26 @@
+{
+  "189-vc1938-professional-data-engine.js": [
+    {
+      "active": "      evaluationRaw:evaluation,player:getPlayer(a)||null,...(present(a.playerNumberSnapshot)?{playerNumberSnapshot:val(a.playerNumberSnapshot)}:{}),fields,video,scoutMs:Number.isFinite(Number(a.scoutMs))&&present(a.scoutMs)?Number(a.scoutMs):null,\n",
+      "original": "      evaluationRaw:evaluation,player:getPlayer(a)||null,fields,video,scoutMs:Number.isFinite(Number(a.scoutMs))&&present(a.scoutMs)?Number(a.scoutMs):null,\n"
+    }
+  ],
+  "190-vc1939-rally-search-pro.js": [
+    {
+      "active": "function compileFreeSearchCode(raw) {\n    const query = String(raw ?? '').trim().match(/^([*a])(\\d{1,3})([SREABDFC])?([#+!\\-/=])?$/i);\n    if (!query || Number(query[2]) === 0)\n        return null;\n    const team = query[1] === '*' ? 'ours' : 'opponent', number = Number(query[2]), skill = query[3]?.toUpperCase(), grade = query[4];\n    return (contact) => {\n        if (contact.team !== team || (skill && contact.skill !== skill) || (grade && contact.evaluation !== grade))\n            return false;\n        const snapshot = String(contact.playerNumberSnapshot ?? '').trim();\n        if (snapshot)\n            return /^\\d{1,3}$/.test(snapshot) && Number(snapshot) === number;\n        const head = String(contact.code ?? '').trim().match(/^([*aR]?)(\\d{1,3})([SREABDFC])/i);\n        return !!head && (head[1].toUpperCase() === 'A' || head[1].toUpperCase() === 'R' ? 'opponent' : 'ours') === team &&\n            head[3].toUpperCase() === contact.skill && Number(head[2]) === number;\n    };\n}\n",
+      "original": ""
+    },
+    {
+      "active": "  const code=lc(f.code),freeCode=compileFreeSearchCode(f.code),actionRequired=!!(code||f.skill||f.player||f.evaluation||f.startZone||f.endZone||f.video);\n",
+      "original": "  const code=lc(f.code),actionRequired=!!(code||f.skill||f.player||f.evaluation||f.startZone||f.endZone||f.video);\n"
+    },
+    {
+      "active": "   (!f.player||lc(c.player)===lc(f.player))&&(!code||(freeCode?freeCode(c):[c.code,c.skillRaw,c.fields?.attackCode,c.fields?.specialCode,c.fields?.startZone?.code,c.fields?.endZone?.code,c.fields?.setTarget?.code,c.fields?.contactZone?.code,c.fields?.combo,c.fields?.direction].some(s=>lc(s).includes(code))))&&\n",
+      "original": "   (!f.player||lc(c.player)===lc(f.player))&&(!code||[c.code,c.skillRaw,c.fields?.attackCode,c.fields?.specialCode,c.fields?.startZone?.code,c.fields?.endZone?.code,c.fields?.setTarget?.code,c.fields?.contactZone?.code,c.fields?.combo,c.fields?.direction].some(s=>lc(s).includes(code)))&&\n"
+    },
+    {
+      "active": "  const filterBlock=`<div class=\"vc1939-search\" aria-label=\"Buscar rallies con filtros cruzados\"><div class=\"vc1939-intro\"><strong>RALLY SEARCH PRO</strong><small>Búsqueda libre: *05 o a05A# · * propio, a rival · criterios sobre el mismo contacto</small></div>\n  <div class=\"vc1939-grid vc1939-basic\"><label>Código / texto<input data-vc1939-filter=\"code\" maxlength=\"100\" placeholder=\"Ej.: *05, a05A#, Z4\" title=\"* = equipo propio; a = rival. Dorsal, fundamento y valoración opcionales según formato corto; otros textos usan búsqueda literal.\"></label>\n",
+      "original": "  const filterBlock=`<div class=\"vc1939-search\" aria-label=\"Buscar rallies con filtros cruzados\"><div class=\"vc1939-intro\"><strong>RALLY SEARCH PRO</strong><small>Todos los criterios se combinan · un contacto no hereda la valoración de otro</small></div>\n  <div class=\"vc1939-grid vc1939-basic\"><label>Código / texto<input data-vc1939-filter=\"code\" maxlength=\"100\" placeholder=\"Ej.: A4#, Z4 o código de scouting\"></label>\n"
+    }
+  ]
+}
