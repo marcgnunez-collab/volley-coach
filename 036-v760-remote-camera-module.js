@@ -43,6 +43,8 @@ const state={
   delayFrameFps:30,
   delayManualTrack:null,
   delayLastMediaTime:null,
+  delayLastPresentedFrames:null,
+  delayPresentedAt:null,
   delayDuplicateFrames:0,
   delayFrameGeneration:0,
   delayDrawnFrames:0,
@@ -532,6 +534,23 @@ function vcDrawDelayNormalizedFrame(timestamp,expectedVideo,metadata){
   if(Number.isFinite(mediaTime)&&mediaTime===state.delayLastMediaTime){
     state.delayDuplicateFrames++;vcScheduleDelayFrame(video);return;
   }
+  // RAF tracks the display refresh, not the incoming video cadence. When the
+  // browser supplies real presentation counters, avoid encoding a repeated
+  // frame. Unknown/zero counters retain the existing time-based fallback.
+  let presented=null;
+  if(metadata==null&&state.delayFrameMode==='raf'){
+    try{
+      const q=video.getVideoPlaybackQuality?.();
+      const total=q?.totalVideoFrames,dropped=q?.droppedVideoFrames;
+      if(Number.isSafeInteger(total)&&Number.isSafeInteger(dropped)&&dropped>=0&&total>dropped)presented=total-dropped;
+    }catch(_){}
+    // Some live decoders expose a counter that stops updating. After a short
+    // grace period resume paced drawing rather than freezing on that counter.
+    if(presented!==null&&presented===state.delayLastPresentedFrames&&
+       Number.isFinite(state.delayPresentedAt)&&timestamp>=state.delayPresentedAt&&timestamp-state.delayPresentedAt<250){
+      state.delayDuplicateFrames++;vcScheduleDelayFrame(video);return;
+    }
+  }
   // Pace both RVFC and RAF against the encoder profile, using a moving
   // deadline rather than a strict last-frame gap (which can halve 30fps).
   if(Number.isFinite(timestamp)){
@@ -552,13 +571,23 @@ function vcDrawDelayNormalizedFrame(timestamp,expectedVideo,metadata){
       ctx.save();
       try{
         ctx.setTransform(1,0,0,1,0,0);
-        ctx.fillStyle='#000';
-        ctx.fillRect(0,0,cw,ch);
-        ctx.translate(cw/2,ch/2);
-        ctx.rotate(spec.rotation*Math.PI/180);
-        ctx.drawImage(video,-sw*scale/2,-sh*scale/2,sw*scale,sh*scale);
+        // An opaque, unrotated frame with the same aspect ratio covers every
+        // output pixel; avoid an extra full-frame black paint and transforms.
+        if(r===0&&sw*ch===sh*cw){
+          ctx.drawImage(video,0,0,cw,ch);
+        }else{
+          ctx.fillStyle='#000';
+          ctx.fillRect(0,0,cw,ch);
+          ctx.translate(cw/2,ch/2);
+          ctx.rotate(spec.rotation*Math.PI/180);
+          ctx.drawImage(video,-sw*scale/2,-sh*scale/2,sw*scale,sh*scale);
+        }
         state.delayDrawnFrames++;
         if(Number.isFinite(mediaTime))state.delayLastMediaTime=mediaTime;
+        if(presented!==state.delayLastPresentedFrames){
+          state.delayLastPresentedFrames=presented;
+          state.delayPresentedAt=presented===null?null:timestamp;
+        }
       }finally{
         try{ctx.restore()}catch(_){}
       }
@@ -593,7 +622,7 @@ window.vcStopDelayNormalizer=function(){
     }
   }catch(_){}
   state.delayFrameGeneration++;state.delayFrameHandle=null;state.delayFrameMode='';state.delayFrameLastDrawAt=0;
-  state.delayManualTrack=null;state.delayLastMediaTime=null;
+  state.delayManualTrack=null;state.delayLastMediaTime=null;state.delayLastPresentedFrames=null;state.delayPresentedAt=null;
   try{state.delayStream?.getTracks?.().forEach(t=>t.stop())}catch(_){}
   try{state.delaySourceStream?.getTracks?.().forEach(t=>t.stop())}catch(_){}
   try{if(state.delaySourceOwned&&video){video.pause();video.srcObject=null;video.remove()}}catch(_){}

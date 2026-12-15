@@ -90,3 +90,48 @@ test('Pro speed controller ignores fragment-scale jitter and remains bounded wit
  for(let t=12000;t<=20000;t+=1000)next=fn(next,-3,t);assert.ok(next.rate<1&&next.rate>=.95);
  next=fn(next,0,24000);assert.equal(next.rate,1);assert.equal(fn(next,NaN,25000).rate,1);
 });
+
+test('RAF fallback avoids repeated presented frames but recovers from missing or frozen counters',()=>{
+ let quality={totalVideoFrames:5,droppedVideoFrames:1},drawn=0,requests=0,scheduled=0;
+ const video={videoWidth:960,videoHeight:540,readyState:2,getVideoPlaybackQuality(){if(quality==='throws')throw Error('not supported');return quality}};
+ const state={delayCanvas:{width:960,height:540},delayCtx:{save(){},restore(){},setTransform(){},drawImage(){drawn++}},delaySourceVideo:video,delayFrameMode:'raf',delayFrameFps:30,delayFrameLastDrawAt:0,delayDrawnFrames:0,delayDuplicateFrames:0,delaySkippedFrames:0,delayManualTrack:{requestFrame(){requests++}}};
+ const draw=vm.runInNewContext(extract('vcDrawDelayNormalizedFrame','vcCreateHiddenLiveVideo')+';vcDrawDelayNormalizedFrame',{state,vcNextDelayFrame:pace,vcScheduleDelayFrame(){scheduled++},vcDelayCanvasSpec:()=>({rotation:0}),console});
+ draw(0,video);draw(40,video);quality={totalVideoFrames:6,droppedVideoFrames:2};draw(80,video);
+ assert.equal(drawn,1);assert.equal(state.delayDuplicateFrames,2,'a dropped input frame is not a new presented frame');
+ quality={totalVideoFrames:7,droppedVideoFrames:2};draw(120,video);assert.equal(drawn,2);
+ draw(160,video);draw(400,video);draw(440,video);assert.equal(drawn,4,'a frozen counter does not freeze Delay');
+ quality={totalVideoFrames:0,droppedVideoFrames:0};draw(480,video);quality='throws';draw(520,video);assert.equal(drawn,6,'unsupported counters use paced drawing');
+ quality={totalVideoFrames:1,droppedVideoFrames:0};draw(560,video);draw(600,video);assert.equal(drawn,7,'counter reset and repeat recognized');
+ assert.equal(requests,drawn);assert.equal(scheduled,11);
+});
+test('normalizer avoids an extra full-frame fill only when the unrotated image fully covers the canvas',()=>{
+ let rotation=0;const ops=[],video={videoWidth:960,videoHeight:540,readyState:2};
+ const ctx={save(){},restore(){},setTransform(){},fillRect(...a){ops.push(['fill',...a])},translate(...a){ops.push(['translate',...a])},rotate(a){ops.push(['rotate',a])},drawImage(v,...a){assert.equal(v,video);ops.push(['draw',...a])}};
+ const state={delayCanvas:{width:1280,height:720},delayCtx:ctx,delaySourceVideo:video,delayFrameFps:30,delayDrawnFrames:0};
+ const draw=vm.runInNewContext(extract('vcDrawDelayNormalizedFrame','vcCreateHiddenLiveVideo')+';vcDrawDelayNormalizedFrame',{state,vcNextDelayFrame:pace,vcScheduleDelayFrame(){},vcDelayCanvasSpec:()=>({rotation}),console});
+ draw(undefined,video);assert.deepEqual(ops,[['draw',0,0,1280,720]]);ops.length=0;
+ video.videoWidth=640;video.videoHeight=480;draw(undefined,video);assert.deepEqual(ops,[['fill',0,0,1280,720],['translate',640,360],['rotate',0],['draw',-480,-360,960,720]]);ops.length=0;
+ rotation=90;video.videoWidth=540;video.videoHeight=960;draw(undefined,video);assert.deepEqual(ops,[['fill',0,0,1280,720],['translate',640,360],['rotate',Math.PI/2],['draw',-360,-640,720,1280]]);
+});
+
+test('Chromium canvas: direct draw preserves pixels and letterboxed draw clears old image edges',async()=>{
+ const {launch}=require('../e2e/chromium.cjs');const browser=await launch();
+ try{
+  const result=await browser.evaluate(`(()=>{
+   const src=document.createElement('canvas'),out=document.createElement('canvas');out.width=320;out.height=180;src.width=320;src.height=180;
+   Object.defineProperties(src,{videoWidth:{get:()=>src.width},videoHeight:{get:()=>src.height},readyState:{value:2}});
+   const input=src.getContext('2d',{alpha:false}),ctx=out.getContext('2d',{alpha:false});
+   let fills=0;const nativeFill=ctx.fillRect.bind(ctx);ctx.fillRect=(...args)=>{fills++;nativeFill(...args)};
+   const state={delayCanvas:out,delayCtx:ctx,delaySourceVideo:src,delayFrameFps:30,delayDrawnFrames:0};
+   function vcScheduleDelayFrame(){} function vcDelayCanvasSpec(){return {rotation:0}}
+   ${extract('vcNextDelayFrame','vcScheduleDelayFrame')}
+   ${extract('vcDrawDelayNormalizedFrame','vcCreateHiddenLiveVideo')}
+   const pixel=(x,y)=>Array.from(ctx.getImageData(x,y,1,1).data);
+   input.fillStyle='#ff0000';input.fillRect(0,0,320,180);vcDrawDelayNormalizedFrame();
+   const direct=[pixel(0,0),pixel(319,179),fills];
+   src.width=240;src.height=180;input.fillStyle='#00ff00';input.fillRect(0,0,240,180);vcDrawDelayNormalizedFrame();
+   return {direct,boxed:[pixel(0,0),pixel(160,90),pixel(319,179),fills],frames:state.delayDrawnFrames};
+  })()`);
+  assert.deepEqual(result,{direct:[[255,0,0,255],[255,0,0,255],0],boxed:[[0,0,0,255],[0,255,0,255],[0,0,0,255],1],frames:2});
+ }finally{browser.close();}
+});
