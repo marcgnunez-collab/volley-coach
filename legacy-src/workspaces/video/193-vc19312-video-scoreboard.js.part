@@ -212,12 +212,16 @@
   });}
   function reset(){state.signature='';state.timeline=[];state.lastView='';state.lastScore='';const overlay=$('vc19312-video-overlay');if(overlay)overlay.hidden=true;}
   function tick(){
-   if(!attach())return;
+   if(doc.hidden||suspended||!attach())return;
    syncButtons();const overlay=$('vc19312-video-overlay'),label=$('vc19312-sync-state'),review=win.VC_VIDEO_REVIEW_API;
+   if(!state.enabled){overlay.hidden=true;if(label&&label.textContent!=='Marcador oculto')label.textContent='Marcador oculto';return;}
+   // The canonical frame can be moved into Analysis. Test its actual layout,
+   // not the navigation route, and skip catalogue reads when it is offscreen.
+   const frame=$('v780-video-frame');
+   if(frame?.getClientRects&&!frame.getClientRects().length){overlay.hidden=true;return;}
    const matchId=$('v780-match')?.value,match=arr(win.VC_SCOUT_VIDEO_BRIDGE?.getMatches?.()).find(m=>String(m.id)===String(matchId));
    const live=$('v117-review-stream');
    const liveActive=!!(live&&!live.classList.contains('hidden')&&live.srcObject);
-   if(!state.enabled){overlay.hidden=true;if(label)label.textContent='Marcador oculto';return;}
    if(liveActive){
     const badge=$('v117-review-stream-badge');
     const isDelay=badge&&!badge.classList.contains('hidden')&&/^DELAY\b/i.test(badge.textContent||'');
@@ -256,9 +260,15 @@
   for(const name of ['seeking','emptied'])doc.addEventListener(name,e=>{if(e.target?.id==='v780-player-video'){const overlay=$('vc19312-video-overlay');if(overlay)overlay.hidden=true;if(name==='emptied')reset();}},true);
   for(const name of ['seeked','loadedmetadata'])doc.addEventListener(name,e=>{if(e.target?.id==='v780-player-video')tick();},true);
   if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',attach,{once:true});else attach();
-  // Read-only UI refresh. Also covers YouTube playback, which doesn't dispatch HTML5 timeupdate.
-  const interval=win.setInterval(tick,750);
-  win.addEventListener('pagehide',()=>win.clearInterval(interval),{once:true});
+  // Read-only UI refresh, including YouTube. No background polling; restore
+  // the same clock when a page returns from the browser's back/forward cache.
+  let interval=null,suspended=false;
+  function stopRefresh(){if(interval!==null){win.clearInterval(interval);interval=null;}const overlay=$('vc19312-video-overlay');if(overlay)overlay.hidden=true;}
+  function resumeRefresh(){if(suspended||doc.hidden){stopRefresh();return;}if(interval===null)interval=win.setInterval(tick,750);tick();}
+  doc.addEventListener('visibilitychange',resumeRefresh);
+  win.addEventListener('pagehide',()=>{suspended=true;stopRefresh();});
+  win.addEventListener('pageshow',()=>{suspended=false;resumeRefresh();});
+  resumeRefresh();
   win.VC_VIDEO_SCORE_19312_STATE={refresh:tick,get enabled(){return state.enabled},setEnabled:on=>{state.enabled=!!on;writeEnabled(win,state.enabled);tick()},reset};
  }
  return {VERSION,PREF_KEY,score,snapshot,sourceTime,setsBefore,buildTimeline,atVideoTime,delaySnapshot,scoreMarkup,renderAnalysis,updatePreview,openRally,mount};

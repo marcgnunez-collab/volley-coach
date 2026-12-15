@@ -20,3 +20,18 @@ test('Chromium: one existing overlay hides during seek and inactive source, upda
  assert.match(res.before,/Sets 0–0/);assert.equal(res.hiddenDuringSeek,true);assert.match(res.after,/Sets 1–0/);assert.equal(res.inactive,true);assert.match(res.next,/SET 2/);assert.match(res.edited,/Sets 0–1/);assert.equal(res.empty,true);assert.equal(res.count,1);
  }finally{d?.close();}
 });
+test('scoreboard clock suspends in a hidden page, resumes after back/forward restore, and skips hidden frames',()=>{
+ const docEvents=new Map(),winEvents=new Map(),timers=new Map();let seq=0,reads=0,visible=true;
+ const overlay={hidden:true,innerHTML:''},label={textContent:''},frame={getClientRects:()=>visible?[{}]:[]};
+ const nodes={'vc19312-video-overlay':overlay,'vc19312-sync-state':label,'v780-video-frame':frame,'v780-match':{value:'1'}};
+ const doc={hidden:false,readyState:'complete',getElementById:id=>nodes[id],querySelectorAll:()=>[],addEventListener:(name,fn)=>docEvents.set(name,fn)};
+ const win={document:doc,VC_SCOUT_VIDEO_BRIDGE:{getMatches:()=>{reads++;return [fixture()]}},VC_VIDEO_REVIEW_API:{loaded:()=>true,syncContext:()=> 'active',currentTime:()=>1},setInterval(fn,ms){assert.equal(ms,750);timers.set(++seq,fn);return seq;},clearInterval:id=>timers.delete(id),addEventListener:(name,fn)=>winEvents.set(name,fn)};
+ const tick=()=>{for(const fn of [...timers.values()])fn()};
+ api.mount(win);assert.equal(timers.size,1);assert.equal(reads,1);assert.equal(overlay.hidden,false);
+ visible=false;tick();assert.equal(reads,1);assert.equal(overlay.hidden,true);visible=true;tick();assert.equal(reads,2);assert.equal(overlay.hidden,false);
+ win.VC_VIDEO_SCORE_19312_STATE.setEnabled(false);tick();assert.equal(reads,2);win.VC_VIDEO_SCORE_19312_STATE.setEnabled(true);assert.equal(reads,3);
+ doc.hidden=true;docEvents.get('visibilitychange')();assert.equal(timers.size,0);assert.equal(overlay.hidden,true);win.VC_VIDEO_SCORE_19312_STATE.refresh();tick();assert.equal(reads,3);
+ doc.hidden=false;docEvents.get('visibilitychange')();assert.equal(timers.size,1);assert.equal(reads,4);
+ winEvents.get('pagehide')({persisted:true});assert.equal(timers.size,0);docEvents.get('visibilitychange')();assert.equal(timers.size,0);assert.equal(reads,4);
+ winEvents.get('pageshow')({persisted:true});assert.equal(timers.size,1);assert.equal(reads,5);assert.equal(overlay.hidden,false);winEvents.get('pageshow')({persisted:true});assert.equal(timers.size,1);assert.equal(reads,6);
+});
