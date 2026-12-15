@@ -118,6 +118,7 @@ export function createVideoTimelineController({root,slider,clock,durationLabel,z
   const canMark=enabled&&marks.canMark&&!drag;
   range.inButton.disabled=!canMark;range.outButton.disabled=!canMark||marks.in===null||b.time-marks.in<.15;
   range.clearButton.disabled=!enabled||(marks.in===null&&marks.out===null);
+  const canUse=enabled&&marks.valid&&!drag;range.previewButton.disabled=!canUse;range.saveButton.disabled=!canUse;
   const f=t=>t==null?'—':`${formatSeconds(t)} (${t.toFixed(2)} s)`;
   const label=enabled?`IN ${f(marks.in)} · OUT ${f(marks.out)}${marks.valid?' · '+(marks.out-marks.in).toFixed(2)+' s':''}`:'Intervalo no disponible';
   if(range.label.textContent!==label)range.label.textContent=label;
@@ -125,7 +126,7 @@ export function createVideoTimelineController({root,slider,clock,durationLabel,z
   range.band.hidden=!visible;
   if(visible){const left=fraction(marks.in,w)*100,width=(fraction(marks.out,w)-fraction(marks.in,w))*100;range.band.style.left=left+'%';range.band.style.width=width+'%';}
  }
- if(range){for(const [button,method] of [[range.inButton,'markIn'],[range.outButton,'markOut'],[range.clearButton,'clearMarks']])button.addEventListener('click',()=>{if(button.disabled||drag)return;const p=playback(),b=bounds(p);if(!b||p.key!==key){sync(p);return;}clipAPI()?.[method]?.();sync(playback());});}
+ if(range){for(const [button,method] of [[range.inButton,'markIn'],[range.outButton,'markOut'],[range.clearButton,'clearMarks'],[range.previewButton,'previewManual'],[range.saveButton,'createManual']])button.addEventListener('click',()=>{if(button.disabled||drag)return;const p=playback(),b=bounds(p);if(!b||p.key!==key){sync(p);return;}const ok=clipAPI()?.[method]?.();range.status.textContent=method==='previewManual'||method==='createManual'?(ok===true?(method==='previewManual'?'Previsualización iniciada.':'Referencia de clip guardada.'):'No se pudo completar la operación. Revisa Clip Studio.'):'';sync(playback());});}
 
  function bounds(p){const duration=Number(p.d.duration),time=Number(p.d.currentTime);return p.recorded&&p.d.duration!=null&&p.d.currentTime!=null&&Number.isFinite(duration)&&duration>0&&Number.isFinite(time)?{duration,time:clamp(time,0,duration)}:null;}
  function windowFor(duration){return zoom||{start:0,end:duration};}
@@ -147,7 +148,7 @@ export function createVideoTimelineController({root,slider,clock,durationLabel,z
   publishWindow(zoom,b);
   const spoken=fine?`${t.toFixed(2)} s · ${label}`:`${time} / ${total}`;if(slider.getAttribute('aria-valuetext')!==spoken)slider.setAttribute('aria-valuetext',spoken);
  }
- function sync(p){const b=bounds(p);if(key!==p.key||!b){clearDrag();zoom=null;key=p.key;}
+ function sync(p){const b=bounds(p);if(key!==p.key||!b){clearDrag();zoom=null;key=p.key;if(range)range.status.textContent='';}
   slider.disabled=!b;
   if(!b){slider.value='0';slider.dataset.precise='false';zoomLabel.hidden=true;zoomLabel.textContent='';clock.textContent='--:--';durationLabel.textContent='--:--';slider.removeAttribute('aria-valuetext');publishWindow(null,null);paintRange(p,null);return;}
   if(zoom&&(zoom.end>b.duration||(!drag&&(b.time<zoom.start||b.time>zoom.end))))zoom=null;
@@ -158,12 +159,12 @@ export function createVideoTimelineController({root,slider,clock,durationLabel,z
   if(pending&&b&&pending.key===p.key&&pending.duration===b.duration)root.VC_VIDEO_REVIEW_API?.seek?.(clamp(pending.time,0,b.duration));
   refresh();
  }
- function pointerRatio(e){const rect=slider.getBoundingClientRect(),inset=Math.min(6,rect.width/2);return clamp((e.clientX-rect.left-inset)/Math.max(1,rect.width-2*inset),0,1);}
+ function pointerRatio(e){const rect=drag?.rect||slider.getBoundingClientRect(),inset=Math.min(6,rect.width/2);return clamp((e.clientX-rect.left-inset)/Math.max(1,rect.width-2*inset),0,1);}
  function preview(e,b){const ratio=pointerRatio(e);drag.time=target(ratio*scale,windowFor(b.duration));show(drag.time,b);}
  slider.addEventListener('pointerdown',e=>{
   const p=playback(),b=bounds(p);if(!b||slider.disabled||e.button!==0||e.isPrimary===false||drag?.pointer!=null)return;
   e.preventDefault();if(key!==p.key){sync(p);return;}slider.focus({preventScroll:true});clearDrag();
-  drag={key:p.key,duration:b.duration,time:b.time,pointer:e.pointerId,x:e.clientX,y:e.clientY,temporary:false};slider.dataset.dragging='1';
+  drag={key:p.key,duration:b.duration,time:b.time,pointer:e.pointerId,x:e.clientX,y:e.clientY,rect:slider.getBoundingClientRect(),temporary:false};slider.dataset.dragging='1';
   try{slider.setPointerCapture(e.pointerId);}catch(_){}
   preview(e,b);paintRange(p,b);
   // Long press only while stationary. No interval/polling is introduced.
@@ -174,7 +175,9 @@ export function createVideoTimelineController({root,slider,clock,durationLabel,z
  slider.addEventListener('pointermove',e=>{if(drag?.pointer!==e.pointerId)return;const p=playback(),b=bounds(p);if(!b||p.key!==drag.key||b.duration!==drag.duration){cancel();return;}
   if(Math.abs(e.clientX-drag.x)>4||Math.abs(e.clientY-drag.y)>4)clearHold();preview(e,b);
  });
- slider.addEventListener('pointerup',e=>{if(drag?.pointer!==e.pointerId)return;e.preventDefault();commit();});
+ slider.addEventListener('pointerup',e=>{if(drag?.pointer!==e.pointerId)return;e.preventDefault();const p=playback(),b=bounds(p);if(!b||p.key!==drag.key||b.duration!==drag.duration){cancel();return;}
+  // Chromium may coalesce pointermove events under load. The released position is authoritative.
+  preview(e,b);commit();});
  for(const name of ['pointercancel','lostpointercapture'])slider.addEventListener(name,e=>{if(drag?.pointer===e.pointerId)cancel();});
  // Keep the native range keyboard/assistive-technology path; no second slider.
  slider.addEventListener('input',()=>{if(drag?.pointer!=null)return;const p=playback(),b=bounds(p);if(!b||key!==p.key){cancel();return;}if(!drag)drag={key:p.key,duration:b.duration,time:b.time};if(drag.key!==p.key||drag.duration!==b.duration){cancel();return;}drag.time=target(slider.value,windowFor(b.duration));slider.dataset.dragging='1';show(drag.time,b);paintRange(p,b);});

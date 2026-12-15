@@ -121,3 +121,19 @@ test('native observed playhead uses actual mapped action time, never selects or 
  f.elements['v117-review-source-delay']={classList:{contains:()=>true}};f.listeners.timeupdate();assert.equal(diag().playheadKey,'');delete f.elements['v117-review-source-delay'];
  f.listeners.timeupdate();assert.equal(diag().playheadKey,'a:1:1:3');f.setScope('other');assert.equal(diag().playheadKey,'');f.api.releaseVideo();assert.equal(diag().playheadKey,'');
 });
+
+// Use the original local decoder and its existing bounded playback controller.
+test('real Chromium: manual interval preview uses native segment boundary and makes no storage write',{skip:!browser,timeout:60000},async()=>{
+ const path=require('node:path'),root=path.resolve(__dirname,'../..'),html=fs.readFileSync(path.join(root,'src/features/video/views/hub.html'),'utf8'),clips=fs.readFileSync(path.join(root,'106-vc16033-scouting-clips.js'),'utf8');let driver;
+ try{driver=await launch();await driver.until('!!document.body');
+ const code=source.replace(/\}\)\(\);\s*$/,'window.__test={state};})();');
+ await driver.evaluate(`(()=>{document.body.innerHTML=${JSON.stringify(html)};window.m={id:1,video:{source:'test.webm',sourceKey:'file:a',syncOffset:0,clips:[]},sets:[]};window.writes=0;window.VC_SCOUT_VIDEO_BRIDGE={getMatches:()=>[m],getActiveId:()=>1,getTeamId:()=>'club',save:()=>{writes++}};${code}\n${clips}\nconst v=document.querySelector('#v780-player-video');v.muted=true;v.src='data:video/webm;base64,${webm}';Object.assign(window.__test.state,{fileMatchId:1,fileScope:'club',sourceKey:'file:a'});window.v=v;return true})()`);
+ await driver.until('v.readyState>=2&&v.duration>1',10000);
+ assert.equal(await driver.evaluate(`(()=>{v.currentTime=.2;return VC_SCOUT_CLIPS_PRO.markIn()})()`),true);
+ assert.equal(await driver.evaluate(`(()=>{v.currentTime=.8;return VC_SCOUT_CLIPS_PRO.markOut()})()`),true);
+ assert.deepEqual(await driver.evaluate(`(()=>{v.playbackRate=.5;const ok=VC_SCOUT_CLIPS_PRO.previewManual();return [ok,__test.state.stopAt,writes,m.video.clips.length,VC_SCOUT_CLIPS_PRO.readMarks().valid]})()`),[true,.8,0,0,true]);
+ await driver.until('v.paused&&__test.state.stopAt===null&&v.currentTime>=.72',10000);
+ assert.equal(await driver.evaluate('v.currentTime<=v.duration&&writes===0&&VC_SCOUT_CLIPS_PRO.readMarks().valid'),true);
+ assert.deepEqual(await driver.evaluate(`(()=>{const ok=VC_SCOUT_CLIPS_PRO.createManual();return [ok,writes,m.video.clips.length,m.video.clips[0].start,m.video.clips[0].end,VC_SCOUT_CLIPS_PRO.readMarks().valid]})()`),[true,1,1,.2,.8,false]);
+ }finally{driver?.close()}
+});
