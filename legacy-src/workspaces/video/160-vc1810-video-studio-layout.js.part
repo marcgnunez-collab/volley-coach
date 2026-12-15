@@ -62,18 +62,19 @@
    const chrome=doc.createElement('section');chrome.className='vc181-chrome';chrome.id='vc181-chrome';chrome.innerHTML=html;hub.insertBefore(chrome,hub.firstElementChild);
    const player=main.querySelector('.v780-video-panel');
    const transport=doc.createElement('div');transport.className='vc181-transport';transport.id='vc181-transport';
-   transport.innerHTML=`<div class="vc181-control-row" role="group" aria-label="Reproducción">
-      <button type="button" data-vc181-action="back" title="Retroceder 8 segundos">−8 s</button>
-      <button type="button" class="vc181-play" data-vc181-action="play" title="Reproducir o pausar">▶ / ❚❚</button>
-      <button type="button" data-vc181-action="next" title="Avanzar 5 segundos">+5 s</button>
+   transport.innerHTML=`<div class="vc181-scrub" role="group" aria-label="Línea temporal de reproducción"><span class="vc181-time-pair"><span id="vc181-clock">--:--</span> / <span id="vc181-duration">--:--</span></span><input id="vc181-seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Buscar momento del vídeo" disabled></div>
+    <div class="vc181-control-row" role="group" aria-label="Reproducción">
+      <button type="button" data-vc181-action="back" title="Retroceder 2 segundos" aria-label="Retroceder 2 segundos">−2 s</button>
+      <button type="button" class="vc181-play" data-vc181-action="play" title="Reproducir o pausar" aria-label="Reproducir o pausar">▶ / ❚❚</button>
+      <button type="button" data-vc181-action="next" title="Avanzar 2 segundos" aria-label="Avanzar 2 segundos">+2 s</button>
       <label>Velocidad <select id="vc181-speed" aria-label="Velocidad de reproducción"><option value="0.5">0,5×</option><option value="0.75">0,75×</option><option value="1" selected>1×</option><option value="1.25">1,25×</option><option value="1.5">1,5×</option><option value="2">2×</option></select></label>
       <button type="button" data-vc181-action="clip">Crear clip</button>
       <span class="vc181-spacer"></span>
       <button type="button" data-vc181-action="wide" aria-pressed="false" title="Vídeo grande con panel lateral">Vídeo +</button>
       <button type="button" data-vc181-action="solo" aria-pressed="false" title="Ocultar panel lateral">Solo vídeo</button>
-      <button type="button" data-vc181-action="fullscreen" title="Pantalla completa del reproductor">⛶</button>
-    </div><div class="vc181-scrub" role="group" aria-label="Línea temporal de reproducción"><span id="vc181-clock">--:--</span><input id="vc181-seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Buscar momento del vídeo" disabled><span id="vc181-duration">--:--</span></div><div class="vc181-timeline-note" id="vc181-timeline-note">Los rallies, ejercicios y clips usan la misma fuente de vídeo.</div>`;
-   const frame=$('v780-video-frame');frame.insertAdjacentElement('afterend',transport);
+      <button type="button" data-vc181-action="fullscreen" title="Pantalla completa del reproductor" aria-label="Pantalla completa">⛶</button>
+    </div>`;
+   const frame=$('v780-video-frame'),caption=doc.createElement('div');caption.className='vc181-media-caption';caption.textContent='Vídeo';frame.before(caption);frame.insertAdjacentElement('afterend',transport);
    // Keep the original review controls available, without showing a second transport by default.
    const review=$('vc-review-pro-bar');if(review){const advancedReview=doc.createElement('details');advancedReview.className='vc181-review-details';advancedReview.innerHTML='<summary>Controles de revisión avanzados</summary>';review.before(advancedReview);advancedReview.append(review);}
    const side=doc.createElement('aside');side.id='vc181-side';side.className='vc181-side';side.setAttribute('aria-label','Herramientas según el contexto');
@@ -108,7 +109,7 @@
    const oldHero=hub.querySelector('.v780-hero');if(oldHero)oldHero.classList.add('vc181-old-hero');
    studio.classList.add('vc181-ready');
    function feedback(message,error=false){state.lastError=error?clean(message):'';const el=$('vc181-feedback');if(el){el.textContent=clean(message);el.dataset.error=error?'1':'0'}}
-   const {mode,viewContext,changeTab,invoke,perform,activeSource}=createVideoTransportController({root,studio,state,$,technical,filterDetails,feedback,refresh,validContext,validTab});
+   const {mode,viewContext,changeTab,invoke,perform,activeSource,playback}=createVideoTransportController({root,studio,state,$,technical,filterDetails,feedback,refresh,validContext,validTab});
    function showPanel(){
     studio.dataset.vc181Context=state.context;
     const name=state.context==='partido'?'Vídeo de partido':state.context==='entrenamiento'?'Vídeo de entrenamiento':'Análisis de vídeo';
@@ -142,17 +143,18 @@
    }
    function refresh(){
     state.updates++;showPanel();
-    const d=root.v780Diagnostics?.()||{},rec=root.vcRecordingDiagnostics?.()||{},source=activeSource();
+    const {d,source,recorded,available}=playback(),rec=root.vcRecordingDiagnostics?.()||{};
     const sourceLabel=source==='local'?'Archivo':source==='youtube'?'YouTube':source==='delay'?'Delay':'LIVE';
-    $('vc181-source-state').textContent='FUENTE · '+sourceLabel+(d.videoLoaded?' lista':'');
+    $('vc181-source-state').textContent='FUENTE · '+sourceLabel+(available?' lista':'');
+    const title=recorded?(clean(d.sourceName)||sourceLabel):sourceLabel;if(caption.textContent!==title)caption.textContent=title;
     const active=!!rec.active;$('vc181-record-state').textContent=active?'● REC · Activo':'REC · Detenido';$('vc181-record-state').dataset.recording=String(active);
-    const video=$('v780-player-video');const duration=d.videoLoaded?Number(d.duration):Number(video?.duration);
-    const time=d.videoLoaded?Number(d.currentTime):Number(video?.currentTime);
-    const playable=Number.isFinite(duration)&&duration>0&&source==='local'&&!!(video?.currentSrc||video?.src);
+    const duration=recorded?Number(d.duration):0,time=recorded?Number(d.currentTime):0;
+    const playable=recorded&&Number.isFinite(duration)&&duration>0&&Number.isFinite(time);
     $('vc181-clock').textContent=playable?formatSeconds(time):'--:--';$('vc181-duration').textContent=playable?formatSeconds(duration):'--:--';
-    const slider=$('vc181-seek');if(slider){slider.disabled=!playable;if(playable&&slider.dataset.dragging!=='1')slider.value=String(Math.round(Math.max(0,Math.min(1,time/duration))*1000));}
+    const slider=$('vc181-seek');if(slider){slider.disabled=!playable;if(!playable)slider.value='0';else if(slider.dataset.dragging!=='1')slider.value=String(Math.round(Math.max(0,Math.min(1,time/duration))*1000));}
     // Never enable editing or replay controls just because a source badge exists.
-    for(const act of ['play','back','next']){const b=transport.querySelector(`[data-vc181-action="${act}"]`);if(b)b.disabled=!(d.videoLoaded||(source==='delay'&&!!root.liveDelayGetReviewTimeline?.()?.available));}
+    for(const act of ['play','back','next']){const b=transport.querySelector(`[data-vc181-action="${act}"]`);if(b)b.disabled=!available;}
+    $('vc181-speed').disabled=!available;
     for(const act of ['record-start','record-stop']){for(const b of side.querySelectorAll(`[data-vc181-action="${act}"]`)){const original=$(act==='record-start'?'vc-rec34-strip-start':'vc-rec34-strip-stop');b.disabled=!original||original.disabled;}}
     return true;
    }
@@ -163,12 +165,13 @@
     const b=e.target.closest?.('[data-vc181-action]');if(b&&studio.contains(b)&&!b.disabled)perform(b.dataset.vc181Action);
    });
    const speed=$('vc181-speed');speed?.addEventListener('change',()=>{
-    const rate=Number(speed.value);const d=root.v780Diagnostics?.()||{};
-    if(d.videoLoaded){const original=$('v780-speed');if(original){original.value=String(rate);invoke('v780SpeedChanged')}else invoke('vcReviewProSpeed',rate)}
-    else invoke('vcReviewProSpeed',rate);
+    const rate=Number(speed.value);const {recorded,delay}=playback();
+    if(recorded){const original=$('v780-speed');if(original){const option=Array.from(original.options).find(o=>Number(o.value)===rate);if(option){original.value=option.value;invoke('v780SpeedChanged')}}else invoke('vcReviewProSpeed',rate)}
+    else if(delay)invoke('vcReviewProSpeed',rate);
    });
-   const slider=$('vc181-seek');slider?.addEventListener('input',()=>{slider.dataset.dragging='1';const d=root.v780Diagnostics?.()||{};$('vc181-clock').textContent=formatSeconds(Number(d.duration)*Number(slider.value)/1000)});
-   slider?.addEventListener('change',()=>{slider.dataset.dragging='0';const d=root.v780Diagnostics?.()||{};if(d.videoLoaded&&Number(d.duration)>0){const target=Number(d.duration)*Number(slider.value)/1000;if(typeof root.vcReviewProSeek==='function')invoke('vcReviewProSeek',Number(slider.value));else if($('v780-player-video'))$('v780-player-video').currentTime=target;}refresh()});
+   let dragKey=null;
+   const slider=$('vc181-seek');slider?.addEventListener('input',()=>{const p=playback();if(!p.recorded)return;if(slider.dataset.dragging!=='1')dragKey=p.key;slider.dataset.dragging='1';if(dragKey===p.key)$('vc181-clock').textContent=formatSeconds(Number(p.d.duration)*Number(slider.value)/1000)});
+   slider?.addEventListener('change',()=>{const p=playback(),valid=dragKey===p.key;dragKey=null;slider.dataset.dragging='0';if(valid&&p.recorded&&Number(p.d.duration)>0)root.VC_VIDEO_REVIEW_API?.seek?.(Number(p.d.duration)*Number(slider.value)/1000);refresh()});
    $('v780-match')?.addEventListener('change',refresh);
    const recorder=$('vc-rec34-strip');if(recorder&&root.MutationObserver)new root.MutationObserver(()=>{if(doc.querySelector('#scout-video-hub.view.active'))refresh()}).observe(recorder,{attributes:true,attributeFilter:['data-active']});
    let pending=false;function schedule(){if(pending||doc.hidden||!studio.classList.contains('active'))return;pending=true;const run=()=>{pending=false;if(!doc.hidden&&studio.classList.contains('active'))refresh();};if(root.requestAnimationFrame)root.requestAnimationFrame(run);else run();}

@@ -1,0 +1,38 @@
+[
+  [
+    "#scout-video-hub.vc181-ready .vc181-transport{display:grid;gap:8px;padding:12px;margin-top:11px;background:#f4f8fd;border:1px solid #d9e6f2;border-radius:12px}",
+    "#scout-video-hub.vc181-ready .vc181-transport{display:grid;gap:4px;padding:5px;margin-top:0;background:#e5edf7;border:1px solid #b5c8dc;border-radius:2px}\n#scout-video-hub.vc181-ready .vc181-media-caption{background:#17365d;color:#fff;font:600 11px system-ui,sans-serif;padding:4px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}"
+  ],
+  [
+    "grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;min-width:0}",
+    "grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;min-width:0}"
+  ],
+  [
+    "gap:12px!important;padding:17px 20px!important;border-radius:16px!important;",
+    "gap:6px!important;padding:8px 10px!important;border-radius:3px!important;"
+  ],
+  [
+    "box-shadow:0 6px 22px #123d5c0b!important;min-width:0!important",
+    "box-shadow:none!important;min-width:0!important"
+  ],
+  [
+    "border-radius:11px!important;min-height:70px!important;min-width:0!important;gap:10px!important;padding:11px 13px!important",
+    "border-radius:3px!important;min-height:40px!important;min-width:0!important;gap:6px!important;padding:5px 8px!important"
+  ],
+  [
+    "grid-row:1!important;background:white!important;border-radius:15px!important;\n box-shadow:0 4px 18px #112d450b!important;padding:12px!important",
+    "grid-row:1!important;background:white!important;border-radius:3px!important;\n box-shadow:none!important;padding:4px!important"
+  ],
+  [
+    "background:#081d30!important;border-radius:12px!important;overflow:hidden!important",
+    "background:#081d30!important;border-radius:0!important;overflow:hidden!important"
+  ],
+  [
+    "#scout-video-hub.vc183-ready .vc181-transport{margin-top:10px!important;padding:10px!important;background:#f2f6fa!important;border-radius:10px!important;border:1px solid #e0e9f1!important}",
+    "#scout-video-hub.vc183-ready .vc181-transport{margin-top:0!important;padding:5px!important;background:#e5edf7!important;border-radius:2px!important;border:1px solid #b5c8dc!important}"
+  ],
+  [
+    "#scout-video-hub.vc183-ready .vc181-control-row button{min-height:39px!important;font-size:12px!important}",
+    "#scout-video-hub.vc183-ready .vc181-control-row button{min-height:32px!important;font-size:11px!important;padding:4px 8px!important;border-radius:16px!important}"
+  ]
+]

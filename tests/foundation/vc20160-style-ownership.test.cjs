@@ -62,6 +62,7 @@ test('all 35 canonical stylesheets retain their historical cascade and stable pu
    const marker=Buffer.from('\n/* VC216_MATCH_SETUP_BEGIN */'),at=original.indexOf(marker);assert.ok(at>0);
    assert.equal(crypto.createHash('sha256').update(original.subarray(at)).digest('hex'),'48a7b48bc428087a07d1f8e7e1d6bbf5759b0e225b5fa51ee58d1fe8bd39fc4d','approved Match Setup CSS');original=original.subarray(0,at);
   }
+  if(name==='vc2075-video-styles-extracted.css')original=Buffer.from(require('../../test-audit/fixtures/video-workspace-visual.cjs')(original.toString('utf8')));
   if(name==='vc20241-data-volley-layout-refinement.css'){
    // V20.16.1 adds eight match-scoped design tokens. Their literal fallbacks
    // are the previous values; undo only this explicit migration for parity.
@@ -87,5 +88,7 @@ test('root cleanup does not hide stylesheet bytes or omit initial assets',async(
  const design=read(STYLE_SOURCES['vc2071-professional-workspaces-unified.css']);
  const delta=design.length-Buffer.byteLength(require('../../test-audit/fixtures/dv229-historical.cjs').designStyle(design.toString('utf8')));
  const retiredDelta=['vc17-workspace.css','inline-styles-03.css','inline-styles-04.css','vc2071-global-reliability-unified.css'].reduce((sum,name)=>{const actual=read(STYLE_SOURCES[name]);return sum+actual.length-Buffer.byteLength(require('../../test-audit/fixtures/dv229-historical.cjs').retiredPresentation(name,actual.toString('utf8')));},0);
- assert.equal(metrics.totalStylesheetBytes,1335059+added+setup.length-setupAt+2489+delta+retiredDelta);
+ const video=read(STYLE_SOURCES['vc2075-video-styles-extracted.css']);
+ const videoDelta=video.length-Buffer.byteLength(require('../../test-audit/fixtures/video-workspace-visual.cjs')(video.toString('utf8')));
+ assert.equal(metrics.totalStylesheetBytes,1335059+added+setup.length-setupAt+2489+delta+retiredDelta+videoDelta);
 });

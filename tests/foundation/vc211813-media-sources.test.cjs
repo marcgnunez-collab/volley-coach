@@ -96,3 +96,9 @@ test('automatic restoration refuses a registration changed while storage is bein
  f.idb.open=()=>{const req={result:{close(){},transaction(){return {objectStore(){return {getAll(){const r={};pending=items=>{r.result=items;r.onsuccess()};return r}}}}}}};queueMicrotask(()=>req.onsuccess());return req};
  const auto=f.api.tryAutoOpenRecording(1);await new Promise(r=>setImmediate(r));f.m.video.sourceKey=other;pending([rec('a',{fileHandle:{queryPermission:async()=>{opens++;return 'granted'}}})]);assert.equal(await auto,false);assert.equal(opens,0);assert.equal(f.m.video.sourceKey,other);
 });
+
+test('lightweight transport diagnostics do not replace video metadata or build timeline rows',()=>{
+ const f=fixture({syncOffset:'0.25',source:'match.mp4'});const metadata=f.m.video;
+ const d=f.window.v780Diagnostics({includeRows:false});assert.equal(d.syncOffset,.25);assert.equal(Object.hasOwn(d,'rows'),false);assert.equal(f.m.video,metadata);
+ assert.equal(typeof f.window.v780Diagnostics().rows,'number');assert.equal(f.m.video,metadata);
+});

@@ -16,7 +16,7 @@ const read=name=>{
 };
 const html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..')),sw=read('service-worker.js');
 const styleFile='vc2075-video-styles-extracted.css';
-const styleSource=readSource(require('node:path').resolve(__dirname,'../..'),styleFile);
+const styleSource=require('../../test-audit/fixtures/video-workspace-visual.cjs')(readSource(require('node:path').resolve(__dirname,'../..'),styleFile));
 const specs=[
  {bundle:'vc2075-analysis-ui-unified.js',sources:[
   ['206-vc193195-professional-tactical-tables.js','03030767a1db0dfecf0a6c15ffc757b2dc04931ec097fb66494a7281bfee251e'],
@@ -46,7 +46,7 @@ test('V20.7.5 moves the exact 69,201-byte video stylesheet out of index.html',()
  assert.equal(Buffer.byteLength(styleSource),69201);
  assert.equal(crypto.createHash('sha256').update(styleSource).digest('hex'),'d815093912c7aa343cd8906ae4b02db5b8131e129c76b78a9cd92de8d6f204d7');
  assert.ok(!html.includes('<style id="vc1843-embedded-video-styles"'));
- assert.match(html,/<link id="vc1843-embedded-video-styles" rel="stylesheet" href="\.\/vc2075-video-styles-extracted\.css\?v=20\.7\.5" data-vc-ui="V18\.4\.3">/);
+ assert.match(html,/<link id="vc1843-embedded-video-styles" rel="stylesheet" href="\.\/vc2075-video-styles-extracted\.css\?v=20\.7\.5&amp;ui=21\.18\.14" data-vc-ui="V18\.4\.3">/);
  assert.ok(Buffer.byteLength(html)<1780000,'HTML is at least 57 KB smaller than V20.7.4');
  assert.ok(sw.includes(`'./${styleFile}'`));
 });
