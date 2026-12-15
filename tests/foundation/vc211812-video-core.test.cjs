@@ -137,3 +137,19 @@ test('real Chromium: manual interval preview uses native segment boundary and ma
  assert.deepEqual(await driver.evaluate(`(()=>{const ok=VC_SCOUT_CLIPS_PRO.createManual();return [ok,writes,m.video.clips.length,m.video.clips[0].start,m.video.clips[0].end,VC_SCOUT_CLIPS_PRO.readMarks().valid]})()`),[true,1,1,.2,.8,false]);
  }finally{driver?.close()}
 });
+
+test('real Chromium: guided sync uses read-only draft, rejects reload and saves only confirmed reference',{skip:!browser,timeout:60000},async()=>{
+ const html=fs.readFileSync(require('node:path').resolve(__dirname,'../../src/features/video/views/hub.html'),'utf8');
+ const assistant=fs.readFileSync(require('node:path').resolve(__dirname,'../../legacy-src/workspaces/video/118-vc1611-video-sync-assistant.js.part'),'utf8');
+ const code=source.replace(/\}\)\(\);\s*$/,'window.__test={state};})();');let driver;
+ try{driver=await launch();await driver.until('!!document.body');
+ await driver.evaluate(`(()=>{document.body.innerHTML=${JSON.stringify(html)};const m={id:1,video:{sourceKey:'file:test',syncOffset:0},sets:[{number:1,rallies:[{id:1,actions:[{id:1,scoutMs:300,code:'A#'},{id:2,scoutMs:600,code:'S+'}]}]}]};window.m=m;window.saves=0;window.VC_SCOUT_VIDEO_BRIDGE={getMatches:()=>[m],getActiveId:()=>1,getTeamId:()=>'club',save:()=>window.saves++};${code}\nconst $=id=>document.getElementById(id);$('v780-match').replaceChildren(new Option('Partido',1));const v=$('v780-player-video');v.src='data:video/webm;base64,${webm}';Object.assign(window.__test.state,{fileMatchId:1,fileScope:'club',sourceKey:'file:test'});${assistant}\nwindow.choose=(id,value)=>{const el=$(id);el.value=value;el.dispatchEvent(new Event('change'))};window.click=id=>$(id).click();return true})()`);
+ await driver.until("document.querySelector('#v780-player-video').readyState>=2&&VC_VIDEO_REVIEW_API.loaded()",10000);
+ await driver.evaluate("VC_VIDEO_SYNC_ASSISTANT.open();choose('vc1611-anchor','a:1:1:1');click('vc1611-next');click('vc1611-capture-primary');click('vc1611-next');true");
+ assert.equal(await driver.evaluate("VC_VIDEO_SYNC_ASSISTANT.diagnostics().step"),3);assert.equal(await driver.evaluate("VC_VIDEO_SYNC_ASSISTANT.diagnostics().offset"),-.3);assert.equal(await driver.evaluate('saves'),0);
+ await driver.evaluate("window.__test.state.sourceEpoch++;click('vc1611-save');true");assert.equal(await driver.evaluate('saves'),0);assert.equal(await driver.evaluate('VC_VIDEO_SYNC_ASSISTANT.diagnostics().offset'),null);
+ await driver.evaluate("choose('vc1611-anchor','a:1:1:1');click('vc1611-next');click('vc1611-capture-primary');click('vc1611-next');choose('vc1611-verify','a:1:1:2');click('vc1611-capture-verify');true");
+ assert.equal(await driver.evaluate('VC_VIDEO_SYNC_ASSISTANT.diagnostics().errorSec'),-.3);assert.equal(await driver.evaluate('saves'),0);
+ await driver.evaluate("click('vc1611-save');true");assert.equal(await driver.evaluate('saves'),1);assert.equal(await driver.evaluate('m.video.syncOffset'),-.3);assert.equal(await driver.evaluate("document.getElementById('vc1611-save').disabled"),true);
+ }finally{driver?.close()}
+});

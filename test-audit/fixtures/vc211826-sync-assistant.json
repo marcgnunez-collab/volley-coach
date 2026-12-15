@@ -1,0 +1,62 @@
+[
+  {
+    "active": "const videoInfo=()=>{try{return window.v780Diagnostics?.({includeRows:false})||{}}catch(_){return {}}};\n",
+    "original": "const videoInfo=()=>{try{return window.v780Diagnostics?.()||{}}catch(_){return {}}};\n"
+  },
+  {
+    "active": " const raw=r.type==='action'?r.a?.scoutMs:r.r?.actions?.[0]?.scoutMs??r.r?.scoutStartMs;\n return raw!=null&&raw!==''&&typeof raw!=='boolean'&&Number.isFinite(Number(raw))&&Number(raw)>=0;\n",
+    "original": " if(r.type==='action')return r.a?.scoutMs!=null&&r.a?.scoutMs!=='';\n return r.r?.scoutStartMs!=null||r.r?.actions?.some?.(a=>a.scoutMs!=null);\n"
+  },
+  {
+    "active": "const state={context:null,draft:null,verification:null,open:false,step:1,matchId:'',anchorKey:'',anchorVideoTime:null,verificationKey:'',verificationTime:null,errorSec:null,warningAcknowledged:false,cached:[],query:'',verifyQuery:''};\n",
+    "original": "const state={open:false,step:1,matchId:'',anchorKey:'',anchorVideoTime:null,verificationKey:'',verificationTime:null,errorSec:null,warningAcknowledged:false,cached:[],query:'',verifyQuery:''};\n"
+  },
+  {
+    "active": "function fill(){const match=activeMatchId();if(state.matchId!==match){state.matchId=match;state.draft=null;state.anchorKey='';state.verificationKey='';state.anchorVideoTime=null;resetCheck();state.step=1;state.query='';state.verifyQuery='';$('vc1611-search').value='';$('vc1611-search-verify').value=''}\n",
+    "original": "function fill(){const match=activeMatchId();if(state.matchId!==match){state.matchId=match;state.anchorKey='';state.verificationKey='';state.anchorVideoTime=null;state.verificationTime=null;state.errorSec=null;state.step=1;state.query='';state.verifyQuery='';$('vc1611-search').value='';$('vc1611-search-verify').value=''}\n"
+  },
+  {
+    "active": "const api=()=>window.VC_VIDEO_REVIEW_API;\nfunction context(){return api()?.syncContext?.()??null}\nfunction preview(key,videoTime){return api()?.syncAnchorPreview?.({key,videoTime})??{ok:false,error:'Sin referencia disponible.'}}\nfunction offset(){return state.draft?.offset??null}\nfunction checkContext(){const next=context();if(next===state.context)return false;\n state.context=next;state.draft=null;state.anchorVideoTime=null;state.step=1;resetCheck();return true;\n}\nfunction draftValid(draft){if(!draft)return false;const now=preview(draft.key,draft.videoTime);return now.ok&&['context','key','scoutMs','offset'].every(k=>now[k]===draft[k]);}\n\nfunction source(){const d=videoInfo();const sel=$('v780-match');const name=sel?.selectedOptions?.[0]?.textContent?.trim()||'Sin partido';const ready=!!context()&&String(d.match)===activeMatchId();const type=d.mediaType==='youtube'?'YouTube':'archivo/grabación';$('vc1611-source').textContent=`${name} · ${ready?type+' cargado':'sin vídeo listo'}`;return ready}\nfunction current(){const d=videoInfo();return source()&&api()?.transportState?.()?.paused===true&&Number.isFinite(Number(d.currentTime))?Number(d.currentTime):null}\nfunction render(){if(!state.open)return;if(checkContext())fill();const ready=source();\n",
+    "original": "function offset(){const row=rowFor(state.anchorKey);return row&&state.anchorVideoTime!=null?state.anchorVideoTime-Number(row.ms)/1000:null}\nfunction source(){const d=videoInfo();const sel=$('v780-match');const name=sel?.selectedOptions?.[0]?.textContent?.trim()||'Sin partido';const ready=!!d.videoLoaded&&String(d.match)===activeMatchId();const type=d.mediaType==='youtube'?'YouTube':'archivo/grabación';$('vc1611-source').textContent=`${name} · ${ready?type+' cargado':'sin vídeo listo'}`;return ready}\nfunction current(){const d=videoInfo();return source()&&Number.isFinite(Number(d.currentTime))?Number(d.currentTime):null}\nfunction render(){if(!state.open)return;const ready=source();\n"
+  },
+  {
+    "active": " $('vc1611-save').disabled=!ready||offset()===null||(state.errorSec!==null&&Math.abs(state.errorSec)>3&&!state.warningAcknowledged);\n",
+    "original": " $('vc1611-save').disabled=offset()===null||(state.errorSec!==null&&Math.abs(state.errorSec)>3&&!state.warningAcknowledged);\n"
+  },
+  {
+    "active": " const delta=state.verification.offset-offset(),expected=state.verificationTime-delta;state.errorSec=delta;\n",
+    "original": " const expected=Number(rowFor(state.verificationKey)?.ms)/1000+offset();const delta=state.verificationTime-expected;state.errorSec=delta;\n"
+  },
+  {
+    "active": "function resetCheck(){state.verification=null;state.verificationTime=null;state.errorSec=null;state.warningAcknowledged=false;$('vc1611-risk').checked=false;checkLabel()}\n",
+    "original": "function resetCheck(){state.verificationTime=null;state.errorSec=null;state.warningAcknowledged=false;$('vc1611-risk').checked=false;checkLabel()}\n"
+  },
+  {
+    "active": "$('vc1611-anchor').addEventListener('change',e=>{state.anchorKey=e.target.value;state.draft=null;state.anchorVideoTime=null;state.verificationKey='';resetCheck();window.v780Select?.(state.anchorKey);fill();render()});\n",
+    "original": "$('vc1611-anchor').addEventListener('change',e=>{state.anchorKey=e.target.value;state.anchorVideoTime=null;state.verificationKey='';resetCheck();window.v780Select?.(state.anchorKey);fill();render()});\n"
+  },
+  {
+    "active": "$('vc1611-next').addEventListener('click',()=>{if(checkContext()){render();msg('Ha cambiado el vídeo. Vuelve a elegir la referencia.',true);return}if(state.step===1){if(!state.anchorKey){msg('Selecciona una acción codificada.',true);return}if(!source()){msg('Carga primero el vídeo de este partido desde Reproductor.',true);return}}if(state.step===2&&state.anchorVideoTime===null){msg('Marca el instante del vídeo antes de continuar.',true);return}msg('');state.step=Math.min(3,state.step+1);render()});\n",
+    "original": "$('vc1611-next').addEventListener('click',()=>{if(state.step===1){if(!state.anchorKey){msg('Selecciona una acción codificada.',true);return}if(!source()){msg('Carga primero el vídeo de este partido desde Reproductor.',true);return}}if(state.step===2&&state.anchorVideoTime===null){msg('Marca el instante del vídeo antes de continuar.',true);return}msg('');state.step=Math.min(3,state.step+1);render()});\n"
+  },
+  {
+    "active": "$('vc1611-capture-primary').addEventListener('click',()=>{if(checkContext()){render();msg('Ha cambiado el vídeo. Vuelve a elegir la referencia.',true);return}const t=current();if(t===null){msg('Pausa el vídeo activo antes de marcar el instante.',true);return}const draft=preview(state.anchorKey,t);if(!draft.ok){msg(draft.error,true);return}state.draft=draft;state.anchorVideoTime=t;resetCheck();msg(`Marcado ${fmt(t)}. Puedes afinar la posición y marcar de nuevo.`);render()});\n$('vc1611-capture-verify').addEventListener('click',()=>{if(checkContext()||!draftValid(state.draft)){render();msg('Vuelve a marcar la referencia principal.',true);return}const t=current();if(t===null){msg('Pausa el vídeo activo antes de verificar.',true);return}const verification=preview(state.verificationKey,t);if(!verification.ok){resetCheck();render();msg(verification.error,true);return}state.verification=verification;state.verificationTime=t;state.warningAcknowledged=false;$('vc1611-risk').checked=false;checkLabel();render()});\n",
+    "original": "$('vc1611-capture-primary').addEventListener('click',()=>{const t=current();if(t===null){msg('No hay vídeo disponible para marcar el instante.',true);return}state.anchorVideoTime=t;resetCheck();msg(`Marcado ${fmt(t)}. Puedes afinar la posición y marcar de nuevo.`);render()});\n$('vc1611-capture-verify').addEventListener('click',()=>{const t=current();if(t===null){msg('No hay vídeo disponible para verificar.',true);return}state.verificationTime=t;state.warningAcknowledged=false;$('vc1611-risk').checked=false;checkLabel();render()});\n"
+  },
+  {
+    "active": "$('vc1611-save').addEventListener('click',()=>{if(checkContext()||!draftValid(state.draft)||state.verification&&!draftValid(state.verification)){render();msg('La referencia ha cambiado. Vuelve a marcar y verificar.',true);return}const off=offset();if(off===null){msg('Todavía no has marcado la jugada.',true);return}if(!source()){msg('El vídeo ya no está cargado. Vuelve a cargarlo antes de guardar.',true);return}\n",
+    "original": "$('vc1611-save').addEventListener('click',()=>{const off=offset();if(off===null){msg('Todavía no has marcado la jugada.',true);return}if(!source()){msg('El vídeo ya no está cargado. Vuelve a cargarlo antes de guardar.',true);return}\n"
+  },
+  {
+    "active": " state.committing=true;let result;try{result=window.v780SyncFromAnchor?.({key:state.anchorKey,videoTime:state.anchorVideoTime,draft:state.draft,verification:state.verification})}finally{state.committing=false}\n",
+    "original": " const result=window.v780SyncFromAnchor?.({key:state.anchorKey,videoTime:state.anchorVideoTime});\n"
+  },
+  {
+    "active": " msg(`Desfase aplicado al partido · ${off>=0?'+':''}${off.toFixed(2)} s. Comprueba el estado de guardado y nube antes de cerrar.`);state.context=context();state.draft=null;state.anchorVideoTime=null;resetCheck();state.step=3;render();\n",
+    "original": " msg(`Desfase aplicado al partido · ${off>=0?'+':''}${off.toFixed(2)} s. Comprueba el estado de guardado y nube antes de cerrar.`);state.step=3;render();\n"
+  },
+  {
+    "active": "hub.addEventListener('vc-video-review-catalogue',()=>{if(state.open&&!state.committing&&checkContext()){fill();render();msg('Ha cambiado el vídeo o el desfase. Vuelve a marcar la referencia.',true)}});\n",
+    "original": ""
+  }
+]

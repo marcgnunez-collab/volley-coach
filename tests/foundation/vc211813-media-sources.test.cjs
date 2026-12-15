@@ -7,7 +7,7 @@ function fixture(video={}){
  const events=[],urls=[],alerts=[],cls={add(){},remove(){},toggle(){}};
  const player={src:'',duration:120,paused:true,dataset:{},classList:cls,addEventListener(){},pause(){this.paused=true},load(){events.push('load:'+this.src)},removeAttribute(){events.push('detach');this.src=''}};
  const elements={'v780-player-video':player,'v780-match':{value:'1'},'v780-video-empty':{classList:cls,innerHTML:''},'v780-video-state':{textContent:''},'v780-video-source':{textContent:''}};
- const window={VC_SCOUT_VIDEO_BRIDGE:{getMatches:()=>[m],getTeamId:()=>scope,save(){}}},document={getElementById:id=>elements[id]||null,addEventListener(){},querySelectorAll:()=>[]};
+ const window={VC_SCOUT_VIDEO_BRIDGE:{getMatches:()=>[m],getTeamId:()=>scope,save(){events.push('save')}}},document={getElementById:id=>elements[id]||null,addEventListener(){},querySelectorAll:()=>[]};
  const idb={open(){throw Error('No fake DB configured')}};
  let seq=0,failURL=false;
  vm.runInNewContext(instrument,{window,document,console,URL:{createObjectURL(){if(failURL)throw Error('No URL');const url='blob:'+(++seq);urls.push(url);return url},revokeObjectURL:url=>events.push('revoke:'+url)},indexedDB:idb,Blob,alert:x=>alerts.push(x),clearInterval(){},clearTimeout(){}});
@@ -101,4 +101,30 @@ test('lightweight transport diagnostics do not replace video metadata or build t
  const f=fixture({syncOffset:'0.25',source:'match.mp4'});const metadata=f.m.video;
  const d=f.window.v780Diagnostics({includeRows:false});assert.equal(d.syncOffset,.25);assert.equal(Object.hasOwn(d,'rows'),false);assert.equal(f.m.video,metadata);
  assert.equal(typeof f.window.v780Diagnostics().rows,'number');assert.equal(f.m.video,metadata);
+});
+
+
+test('sync preview is read-only, scoped to source generation, team, offset and original scout timestamp',()=>{
+ const f=fixture({sourceKey:key,syncOffset:0});f.m.sets=[{number:1,rallies:[{id:1,scoutStartMs:500,actions:[{id:1,scoutMs:0},{id:2,scoutMs:10000},{id:3,scoutMs:'bad'},{id:4,scoutMs:null}]}]}];
+ f.api.loadBlob(file(),'match.mp4');f.player.onloadedmetadata();const review=f.window.VC_VIDEO_REVIEW_API,read=(key,time)=>review.syncAnchorPreview({key,videoTime:time});
+ const count=()=>f.events.filter(x=>x==='save').length,initial=count(),a=read('a:1:1:1',0);assert.equal(a.ok,true);assert.equal(a.offset,0);assert.equal(read('r:1:1',0).offset,0);
+ const draft=read('a:1:1:2',12);assert.equal(draft.offset,2);assert.equal(f.m.video.syncOffset,0);assert.equal(count(),initial);
+ for(const [k,t] of [['a:1:1:3',1],['a:1:1:4',1],['a:1:1:2',121],['a:1:1:2',''],['a:1:1:2',false]])assert.equal(read(k,t).ok,false);
+ f.m.sets[0].rallies[0].actions[1].scoutMs=11000;assert.equal(f.window.v780SyncFromAnchor({...draft,draft}).ok,false);f.m.sets[0].rallies[0].actions[1].scoutMs=10000;
+ f.m.video.syncOffset=1;assert.equal(f.window.v780SyncFromAnchor({...draft,draft}).ok,false);f.m.video.syncOffset=0;
+ f.setScope('other');assert.equal(f.window.v780SyncFromAnchor({...draft,draft}).ok,false);f.setScope('club');
+ f.api.loadBlob(file(),'match.mp4');f.player.onloadedmetadata();assert.equal(f.window.v780SyncFromAnchor({...draft,draft}).ok,false);
+ const fresh=read('a:1:1:2',12),before=count();assert.equal(f.window.v780SyncFromAnchor({...fresh,draft:fresh}).ok,true);assert.equal(count(),before+1);assert.equal(f.m.video.syncOffset,2);assert.equal(f.m.video.sourceAlignments[key].offset,2);assert.equal(f.m.video.anchor.scoutMs,10000);
+ assert.equal(f.window.v780SyncFromAnchor({...fresh,draft:fresh}).ok,false);assert.equal(count(),before+1);
+ f.elements['v117-review-source-delay']={classList:{contains:()=>true}};assert.equal(read('a:1:1:2',12).ok,false);
+});
+
+test('REC synchronization preview and second reference use canonical pause mapping',async()=>{
+ const {mediaTime}=await import('../../src/features/video/timeline-core.mjs');const f=fixture({sourceKey:key,syncOffset:0});f.m.clockStartedAt='2026-12-01T10:00:00Z';
+ f.m.sets=[{number:1,rallies:[{id:1,actions:[{id:1,scoutMs:10000},{id:2,scoutMs:30000},{id:3,scoutMs:20000}]}]}];
+ f.api.loadBlob(file(),'match.mp4');f.player.onloadedmetadata();f.api.state.loadedRecording={id:'rec',match:{id:1},startedAt:'2026-12-01T10:00:00Z',endedAt:'2026-12-01T10:02:00Z',pauseWindows:[{startAt:'2026-12-01T10:00:15Z',endAt:'2026-12-01T10:00:25Z'}]};f.window.VC_VIDEO_TIMELINE_1923={mediaTime};
+ const review=f.window.VC_VIDEO_REVIEW_API,draft=review.syncAnchorPreview({key:'a:1:1:1',videoTime:12}),verify=review.syncAnchorPreview({key:'a:1:1:2',videoTime:22});
+ assert.equal(draft.offset,2);assert.equal(verify.offset,2);assert.equal(verify.offset-draft.offset,0);assert.equal(review.syncAnchorPreview({key:'a:1:1:3',videoTime:20}).ok,false);
+ f.m.sets[0].rallies[0].actions[1].scoutMs=31000;assert.equal(f.window.v780SyncFromAnchor({...draft,draft,verification:verify}).ok,false);assert.equal(f.m.video.syncOffset,0);
+ f.m.sets[0].rallies[0].actions[1].scoutMs=30000;assert.equal(f.window.v780SyncFromAnchor({...draft,draft,verification:verify}).ok,true);assert.equal(f.m.video.syncOffset,2);
 });
