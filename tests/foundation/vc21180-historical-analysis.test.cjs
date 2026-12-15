@@ -185,3 +185,45 @@ test('historical worksheet applies reference rotation, same-rally rules and real
  const e=worksheet.evaluateSheet(cells,p,'ours',ctx);assert.deepEqual(Object.values(e.results).map(x=>x.value??x.error),[2,0,1,1,1,1,2,1,'#SCOPE!',1]);assert.deepEqual(calls,['41','42'],'attack entries generated once per original match across independent formula filters');
  const opp={...ctx,team:'opponent'},q=analysis.historicalProjection(engine,opp);assert.deepEqual(Object.values(worksheet.evaluateSheet({A1:formula('A','3'),A2:formula('A','6'),A3:'=RALLY("CURRENT","N","","3")'},q,'opponent',opp).results).map(x=>x.value),[2,0,2]);
 });
+
+test('historical wizard serializes long stable identities and refuses incompatible scope, macro and shirt rules',()=>{
+ const t='H:'+ 'X'.repeat(100),u='H:'+ 'Y'.repeat(100);
+ const f=worksheet.buildWizardFormula('stat',{skill:'A',player:t+'|'+u,rotation:'2|4'},true);
+ assert.equal(f,`=STAT("CURRENT","A","N","","","2|4","","${t}|${u}")`);
+ assert.throws(()=>worksheet.buildWizardFormula('stat',{skill:'A',player:t},false),/#ARG!/);
+ for(const options of [{side:'OPPONENT'},{syntax:'dv4'},{player:'7'},{rules:'included:*07A#:::',logic:'AND'}])assert.throws(()=>worksheet.buildWizardFormula('stat',options,true),/#SCOPE!/);
+ assert.throws(()=>worksheet.buildWizardFormula('macro',{macro:'DATE'},true),/#SCOPE!/);
+ assert.throws(()=>worksheet.buildWizardFormula('rally',{side:'OURS'},true),/#SCOPE!/);
+ assert.equal(worksheet.buildWizardFormula('math',{fn:'SUM',from:'A1',to:'A2'},true),'=SUM(A1:A2)');
+});
+
+test('historical formula wizard uses a single editor, verified player selection and no rival player/macro controls',()=>{
+ const ctx={historical:true,team:'ours',scopeKey:'club-A',matches:[match(1,'2026-01-01','A',['#'])]},projection=analysis.historicalProjection(engine,ctx),state={};
+ worksheet.render({space:'worksheets',state,ctx,projection,win:{}});
+ const act=(name,context=ctx,p=projection)=>worksheet.handleClick({button:{dataset:{vc19318Act:name}},state,node:{querySelector:()=>null},ctx:context,projection:p,win:{},status:()=>{}});
+ assert.equal(act('grid-wizard-stat').repaint,true);
+ const html=worksheet.render({space:'worksheets',state,ctx,projection,win:{}}).html;
+ assert.equal((html.match(/class="vc2140-sheet"/g)||[]).length,1);assert.match(html,/select multiple size="3" data-wiz="player"/);assert.match(html,/Rotación del equipo seleccionado/);assert.doesNotMatch(html,/data-vc19318-act="grid-wizard-macro"/);assert.doesNotMatch(html,/data-wiz="syntax"/);
+ const rival={...ctx,team:'opponent'},rp=analysis.historicalProjection(engine,rival),r=worksheet.render({space:'worksheets',state,ctx:rival,projection:rp,win:{}}).html;
+ assert.doesNotMatch(r,/data-wiz="player"/);assert.match(r,/Rivales: solo totales de equipo/);assert.equal(act('grid-wizard-macro',rival,rp).repaint,undefined);
+ assert.equal(act('grid-wizard-math').repaint,true);const math=worksheet.render({space:'worksheets',state,ctx,projection,win:{}}).html;assert.doesNotMatch(math,/data-rule-row/);assert.match(math,/data-wiz="fn"/);
+});
+
+test('real Chromium: Worksheet wizard preview and insertion, rule table isolation, compact sticky grid on desktop and mobile',{skip:!browser,timeout:90000},async()=>{let driver;try{
+ const ctx={historical:true,team:'ours',scopeKey:'club-A',matches:[match(1,'2026-01-01','A',['#']),match(2,'2026-02-01','B',['#','-'])]},projection=analysis.historicalProjection(engine,ctx),token=projection.historicalPlayers()[0].token;
+ const css=read('src/styles/shell/vc20241-data-volley-layout-refinement.css');
+ const check=`(()=>{const q=s=>document.querySelector(s),ok=(v,label)=>{if(!v)throw Error(label)},state={},ctx=${JSON.stringify(ctx)},projection=${JSON.stringify(projection)},token=${JSON.stringify(token)};const contactsByKey=new Map(projection.base.contacts.map(c=>[c.key,c]));for(const r of projection.base.rallies)r.contacts=r.contacts.map(c=>contactsByKey.get(c.key)||c);projection.historicalPlayers=()=>[{token,label:'Jugador 7',name:'Jugador 7',contacts:projection.base.contacts.filter(c=>c.team==='ours')}];
+ const api=window.VC_WORKSHEETS_19318,root=q('#scout-analysis'),paint=()=>{root.innerHTML=api.render({space:'worksheets',ctx,projection,state,win:window}).html;};let status='';root.addEventListener('click',e=>{const b=e.target.closest('[data-vc19318-act]');if(!b)return;const result=api.handleClick({button:b,state,node:root,ctx,projection,win:window,status:x=>status=x});if(result.repaint)paint();});paint();
+ const click=act=>q('[data-vc19318-act="'+act+'"]').click(),cell=id=>q('[data-cell="'+id+'"]'),set=(k,v)=>q('[data-wiz="'+k+'"]').value=v;
+ ok(q('.vc2140-toolbar').firstElementChild.textContent==='Procesar','process first');ok(q('.vc2147-menu')&&!q('.vc2147-menu').open,'structure menu collapsed');ok(q('.vc2140-scroll thead th[data-axis-selected=true]').textContent==='A','column selection');ok(q('.vc2140-scroll tbody th[data-axis-selected=true]').textContent==='1','row selection');
+ click('grid-wizard-stat');ok(q('.vc2142-wizard'),'wizard open');set('player',token);set('rotation','2');q('.vc2142-wizard .vc2146-rules').open=true;const row=q('.vc2142-wizard [data-rule-row]');row.querySelector('[data-rule="mask"]').value='*R#';row.querySelector('[data-rule="relation"]').value='previous';click('grid-wizard-preview');ok(q('.vc2142-preview').textContent.endsWith(' → 2'),'rule preview counted exact filtered actions: '+q('.vc2142-preview').textContent);ok(cell('A1').textContent.trim()==='','preview is read-only');click('grid-wizard-insert');ok(cell('A1').textContent==='2','formula inserted');ok(q('#vc2140-expression').value.includes('previous:*R#'),'rule read from wizard not identity catalogue');
+ cell('A2').click();click('grid-wizard-stat');click('grid-wizard-rally');set('rallyMetric','N');click('grid-wizard-insert');ok(cell('A2').textContent==='5','rally count');cell('A3').click();click('grid-wizard-stat');click('grid-wizard-math');set('fn','SUM');set('from','A1');set('to','A2');click('grid-wizard-insert');ok(cell('A3').textContent==='7','math reference');
+ ok(q('.vc2140-scroll thead th[data-axis-selected=true]').textContent==='A'&&q('.vc2140-scroll tbody th[data-axis-selected=true]').textContent==='3','selected axes update');click('grid-undo');ok(cell('A3').textContent.trim()==='','undo inserted formula');click('grid-redo');ok(cell('A3').textContent==='7','redo inserted formula');
+ q('#vc2140-expression').value='draft';click('grid-wizard-stat');ok(!q('.vc2142-wizard')&&status.includes('Aplica primero'),'protect unapplied draft');q('#vc2140-expression').value='=SUM(A1:A2)';click('grid-wizard-stat');set('player',token);const rule=q('.vc2142-wizard [data-rule-row]');rule.querySelector('[data-rule="mask"]').value='*07A#';rule.querySelector('[data-rule="relation"]').value='included';click('grid-wizard-insert');ok(status.includes('#SCOPE!')&&cell('A3').textContent==='7','numbered rule blocked without mutation');click('grid-wizard-close');
+ return 'OK';})()`;
+ driver=await launch();await driver.until("document.readyState==='complete'&&!!document.body");await driver.command('Emulation.setDeviceMetricsOverride',{width:1280,height:800,deviceScaleFactor:1,mobile:false});
+ const result=await driver.evaluate(`(()=>{document.body.innerHTML='<div id="scout-analysis" class="vc19310-active"></div>';const style=document.createElement('style');style.textContent=${JSON.stringify(css)};document.head.append(style);${worksheetSource}\nreturn ${check};})()`);assert.equal(result,'OK');
+ const layout=`(()=>{const q=s=>document.querySelector(s),style=s=>getComputedStyle(q(s)),scroll=q('.vc2140-scroll');scroll.scrollLeft=150;scroll.scrollTop=100;return {headerTop:style('.vc2140-scroll thead th').top,rowTop:style('.vc2140-scroll tbody th').top,rowLeft:style('.vc2140-scroll tbody th').left,active:style('.vc2140-scroll th[data-axis-selected=true]').backgroundColor,gridWidth:scroll.scrollWidth,viewport:scroll.clientWidth};})()`;
+ const desktop=await driver.evaluate(layout);assert.deepEqual([desktop.headerTop,desktop.rowTop,desktop.rowLeft,desktop.active],['0px','auto','0px','rgb(23, 109, 204)']);
+ await driver.command('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:false});const mobile=await driver.evaluate(layout);assert.ok(mobile.gridWidth>mobile.viewport,'table scrolls horizontally on mobile');assert.ok(mobile.viewport<=390,'grid stays inside viewport');
+ }finally{driver?.close();}});
