@@ -1,7 +1,8 @@
 /* Video Studio controller. Receives its host and ports explicitly; no new media or storage owners. */
 export function createVideoReviewController({root,doc,state,$,feedback,normalizeMarkers,clipTime,renderTimelineIfChanged}){
  let renderedScope=null,railRevision=null,selected=null,observed=null;
- const listNodes=new Map(),railNodes=new Map();let markersByKey=new Map();
+ const listNodes=new Map(),railNodes=new Map();let markersByKey=new Map(),indexByKey=new Map(),page=0,follow=false,listScope=null;
+ const pageSize=60;
  function scope(){
   const d=root.v780Diagnostics?.({includeRows:false}),source=['live','delay','local','youtube'].find(x=>$('v117-review-source-'+x)?.classList?.contains('active'))||'local';
   const duration=Number(d?.duration);
@@ -19,21 +20,65 @@ export function createVideoReviewController({root,doc,state,$,feedback,normalize
   const current=scope(),filter=$('vc183-mark-filter')?.value||'all';
   const items=getMarkers(current).filter(x=>filter==='all'||x.type===filter);
   renderedScope=current?.key??null;
+  const viewKey=JSON.stringify([renderedScope,filter]);
+  if(listScope!==viewKey){page=0;listScope=viewKey;}
   const count=$('vc183-mark-count'),label=`${items.length} referencias con tiempo${current?' · '+clipTime(current.duration):''}`;if(count&&count.textContent!==label)count.textContent=label;
   const rail=$('vc183-marker-rail'),list=$('vc183-marker-list');if(!rail||!list){state.markers=items;return;}
   renderTimelineIfChanged(rail,list,filter,items,()=>{
-   state.markers=items;markersByKey=new Map(items.map(item=>[item.key,item]));
-   listNodes.clear();list.replaceChildren();
-   if(!items.length){const empty=doc.createElement('p');empty.className='vc183-empty';empty.textContent=current?'No hay referencias temporales válidas para este filtro.':'Abre el vídeo del partido para mostrar sus marcas sincronizadas.';list.append(empty);return}
-   for(const item of items.slice(-30).reverse()){
-    const button=doc.createElement('button');button.type='button';button.className='vc183-marker-row';button.dataset.vc183Key=item.key;
-    const type=doc.createElement('span');type.className='vc183-marker-tag';type.dataset.type=item.type;type.textContent=item.type;
-    const title=doc.createElement('strong');title.textContent=item.label;
-    const time=doc.createElement('time');time.textContent=clipTime(item.time);
-    button.append(type,title,time);list.append(button);listNodes.set(item.key,button);
-   }
+   state.markers=items;markersByKey=new Map(items.map(item=>[item.key,item]));indexByKey=new Map(items.map((item,i)=>[item.key,i]));
+   if(follow&&indexByKey.has(current?.playheadKey))page=Math.floor(indexByKey.get(current.playheadKey)/pageSize);
+   renderPage(current);
   },renderedScope);
   paintRail(current);syncSelection(current);syncPlayhead(current);
+ }
+ function renderPage(current){
+  const list=$('vc183-marker-list');if(!list)return;
+  const items=state.markers,pages=Math.max(1,Math.ceil(items.length/pageSize));page=Math.min(Math.max(0,page),pages-1);
+  const start=page*pageSize,end=Math.min(start+pageSize,items.length);
+  listNodes.clear();list.replaceChildren();list.scrollTop=0;
+  if(!items.length){const empty=doc.createElement('p');empty.className='vc183-empty';empty.textContent=current?'No hay referencias temporales válidas para este filtro.':'Abre el vídeo del partido para mostrar sus marcas sincronizadas.';list.append(empty);}
+  for(let i=start;i<end;i++){
+   const item=items[i],button=doc.createElement('button');button.type='button';button.className='vc183-marker-row';button.dataset.vc183Key=item.key;
+   const time=doc.createElement('time');time.textContent=clipTime(item.time);
+   const title=doc.createElement('strong');title.textContent=item.label;title.title=item.label;
+   const type=doc.createElement('span');type.className='vc183-marker-tag';type.dataset.type=item.type;type.textContent=({recepcion:'recepción',colocacion:'colocación',accion:'acción'})[item.type]||item.type;
+   button.append(time,title,type);list.append(button);listNodes.set(item.key,button);
+  }
+  const prev=$('vc183-code-prev'),next=$('vc183-code-next'),status=$('vc183-code-page'),toggle=$('vc183-code-follow');
+  if(prev)prev.disabled=page===0;if(next)next.disabled=page>=pages-1;
+  if(status)status.textContent=items.length?`${start+1}–${end} de ${items.length} · ${page+1}/${pages}`:'0 referencias';
+  if(toggle)toggle.disabled=!items.length;
+ }
+ function revealObserved(current){
+  if(!follow||!current||current.key!==renderedScope)return;
+  const index=indexByKey.get(current.playheadKey);if(index===undefined)return;
+  const catalogue=$('vc183-marker-list');if(catalogue?.contains?.(doc.activeElement))return;
+  const target=Math.floor(index/pageSize);if(target!==page){page=target;renderPage(current);syncSelection(current);}
+  revealRow(current.playheadKey);
+ }
+ function revealRow(key){
+  const list=$('vc183-marker-list'),node=listNodes.get(key);
+  // Scroll only the catalogue, never the outer workspace or video.
+  if(!list||!node||typeof node.getBoundingClientRect!=='function'||typeof list.getBoundingClientRect!=='function')return;
+  const item=node.getBoundingClientRect(),box=list.getBoundingClientRect();
+  if(item.top<box.top)list.scrollTop+=item.top-box.top;else if(item.bottom>box.bottom)list.scrollTop+=item.bottom-box.bottom;
+ }
+ function setFollow(value){
+  follow=!!value;const toggle=$('vc183-code-follow');if(toggle)toggle.setAttribute('aria-pressed',String(follow));
+  const current=scope();if((current?.key??null)!==renderedScope){drawTimeline();return;}
+  if(follow){revealObserved(current);syncPlayhead(current);}
+ }
+ function locateSelection(){
+  const current=scope();if(!current||current.key!==renderedScope){drawTimeline();return false;}
+  const index=indexByKey.get(current.selectedKey);if(index===undefined)return false;
+  setFollow(false);const target=Math.floor(index/pageSize);if(target!==page){page=target;renderPage(current);syncSelection(current);syncPlayhead(current);}
+  revealRow(current.selectedKey);
+  return true;
+ }
+ function movePage(delta){
+  const current=scope();if(!current||current.key!==renderedScope){drawTimeline();return false;}
+  const next=page+delta;if(![-1,1].includes(delta)||next<0||next>=Math.ceil(state.markers.length/pageSize))return false;
+  setFollow(false);page=next;renderPage(current);syncSelection(current);syncPlayhead(current);return true;
  }
  function paintRail(current){
   const rail=$('vc183-marker-rail');if(!rail)return;
@@ -62,15 +107,18 @@ export function createVideoReviewController({root,doc,state,$,feedback,normalize
   for(const node of [selected?.list,selected?.rail])node?.removeAttribute('aria-current');
   for(const node of [list,rail])node?.setAttribute('aria-current','true');
   const label=$('vc183-mark-selected');
+  const locate=$('vc183-code-locate');if(locate)locate.disabled=!item;
   if(label)label.textContent=item?`Selección: ${item.label} · ${clipTime(item.time)}`:key?'Selección sin marca visible para este filtro.':'Ninguna acción seleccionada.';
   selected={key,list,rail,item};
  }
  // The observed code is separate from the analyst's selection. Do not seek,
- // select, scroll the table or rebuild the catalogue on playback ticks.
+ // select or rebuild the catalogue on playback ticks; optional follow only
+ // moves the bounded list when the observed key or its visible node changes.
  function syncPlayhead(current=scope()){
   const key=current?.key===renderedScope?current.playheadKey:'';
-  const item=markersByKey.get(key),list=listNodes.get(key),rail=railNodes.get(key);
+  let item=markersByKey.get(key),list=listNodes.get(key),rail=railNodes.get(key);
   if(observed?.key===key&&observed.list===list&&observed.rail===rail&&observed.item===item)return;
+  if(observed?.key!==key||observed.list!==list||observed.item!==item){revealObserved(current);list=listNodes.get(key);}
   for(const node of [observed?.list,observed?.rail])node?.removeAttribute('data-vc-video-now');
   for(const node of [list,rail])node?.setAttribute('data-vc-video-now','true');
   const label=$('vc183-mark-now');if(label)label.textContent=item?`En vídeo: ${item.label} · ${clipTime(item.time)}`:key?'Acción actual fuera del filtro.':'Sin acción reciente sincronizada.';
@@ -88,5 +136,5 @@ export function createVideoReviewController({root,doc,state,$,feedback,normalize
   if(typeof api?.play!=='function'||api.play(item.key)!==true)return false;
   syncTimeline();return true;
  }
- return {getMarkers,drawTimeline,syncTimeline,openMarker};
+ return {getMarkers,drawTimeline,syncTimeline,openMarker,movePage,setFollow,locateSelection};
 }

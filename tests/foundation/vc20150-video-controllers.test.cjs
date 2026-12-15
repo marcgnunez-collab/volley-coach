@@ -107,8 +107,8 @@ test('native review selection is mirrored without a seek, catalogue read or DOM 
  f.root.v780Diagnostics=()=>d;f.root.VC_VIDEO_REVIEW_API={timeline:()=>{reads++;return rows},rangeForRow:x=>x.range,rangeForKey:key=>rows.find(x=>x.key===key)?.range,play:key=>{f.calls.push(key);d.selectedKey=key;return true}};
  const a=createVideoReviewController({...f,doc:{createElement:()=>node()},normalizeMarkers,clipTime,renderTimelineIfChanged:createVideoTimelineRevision()});
  const rail=f.$('vc183-marker-rail'),list=f.$('vc183-marker-list'),status=f.$('vc183-mark-selected');a.drawTimeline();
- const first=list.children[0],ra=rail.children[0];d.selectedKey='a';a.syncTimeline();assert.equal(ra.attrs['aria-current'],'true');assert.equal(list.children[1].attrs['aria-current'],'true');assert.match(status.textContent,/Attack/);assert.equal(reads,1);assert.deepEqual(f.calls,[]);
- assert.equal(a.openMarker('b'),true);assert.deepEqual(f.calls,['b']);assert.equal(ra.attrs['aria-current'],undefined);assert.equal(first.attrs['aria-current'],'true');assert.equal(list.children[0],first);assert.equal(reads,1);
+ const first=list.children[1],ra=rail.children[0];d.selectedKey='a';a.syncTimeline();assert.equal(ra.attrs['aria-current'],'true');assert.equal(list.children[0].attrs['aria-current'],'true');assert.match(status.textContent,/Attack/);assert.equal(reads,1);assert.deepEqual(f.calls,[]);
+ assert.equal(a.openMarker('b'),true);assert.deepEqual(f.calls,['b']);assert.equal(ra.attrs['aria-current'],undefined);assert.equal(first.attrs['aria-current'],'true');assert.equal(list.children[1],first);assert.equal(reads,1);
  f.$('vc183-mark-filter').value='ataque';a.drawTimeline();assert.equal(first.attrs['aria-current'],undefined);assert.match(status.textContent,/sin marca visible/);
  f.root.VC_VIDEO_REVIEW_API.play=()=>false;assert.equal(a.openMarker('a'),false);assert.equal(d.selectedKey,'b');
  d.selectedKey='a';a.syncTimeline();const old=list.children[0];assert.equal(old.attrs['aria-current'],'true');d.videoLoaded=false;a.syncTimeline();assert.equal(old.attrs['aria-current'],undefined);assert.match(status.textContent,/Ninguna/);
@@ -122,7 +122,22 @@ test('observed playback marks are separate from selection and reuse the marker c
  const a=createVideoReviewController({...f,doc:{createElement:()=>node()},normalizeMarkers,clipTime,renderTimelineIfChanged:createVideoTimelineRevision()});a.drawTimeline();
  const rail=f.$('vc183-marker-rail'),list=f.$('vc183-marker-list'),status=f.$('vc183-mark-now'),ra=rail.children[0],rb=rail.children[1];
  assert.equal(ra.attrs['data-vc-video-now'],'true');assert.equal(rb.attrs['aria-current'],'true');assert.match(status.textContent,/Attack/);
- d.playheadKey='b';a.syncTimeline();assert.equal(ra.attrs['data-vc-video-now'],undefined);assert.equal(rb.attrs['data-vc-video-now'],'true');assert.equal(rb.attrs['aria-current'],'true');assert.equal(list.children[0].attrs['data-vc-video-now'],'true');assert.equal(reads,1);assert.deepEqual(f.calls,[]);
+ d.playheadKey='b';a.syncTimeline();assert.equal(ra.attrs['data-vc-video-now'],undefined);assert.equal(rb.attrs['data-vc-video-now'],'true');assert.equal(rb.attrs['aria-current'],'true');assert.equal(list.children[1].attrs['data-vc-video-now'],'true');assert.equal(reads,1);assert.deepEqual(f.calls,[]);
  f.$('vc183-mark-filter').value='ataque';a.drawTimeline();assert.match(status.textContent,/fuera del filtro/);assert.equal(rb.attrs['data-vc-video-now'],undefined);
  d.playheadKey='a';a.syncTimeline();const old=list.children[0];assert.equal(old.attrs['data-vc-video-now'],'true');d.videoLoaded=false;a.syncTimeline();assert.equal(old.attrs['data-vc-video-now'],undefined);assert.match(status.textContent,/Sin acción/);
+});
+
+test('full chronological code catalogue is bounded, follows only on request, and locates selection without playback',async()=>{
+ const f=fixture(),{normalizeMarkers,clipTime,createVideoTimelineRevision}=await moduleApi('timeline-markers'),{createVideoReviewController}=await moduleApi('review-controller');
+ const d={videoLoaded:true,mediaType:'local',match:1,sourceEpoch:1,sourceKey:'file:a',duration:1000,syncOffset:0,selectedKey:'k749',playheadKey:'k120'};let reads=0;
+ const skills=['S','R','E','A','B','D','F','C'];const rows=Array.from({length:750},(_,i)=>({key:'k'+i,skill:skills[i%8],label:'code '+i,range:{center:i}})).reverse();
+ f.root.v780Diagnostics=()=>d;f.root.VC_VIDEO_REVIEW_API={timeline:()=>{reads++;return rows},rangeForRow:x=>x.range};
+ const a=createVideoReviewController({...f,doc:{createElement:()=>node()},normalizeMarkers,clipTime,renderTimelineIfChanged:createVideoTimelineRevision()});const list=f.$('vc183-marker-list'),rail=f.$('vc183-marker-rail'),toggle=f.$('vc183-code-follow');
+ a.drawTimeline();assert.equal(f.state.markers.length,750);assert.equal(list.children.length,60);assert.equal(list.children[0].dataset.vc183Key,'k0');assert.equal(list.children[59].dataset.vc183Key,'k59');assert.equal(f.$('vc183-code-prev').disabled,true);
+ const mark=rail.children[0];a.setFollow(true);assert.equal(toggle.attrs['aria-pressed'],'true');assert.equal(list.children[0].dataset.vc183Key,'k120');assert.equal(list.children[0].attrs['data-vc-video-now'],'true');assert.equal(rail.children[0],mark);
+ const same=list.children[0];d.playheadKey='k121';a.syncTimeline();assert.equal(list.children[0],same);assert.equal(list.children[1].attrs['data-vc-video-now'],'true');
+ assert.equal(a.locateSelection(),true);assert.equal(toggle.attrs['aria-pressed'],'false');assert.equal(list.children.length,30);assert.equal(list.children[29].dataset.vc183Key,'k749');assert.equal(list.children[29].attrs['aria-current'],'true');assert.equal(f.$('vc183-code-next').disabled,true);
+ d.playheadKey='k1';a.syncTimeline();assert.equal(list.children[29].dataset.vc183Key,'k749');assert.equal(a.movePage(1),false);assert.equal(a.movePage(-1),true);assert.equal(list.children[0].dataset.vc183Key,'k660');assert.equal(reads,1);assert.deepEqual(f.calls,[]);
+ f.$('vc183-mark-filter').value='bloqueo';a.drawTimeline();assert.equal(f.state.markers.length,94);assert.equal(list.children[0].dataset.vc183Key,'k4');assert.equal(a.locateSelection(),false);
+ d.videoLoaded=false;a.syncTimeline();assert.equal(f.state.markers.length,0);assert.equal(toggle.disabled,true);assert.equal(f.$('vc183-code-next').disabled,true);
 });
