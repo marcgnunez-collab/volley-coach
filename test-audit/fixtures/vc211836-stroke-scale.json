@@ -1,0 +1,10 @@
+[
+  {
+    "active": "  return {kind:shape.kind,color,points,text:val(shape.text).slice(0,180),...([.6,1,1.8,3].includes(shape.strokeScale)?{strokeScale:shape.strokeScale}:{})};",
+    "original": "  return {kind:shape.kind,color,points,text:val(shape.text).slice(0,180)};"
+  },
+  {
+    "active": "ctx.lineWidth=Math.max(2.5,w/340)*([.6,1,1.8,3].includes(s.strokeScale)?s.strokeScale:1);",
+    "original": "ctx.lineWidth=Math.max(2.5,w/340);"
+  }
+]

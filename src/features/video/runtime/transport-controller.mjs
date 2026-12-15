@@ -50,16 +50,16 @@ export function createVideoTransportController({root,studio,state,$,technical,fi
   return invoke('vcReviewProSpeed',rate);
  }
  let snapshotPending=false;
- async function snapshot(){
-  const p=playback(),v=nativeReview(p);if(!v||snapshotPending)return false;
+ async function snapshot(composite=null){
+  const p=playback(),v=nativeReview(p);if(!v||snapshotPending|| (composite&&!composite.valid()))return false;
   snapshotPending=true;let canvas;
   try{
    canvas=root.document.createElement('canvas');canvas.width=v.videoWidth;canvas.height=v.videoHeight;
-   const context=canvas.getContext('2d');if(!context)throw Error('Canvas no disponible');context.drawImage(v,0,0);
+   const context=canvas.getContext('2d');if(!context)throw Error('Canvas no disponible');context.drawImage(v,0,0);if(composite)composite.paint(context,canvas.width,canvas.height);
    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
    if(!blob)throw Error('No se pudo codificar la imagen');
-   const current=playback();if(current.key!==p.key||nativeReview(current)!==v){notice('La fuente ha cambiado; captura cancelada.');return false;}
-   const url=root.URL.createObjectURL(blob);try{const a=root.document.createElement('a');a.href=url;a.download='volley-coach-'+Math.floor(Number(p.d.currentTime)||0)+'s.png';root.document.body.append(a);try{a.click();}finally{a.remove();}}finally{root.setTimeout(()=>root.URL.revokeObjectURL(url),1000);}
+   const current=playback();if(current.key!==p.key||nativeReview(current)!==v||(composite&&!composite.valid())){notice('La fuente ha cambiado; captura cancelada.');return false;}
+   const url=root.URL.createObjectURL(blob);try{const a=root.document.createElement('a');a.href=url;a.download='volley-coach-'+Math.floor(Number(p.d.currentTime)||0)+'s'+(composite?'-tactico':'')+'.png';root.document.body.append(a);try{a.click();}finally{a.remove();}}finally{root.setTimeout(()=>root.URL.revokeObjectURL(url),1000);}
    notice('Descarga del fotograma PNG iniciada.');return true;
   }catch(_){notice('No se pudo guardar el fotograma de esta fuente.');return false;}
   finally{if(canvas){canvas.width=0;canvas.height=0;}snapshotPending=false;}
@@ -103,7 +103,7 @@ export function createVideoTransportController({root,studio,state,$,technical,fi
   }
  }
  function activeSource(){return ['live','delay','local','youtube'].find(x=>$('v117-review-source-'+x)?.classList.contains('active'))||'local'}
- return {mode,viewContext,changeTab,invoke,perform,activeSource,playback,controls,setRate};
+ return {mode,viewContext,changeTab,invoke,perform,activeSource,playback,controls,setRate,snapshot};
 }
 
 /* DV4 §9.1.4: one range, normal scale and a temporary ~60 s precision scale.
@@ -191,11 +191,11 @@ export function createVideoTimelineController({root,slider,clock,durationLabel,z
 
 /* Tactical freeze-frame review. The montage owner validates and renders shapes;
  * this controller owns only a temporary gesture and an undoable draft. */
-export function mountTacticalDrawing({root,studio,frame,transport,video,playback,pause}){
+export function mountTacticalDrawing({root,studio,frame,transport,video,playback,pause,snapshot}){
  const doc=root.document,button=transport.querySelector('[data-vc181-action="draw"]'),tools=transport.querySelector('#vc181-draw-tools');
- const tool=tools.querySelector('select'),color=tools.querySelector('input'),status=tools.querySelector('[role=status]');
+ const tool=tools.querySelector('select'),color=tools.querySelector('input'),status=tools.querySelector('[role=status]'),thickness=tools.querySelector('[data-draw-width]'),exportButton=tools.querySelector('[data-draw="export"]');
  const undo=tools.querySelector('[data-draw="undo"]'),redo=tools.querySelector('[data-draw="redo"]'),clear=tools.querySelector('[data-draw="clear"]');
- let session=null;
+ let session=null,exporting=false;
  function candidate(p=playback()){
   const api=root.VC_VIDEO_MONTAGE_19317;
   return p.recorded&&p.source==='local'&&p.d.sourceKey!=null&&studio.classList.contains('active')&&studio.contains(frame)&&frame.contains(video)&&video.readyState>=2&&video.videoWidth>0&&video.videoHeight>0&&!video.seeking&&doc.pictureInPictureElement!==video&&video.getClientRects().length&&typeof api?.drawShapes==='function'&&typeof api.validateShape==='function'?api:null;
@@ -219,7 +219,7 @@ export function mountTacticalDrawing({root,studio,frame,transport,video,playback
   const c=s.canvas,ctx=c.getContext('2d');if(!ctx){close();return;}
   ctx.clearRect(0,0,c.width,c.height);s.api.drawShapes(ctx,s.history[s.index],c.width,c.height);
   if(s.draft?.points.length>=2)s.api.drawShapes(ctx,[s.draft],c.width,c.height);
-  undo.disabled=s.index===0;redo.disabled=s.index===s.history.length-1;clear.disabled=s.history[s.index].length===0;
+  undo.disabled=s.index===0;redo.disabled=s.index===s.history.length-1;clear.disabled=s.history[s.index].length===0;exportButton.disabled=exporting||clear.disabled||!!s.draft;
   status.textContent=`${s.history[s.index].length}/50 trazos · fotograma pausado`;
  }
  function refresh(p=playback()){
@@ -237,7 +237,7 @@ export function mountTacticalDrawing({root,studio,frame,transport,video,playback
   function appendPoint(e){const q=point(e),points=s.draft.points;if(s.draft.kind==='pen'){if(points.length<150)points.push(q);else points[149]=q;}else points[1]=q;}
   canvas.addEventListener('pointerdown',e=>{
    if(!valid()){close();return;}if(e.button!==0||s.pointer!==null||s.history[s.index].length>=50)return;
-   e.preventDefault();s.pointer=e.pointerId;s.draft={kind:tool.value,color:color.value,points:[point(e)],text:''};canvas.setPointerCapture?.(e.pointerId);paint();
+   e.preventDefault();s.pointer=e.pointerId;s.draft={kind:tool.value,color:color.value,strokeScale:Number(thickness.value),points:[point(e)],text:''};canvas.setPointerCapture?.(e.pointerId);paint();
   });
   canvas.addEventListener('pointermove',e=>{if(s.pointer!==e.pointerId||!s.draft)return;if(!valid()){close();return;}e.preventDefault();appendPoint(e);paint();});
   canvas.addEventListener('pointerup',e=>{if(s.pointer!==e.pointerId||!s.draft)return;if(!valid()){close();return;}e.preventDefault();appendPoint(e);const shape=api.validateShape(s.draft);s.draft=null;s.pointer=null;if(shape)push([...s.history[s.index],shape]);paint();});
@@ -247,7 +247,13 @@ export function mountTacticalDrawing({root,studio,frame,transport,video,playback
   if(root.MutationObserver){s.scope=new root.MutationObserver(()=>{if(session===s)refresh()});s.scope.observe(studio,{attributes:true,attributeFilter:['class']});s.scope.observe(frame.parentElement,{childList:true});}
   tools.hidden=false;button.setAttribute('aria-pressed','true');paint();return !!session;
  }
- tools.addEventListener('click',e=>{const action=e.target.closest?.('[data-draw]')?.dataset.draw;if(action==='close')close();else if(action)session?.edit(action);});
+ async function exportDrawing(){
+  const s=session;if(exporting||!valid()||s.draft||!s.history[s.index].length)return false;
+  const shapes=s.history[s.index],index=s.index;exporting=true;paint();
+  try{return await snapshot({valid:()=>session===s&&valid()&&s.index===index&&s.history[index]===shapes&&!s.draft,paint:(ctx,w,h)=>s.api.drawShapes(ctx,shapes,w,h)});}
+  finally{exporting=false;if(session)paint();}
+ }
+ tools.addEventListener('click',e=>{const action=e.target.closest?.('[data-draw]')?.dataset.draw;if(action==='close')close();else if(action==='export')void exportDrawing();else if(action)session?.edit(action);});
  for(const name of ['play','seeking','emptied','loadstart','enterpictureinpicture'])video.addEventListener(name,close);
  doc.addEventListener('visibilitychange',()=>{if(doc.hidden)close()});
  doc.addEventListener('keydown',e=>{if(session&&e.key==='Escape'){close();e.preventDefault();}});

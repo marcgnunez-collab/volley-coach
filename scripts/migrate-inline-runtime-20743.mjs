@@ -97,7 +97,7 @@ export function verifyInlineRuntime(){
  const clipMarksRevised='./106-vc16033-scouting-clips.js?v=19.2.4&amp;rev=21.18.25';
  assert.equal(restored.split(clipMarksRevised).length,2,'one revised clip marks loader');
  restored=restored.replace(clipMarksRevised,'./106-vc16033-scouting-clips.js?v=19.2.4');
- const videoWorkspaceRevised='./162-vc1830-video-workspaces.js?v=18.4.3&amp;rev=21.18.35';
+ const videoWorkspaceRevised='./162-vc1830-video-workspaces.js?v=18.4.3&amp;rev=21.18.36';
  assert.equal(restored.split(videoWorkspaceRevised).length,2,'one revised video workspace loader');
  restored=restored.replace(videoWorkspaceRevised,'./162-vc1830-video-workspaces.js?v=18.4.3&amp;rev=20.7.15');
  const workflowRevised='./226-vc2040-training-pro-workflow.js?v=20.4.0&amp;rev=20.10.2';
@@ -123,7 +123,7 @@ export function verifyInlineRuntime(){
  ['./038-v780-match-video-hub-module.js?v=19.3.15&amp;review=21.18.29','./038-v780-match-video-hub-module.js?v=19.3.15'],
   ['./vc2075-analysis-ui-unified.js?v=20.7.5&amp;rev=21.4.2&amp;worksheet=21.17.3&amp;historical=21.18.29','./vc2075-analysis-ui-unified.js?v=20.7.5'],
   ['./vc193161-distribution-intelligence.css?v=19.3.19.3&amp;rev=21.3.0','./vc193161-distribution-intelligence.css?v=19.3.19.3'],
-  ['./vc2075-review-tools-unified.js?v=20.7.5&amp;rev=20.7.26&amp;worksheet=21.17.3','./vc2075-review-tools-unified.js?v=20.7.5&amp;rev=20.7.26'],
+  ['./vc2075-review-tools-unified.js?v=20.7.5&amp;rev=20.7.26&amp;worksheet=21.17.3&amp;drawing=21.18.36','./vc2075-review-tools-unified.js?v=20.7.5&amp;rev=20.7.26'],
   ['./213-vc2021-scouting-speed-pro.js?v=20.7.0&amp;rev=21.14.0','./213-vc2021-scouting-speed-pro.js?v=20.7.0'],
   ['./208-vc19320-compatibility-audit.js?v=20.5.0.3&amp;rev=21.14.0','./208-vc19320-compatibility-audit.js?v=20.5.0.3'],
   ['./089-v152-smart-rally-reports-exchange.js?v=16.3.3&amp;rev=21.6.0','./089-v152-smart-rally-reports-exchange.js?v=16.3.3'],

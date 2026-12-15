@@ -30,7 +30,7 @@ const groups={
  ['157-vc17120-match-recording-pro.js','5652960f2fc18d9afe0bb4bd8669eea822f20dd8dba40d3cf4ece124eeb56d46'],
  ['158-vc17121-install-health.js','8cbaa1bbd94c6f340114340c80298ad5dc4417a25b37899357fbacde3a4839f7'],
  ['159-vc1800-cross-video-evidence.js','a93c71078a22191f974fbf4a633e6b609b5dba09458b0b2d24daf949b7432c8a'],
- ['160-vc1810-video-studio-layout.js','b248c27bc2be053bb60cf1d352e5f81eee0f7b00143a13986c54648e78d48ae9'],
+ ['160-vc1810-video-studio-layout.js','4c4e85522790f9b9e367cc55e62cdbaa195aa58f2d3610f6b9464cf015072798'],
  ['161-vc1820-video-reliability.js','327930ea928baf194b96b2adb4171e30eaf8a7e52a53017a6911cba250698d82'],
  ['162-vc1830-video-workspaces.js','70c10cbe68daa6e7b8b5f7d100701e3681e617834ac8652ade308f5021adb9fa']
  ]};
@@ -70,7 +70,7 @@ test('HTML replaces 11 deferred requests with only two deferred bundles',()=>{
  const first=html.indexOf('id="vc1655-tactical-video"'),last=html.indexOf('id="vc1830-video-workspaces"');
  assert.ok(first>0&&last>first,'maintains group positions');
  assert.match(html,/138-vc1655-tactical-video\.js\?v=16\.5\.5&amp;rev=20\.7\.26" defer/);
- assert.match(html,/162-vc1830-video-workspaces\.js\?v=18\.4\.3&amp;rev=21\.18\.35" defer/);
+ assert.match(html,/162-vc1830-video-workspaces\.js\?v=18\.4\.3&amp;rev=21\.18\.36" defer/);
  assert.equal(html.split('id="vc1655-tactical-video"').length-1,1);
  assert.equal(html.split('id="vc1830-video-workspaces"').length-1,1);
  assert.ok(html.indexOf('id="vc16158-reliability-loader"')>first);
