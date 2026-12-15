@@ -19,7 +19,7 @@ const oldHashes={
  '024-v702-video-persistence-hotfix.js':'7db51e0814df8f869b55cf2755cb4e97d16552500f7a590f182cfdfe105e1ea6',
  '025-v710-video-analysis-module.js':'514b3311e32b28e6b23dd7c92177eec165b000c719ace32814273b6aadda1ce8',
  '026-v720-clip-studio-module.js':'e3bcdb5da6fc5bdbf21326eef9d650587f0f305d3e9aa780a7cd24e678385a8a',
- '027-v730-live-delay-module.js':'4ed9708fbff9e96a2728af523dc8833eb2b83bf6ce71eb33f2545d95951bd2e9',
+ '027-v730-live-delay-module.js':'254647138f4582022badb30ed499fece86934bfd1a2ad25c1d559b153dbd2b47',
  '028-v740-live-scout-video-module.js':'f09cf649e4a2c0d57da0140666d7f8e3625b007be611255c564a7d2c5844133e'
 };
 const groups={
@@ -33,7 +33,7 @@ function extract(bundle,name){
  return bundle.slice(a+start.length,b);
 }
 
-test('four unchanged video module bodies and the V21.18.31 Delay revision execute in order from two bundles',()=>{
+test('four unchanged video module bodies and the V21.18.33 Delay revision execute in order from two bundles',()=>{
  for(const [target,names] of Object.entries(groups)){
   const bundle=read(target);
   new vm.Script(bundle,{filename:target});

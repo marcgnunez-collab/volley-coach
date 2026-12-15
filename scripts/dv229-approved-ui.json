@@ -70,6 +70,7 @@
     "<p>En la consola: escribe E con dorsal y valoración, elige K y pulsa Aplicar K. La llamada táctica no es la fase del juego. K1+3A admite colocador único tras recepción, defensa o freeball. K aislada sin valoración requiere un valor predeterminado configurado. No genera puntos ni duplica E.</p>"
   ],
   "studioReplacements": [
+    {"active": "        <div><small>Resolución LIVE decodificada</small><b id=\"live-delay-pro-live-size\">—</b></div>\n        <div><small>Resolución Delay decodificada</small><b id=\"live-delay-pro-delay-size\">—</b></div>\n        <div><small>FPS LIVE (estimados)</small><b id=\"live-delay-pro-live-fps\">—</b></div>\n        <div><small>Caudal de fragmentos Delay</small><b id=\"live-delay-pro-throughput\">—</b></div>\n        <div><small>Fotogramas perdidos Delay (%)</small><b id=\"live-delay-pro-drop-rate\">—</b></div>\n", "original": "", "count": 1},
     {
       "active": "        <div><small>SCOUTING</small><h3>Registra el partido</h3><p>Scouting Studio: partido, vídeo, rotaciones y codificación Data Volley.</p></div>\n",
       "original": "        <div><small>SCOUTING</small><h3>Registra el partido</h3><p>Scouting Pro, Modo Partido, rotaciones y codificación DataVolley.</p></div>\n",

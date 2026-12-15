@@ -64,6 +64,9 @@ const state={
   sumAbsDrift:0,
   driftSamples:0,
   chunkIntervals:[],
+  signalChunks:[],
+  liveFrameSample:null,
+  liveFrameRate:null,
   chunkMaxInterval:0,
   lastChunkTimestamp:0,
   droppedBase:0,
@@ -210,32 +213,73 @@ function resetProTelemetry(){
   state.firstFrameAt=0;state.playbackStallMs=0;state.waitingStartedAt=0;
   state.recoveryAttempts=0;state.maxAbsDrift=0;state.sumAbsDrift=0;state.driftSamples=0;
   state.chunkIntervals=[];state.chunkMaxInterval=0;state.lastChunkTimestamp=0;
+  state.signalChunks=[];state.liveFrameSample=null;state.liveFrameRate=null;
   state.droppedBase=0;state.totalFramesBase=0;state.droppedFrames=0;state.totalFrames=0;
   state.health='ESPERANDO';state.proTickCount=0;state.rateControl=null;
 }
-function recordChunkArrival(){
+function recordChunkArrival(bytes){
   const now=Date.now();
   if(state.lastChunkTimestamp){
     const delta=now-state.lastChunkTimestamp;
     state.chunkIntervals.push(delta);
     if(state.chunkIntervals.length>90)state.chunkIntervals.shift();
     state.chunkMaxInterval=Math.max(state.chunkMaxInterval,delta);
+    if(delta>0&&delta<=5000&&Number.isFinite(bytes)&&bytes>0){
+      state.signalChunks.push({ms:delta,bytes});
+      if(state.signalChunks.length>10)state.signalChunks.shift();
+    }else state.signalChunks=[];
   }
   state.lastChunkTimestamp=now;
 }
 function playbackQuality(){
   const v=delayed();
   try{
-    const q=v?.getVideoPlaybackQuality?.();
-    if(q){
-      const total=Number(q.totalVideoFrames)||0,dropped=Number(q.droppedVideoFrames)||0;
+    const q=state.running&&state.mediaUrl&&v?.currentSrc===state.mediaUrl?v.getVideoPlaybackQuality?.():null;
+    if(q&&Number.isFinite(q.totalVideoFrames)&&Number.isFinite(q.droppedVideoFrames)&&q.droppedVideoFrames>=0&&q.totalVideoFrames>=q.droppedVideoFrames){
+      const total=q.totalVideoFrames,dropped=q.droppedVideoFrames;
       if(total<state.totalFramesBase||dropped<state.droppedBase){
         state.totalFramesBase=0;state.droppedBase=0;
       }
       state.totalFrames=Math.max(0,total-state.totalFramesBase);
       state.droppedFrames=Math.max(0,dropped-state.droppedBase);
+      return;
     }
   }catch(_){}
+  state.totalFrames=0;state.droppedFrames=0;
+}
+// Local telemetry only. Frame counters estimate decoded, non-dropped LIVE
+// frames per wall-clock second; fragment throughput is not a WebRTC bitrate.
+function liveSignalVideo(){
+  const v=live(),track=state.stream?.getVideoTracks?.()[0];
+  return state.running&&v?.srcObject===state.stream&&track?.readyState==='live'&&v.readyState>=2?v:null;
+}
+function sampleLiveSignal(now=Date.now()){
+  const v=liveSignalVideo();
+  let total=null,dropped=null;
+  try{const q=v?.getVideoPlaybackQuality?.();total=q?.totalVideoFrames;dropped=q?.droppedVideoFrames;}catch(_){}
+  if(!v||v.paused||v.seeking||!Number.isFinite(total)||!Number.isFinite(dropped)||dropped<0||total<dropped){
+    state.liveFrameSample=null;state.liveFrameRate=null;return;
+  }
+  const frames=total-dropped,prev=state.liveFrameSample;
+  if(!prev||prev.stream!==state.stream||total<prev.total||dropped<prev.dropped||frames<prev.frames||now<prev.at||now-prev.at>5000){
+    state.liveFrameSample={stream:state.stream,at:now,frames,total,dropped};state.liveFrameRate=null;return;
+  }
+  const elapsed=now-prev.at;if(elapsed<1000)return;
+  state.liveFrameRate={value:(frames-prev.frames)*1000/elapsed,at:now};
+  state.liveFrameSample={stream:state.stream,at:now,frames,total,dropped};
+}
+function signalDiagnostics(now=Date.now()){
+  const v=liveSignalVideo(),dv=delayed();
+  const d=state.running&&state.mediaUrl&&dv?.currentSrc===state.mediaUrl&&dv.readyState>=2?dv:null;
+  const size=video=>Number.isFinite(video?.videoWidth)&&video.videoWidth>0&&Number.isFinite(video?.videoHeight)&&video.videoHeight>0?{width:video.videoWidth,height:video.videoHeight}:null;
+  const fresh=state.running&&state.lastChunkTimestamp>0&&now>=state.lastChunkTimestamp&&now-state.lastChunkTimestamp<=5000;
+  const samples=fresh?state.signalChunks:[];
+  const ms=samples.reduce((n,x)=>n+x.ms,0);
+  const rate=state.liveFrameRate;
+  return {liveDecodedSize:size(v),delayDecodedSize:size(d),liveEstimatedFps:v&&!v.paused&&!v.seeking&&state.liveFrameSample?.stream===state.stream&&rate&&now>=rate.at&&now-rate.at<=5000?Math.round(rate.value*10)/10:null,
+    delayProcessedBitsPerSecond:samples.length>=3&&ms>0?Math.round(samples.reduce((n,x)=>n+x.bytes,0)*8000/ms):null,
+    delayDroppedPercent:d&&state.totalFrames>0&&state.droppedFrames>=0&&state.droppedFrames<=state.totalFrames?Math.round(state.droppedFrames/state.totalFrames*1000)/10:null,
+    webRtcBitrate:null,networkLatencyMs:null};
 }
 function delayHealth(){
   const r=bufferedRange(),v=delayed(),now=Date.now();
@@ -255,6 +299,14 @@ function metricText(id,value){
 }
 function updateProMetrics(){
   playbackQuality();
+  sampleLiveSignal();
+  const signal=signalDiagnostics();
+  const sizeText=size=>size?`${size.width} × ${size.height}`:'—';
+  metricText('live-delay-pro-live-size',sizeText(signal.liveDecodedSize));
+  metricText('live-delay-pro-delay-size',sizeText(signal.delayDecodedSize));
+  metricText('live-delay-pro-live-fps',signal.liveEstimatedFps===null?'—':`${signal.liveEstimatedFps.toFixed(1)} FPS`);
+  metricText('live-delay-pro-throughput',signal.delayProcessedBitsPerSecond===null?'—':`${(signal.delayProcessedBitsPerSecond/1e6).toFixed(2)} Mbps`);
+  metricText('live-delay-pro-drop-rate',signal.delayDroppedPercent===null?'—':`${signal.delayDroppedPercent.toFixed(1)} %`);
   state.health=delayHealth();
   const mean=state.chunkIntervals.length
     ?Math.round(state.chunkIntervals.reduce((a,b)=>a+b,0)/state.chunkIntervals.length):0;
@@ -739,7 +791,7 @@ async function startRecorder(){
       state.appendQueue.push(ab);
       state.queueBytes+=ab.byteLength;
       state.chunkCount++;
-      recordChunkArrival();
+      recordChunkArrival(ab.byteLength);
       state.lastChunkAt=Date.now();
       appendNext();
     }).catch(err=>{console.error('Live Delay chunk',err);if(generation===state.generation){state.pendingBlobBytes=0;failDelay('No se ha podido leer un fragmento de la cámara.')}});
@@ -1038,6 +1090,7 @@ window.liveDelayDiagnostics=function(){
   return {
     version:VERSION,
     engine:state.engine,
+    signal:signalDiagnostics(),
     engineLabel:state.engine==='pro'?'Video Engine Pro':'Motor clásico',
     starting:state.starting,
     context:state.context,
