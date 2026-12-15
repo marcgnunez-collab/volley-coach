@@ -12,6 +12,7 @@ const state={
   recorderStream:null,
   recorder:null,
   mediaSource:null,
+  cancelMseOpen:null,
   sourceBuffer:null,
   mediaUrl:null,
   appendQueue:[],
@@ -283,6 +284,7 @@ function chooseMime(){
 }
 /* V12.5 removed unreachable function: resetMediaPipeline */
 function destroyMse(){
+  state.cancelMseOpen?.();state.cancelMseOpen=null;
   const v=delayed();
   try{if(state.sourceBuffer&&state.mediaSource?.readyState==='open')state.mediaSource.endOfStream()}catch(_){}
   state.sourceBuffer=null;state.mediaSource=null;state.appendQueue=[];state.queueBytes=0;state.appendBusy=false;state.prunePending=false;
@@ -299,8 +301,11 @@ function createMse(){
     const settle=(error)=>{
       if(finished)return;
       finished=true;clearTimeout(timeout);
+      if(state.cancelMseOpen===cancel)state.cancelMseOpen=null;
       if(error)reject(error);else resolve();
     };
+    const cancel=()=>settle(new Error('Preparación de MediaSource cancelada.'));
+    state.cancelMseOpen=cancel;
     state.droppedBase=0;state.totalFramesBase=0;
     state.mediaUrl=URL.createObjectURL(ms);v.src=state.mediaUrl;v.muted=true;
     // Attach listeners just once: the media element survives pipeline restarts.
@@ -675,21 +680,25 @@ async function requestStream(){
   }
 }
 async function startRecorder(){
-  let recorderStream=state.stream;
-  const sourceMode=$('live-delay-source')?.value||'local';
+  const generation=state.generation,raw=state.stream;
+  const current=()=>generation===state.generation&&raw===state.stream;
+  let recorderStream=raw;
+  const sourceMode=state.sourceMode||$('live-delay-source')?.value||'local';
 
   /* Remote WebRTC video can carry rotation metadata that MediaRecorder/MediaSource
      interprets differently from a direct <video>. For the DELAY only, render the
      visually-correct LIVE image to a canvas first and record that normalized canvas. */
   if(sourceMode==='remote'&&typeof window.VC_REMOTE_CAMERA?.createDelayNormalizedStream==='function'){
     try{
-      const normalized=await window.VC_REMOTE_CAMERA.createDelayNormalizedStream(state.stream,quality());
+      const normalized=await window.VC_REMOTE_CAMERA.createDelayNormalizedStream(raw,quality());
+      if(!current())return false;
       if(normalized?.getVideoTracks?.().some(t=>t.readyState==='live')){
         recorderStream=normalized;
         state.recorderStream=normalized;
         delayed()?.setAttribute('data-vc-normalized-delay','1');
       }
     }catch(err){
+      if(!current())return false;
       console.warn('V7.7.2 delay normalizer fallback',err);
       state.recorderStream=null;
       delayed()?.removeAttribute('data-vc-normalized-delay');
@@ -708,7 +717,7 @@ async function startRecorder(){
   try{rec=new MediaRecorder(recorderStream,{...options,videoKeyFrameIntervalDuration:1000})}
   catch(_){rec=new MediaRecorder(recorderStream,options)}
   state.recorder=rec;
-  const generation=state.generation; // Fence delayed events from a previous capture.
+  // The generation captured before normalization also fences recorder events.
   rec.addEventListener('dataavailable',e=>{
     if(!state.running||rec!==state.recorder||generation!==state.generation||!e.data||!e.data.size)return;
     state.pendingBlobBytes+=e.data.size;
@@ -753,10 +762,13 @@ async function startRecorder(){
     }
   });
   rec.start(500);
+  return true;
 }
 window.startLiveDelay=async function(){
   if(state.running||state.starting)return;
   state.starting=true;
+  const generation=++state.generation;
+  const current=()=>generation===state.generation&&state.starting;
   updateUi();
   const sourceMode=$('live-delay-source')?.value||'local';
   state.sourceMode=sourceMode;
@@ -770,11 +782,11 @@ window.startLiveDelay=async function(){
   try{
     setStatus(sourceMode==='remote'?'<b>Conectando con el móvil…</b> Usando la señal WebRTC recibida.':'<b>Solicitando cámara…</b> Acepta el permiso del navegador.','warn');
     const captured=await requestStream();
-    if(!state.starting){captured?.getTracks?.().forEach(t=>t.stop());return;}
+    if(!current()){captured?.getTracks?.().forEach(t=>t.stop());return;}
     state.stream=captured;
     const liveTrack=captured.getVideoTracks?.()[0];
     if(liveTrack)liveTrack.addEventListener('ended',()=>{
-      if(!state.running||state.recoveryInProgress)return;
+      if(generation!==state.generation||state.stream!==captured||!state.running||state.recoveryInProgress)return;
       if(state.autoRecovery){
         attemptCaptureRecovery('Se perdió la pista de cámara').then(ok=>{
           if(!ok&&state.running&&state.sourceMode!=='remote')failDelay('La cámara se desconectó y no se pudo restablecer.');
@@ -782,27 +794,29 @@ window.startLiveDelay=async function(){
       }else failDelay('La cámara ha dejado de enviar vídeo.');
     },{once:true});
     const lv=live();lv.srcObject=state.stream;lv.muted=true;await lv.play().catch(()=>{});
-    if(!state.starting)return;
+    if(!current())return;
     const track=state.stream.getVideoTracks()[0];
     if(sourceMode!=='remote'){
       state.lastCameraId=track?.getSettings?.().deviceId||$('live-delay-camera')?.value||'';
       await populateCameras();
-      if(!state.starting)return;
+      if(!current())return;
       if(state.lastCameraId&&$('live-delay-camera'))$('live-delay-camera').value=state.lastCameraId;
     }
     savePrefs();
-    state.generation++;
     state.chunkSerial=Promise.resolve();
     state.queueBytes=0;state.pendingBlobBytes=0;state.chunkCount=0;state.quotaFailures=0;state.lastChunkAt=0;state.lastError='';
     state.seekCorrections=0;state.playbackWaits=0;state.playbackRecoveries=0;
     state.autoplayErrors=0;state.autoplayBlocked=false;state.userScrubbing=false;state.lastAutoplayNoticeAt=0;
     resetProTelemetry();
     await createMse();
-    if(!state.starting){destroyMse();return;}
+    if(!current())return;
     state.running=true;state.mode='delay';state.streamStartedAt=Date.now();
-    await startRecorder();state.starting=false;startTicker();updateUi();updateMetrics();
+    const recorded=await startRecorder();
+    if(!current()||!recorded)return;
+    state.starting=false;startTicker();updateUi();updateMetrics();
     setStatus(`<b>Live Delay activo · ${state.engine==='pro'?'Engine Pro':'motor clásico'}.</b> Fuente: ${sourceMode==='remote'?'LIVE móvil WebRTC':'cámara local'} · ${delayLabel(state.delay)} de retraso · búfer ${delayLabel(state.maxBuffer)}. La grabación REC sigue tomando LIVE directo.`, 'good');
   }catch(err){
+    if(!current())return;
     console.error('Live Delay start',err);
     stopLiveDelay(true);
     const denied=err?.name==='NotAllowedError'||err?.name==='PermissionDeniedError';

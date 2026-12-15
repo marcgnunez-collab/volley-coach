@@ -473,11 +473,13 @@ document.addEventListener('webkitfullscreenchange',()=>setTimeout(vcApplyViewOri
 
 
 /* ---------- V7.7.2 · Normalize REMOTE video before MediaRecorder ---------- */
-function vcWaitForVideoDimensions(video,timeout=2500){
+function vcWaitForVideoDimensions(video,timeout=2500,isCurrent=()=>true){
   return new Promise(resolve=>{
+    if(!isCurrent())return resolve(false);
     if(video?.videoWidth&&video?.videoHeight)return resolve(true);
     const started=Date.now();
     const tick=()=>{
+      if(!isCurrent())return resolve(false);
       if(video?.videoWidth&&video?.videoHeight)return resolve(true);
       if(Date.now()-started>=timeout)return resolve(false);
       setTimeout(tick,60);
@@ -600,67 +602,79 @@ window.vcStopDelayNormalizer=function(){
 };
 async function vcCreateDelayNormalizedStream(source,profile={}){
   window.vcStopDelayNormalizer();
+  const generation=state.delayFrameGeneration;
+  const assertCurrent=()=>{if(generation!==state.delayFrameGeneration)throw new Error('Preparación de Delay cancelada.')};
   if(!source)throw new Error('No existe la señal LIVE para crear el Delay.');
   if(typeof HTMLCanvasElement==='undefined'||typeof document.createElement('canvas').captureStream!=='function'){
     throw new Error('Este navegador no permite normalizar el vídeo mediante canvas.');
   }
 
-  let video=source;
-  if(typeof MediaStream!=='undefined'&&source instanceof MediaStream){
-    const hidden=vcCreateHiddenLiveVideo(source,'vc-delay-live-source');
-    video=hidden.video;
-    state.delaySourceStream=hidden.stream;
-    state.delaySourceOwned=true;
-    await video.play().catch(()=>{});
-  }else{
-    state.delaySourceOwned=false;
-    state.delaySourceStream=null;
-  }
-
-  await vcWaitForVideoDimensions(video,3000);
-  const spec=vcDelayCanvasSpec(video,profile);
-  // V19.2.1: honor the Delay encoder quality profile. Previously the remote
-  // normalizer always rendered 1280×720 @30 even when 'Fluido' was selected;
-  // decoding WebRTC + rendering + encoding + MSE decoding overloaded laptops.
-  const portrait=spec.height>spec.width;
-  const maxLong=Math.min(1920,Math.max(160,Number(profile.width)||1280));
-  const maxShort=Math.min(1080,Math.max(90,Number(profile.height)||720));
-  const ratio=Math.min(1,(portrait?maxShort:maxLong)/spec.width,(portrait?maxLong:maxShort)/spec.height);
-  const even=n=>Math.max(2,Math.round(n*ratio/2)*2);
-  const chosen=window.VC_VIDEO_DELAY_POLICY_1921?.canvasSize?.(spec.width,spec.height,profile)||{
-    width:even(spec.width),height:even(spec.height),fps:Math.max(12,Math.min(30,Number(profile.fps)||30))
-  };
-  const canvas=document.createElement('canvas');
-  canvas.width=chosen.width;canvas.height=chosen.height;
-  // Delay is recorded from complete canvas frames. Prefer synchronized drawing
-  // to the low-latency canvas mode, which can introduce tearing on some GPUs.
-  const ctx=canvas.getContext('2d',{alpha:false,desynchronized:false});
-  if(!ctx)throw new Error('No se pudo crear el canvas de orientación.');
-  ctx.imageSmoothingEnabled=true;
-  ctx.imageSmoothingQuality='high';
-  state.delayFrameFps=Number(chosen.fps)>0?Number(chosen.fps):30;
-  state.delayCanvas=canvas;state.delayCtx=ctx;state.delaySourceVideo=video;
-  let stream=null;
-  // Manual canvas capture is optional. Probe it before the recorder starts,
-  // and stop only the owned probe tracks if the browser lacks support.
-  let probe=null;
   try{
-    probe=canvas.captureStream(0);
-    const track=probe.getVideoTracks()[0];
-    if(typeof track?.requestFrame==='function'){
-      track.requestFrame();state.delayManualTrack=track;stream=probe;
+    let video=source;
+    if(typeof MediaStream!=='undefined'&&source instanceof MediaStream){
+      const hidden=vcCreateHiddenLiveVideo(source,'vc-delay-live-source');
+      video=hidden.video;
+      state.delaySourceVideo=video; // Register ownership before any await.
+      state.delaySourceStream=hidden.stream;
+      state.delaySourceOwned=true;
+      await video.play().catch(()=>{});
+      assertCurrent();
+    }else{
+      state.delaySourceOwned=false;
+      state.delaySourceStream=null;
     }
-  }catch(_){state.delayManualTrack=null;}
-  if(!stream){
-    try{probe?.getTracks?.().forEach(t=>t.stop())}catch(_){}
-    state.delayManualTrack=null;stream=canvas.captureStream(chosen.fps);
+
+    const ready=await vcWaitForVideoDimensions(video,3000,()=>generation===state.delayFrameGeneration);
+    assertCurrent();
+    if(!ready)throw new Error('La señal móvil todavía no tiene dimensiones de vídeo.');
+    const spec=vcDelayCanvasSpec(video,profile);
+    // V19.2.1: honor the Delay encoder quality profile. Previously the remote
+    // normalizer always rendered 1280×720 @30 even when 'Fluido' was selected;
+    // decoding WebRTC + rendering + encoding + MSE decoding overloaded laptops.
+    const portrait=spec.height>spec.width;
+    const maxLong=Math.min(1920,Math.max(160,Number(profile.width)||1280));
+    const maxShort=Math.min(1080,Math.max(90,Number(profile.height)||720));
+    const ratio=Math.min(1,(portrait?maxShort:maxLong)/spec.width,(portrait?maxLong:maxShort)/spec.height);
+    const even=n=>Math.max(2,Math.round(n*ratio/2)*2);
+    const chosen=window.VC_VIDEO_DELAY_POLICY_1921?.canvasSize?.(spec.width,spec.height,profile)||{
+      width:even(spec.width),height:even(spec.height),fps:Math.max(12,Math.min(30,Number(profile.fps)||30))
+    };
+    const canvas=document.createElement('canvas');
+    canvas.width=chosen.width;canvas.height=chosen.height;
+    // Delay is recorded from complete canvas frames. Prefer synchronized drawing
+    // to the low-latency canvas mode, which can introduce tearing on some GPUs.
+    const ctx=canvas.getContext('2d',{alpha:false,desynchronized:false});
+    if(!ctx)throw new Error('No se pudo crear el canvas de orientación.');
+    ctx.imageSmoothingEnabled=true;
+    ctx.imageSmoothingQuality='high';
+    state.delayFrameFps=Number(chosen.fps)>0?Number(chosen.fps):30;
+    state.delayCanvas=canvas;state.delayCtx=ctx;state.delaySourceVideo=video;
+    let stream=null;
+    // Manual canvas capture is optional. Probe it before the recorder starts,
+    // and stop only the owned probe tracks if the browser lacks support.
+    let probe=null;
+    try{
+      probe=canvas.captureStream(0);
+      const track=probe.getVideoTracks()[0];
+      if(typeof track?.requestFrame==='function'){
+        track.requestFrame();state.delayManualTrack=track;stream=probe;
+      }
+    }catch(_){state.delayManualTrack=null;}
+    if(!stream){
+      try{probe?.getTracks?.().forEach(t=>t.stop())}catch(_){}
+      state.delayManualTrack=null;stream=canvas.captureStream(chosen.fps);
+    }
+    state.delayStream=stream; // Own the tracks even if the first draw fails.
+    state.delayDrawnFrames=0;state.delaySkippedFrames=0;state.delayDuplicateFrames=0;
+    vcDrawDelayNormalizedFrame();
+    // Hint only on the owned canvas track, never on the incoming LIVE track.
+    try{const track=stream.getVideoTracks()[0];if(track&&'contentHint' in track)track.contentHint='motion'}catch(_){}
+    return stream;
+  }catch(err){
+    // Never stop a replacement normalizer after an old async operation settles.
+    if(generation===state.delayFrameGeneration)window.vcStopDelayNormalizer();
+    throw err;
   }
-  state.delayDrawnFrames=0;state.delaySkippedFrames=0;state.delayDuplicateFrames=0;
-  vcDrawDelayNormalizedFrame();
-  // Hint only on the owned canvas track, never on the incoming LIVE track.
-  try{const track=stream.getVideoTracks()[0];if(track&&'contentHint' in track)track.contentHint='motion'}catch(_){}
-  state.delayStream=stream;
-  return stream;
 }
 window.VC_REMOTE_CAMERA.createDelayNormalizedStream=vcCreateDelayNormalizedStream;
 window.VC_REMOTE_CAMERA.stopDelayNormalizedStream=window.vcStopDelayNormalizer;
