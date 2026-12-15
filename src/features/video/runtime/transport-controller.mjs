@@ -36,7 +36,7 @@ export function createVideoTransportController({root,studio,state,$,technical,fi
   const source=activeSource(),d=root.v780Diagnostics?.({includeRows:false})||{};
   const recorded=(source==='local'||source==='youtube')&&d.mediaType===source&&!!d.videoLoaded;
   const delayTimeline=source==='delay'?root.liveDelayGetReviewTimeline?.():null,delay=!!delayTimeline?.available;
-  return {source,d,recorded,delay,delayTimeline,available:recorded||delay,key:JSON.stringify([source,d.match,d.sourceKey,d.sourceEpoch])};
+  return {source,d,recorded,delay,delayTimeline,available:recorded||delay,key:JSON.stringify([root.VC_SCOUT_VIDEO_BRIDGE?.getTeamId?.()??null,source,d.match,d.sourceKey,d.sourceEpoch,d.syncOffset])};
  }
  function nativeReview(p){if(!p.recorded||p.source!=='local')return null;const v=$('v780-player-video');return v?.readyState>=2&&v.videoWidth>0&&v.videoHeight>0?v:null;}
  function controls(p=playback()){
@@ -119,15 +119,21 @@ export function createVideoTimelineController({root,slider,clock,durationLabel,z
  function clearHold(){if(hold!==null){root.clearTimeout(hold);hold=null;}}
  function clearDrag(){clearHold();const pointer=drag?.pointer;drag=null;slider.dataset.dragging='0';if(pointer!=null)try{if(slider.hasPointerCapture(pointer))slider.releasePointerCapture(pointer);}catch(_){} }
  function cancel(){clearDrag();zoom=null;sync(playback());}
+ function publishWindow(w,b){
+  const value=w?JSON.stringify([key,b.duration,w.start,w.end]):'';
+  if((slider.dataset.markerWindow||'')===value)return;
+  slider.dataset.markerWindow=value;slider.dispatchEvent(new root.Event('vc-video-timeline-window',{bubbles:true}));
+ }
  function show(t,b){const w=windowFor(b.duration),fine=!!zoom;if(slider.dataset.precise!==String(fine))slider.dataset.precise=String(fine);
   const value=String(Math.round(scale*fraction(t,w)));if(slider.value!==value)slider.value=value;
   const time=formatSeconds(t),total=formatSeconds(b.duration);if(clock.textContent!==time)clock.textContent=time;if(durationLabel.textContent!==total)durationLabel.textContent=total;
   const label=fine?`${formatSeconds(w.start)} – ${formatSeconds(w.end)}`:'';if(zoomLabel.textContent!==label)zoomLabel.textContent=label;if(zoomLabel.hidden===fine)zoomLabel.hidden=!fine;
+  publishWindow(zoom,b);
   const spoken=fine?`${t.toFixed(2)} s · ${label}`:`${time} / ${total}`;if(slider.getAttribute('aria-valuetext')!==spoken)slider.setAttribute('aria-valuetext',spoken);
  }
  function sync(p){const b=bounds(p);if(key!==p.key||!b){clearDrag();zoom=null;key=p.key;}
   slider.disabled=!b;
-  if(!b){slider.value='0';slider.dataset.precise='false';zoomLabel.hidden=true;zoomLabel.textContent='';clock.textContent='--:--';durationLabel.textContent='--:--';slider.removeAttribute('aria-valuetext');return;}
+  if(!b){slider.value='0';slider.dataset.precise='false';zoomLabel.hidden=true;zoomLabel.textContent='';clock.textContent='--:--';durationLabel.textContent='--:--';slider.removeAttribute('aria-valuetext');publishWindow(null,null);return;}
   if(zoom&&(zoom.end>b.duration||(!drag&&(b.time<zoom.start||b.time>zoom.end))))zoom=null;
   if(drag&&drag.duration!==b.duration){clearDrag();zoom=null;}
   show(drag?drag.time:b.time,b);
@@ -160,6 +166,6 @@ export function createVideoTimelineController({root,slider,clock,durationLabel,z
  slider.addEventListener('keydown',e=>{if(e.key==='Escape'&&(zoom||drag)){e.preventDefault();cancel();return;}if(e.key.toLowerCase()!=='z'||e.altKey||e.ctrlKey||e.metaKey||drag)return;
   const p=playback(),b=bounds(p);if(!b||b.duration<=60||key!==p.key)return;e.preventDefault();zoom=zoom?null:preciseWindow(b.duration,b.time);sync(p);
  });
- slider.addEventListener('blur',cancel);doc.addEventListener('visibilitychange',()=>{if(doc.hidden)cancel();});
+ slider.addEventListener('blur',e=>{if(zoom&&!drag&&e.relatedTarget?.closest?.('#vc183-marker-rail'))return;cancel();});doc.addEventListener('visibilitychange',()=>{if(doc.hidden)cancel();});
  return {sync};
 }

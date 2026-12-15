@@ -1,11 +1,12 @@
 /* Video Studio controller. Receives its host and ports explicitly; no new media or storage owners. */
 export function createVideoReviewController({root,doc,state,$,feedback,normalizeMarkers,clipTime,renderTimelineIfChanged}){
- let renderedScope=null;
+ let renderedScope=null,railRevision=null;
  function scope(){
   const d=root.v780Diagnostics?.({includeRows:false}),source=['live','delay','local','youtube'].find(x=>$('v117-review-source-'+x)?.classList?.contains('active'))||'local';
   const duration=Number(d?.duration);
   if(!d?.videoLoaded||d.match==null||!['local','youtube'].includes(source)||d.mediaType!==source||!Number.isFinite(duration)||duration<=0)return null;
-  return {duration,key:JSON.stringify([root.VC_SCOUT_VIDEO_BRIDGE?.getTeamId?.()??null,d.match,source,d.sourceKey,d.sourceEpoch,d.syncOffset,duration])};
+  const team=root.VC_SCOUT_VIDEO_BRIDGE?.getTeamId?.()??null;
+  return {duration,key:JSON.stringify([team,d.match,source,d.sourceKey,d.sourceEpoch,d.syncOffset,duration]),transportKey:JSON.stringify([team,source,d.match,d.sourceKey,d.sourceEpoch,d.syncOffset])};
  }
  function getMarkers(current=scope()){
   if(!current)return [];
@@ -16,20 +17,13 @@ export function createVideoReviewController({root,doc,state,$,feedback,normalize
  function drawTimeline(){
   const current=scope(),filter=$('vc183-mark-filter')?.value||'all';
   const items=getMarkers(current).filter(x=>filter==='all'||x.type===filter);
-  renderedScope=current?.key??null;state.markers=items;
+  renderedScope=current?.key??null;
   const count=$('vc183-mark-count'),label=`${items.length} referencias con tiempo${current?' · '+clipTime(current.duration):''}`;if(count&&count.textContent!==label)count.textContent=label;
-  const rail=$('vc183-marker-rail'),list=$('vc183-marker-list');if(!rail||!list)return;
+  const rail=$('vc183-marker-rail'),list=$('vc183-marker-list');if(!rail||!list){state.markers=items;return;}
   renderTimelineIfChanged(rail,list,filter,items,()=>{
-   rail.replaceChildren();list.replaceChildren();
+   state.markers=items;
+   list.replaceChildren();
    if(!items.length){const empty=doc.createElement('p');empty.className='vc183-empty';empty.textContent=current?'No hay referencias temporales válidas para este filtro.':'Abre el vídeo del partido para mostrar sus marcas sincronizadas.';list.append(empty);return}
-   // Space marks across the actual source duration, not the last scouted action.
-   // Keep the visual density bounded over the entire match, without truncating its tail.
-   const max=current.duration;let lastPos=-100;
-   for(const item of items){
-    const pos=item.time/max*100;
-    if(pos-lastPos<1.2)continue;lastPos=pos;
-    const button=doc.createElement('button');button.type='button';button.className='vc183-rail-marker';button.dataset.vc183Key=item.key;button.dataset.type=item.type;button.style.left=pos+'%';button.title=`${item.label} · ${clipTime(item.time)}`;button.setAttribute('aria-label',button.title);rail.append(button);
-   }
    for(const item of items.slice(-30).reverse()){
     const button=doc.createElement('button');button.type='button';button.className='vc183-marker-row';button.dataset.vc183Key=item.key;
     const type=doc.createElement('span');type.className='vc183-marker-tag';type.dataset.type=item.type;type.textContent=item.type;
@@ -38,9 +32,28 @@ export function createVideoReviewController({root,doc,state,$,feedback,normalize
     button.append(type,title,time);list.append(button);
    }
   },renderedScope);
+  paintRail(current);
+ }
+ function paintRail(current){
+  const rail=$('vc183-marker-rail');if(!rail)return;
+  const items=state.markers,raw=$('vc181-seek')?.dataset?.markerWindow||'',signature=JSON.stringify([current?.key,raw]);
+  if(railRevision?.rail===rail&&railRevision.items===items&&railRevision.signature===signature)return;
+  let start=0,end=current?.duration??0;
+  if(current){try{const [key,duration,a,b]=JSON.parse(raw||'null')||[];if(key===current.transportKey&&duration===current.duration&&Number.isFinite(a)&&Number.isFinite(b)&&a>=0&&b<=duration&&a<b){start=a;end=b;}}catch(_){}}
+  railRevision={rail,items,signature};rail.replaceChildren();
+  const label=$('vc183-mark-scale');if(label)label.textContent=current?(start!==0||end!==current.duration?`Escala ampliada · ${clipTime(start)} – ${clipTime(end)}`:`Vídeo completo · ${clipTime(end)}`):'Sin vídeo';
+  if(!current||end<=start)return;
+  // Binary search into sorted references; no full catalogue scan on zoom.
+  let lo=0,hi=items.length;while(lo<hi){const mid=(lo+hi)>>>1;if(items[mid].time<start)lo=mid+1;else hi=mid;}
+  let lastPos=-100;
+  for(let i=lo;i<items.length&&items[i].time<=end;i++){
+   const item=items[i],pos=(item.time-start)/(end-start)*100;
+   if(pos-lastPos<1.2)continue;lastPos=pos;
+   const button=doc.createElement('button');button.type='button';button.className='vc183-rail-marker';button.dataset.vc183Key=item.key;button.dataset.type=item.type;button.style.left=pos+'%';button.title=`${item.label} · ${clipTime(item.time)}`;button.setAttribute('aria-label',button.title);rail.append(button);
+  }
  }
  // Existing workspace refresh checks identity only; it does not rebuild the timeline at every tick.
- function syncTimeline(){if((scope()?.key??null)!==renderedScope)drawTimeline();}
+ function syncTimeline(){const current=scope();if((current?.key??null)!==renderedScope)drawTimeline();else paintRail(current);}
  function openMarker(key){
   const current=scope();if(!current||current.key!==renderedScope){drawTimeline();feedback('La fuente ha cambiado. Selecciona de nuevo la acción.',true);return false;}
   const item=state.markers.find(x=>x.key===String(key));if(!item)return false;

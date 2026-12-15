@@ -66,6 +66,24 @@ test('review projects source-scoped marks against actual duration, preserves DOM
  active='local';d={...d,duration:5};a.syncTimeline();assert.deepEqual(f.state.markers.map(x=>x.key),['b']);
  d={...d,duration:100};f.$('vc183-mark-filter').value='ataque';a.drawTimeline();assert.deepEqual(f.state.markers.map(x=>x.key),['a']);assert.equal(a.openMarker('b'),false);
 });
+test('precision marker rail follows the validated 60-second window without re-reading rows or rebuilding the list',async()=>{
+ const f=fixture(),{normalizeMarkers,clipTime,createVideoTimelineRevision}=await moduleApi('timeline-markers'),{createVideoReviewController}=await moduleApi('review-controller');
+ const d={videoLoaded:true,mediaType:'local',match:1,sourceEpoch:1,sourceKey:'file:a',duration:3600,syncOffset:0};let reads=0,team='A';
+ const rows=[0,970,1000,1030,1040,3600].map((center,i)=>({key:String(i),skill:'A',range:{center}}));
+ f.root.VC_SCOUT_VIDEO_BRIDGE={getTeamId:()=>team};f.root.v780Diagnostics=()=>d;
+ f.root.VC_VIDEO_REVIEW_API={timeline:()=>{reads++;return rows},rangeForRow:x=>x.range};
+ const a=createVideoReviewController({...f,doc:{createElement:()=>node()},normalizeMarkers,clipTime,renderTimelineIfChanged:createVideoTimelineRevision()});
+ const rail=f.$('vc183-marker-rail'),list=f.$('vc183-marker-list'),seek=f.$('vc181-seek');
+ a.drawTimeline();const before=list.children[0],key=JSON.stringify(['A','local',1,'file:a',1,0]);
+ seek.dataset.markerWindow=JSON.stringify([key,3600,970,1030]);a.syncTimeline();
+ assert.deepEqual(rail.children.map(x=>[x.dataset.vc183Key,parseFloat(x.style.left)]),[['1',0],['2',50],['3',100]]);
+ assert.equal(f.$('vc183-mark-scale').textContent,'Escala ampliada · 16:10 – 17:10');assert.equal(list.children[0],before);assert.equal(reads,1);
+ const mark=rail.children[0];for(let i=0;i<100;i++)a.syncTimeline();assert.equal(rail.children[0],mark);assert.equal(reads,1);
+ a.drawTimeline();assert.equal(rail.children[0],mark);assert.equal(list.children[0],before);
+ team='B';a.syncTimeline();assert.match(f.$('vc183-mark-scale').textContent,/Vídeo completo/);
+ assert.equal(rail.children[0].dataset.vc183Key,'0');
+ seek.dataset.markerWindow='invalid';a.syncTimeline();assert.match(f.$('vc183-mark-scale').textContent,/Vídeo completo/);
+});
 test('presentation disables capture start/source while saving REC; record controls delegate to the original handlers',async()=>{
  const f=fixture(),c=await captureApi(f),{createVideoPresentationController}=await moduleApi('presentation-controller'),p=createVideoPresentationController({...f,...c});
  f.recording.stopping=true;p.paint();assert.equal(f.$('vc183-start').disabled,true);assert.equal(f.$('vc183-source-select').disabled,true);assert.equal(f.$('vc183-stop').disabled,true);assert.equal(f.$('vc183-rec-status').textContent,'Guardando archivo…');

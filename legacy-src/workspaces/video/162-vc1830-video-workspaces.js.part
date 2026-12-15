@@ -66,7 +66,7 @@
     <p id="vc183-note" class="vc183-note" role="status" aria-live="polite">Inicia la cámara para ver LIVE y DELAY conectados. La grabación REC es independiente.</p>`;
    main.appendChild(controls);
    const timeline=doc.createElement('section');timeline.id='vc183-timeline';timeline.className='vc183-timeline';
-   timeline.innerHTML=`<div class="vc183-timeline-head"><div><span>TIME LINE PRO</span><h3>Rallies y acciones vinculados</h3><p>Selecciona una marca para abrir el momento asociado al vídeo cargado.</p></div><div class="vc183-timeline-filters"><label>Mostrar<select id="vc183-mark-filter"><option value="all">Todas</option><option value="rally">Rallies</option><option value="ataque">Ataques</option><option value="saque">Saques</option><option value="recepcion">Recepciones</option></select></label><span id="vc183-mark-count">0 referencias</span></div></div><div class="vc183-marker-rail" id="vc183-marker-rail" aria-label="Marcas de vídeo"></div><div id="vc183-marker-list" class="vc183-marker-list"></div><p class="vc183-timeline-help">Escala del vídeo completo · marcas agrupadas visualmente · últimas 30 referencias en la lista. Solo se muestran tiempos válidos para la fuente activa.</p>`;
+   timeline.innerHTML=`<div class="vc183-timeline-head"><div><span>TIME LINE PRO</span><h3>Rallies y acciones vinculados</h3><p>Selecciona una marca para abrir el momento asociado al vídeo cargado.</p></div><div class="vc183-timeline-filters"><label>Mostrar<select id="vc183-mark-filter"><option value="all">Todas</option><option value="rally">Rallies</option><option value="ataque">Ataques</option><option value="saque">Saques</option><option value="recepcion">Recepciones</option></select></label><span id="vc183-mark-count">0 referencias</span></div></div><div class="vc183-marker-rail" id="vc183-marker-rail" aria-label="Marcas de vídeo"></div><div id="vc183-marker-list" class="vc183-marker-list"></div><p class="vc183-timeline-help"><span id="vc183-mark-scale">Sin vídeo</span> · marcas agrupadas visualmente · últimas 30 referencias en la lista. Solo se muestran tiempos válidos para la fuente activa.</p>`;
    hub.insertBefore(timeline,main.nextSibling);
    // V18.4.2: the old stats finder must not render as a giant workspace before
    // the video player. Keep the original DOM/handlers, in a review-only drawer.
@@ -131,6 +131,7 @@
    libraryHead.addEventListener('click',event=>{const b=event.target.closest('[data-vc183-action]');if(b)extraAction(b.dataset.vc183Action)});
    timeline.addEventListener('click',event=>{const b=event.target.closest('[data-vc183-key]');if(b)openMarker(b.dataset.vc183Key)});
    $('vc183-mark-filter')?.addEventListener('change',drawTimeline);
+   studio.addEventListener('vc-video-timeline-window',()=>{if(state.screen==='revision')syncTimeline()});
    // V18.1 transport and older Clip Studio shortcuts must open the dedicated screen.
    studio.addEventListener('click',event=>{
     const b=event.target.closest('[data-vc181-action="clip"],[data-vc181-action="clips"]');
