@@ -65,6 +65,7 @@
    transport.innerHTML=`<div class="vc181-scrub" role="group" aria-label="Línea temporal de reproducción"><span class="vc181-time-pair"><span id="vc181-clock">--:--</span> / <span id="vc181-duration">--:--</span></span><input id="vc181-seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Buscar momento del vídeo" title="Mantén pulsado el cursor para ampliar 60 segundos; tecla Z para alternar la precisión" aria-keyshortcuts="Z" disabled><span id="vc181-zoom-range" class="vc181-zoom-range" hidden></span><div class="vc181-interval-track" aria-hidden="true"><span id="vc181-interval-band" hidden></span></div><div class="vc181-interval-tools" role="group" aria-label="Marcas del intervalo"><button type="button" id="vc181-interval-in" disabled>IN</button><button type="button" id="vc181-interval-out" disabled>OUT</button><button type="button" id="vc181-interval-clear" disabled>Limpiar</button><button type="button" id="vc181-interval-preview" disabled>▶ Probar intervalo</button><button type="button" id="vc181-interval-save" disabled>Guardar clip</button><span id="vc181-interval-status" role="status"></span><span id="vc181-interval-label" role="status">Intervalo no disponible</span></div></div>
     <div class="vc181-control-row" role="group" aria-label="Reproducción">
       <button type="button" data-vc181-action="snapshot" title="Guardar fotograma PNG (archivo local)" aria-label="Guardar fotograma PNG"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h4l2-3h4l2 3h4v15H4z"/><circle cx="12" cy="13.5" r="4"/></svg></button>
+      <button type="button" data-vc181-action="draw" title="Dibujo táctico sobre fotograma pausado" aria-label="Dibujo táctico" aria-pressed="false" disabled><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20l5-1 12-12-5-5L4 14zM13 5l5 5"/></svg></button>
       <button type="button" data-vc181-action="clip" title="Abrir Clip Studio" aria-label="Abrir Clip Studio">✂</button>
       <button type="button" data-vc181-action="audio" title="Activar o silenciar audio" aria-label="Activar o silenciar audio" aria-pressed="false"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9h4l5-4v14l-5-4H3zM15 8q5 4 0 8M18 5q8 7 0 14"/><path class="vc181-muted-line" d="M3 3l18 18"/></svg></button>
       <button type="button" data-vc181-action="back" title="Retroceder 2 segundos" aria-label="Retroceder 2 segundos">◀◀</button>
@@ -74,7 +75,7 @@
       <button type="button" data-vc181-action="fast" title="Avance rápido (cambiar velocidad)" aria-label="Avance rápido" aria-pressed="false">FF</button>
       <button type="button" data-vc181-action="info" title="Información de vídeo" aria-label="Información de vídeo">ℹ</button>
       <button type="button" data-vc181-action="fullscreen" aria-pressed="false" title="Pantalla completa del reproductor" aria-label="Pantalla completa">⛶</button><span id="vc181-fullscreen-status" role="status" aria-live="polite"></span>
-    </div>`;
+    </div><div id="vc181-draw-tools" role="group" aria-label="Dibujo táctico temporal" hidden><label>Trazo <select aria-label="Tipo de trazo"><option value="arrow">Flecha</option><option value="line">Línea</option><option value="circle">Círculo</option><option value="rectangle">Rectángulo</option><option value="pen">Mano alzada</option></select></label><label>Color <input type="color" aria-label="Color del trazo" value="#ffae46"></label><button type="button" data-draw="undo">Deshacer</button><button type="button" data-draw="redo">Rehacer</button><button type="button" data-draw="clear">Limpiar</button><button type="button" data-draw="close">Salir</button><span role="status"></span><small>Temporal: se borra al reproducir, buscar otro instante o cambiar de fuente.</small></div>`;
    const frame=$('v780-video-frame'),caption=doc.createElement('div');caption.className='vc181-media-caption';caption.textContent='Vídeo';frame.before(caption);frame.insertAdjacentElement('afterend',transport);
    // Keep the original review controls available, without showing a second transport by default.
    const review=$('vc-review-pro-bar');if(review){const advancedReview=doc.createElement('details');advancedReview.className='vc181-review-details';advancedReview.innerHTML='<summary>Controles de revisión avanzados</summary>';review.before(advancedReview);advancedReview.append(review);}
@@ -112,6 +113,7 @@
    function feedback(message,error=false){state.lastError=error?clean(message):'';const el=$('vc181-feedback');if(el){el.textContent=clean(message);el.dataset.error=error?'1':'0'}}
    const {mode,viewContext,changeTab,invoke,perform,activeSource,playback,controls}=createVideoTransportController({root,studio,state,$,technical,filterDetails,feedback,refresh,validContext,validTab});
    const timeline=createVideoTimelineController({root,slider:$('vc181-seek'),clock:$('vc181-clock'),durationLabel:$('vc181-duration'),zoomLabel:$('vc181-zoom-range'),rangeControls:{inButton:$('vc181-interval-in'),outButton:$('vc181-interval-out'),clearButton:$('vc181-interval-clear'),previewButton:$('vc181-interval-preview'),saveButton:$('vc181-interval-save'),status:$('vc181-interval-status'),label:$('vc181-interval-label'),band:$('vc181-interval-band')},playback,formatSeconds,refresh});
+   const drawing=mountTacticalDrawing({root,studio,frame,transport,video:$('v780-player-video'),playback,pause:()=>perform('play')});
    function showPanel(){
     studio.dataset.vc181Context=state.context;
     const name=state.context==='partido'?'Vídeo de partido':state.context==='entrenamiento'?'Vídeo de entrenamiento':'Análisis de vídeo';
@@ -151,7 +153,7 @@
     $('vc181-source-state').textContent='FUENTE · '+sourceLabel+(available?' lista':'');
     const title=recorded?(clean(d.sourceName)||sourceLabel):sourceLabel;if(caption.textContent!==title)caption.textContent=title;
     const active=!!rec.active;$('vc181-record-state').textContent=active?'● REC · Activo':'REC · Detenido';$('vc181-record-state').dataset.recording=String(active);
-    timeline.sync(playbackState);
+    timeline.sync(playbackState);drawing.refresh(playbackState);
     // Never enable editing or replay controls just because a source badge exists.
     for(const act of ['play','back','next']){const b=transport.querySelector(`[data-vc181-action="${act}"]`);if(b)b.disabled=!available;}
     const status=controls(playbackState),buttons=act=>transport.querySelector(`[data-vc181-action="${act}"]`);
@@ -167,7 +169,7 @@
     const context=e.target.closest?.('[data-vc181-context]');if(context&&chrome.contains(context)){viewContext(context.dataset.vc181Context);return}
     const tab=e.target.closest?.('[data-vc181-tab]');if(tab&&chrome.contains(tab)){changeTab(tab.dataset.vc181Tab);return}
     const delay=e.target.closest?.('[data-vc181-delay]');if(delay&&side.contains(delay)){const sec=Number(delay.dataset.vc181Delay);if(sec>=1&&sec<=180){invoke('liveDelaySetDelay',sec);changeTab('delay');feedback('Delay ajustado a '+sec+' s. Inicia la cámara si todavía está detenida.');}return}
-    const b=e.target.closest?.('[data-vc181-action]');if(b&&studio.contains(b)&&!b.disabled)perform(b.dataset.vc181Action);
+    const b=e.target.closest?.('[data-vc181-action]');if(b&&studio.contains(b)&&!b.disabled){if(b.dataset.vc181Action==='draw')drawing.toggle();else perform(b.dataset.vc181Action);}
    });
    const fullscreenButton=transport.querySelector('[data-vc181-action="fullscreen"]');
    function updateFullscreen(){const on=doc.fullscreenElement===player||doc.fullscreenElement===frame;

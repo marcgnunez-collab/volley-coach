@@ -270,5 +270,6 @@
  "vc211830-dynamic-scoreboard.test.cjs",
  "vc211831-live-delay-lifecycle.test.cjs",
  "vc211833-signal-diagnostics.test.cjs",
- "vc211834-camera-selection.test.cjs"
+ "vc211834-camera-selection.test.cjs",
+ "vc211835-tactical-drawing.test.cjs"
 ]

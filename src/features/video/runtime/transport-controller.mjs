@@ -188,3 +188,68 @@ export function createVideoTimelineController({root,slider,clock,durationLabel,z
  slider.addEventListener('blur',e=>{if(zoom&&!drag&&e.relatedTarget?.closest?.('#vc183-marker-rail'))return;cancel();});doc.addEventListener('visibilitychange',()=>{if(doc.hidden)cancel();});
  return {sync};
 }
+
+/* Tactical freeze-frame review. The montage owner validates and renders shapes;
+ * this controller owns only a temporary gesture and an undoable draft. */
+export function mountTacticalDrawing({root,studio,frame,transport,video,playback,pause}){
+ const doc=root.document,button=transport.querySelector('[data-vc181-action="draw"]'),tools=transport.querySelector('#vc181-draw-tools');
+ const tool=tools.querySelector('select'),color=tools.querySelector('input'),status=tools.querySelector('[role=status]');
+ const undo=tools.querySelector('[data-draw="undo"]'),redo=tools.querySelector('[data-draw="redo"]'),clear=tools.querySelector('[data-draw="clear"]');
+ let session=null;
+ function candidate(p=playback()){
+  const api=root.VC_VIDEO_MONTAGE_19317;
+  return p.recorded&&p.source==='local'&&p.d.sourceKey!=null&&studio.classList.contains('active')&&studio.contains(frame)&&frame.contains(video)&&video.readyState>=2&&video.videoWidth>0&&video.videoHeight>0&&!video.seeking&&doc.pictureInPictureElement!==video&&video.getClientRects().length&&typeof api?.drawShapes==='function'&&typeof api.validateShape==='function'?api:null;
+ }
+ function valid(p=playback()){return session&&candidate(p)===session.api&&p.key===session.key&&video.paused&&Number.isFinite(video.currentTime)&&Math.abs(video.currentTime-session.time)<.001;}
+ function close(){
+  if(session){const s=session;session=null;s.resize?.disconnect();s.scope?.disconnect();s.canvas.remove();s.canvas.width=0;s.canvas.height=0;}
+  tools.hidden=true;button.setAttribute('aria-pressed','false');
+ }
+ function geometry(s){
+  const r=video.getBoundingClientRect(),f=frame.getBoundingClientRect(),scale=Math.min(r.width/video.videoWidth,r.height/video.videoHeight);
+  if(!(scale>0))return false;
+  const w=video.videoWidth*scale,h=video.videoHeight*scale;
+  Object.assign(s.canvas.style,{left:`${r.left-f.left-frame.clientLeft+(r.width-w)/2}px`,top:`${r.top-f.top-frame.clientTop+(r.height-h)/2}px`,width:`${w}px`,height:`${h}px`});
+  const dpr=Math.min(root.devicePixelRatio||1,2,2048/Math.max(w,h)),cw=Math.max(1,Math.round(w*dpr)),ch=Math.max(1,Math.round(h*dpr));
+  if(s.canvas.width!==cw)s.canvas.width=cw;if(s.canvas.height!==ch)s.canvas.height=ch;return true;
+ }
+ function paint(){
+  if(!valid()){close();return;}
+  const s=session;if(!geometry(s)){close();return;}
+  const c=s.canvas,ctx=c.getContext('2d');if(!ctx){close();return;}
+  ctx.clearRect(0,0,c.width,c.height);s.api.drawShapes(ctx,s.history[s.index],c.width,c.height);
+  if(s.draft?.points.length>=2)s.api.drawShapes(ctx,[s.draft],c.width,c.height);
+  undo.disabled=s.index===0;redo.disabled=s.index===s.history.length-1;clear.disabled=s.history[s.index].length===0;
+  status.textContent=`${s.history[s.index].length}/50 trazos · fotograma pausado`;
+ }
+ function refresh(p=playback()){
+  if(session&&!valid(p))close();button.disabled=!candidate(p);
+ }
+ function toggle(){
+  if(session){close();return true;}
+  const p=playback(),api=candidate(p);if(!api)return false;
+  if(!video.paused)pause();
+  if(!video.paused||!Number.isFinite(video.currentTime)||candidate()!==api||playback().key!==p.key)return false;
+  const canvas=doc.createElement('canvas');canvas.id='vc181-drawing-surface';canvas.setAttribute('aria-label','Dibujo táctico temporal sobre el fotograma');frame.append(canvas);
+  const s=session={api,key:p.key,time:video.currentTime,canvas,history:[[]],index:0,draft:null,pointer:null};
+  function point(e){const r=canvas.getBoundingClientRect();return {x:Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),y:Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))};}
+  function push(shapes){s.history=s.history.slice(0,s.index+1);s.history.push(shapes);if(s.history.length>51)s.history.shift();s.index=s.history.length-1;}
+  function appendPoint(e){const q=point(e),points=s.draft.points;if(s.draft.kind==='pen'){if(points.length<150)points.push(q);else points[149]=q;}else points[1]=q;}
+  canvas.addEventListener('pointerdown',e=>{
+   if(!valid()){close();return;}if(e.button!==0||s.pointer!==null||s.history[s.index].length>=50)return;
+   e.preventDefault();s.pointer=e.pointerId;s.draft={kind:tool.value,color:color.value,points:[point(e)],text:''};canvas.setPointerCapture?.(e.pointerId);paint();
+  });
+  canvas.addEventListener('pointermove',e=>{if(s.pointer!==e.pointerId||!s.draft)return;if(!valid()){close();return;}e.preventDefault();appendPoint(e);paint();});
+  canvas.addEventListener('pointerup',e=>{if(s.pointer!==e.pointerId||!s.draft)return;if(!valid()){close();return;}e.preventDefault();appendPoint(e);const shape=api.validateShape(s.draft);s.draft=null;s.pointer=null;if(shape)push([...s.history[s.index],shape]);paint();});
+  const cancel=e=>{if(s.pointer===e.pointerId){s.draft=null;s.pointer=null;paint();}};canvas.addEventListener('pointercancel',cancel);canvas.addEventListener('lostpointercapture',cancel);
+  s.edit=action=>{if(!valid()){close();return;}s.draft=null;s.pointer=null;if(action==='undo'&&s.index>0)s.index--;else if(action==='redo'&&s.index<s.history.length-1)s.index++;else if(action==='clear'&&s.history[s.index].length)push([]);paint();};
+  if(root.ResizeObserver){s.resize=new root.ResizeObserver(()=>{if(session===s)paint()});s.resize.observe(video);s.resize.observe(frame);}
+  if(root.MutationObserver){s.scope=new root.MutationObserver(()=>{if(session===s)refresh()});s.scope.observe(studio,{attributes:true,attributeFilter:['class']});s.scope.observe(frame.parentElement,{childList:true});}
+  tools.hidden=false;button.setAttribute('aria-pressed','true');paint();return !!session;
+ }
+ tools.addEventListener('click',e=>{const action=e.target.closest?.('[data-draw]')?.dataset.draw;if(action==='close')close();else if(action)session?.edit(action);});
+ for(const name of ['play','seeking','emptied','loadstart','enterpictureinpicture'])video.addEventListener(name,close);
+ doc.addEventListener('visibilitychange',()=>{if(doc.hidden)close()});
+ doc.addEventListener('keydown',e=>{if(session&&e.key==='Escape'){close();e.preventDefault();}});
+ return {refresh,toggle,close};
+}
