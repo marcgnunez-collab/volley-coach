@@ -9,16 +9,17 @@ const $=id=>document.getElementById(id);
 const arr=v=>Array.isArray(v)?v:[];
 const skillNames={S:'Saque',R:'Recepción',E:'Colocación',A:'Ataque',B:'Bloqueo',D:'Defensa',F:'Freeball',C:'Cobertura'};
 const state={
-  objectUrl:null,file:null,fileMatchId:null,selectedKey:'',kind:'all',
+  objectUrl:null,file:null,fileMatchId:null,fileScope:null,selectedKey:'',kind:'all',
   stopAt:null,playlist:[],playlistIndex:-1,playlistName:'',
   lastRows:[],loadedRecording:null,rotation:0,tv:false,
   mediaType:'local',youtubePlayer:null,youtubeId:null,youtubeUrl:'',
   youtubeReady:false,youtubeApiPromise:null,youtubeTicker:null,
-  playheadCache:null,playingRowKey:null,playingRowNode:null
+  playheadCache:null,playingRowKey:null,playingRowNode:null,sourceEpoch:0
 };
 
 function bridge(){return window.VC_SCOUT_VIDEO_BRIDGE||null}
 function matches(){try{return arr(bridge()?.getMatches?.())}catch(_){return []}}
+function reviewScope(){try{return String(bridge()?.getTeamId?.()??'')}catch(_){return ''}}
 function activeId(){try{return Number(bridge()?.getActiveId?.())||0}catch(_){return 0}}
 function teamName(){try{return bridge()?.teamName?.()||'Equipo'}catch(_){return 'Equipo'}}
 function save(){try{bridge()?.save?.()}catch(err){console.error('V7.8 save',err)}}
@@ -32,7 +33,7 @@ function youtubeWrap(){return $('v782-youtube-wrap')}
 function isYouTube(){return state.mediaType==='youtube'}
 function mediaLoaded(){
   const m=currentMatch();
-  if(!m||Number(state.fileMatchId)!==Number(m.id))return false;
+  if(!m||Number(state.fileMatchId)!==Number(m.id)||state.fileScope!==reviewScope())return false;
   if(isYouTube())return !!state.youtubeReady&&!!state.youtubeId&&!!state.youtubePlayer;
   return !!video()?.src;
 }
@@ -180,7 +181,7 @@ function mediaTick(){
   const now=mediaCurrentTime();
   if(state.stopAt!=null&&now>=state.stopAt-.08){
     mediaPause();state.stopAt=null;
-    if(state.playlist.length)setTimeout(nextPlaylist,250);
+    if(state.playlist.length){const epoch=state.sourceEpoch;setTimeout(()=>{if(epoch===state.sourceEpoch)nextPlaylist()},250);}
   }
   const playing=!mediaIsPaused()?String(state.selectedKey||''):'';
   const valid=state.playingRowNode?.isConnected;
@@ -197,7 +198,7 @@ async function loadYouTubeById(id,url=''){
   releaseVideo();
   state.mediaType='youtube';
   activateSource(m,`youtube:${id}`,null);
-  state.fileMatchId=Number(m.id);
+  state.fileMatchId=Number(m.id);state.fileScope=reviewScope();
   state.youtubeId=id;
   state.youtubeUrl=url||`https://www.youtube.com/watch?v=${id}`;
   const x=meta(m);
@@ -205,13 +206,16 @@ async function loadYouTubeById(id,url=''){
   showMediaLayer('youtube');
   $('v780-video-empty')?.classList.remove('hidden');
   $('v780-video-empty').innerHTML='<b>Cargando YouTube…</b><span>Preparando reproductor integrado.</span>';
-  await ensureYouTubeAPI();
+  const epoch=state.sourceEpoch,scope=reviewScope(),stillCurrent=()=>epoch===state.sourceEpoch&&currentMatch()===m&&scope===reviewScope();
+  try{await ensureYouTubeAPI()}catch(error){if(!stillCurrent())return;throw error;}
+  if(!stillCurrent())return;
   resetYouTubeContainer();
   state.youtubePlayer=new YT.Player('v782-youtube-player',{
     width:'100%',height:'100%',videoId:id,
     playerVars:{playsinline:1,controls:1,rel:0},
     events:{
       onReady:e=>{
+        if(!stillCurrent())return;
         state.youtubeReady=true;
         try{x.duration=Number(e.target.getDuration())||null}catch(_){}
         $('v780-video-empty')?.classList.add('hidden');
@@ -221,13 +225,15 @@ async function loadYouTubeById(id,url=''){
         state.youtubeTicker=setInterval(()=>{if(document.visibilityState==='visible'&&document.getElementById('scout-video-hub')?.classList.contains('active')&&isYouTube()&&state.youtubeReady)mediaTick()},500);
       },
       onStateChange:e=>{
+        if(!stillCurrent())return;
         if(e.data===YT.PlayerState.ENDED){
           state.stopAt=null;
-          if(state.playlist.length)setTimeout(nextPlaylist,250);
+          if(state.playlist.length){const epoch=state.sourceEpoch;setTimeout(()=>{if(epoch===state.sourceEpoch)nextPlaylist()},250);}
         }
         mediaTick();
       },
       onError:e=>{
+        if(!stillCurrent())return;
         const message=youtubeErrorText(e.data);
         state.youtubeReady=false;
         $('v780-video-empty')?.classList.remove('hidden');
@@ -343,10 +349,11 @@ function applyMap(m){
   }));
 }
 function releaseVideo(){
+  state.sourceEpoch++;
   clearInterval(state.youtubeTicker);state.youtubeTicker=null;
   if(state.objectUrl){try{URL.revokeObjectURL(state.objectUrl)}catch(_){}state.objectUrl=null}
-  state.file=null;state.fileMatchId=null;state.loadedRecording=null;state.stopAt=null;
-  const v=video();if(v){try{v.pause()}catch(_){}v.removeAttribute('src');try{v.load()}catch(_){}}
+  state.file=null;state.fileMatchId=null;state.fileScope=null;state.loadedRecording=null;state.stopAt=null;
+  const v=video();if(v){v.onloadedmetadata=null;v.onerror=null;try{v.pause()}catch(_){}v.removeAttribute('src');try{v.load()}catch(_){}}
   if(state.youtubePlayer||state.youtubeId)destroyYouTube();
   state.mediaType='local';
   v?.classList.remove('hidden');
@@ -356,7 +363,7 @@ function loadBlob(blob,name='',recording=null){
   const m=currentMatch();if(!m)throw new Error('Selecciona primero un partido.');
   releaseVideo();
   state.objectUrl=URL.createObjectURL(blob);
-  state.fileMatchId=Number(m.id);
+  state.fileMatchId=Number(m.id);state.fileScope=reviewScope();
   state.loadedRecording=recording||null;
   const baseOffset=recording&&Number.isFinite(Date.parse(recording.startedAt||''))&&Number.isFinite(Date.parse(m.clockStartedAt||m.createdAt||''))
     ?(Date.parse(m.clockStartedAt||m.createdAt)-Date.parse(recording.startedAt))/1000:null;
@@ -365,7 +372,9 @@ function loadBlob(blob,name='',recording=null){
   const v=video();v.classList.remove('hidden');youtubeWrap()?.classList.add('hidden');v.src=state.objectUrl;v.load();
   const x=meta(m);x.source=name||recording?.filename||'Vídeo';
   x.fileSize=blob.size||0;x.mimeType=blob.type||'';
+  const epoch=state.sourceEpoch;
   v.onloadedmetadata=()=>{
+    if(epoch!==state.sourceEpoch||currentMatch()!==m||state.fileScope!==reviewScope())return;
     x.duration=Number.isFinite(v.duration)?v.duration:null;
     $('v780-video-empty')?.classList.add('hidden');
     if(recording&&!wasAligned)autoSyncRecording(recording,m);
@@ -705,7 +714,19 @@ window.v780Open=function(){
   populateMatches();populateFilters();renderAll();
   const m=currentMatch();if(m&&!mediaLoaded()){const x=meta(m);if(x?.youtubeId&&(!x.sourceKey||String(x.sourceKey).startsWith('youtube:')))loadYouTubeById(x.youtubeId,x.youtubeUrl||'').catch(()=>{});else tryAutoOpenRecording(m.id)};
 };
-window.v780MatchChanged=function(){releaseVideo();state.selectedKey='';state.playlist=[];state.playlistIndex=-1;state.rotation=0;if($('v781-rotation'))$('v781-rotation').value='';if($('v780-player'))$('v780-player').value='';populateFilters();renderAll();tryAutoOpenRecording(Number($('v780-match')?.value)||0)};
+function resetReviewMatch(){releaseVideo();state.selectedKey='';state.playlist=[];state.playlistIndex=-1;state.rotation=0;if($('v781-rotation'))$('v781-rotation').value='';if($('v780-player'))$('v780-player').value='';}
+window.v780MatchChanged=function(){resetReviewMatch();populateFilters();renderAll();tryAutoOpenRecording(Number($('v780-match')?.value)||0)};
+// Explicit native match selection before navigation: never open the previous
+// match's source as an intermediate step, and do not start playback.
+function openReviewMatch(id){
+  id=String(id);if(!/^\d+$/.test(id)||!Number.isSafeInteger(Number(id))||Number(id)<=0||String(Number(id))!==id)return false;
+  const candidates=matches().filter(m=>Number(m.id)===Number(id));
+  if(candidates.length!==1||String(candidates[0].id)!==id||typeof window.v11Navigate!=='function')return false;
+  const previous=$('v780-match')?.value;populateMatches();const sel=$('v780-match');if(!sel||![...sel.options].some(o=>o.value===id))return false;
+  if(previous!==id||sel.value!==id||(state.fileMatchId!=null&&(String(state.fileMatchId)!==id||state.fileScope!==reviewScope()))){resetReviewMatch();sel.value=id;for(const key of ['v780-set','v780-team','v780-skill','v780-search']){const field=$(key);if(field)field.value='';}state.kind='all';for(const kind of ['all','rally','action'])$(`v780-kind-${kind}`)?.classList.toggle('active',kind==='all');}
+  window.v11Navigate('video');window.VC_VIDEO_WORKSPACE?.openAnalysis?.();
+  return String(currentMatch()?.id)===id&&!!$('scout-video-hub')?.classList.contains('active');
+}
 window.v780FiltersChanged=function(){populateFilters();renderAll()};
 window.v780SetKind=function(kind){state.kind=['all','rally','action'].includes(kind)?kind:'all';['all','rally','action'].forEach(k=>$(`v780-kind-${k}`)?.classList.toggle('active',k===state.kind));renderAll()};
 window.v780Select=function(key){state.selectedKey=key;renderTimeline();renderSelection();renderSetMap()};
@@ -796,29 +817,36 @@ async function recChunks(id){
   db.close();return out.sort((a,b)=>a.index-b.index);
 }
 async function openRecording(rec){
-  if(!rec)return;
+  const m=currentMatch(),epoch=state.sourceEpoch,scope=reviewScope(),stillCurrent=()=>epoch===state.sourceEpoch&&currentMatch()===m&&scope===reviewScope();
+  if(!rec||!m||(rec.match?.id!=null&&String(rec.match.id)!==String(m.id)))return false;
   if(rec.mode==='browser'||rec.mode==='gallery'){
     if(Number(rec.bytes||0)>280*1024*1024)throw new Error('Esta grabación es demasiado grande para abrirse directamente desde IndexedDB. Expórtala desde Recording Pro y ábrela como archivo en Video Review.');
-    const chunks=await recChunks(rec.id);if(!chunks.length)throw new Error('Esta grabación no contiene fragmentos.');
-    const blob=new Blob(chunks.map(x=>x.blob),{type:rec.mime||'video/webm'});loadBlob(blob,`${rec.filename}.${String(rec.mime||'').startsWith('video/mp4')?'mp4':'webm'}`,rec);return;
+    const chunks=await recChunks(rec.id);if(!stillCurrent())return false;if(!chunks.length)throw new Error('Esta grabación no contiene fragmentos.');
+    const blob=new Blob(chunks.map(x=>x.blob),{type:rec.mime||'video/webm'});loadBlob(blob,`${rec.filename}.${String(rec.mime||'').startsWith('video/mp4')?'mp4':'webm'}`,rec);return true;
   }
   if(rec.fileHandle){
     try{
       let perm=await rec.fileHandle.queryPermission?.({mode:'read'});
+      if(!stillCurrent())return false;
       if(perm!=='granted')perm=await rec.fileHandle.requestPermission?.({mode:'read'});
-      if(perm==='granted'){const file=await rec.fileHandle.getFile();state.file=file;loadBlob(file,file.name,rec);return}
+      if(!stillCurrent())return false;
+      if(perm==='granted'){const file=await rec.fileHandle.getFile();if(!stillCurrent())return false;state.file=file;loadBlob(file,file.name,rec);return true}
     }catch(err){console.warn('V7.8 file handle',err)}
   }
+  if(!stillCurrent())return false;
   alert('Esta grabación se guardó directamente al disco. Selecciona ahora el archivo WebM/MP4 correspondiente.');
   document.getElementById('v780-file')?.click();
+  return false;
 }
 window.v780OpenRecordingById=async function(id){
+  const original=currentMatch(),epoch=state.sourceEpoch,scope=reviewScope();
   const s=(await recSessions()).find(x=>String(x.id)===String(id));
+  if(epoch!==state.sourceEpoch||original!==currentMatch()||scope!==reviewScope())return false;
   if(!s)throw new Error('Grabación no encontrada en este navegador.');
   const m=currentMatch();
   if(!m)throw new Error('Selecciona un partido en Video Review antes de abrir la grabación.');
   if(s.match?.id&&Number(s.match.id)!==Number(m.id))throw new Error('Esta grabación corresponde a otro partido. Selecciona ese partido en Video Review.');
-  await openRecording(s);
+  if(!await openRecording(s))return false;
   try{window.v117ReviewSetSource?.('local')}catch(_){}
   return true;
 };
@@ -837,10 +865,11 @@ window.v780OpenRecordingPicker=async function(){
 };
 async function tryAutoOpenRecording(matchId){
   if(!matchId||mediaLoaded())return;
+  const epoch=state.sourceEpoch,original=currentMatch(),scope=reviewScope();
   try{
     const all=await recSessions();
     const candidates=all.filter(s=>Number(s.match?.id)===Number(matchId)&&s.completed!==false);
-    if(candidates.length===1&&!mediaLoaded()&&Number(currentMatch()?.id)===Number(matchId))await openRecording(candidates[0]);
+    if(candidates.length===1&&epoch===state.sourceEpoch&&original===currentMatch()&&scope===reviewScope()&&!mediaLoaded()&&Number(currentMatch()?.id)===Number(matchId))await openRecording(candidates[0]);
   }catch(err){console.warn('V7.8 auto recording',err)}
 }
 
@@ -886,7 +915,7 @@ window.VC_V159_VIDEO_ENGINE={
   clips:(keys)=>{const m=currentMatch(),x=meta(m);if(!m||!x)return 0;x.clips=arr(x.clips);const existing=new Set(x.clips.map(c=>String(c.sourceKey||'')));const wanted=new Set(keys.map(String));let n=0;timeline(m).filter(r=>r.type==='action'&&wanted.has(r.key)).forEach(r=>{const t=actionVideoTime(r.a,m);if(t==null||existing.has(r.key))return;const start=Math.max(0,t-8),end=t+5;x.clips.push({id:`v159_${Date.now()}_${n}_${Math.random().toString(36).slice(2,6)}`,name:`${r.player||'Jugador'} · ${r.label}`,tag:r.team==='opponent'?'opponent':'technical',note:r.copy,start,end,duration:end-start,sourceKey:r.key,type:'action',set:r.set,team:r.team||'',skill:r.skill||'',evaluation:r.evaluation||'',player:r.player||'',createdAt:new Date().toISOString(),source:x.source||'',videoTimestamp:t,auto:true});existing.add(r.key);n++});if(n){save();renderAll()}return n},
   seekKey:key=>{const row=timeline(currentMatch()).find(r=>r.key===String(key));if(!row)return false;playRow(row);return true}
 };
-window.VC_VIDEO_REVIEW_API={version:'19.2.3',openAt:window.v780OpenAt,select:key=>window.v780Select?.(key),play:key=>window.v780PlayKey?.(key),createClip:key=>window.v780CreateClip?.(key),createVisibleClips:()=>window.v780CreateSmartClips('visible'),currentTime:()=>mediaCurrentTime(),loaded:()=>mediaLoaded(),timeline:()=>timeline(currentMatch()),rangeForRow:row=>rowRange(row),rangeForKey:key=>rowRange(findRow(String(key))),recording:()=>state.loadedRecording};
+window.VC_VIDEO_REVIEW_API={version:'19.2.3',openMatch:openReviewMatch,openAt:window.v780OpenAt,select:key=>window.v780Select?.(key),play:key=>window.v780PlayKey?.(key),createClip:key=>window.v780CreateClip?.(key),createVisibleClips:()=>window.v780CreateSmartClips('visible'),currentTime:()=>mediaCurrentTime(),loaded:()=>mediaLoaded(),timeline:()=>timeline(currentMatch()),rangeForRow:row=>rowRange(row),rangeForKey:key=>rowRange(findRow(String(key))),recording:()=>state.loadedRecording};
 
 window.v780Diagnostics=()=>({version:VERSION,matches:matches().length,match:currentMatch()?.id||null,videoLoaded:mediaLoaded(),mediaType:state.mediaType,youtubeId:state.youtubeId||null,fileMatchId:state.fileMatchId,syncOffset:meta(currentMatch())?.syncOffset??null,duration:mediaDuration(),currentTime:mediaCurrentTime(),rows:timeline(currentMatch()).length,recording:state.loadedRecording?.id||null,rotation:state.rotation||null,player:$('v780-player')?.value||null,tv:state.tv});
 })();

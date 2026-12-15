@@ -295,3 +295,47 @@ test('real Chromium: exported historical worksheet is safe XML and printable PDF
  await driver.command('Emulation.setEmulatedMedia',{media:'print'});const fit=await driver.evaluate(`(()=>{const t=document.querySelector('.vc2144-report-table');return {cols:t.rows[0].cells.length,right:t.getBoundingClientRect().right,body:document.body.getBoundingClientRect().right,cell:t.rows[15].cells[9].textContent};})()`);assert.equal(fit.cols,10);assert.ok(fit.right<=fit.body+1);assert.equal(fit.cell,'FIN_DV4');
  const pdf=Buffer.from((await driver.command('Page.printToPDF',{preferCSSPageSize:true,printBackground:true})).data,'base64');assert.equal(pdf.subarray(0,4).toString(),'%PDF');assert.ok(pdf.length>3000);
  }finally{driver?.close();}});
+
+test('historical video coverage keeps the selected order, own reference rotation and raw metadata separate from media availability',()=>{
+ const a=identifiedMatch(11,'2026-01-01','A',['#','-']),b=identifiedMatch(12,'2026-02-01','<B>',['#']);
+ a.video={source:'<file.mp4>',sourceKey:'file:a',syncOffset:0};b.video={syncOffset:null};
+ a.sets[0].rallies[0].actions.find(c=>c.team==='ours').videoTime=0;
+ a.sets[0].rallies[0].actions.find(c=>c.team==='ours').scoutMs=42;
+ b.sets[0].rallies.at(-1).actions.find(c=>c.team==='opponent').videoTimestamp=12;
+ const ctx={historical:true,team:'ours',scopeKey:'club-A',matches:[b,a],referenceRotation:'2'},before=JSON.stringify(ctx),p=analysis.historicalProjection(engine,ctx,{includePlayers:false}),rows=analysis.historicalVideoRows(ctx,p);
+ assert.deepEqual(rows.map(r=>r.id),['12','11']);assert.deepEqual(rows.map(r=>[r.rallies,r.contacts,r.marked,r.clocked]),[[1,2,0,0],[2,4,1,1]]);assert.equal(rows[1].alignment,true);assert.equal(rows[0].alignment,false);
+ const opp={...ctx,team:'opponent',referenceRotation:'3'},op=analysis.historicalVideoRows(opp,analysis.historicalProjection(engine,opp,{includePlayers:false}));assert.deepEqual(op.map(r=>r.marked),[1,0]);
+ const html=analysis.historicalVideoView(ctx,p,{VC_VIDEO_REVIEW_API:{openMatch(){}}});assert.match(html,/&lt;B&gt;/);assert.match(html,/&lt;file\.mp4&gt;/);assert.match(html,/no garantizan/);assert.doesNotMatch(html,/<B>|<file\.mp4>/);assert.equal(JSON.stringify(ctx),before);
+ assert.throws(()=>analysis.historicalVideoRows({...ctx,matches:[a,a]},p),/ambigua/);
+});
+
+test('native video review ignores stale recording reads, mismatched IDs and superseded source loads',async()=>{
+ const hub=read('038-v780-match-video-hub-module.js');const a={id:1,date:'2026-01-01',opponent:'A'},b={id:2,date:'2026-02-01',opponent:'B'};
+ const elements=new Map(),select={value:'1',options:[{value:'1'},{value:'2'}]};Object.defineProperty(select,'innerHTML',{set(html){this.options=[...html.matchAll(/<option value="([^"]*)"/g)].map(x=>({value:x[1]}));if(!this.options.some(o=>o.value===this.value))this.value=this.options[0]?.value||'';}});elements.set('v780-match',select);elements.set('scout-video-hub',{classList:{contains:()=>true}});
+ const calls=[],window={VC_SCOUT_VIDEO_BRIDGE:{getMatches:()=>[a,b],getActiveId:()=>1},v11Navigate:t=>calls.push([t,select.value]),VC_VIDEO_WORKSPACE:{openAnalysis:()=>calls.push(['analysis',select.value])}},document={getElementById:id=>elements.get(id)||null,addEventListener(){}};
+ const alerts=[];vm.runInNewContext(hub.replace(/\}\)\(\);\s*$/,'window.__test={openRecording,loadYouTubeById,state,releaseVideo};})();'),{window,document,clearInterval(){},alert:x=>alerts.push(x),console});
+ const api=window.VC_VIDEO_REVIEW_API,native=window.__test;let resolvePermission,reads=0;const rec={match:{id:1},mode:'disk',fileHandle:{queryPermission:()=>new Promise(r=>resolvePermission=r),getFile:async()=>{reads++;return {};}}};
+ const old=native.openRecording(rec);assert.equal(api.openMatch('2'),true);assert.deepEqual(calls,[['video','2'],['analysis','2']]);resolvePermission('granted');assert.equal(await old,false);assert.equal(reads,0);assert.equal(alerts.length,0);assert.equal(await native.openRecording(rec),false);
+ assert.equal(api.openMatch('02'),false);assert.equal(api.openMatch('999'),false);assert.equal(select.value,'2');assert.equal(api.loaded(),false);
+ // Switching back to the same numerical match still invalidates an old read.
+ api.openMatch('1');const prior=native.openRecording(rec);api.openMatch('2');api.openMatch('1');resolvePermission('granted');assert.equal(await prior,false);assert.equal(reads,0);
+ const priorSource=native.openRecording(rec);native.releaseVideo();resolvePermission('granted');assert.equal(await priorSource,false);assert.equal(reads,0);assert.equal(alerts.length,0);
+ // A team change invalidates even a source with the same numerical match ID.
+ let scope='club-A';window.VC_SCOUT_VIDEO_BRIDGE.getTeamId=()=>scope;native.state.fileMatchId=1;native.state.fileScope=scope;native.state.mediaType='local';elements.set('v780-player-video',{src:'blob:original'});assert.equal(api.loaded(),true);scope='club-B';assert.equal(api.loaded(),false);elements.delete('v780-player-video');assert.equal(api.openMatch('1'),true);assert.equal(native.state.fileMatchId,null);
+ // No real YouTube request: hold the existing API promise, change match, then resolve it.
+ const empty={classList:{add(){},remove(){}},innerHTML:''};elements.set('v780-video-empty',empty);let resolveAPI;native.state.youtubeApiPromise=new Promise(r=>resolveAPI=r);const loading=native.loadYouTubeById('abc');api.openMatch('2');resolveAPI();await loading;assert.equal(native.state.youtubePlayer,null);assert.equal(native.state.fileMatchId,null);assert.equal(api.loaded(),false);assert.equal(alerts.length,0);
+ window.VC_SCOUT_VIDEO_BRIDGE.getMatches=()=>[a,{...a},b];assert.equal(api.openMatch('1'),false);
+});
+
+test('real Chromium: historical video selector opens the native match before navigation, preserves worksheet and rejects stale selections',{skip:!browser,timeout:90000},async()=>{let driver;try{
+ const ms=[identifiedMatch(11,'2026-01-01','Rival A',['#']),identifiedMatch(12,'2026-02-01','Rival B',['='])];ms[0].video={source:'local.mp4',syncOffset:0};
+ const fixtureDOM='<div id="v151-season-root"><nav class="v151-tabs"></nav></div><div id="scout-analysis"><div id="vc157-studio"><button id="vc157-official">PDF</button><div class="vc157-toolbar"><div class="vc157-filterbar"><select id="vc157-match"><option>11</option></select><button id="vc157-refresh-matches">refresh</button></div></div></div></div>'+read('src/features/video/views/hub.html');
+ const hub=read('038-v780-match-video-hub-module.js');
+ const setup=`(()=>{const q=s=>document.querySelector(s),calls=[];window.historyVideoCalls=calls;window.fixture.matches=${JSON.stringify(ms)};window.VC_SCOUT_VIDEO_BRIDGE.getMatches=()=>window.fixture.matches;window.VC_SCOUT_VIDEO_BRIDGE.getActiveId=()=>11;window.VC_ANALYSIS_MAIN_1937={selectContext:()=>({match:window.fixture.matches[0],team:'ours'})};window.v11Navigate=t=>{q('#scout-analysis').classList.toggle('active',t==='analysis');q('#scout-video-hub').classList.toggle('active',t==='video');if(t==='video'){calls.push(q('#v780-match').value);window.v780Open()}};window.VC_VIDEO_WORKSPACE={openAnalysis:()=>calls.push('analysis')};})();`;
+ driver=await launch();await driver.until("document.readyState==='complete'&&!!document.body");
+ await driver.evaluate(`(()=>{document.body.innerHTML=${JSON.stringify(fixtureDOM)};${envSource}\n${source}\n${engineSource}\n${tacticalSource}\n${worksheetSource}\n${setup}\n${hub}\n${analysisSource}\nreturn true;})()`);
+ const result=await driver.evaluate(`(()=>{const q=s=>document.querySelector(s),ok=(v,label)=>{if(!v)throw Error(label)},ids=()=>[...document.querySelectorAll('[data-vc211810-match]')].map(e=>e.dataset.vc211810Match);window.VC_V156_HISTORY.render();q('#v156-analyze').click();q('[data-vc193194-group="reports"]').click();q('[data-vc19310-space="worksheets"]').click();q('[data-vc19318-act="grid-example"]').click();const saved=q('[data-cell="C2"]').textContent;q('[data-vc193194-group="review"]').click();ok(ids().join(',')==='12,11','ordered native matches');ok(q('[data-vc19310-space="search"]').disabled&&q('[data-vc19310-space="montage"]').disabled,'unsupported tools guarded');ok(q('#vc19310-body').textContent.includes('local.mp4'),'metadata only');const forged=q('[data-vc211810-match="12"]');forged.dataset.vc211810Match='999';forged.click();ok(window.historyVideoCalls.length===0,'not in selection');forged.dataset.vc211810Match='12';const original=window.fixture.matches;window.fixture.matches=original.filter(m=>m.id===11);forged.click();ok(window.historyVideoCalls.length===0,'stale selection');window.fixture.matches=original;forged.click();ok(q('#scout-video-hub').classList.contains('active'),'native route');return {calls:window.historyVideoCalls,saved};})()`);assert.deepEqual(result.calls,['12','analysis']);assert.equal(result.saved,'1');
+ assert.equal(await driver.evaluate('window.VC_V156_HISTORY.analysisContext().matches.length'),2);
+ await driver.evaluate("window.v11Navigate('analysis'); true");await driver.until("!!document.querySelector('[data-vc211810-match]')");
+ const returned=await driver.evaluate(`(()=>{const q=s=>document.querySelector(s);q('[data-vc193194-group="reports"]').click();q('[data-vc19310-space="worksheets"]').click();return q('[data-cell="C2"]').textContent;})()`);assert.equal(returned,'1');
+ }finally{driver?.close();}});
