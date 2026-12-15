@@ -128,3 +128,23 @@ test('REC synchronization preview and second reference use canonical pause mappi
  f.m.sets[0].rallies[0].actions[1].scoutMs=31000;assert.equal(f.window.v780SyncFromAnchor({...draft,draft,verification:verify}).ok,false);assert.equal(f.m.video.syncOffset,0);
  f.m.sets[0].rallies[0].actions[1].scoutMs=30000;assert.equal(f.window.v780SyncFromAnchor({...draft,draft,verification:verify}).ok,true);assert.equal(f.m.video.syncOffset,2);
 });
+
+test('fine adjustment previews both residuals, refuses stale or inconsistent drafts, and commits once',()=>{
+ const f=fixture({sourceKey:key,syncOffset:0});f.m.sets=[{number:1,rallies:[{id:1,actions:[{id:1,scoutMs:10000},{id:2,scoutMs:30000},{id:3,scoutMs:10000}]}]}];
+ f.api.loadBlob(file(),'match.mp4');f.player.onloadedmetadata();const review=f.window.VC_VIDEO_REVIEW_API,read=(key,videoTime)=>review.syncAnchorPreview({key,videoTime}),count=()=>f.events.filter(x=>x==='save').length;
+ const draft=read('a:1:1:1',12),verification=read('a:1:1:2',32.5),args={...draft,draft,verification,adjustment:.25},before=count();
+ const p=review.syncProposal(args);assert.equal(p.ok,true);assert.equal(p.offset,2.25);assert.equal(p.primaryError,-.25);assert.equal(p.verificationError,.25);assert.equal(p.referenceDifference,.5);assert.equal(p.requiresAcknowledgement,false);assert.equal(f.m.video.syncOffset,0);assert.equal(count(),before);
+ for(const adjustment of [NaN,Infinity,'0.25',null,61])assert.equal(review.syncProposal({...args,adjustment}).ok,false);
+ assert.equal(review.syncProposal({...args,draft:undefined}).ok,false);assert.equal(review.syncProposal({...args,verification:read('a:1:1:3',13)}).ok,false);
+ assert.equal(review.syncProposal({...args,adjustment:4}).requiresAcknowledgement,true);assert.equal(f.window.v780SyncFromAnchor({...args,adjustment:4}).ok,false);assert.equal(count(),before);
+ f.api.state.sourceEpoch++;assert.equal(f.window.v780SyncFromAnchor(args).ok,false);assert.equal(count(),before);
+ const fresh=read('a:1:1:1',12),second=read('a:1:1:2',32.5);assert.equal(f.window.v780SyncFromAnchor({...fresh,draft:fresh,verification:second,adjustment:.25}).ok,true);assert.equal(count(),before+1);assert.equal(f.m.video.syncOffset,2.25);assert.equal(f.m.video.sourceAlignments[key].offset,2.25);assert.equal(f.m.video.anchor.videoTime,12);assert.equal(f.window.v780SyncFromAnchor({...fresh,draft:fresh,verification:second,adjustment:.25}).ok,false);
+});
+
+test('legacy nudge shares guarded commit, does not corrupt offset or save on inactive source',()=>{
+ const f=fixture({sourceKey:key,syncOffset:0});f.api.loadBlob(file(),'match.mp4');f.player.onloadedmetadata();const count=()=>f.events.filter(x=>x==='save').length,before=count();
+ for(const delta of [NaN,Infinity,'0.25',null,0,61])assert.equal(f.window.v780Nudge(delta),false);
+ f.elements['v117-review-source-delay']={classList:{contains:()=>true}};assert.equal(f.window.v780Nudge(.25),false);delete f.elements['v117-review-source-delay'];assert.equal(count(),before);
+ assert.equal(f.window.v780Nudge(.25).ok,true);assert.equal(f.m.video.syncOffset,.25);assert.equal(f.m.video.sourceAlignments[key].offset,.25);assert.equal(count(),before+1);
+ f.api.releaseVideo();assert.equal(f.window.v780Nudge(.25),false);assert.equal(f.m.video.syncOffset,.25);assert.equal(count(),before+1);
+});

@@ -150,6 +150,10 @@ test('real Chromium: guided sync uses read-only draft, rejects reload and saves 
  await driver.evaluate("window.__test.state.sourceEpoch++;click('vc1611-save');true");assert.equal(await driver.evaluate('saves'),0);assert.equal(await driver.evaluate('VC_VIDEO_SYNC_ASSISTANT.diagnostics().offset'),null);
  await driver.evaluate("choose('vc1611-anchor','a:1:1:1');click('vc1611-next');click('vc1611-capture-primary');click('vc1611-next');choose('vc1611-verify','a:1:1:2');click('vc1611-capture-verify');true");
  assert.equal(await driver.evaluate('VC_VIDEO_SYNC_ASSISTANT.diagnostics().errorSec'),-.3);assert.equal(await driver.evaluate('saves'),0);
- await driver.evaluate("click('vc1611-save');true");assert.equal(await driver.evaluate('saves'),1);assert.equal(await driver.evaluate('m.video.syncOffset'),-.3);assert.equal(await driver.evaluate("document.getElementById('vc1611-save').disabled"),true);
+ await driver.evaluate(`document.querySelector('[data-vc1611-adjust=".05"]').click();true`);
+ assert.ok(Math.abs(await driver.evaluate('VC_VIDEO_SYNC_ASSISTANT.diagnostics().offset')+.25)<1e-9);assert.equal(await driver.evaluate('VC_VIDEO_SYNC_ASSISTANT.diagnostics().adjustment'),.05);assert.equal(await driver.evaluate('saves'),0);
+ assert.equal(await driver.evaluate("document.getElementById('vc1611-primary-error').textContent"),'-0.05 s');
+ await driver.evaluate(`document.querySelector('[data-vc1611-adjust="reset"]').click();true`);assert.equal(await driver.evaluate('VC_VIDEO_SYNC_ASSISTANT.diagnostics().offset'),-.3);
+ await driver.evaluate(`document.querySelector('[data-vc1611-adjust=".05"]').click();click('vc1611-save');true`);assert.equal(await driver.evaluate('saves'),1);assert.equal(await driver.evaluate('m.video.syncOffset'),-.25);assert.equal(await driver.evaluate("document.getElementById('vc1611-save').disabled"),true);
  }finally{driver?.close()}
 });

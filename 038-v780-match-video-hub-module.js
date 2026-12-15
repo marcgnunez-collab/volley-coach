@@ -895,17 +895,38 @@ window.v780SyncSelected=function(){
  const row=selectedRow();if(!row){alert('Selecciona un rally o una acción.');return}
  const result=window.v780SyncFromAnchor({key:row.key,videoTime:mediaCurrentTime()});if(!result.ok)alert(result.error);
 };
-/* Same canonical mapping for preview, direct anchor and guided commit. */
-window.v780SyncFromAnchor=function({key,videoTime,draft,verification}={}){
+// A constant correction only. Never infer a changing clock from two references.
+function syncProposal({key,videoTime,draft,verification,adjustment=0}={}){
  const next=syncAnchorPreview({key,videoTime});if(!next.ok)return next;
  if(draft&&!sameSyncAnchor(draft,next))return {ok:false,error:'La referencia ha cambiado. Vuelve a marcar el instante.'};
+ if(typeof adjustment!=='number'||!Number.isFinite(adjustment)||Math.abs(adjustment)>60||adjustment!==0&&!draft)return {ok:false,error:'Ajuste fino inválido (máximo ±60 s y referencia vigente).'};
  if(verification&&!sameSyncAnchor(verification,syncAnchorPreview(verification)))return {ok:false,error:'La segunda referencia ha cambiado. Vuelve a verificarla.'};
- const m=currentMatch(),x=meta(m);x.syncOffset=next.offset;x.syncedAt=new Date().toISOString();
- x.anchor={key:next.key,type:next.type,scoutMs:next.scoutMs,videoTime:next.videoTime};
+ if(verification&&(verification.key===next.key||verification.scoutMs===next.scoutMs))return {ok:false,error:'Elige una segunda acción con otro instante de scouting.'};
+ const offset=next.offset+adjustment,primaryError=next.offset-offset,verificationError=verification?verification.offset-offset:null;
+ if(!Number.isFinite(offset))return {ok:false,error:'Desfase inválido.'};
+ return {ok:true,anchor:next,offset,primaryError,verificationError,referenceDifference:verification?verification.offset-next.offset:null,requiresAcknowledgement:Math.max(Math.abs(primaryError),Math.abs(verificationError??0))>3};
+}
+function commitSyncOffset(m,offset,anchor){
+ // Invalidate segments calculated using the previous mapping, not normal playback.
+ if(state.stopAt!=null||state.playlist.length||state.playlistAdvance!==null){clearPlaylist();mediaPause();}
+ const x=meta(m);x.syncOffset=offset;x.syncedAt=new Date().toISOString();x.anchor=anchor;
  rememberSource(m);applyMap(m);save();renderAll();
  return {ok:true,offset:x.syncOffset,matchId:m.id};
+}
+/* Same canonical mapping for preview, direct anchor and guided commit. */
+window.v780SyncFromAnchor=function(options={}){
+ const proposal=syncProposal(options);if(!proposal.ok)return proposal;
+ if(proposal.requiresAcknowledgement&&options.acknowledged!==true)return {ok:false,error:'Confirma el error residual antes de guardar.'};
+ const a=proposal.anchor;
+ return commitSyncOffset(currentMatch(),proposal.offset,{key:a.key,type:a.type,scoutMs:a.scoutMs,videoTime:a.videoTime});
 };
-window.v780Nudge=function(delta){const m=currentMatch(),x=meta(m);if(!m||x?.syncOffset==null){alert('Sincroniza primero el vídeo.');return}x.syncOffset+=Number(delta||0);rememberSource(m);applyMap(m);save();renderAll()};
+window.v780Nudge=function(delta){
+ const m=currentMatch(),x=m?.video;
+ if(!syncContext()||!validOffset(x?.syncOffset)){alert('Sincroniza primero el vídeo activo.');return false;}
+ if(typeof delta!=='number'||!Number.isFinite(delta)||delta===0||Math.abs(delta)>60)return false;
+ const offset=Number(x.syncOffset)+delta;if(!Number.isFinite(offset)||offset===Number(x.syncOffset))return false;
+ return commitSyncOffset(m,offset,x.anchor||null);
+};
 window.v780LoadFile=function(ev){
   const f=ev?.target?.files?.[0];if(!f)return;
   if(!String(f.type||'').startsWith('video/')&&!/\.(webm|mp4|mov|m4v)$/i.test(f.name)){alert('Selecciona un archivo de vídeo compatible.');return}
@@ -1112,7 +1133,7 @@ window.VC_V159_VIDEO_ENGINE={
   clips:(keys)=>{const m=currentMatch(),x=meta(m);if(!m||!x)return 0;x.clips=arr(x.clips);const existing=new Set(x.clips.map(c=>String(c.sourceKey||'')));const wanted=new Set(keys.map(String));let n=0;timeline(m).filter(r=>r.type==='action'&&wanted.has(r.key)).forEach(r=>{const t=actionVideoTime(r.a,m);if(t==null||existing.has(r.key))return;const start=Math.max(0,t-8),end=t+5;x.clips.push({id:`v159_${Date.now()}_${n}_${Math.random().toString(36).slice(2,6)}`,name:`${r.player||'Jugador'} · ${r.label}`,tag:r.team==='opponent'?'opponent':'technical',note:r.copy,start,end,duration:end-start,sourceKey:r.key,type:'action',set:r.set,team:r.team||'',skill:r.skill||'',evaluation:r.evaluation||'',player:r.player||'',createdAt:new Date().toISOString(),source:x.source||'',videoTimestamp:t,auto:true});existing.add(r.key);n++});if(n){save();renderAll()}return n},
   seekKey:key=>{const row=timeline(currentMatch()).find(r=>r.key===String(key));if(!row)return false;playRow(row);return true}
 };
-window.VC_VIDEO_REVIEW_API={syncContext,syncAnchorPreview,transportState:mediaTransportState,playbackRates:mediaPlaybackRates,toggleAudio:mediaToggleAudio,version:'19.2.3',openMatch:openReviewMatch,openAt:window.v780OpenAt,select:key=>window.v780Select?.(key),play:key=>window.v780PlayKey?.(key),createClip:key=>window.v780CreateClip?.(key),createVisibleClips:()=>window.v780CreateSmartClips('visible'),currentTime:()=>mediaCurrentTime(),loaded:()=>mediaLoaded(),seek:seconds=>{const target=Number(seconds),duration=mediaDuration();if(!mediaLoaded()||!Number.isFinite(target)||target<0||!(duration>0)||target>duration)return false;clearPlaylist();mediaSeek(target);return true;},timeline:()=>timeline(currentMatch()),rangeForRow:row=>rowRange(row),rangeForKey:key=>rowRange(findRow(String(key))),recording:()=>state.loadedRecording};
+window.VC_VIDEO_REVIEW_API={syncContext,syncAnchorPreview,syncProposal,transportState:mediaTransportState,playbackRates:mediaPlaybackRates,toggleAudio:mediaToggleAudio,version:'19.2.3',openMatch:openReviewMatch,openAt:window.v780OpenAt,select:key=>window.v780Select?.(key),play:key=>window.v780PlayKey?.(key),createClip:key=>window.v780CreateClip?.(key),createVisibleClips:()=>window.v780CreateSmartClips('visible'),currentTime:()=>mediaCurrentTime(),loaded:()=>mediaLoaded(),seek:seconds=>{const target=Number(seconds),duration=mediaDuration();if(!mediaLoaded()||!Number.isFinite(target)||target<0||!(duration>0)||target>duration)return false;clearPlaylist();mediaSeek(target);return true;},timeline:()=>timeline(currentMatch()),rangeForRow:row=>rowRange(row),rangeForKey:key=>rowRange(findRow(String(key))),recording:()=>state.loadedRecording};
 
 window.v780Diagnostics=({includeRows=true}={})=>{const m=currentMatch();return {version:VERSION,matches:matches().length,match:m?.id||null,videoLoaded:mediaLoaded(),mediaType:state.mediaType,sourceStatus:sourceMatches()?state.sourceStatus:null,sourceKey:sourceMatches()?state.sourceKey:null,youtubeId:state.youtubeId||null,fileMatchId:state.fileMatchId,sourceEpoch:state.sourceEpoch,syncOffset:validOffset(m?.video?.syncOffset)?Number(m.video.syncOffset):null,sourceName:sourceMatches(m)?String(m?.video?.source||''):'',duration:mediaDuration(),currentTime:mediaCurrentTime(),selectedKey:mediaLoaded()?selectedKey(m):'',playheadKey:currentPlayheadKey(),...(includeRows?{rows:timeline(m).length}:{}),recording:state.loadedRecording?.id||null,rotation:state.rotation||null,player:$('v780-player')?.value||null,tv:state.tv};};
 })();

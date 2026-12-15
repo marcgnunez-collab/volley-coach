@@ -1,0 +1,70 @@
+[
+  {
+    "active": "offset:offset(),adjustment:state.adjustment,verifyKey:",
+    "original": "offset:offset(),verifyKey:"
+  },
+  {
+    "active": "state.context=context();state.draft=null;state.adjustment=0;state.anchorVideoTime=null;",
+    "original": "state.context=context();state.draft=null;state.anchorVideoTime=null;"
+  },
+  {
+    "active": "draft:state.draft,verification:state.verification,adjustment:state.adjustment,acknowledged:state.warningAcknowledged})}finally",
+    "original": "draft:state.draft,verification:state.verification})}finally"
+  },
+  {
+    "active": "const candidate=proposal();if(!candidate?.ok){msg(candidate?.error||'Referencia inválida.',true);return}if(candidate.requiresAcknowledgement&&!state.warningAcknowledged){msg('Confirma el error residual antes de guardar.',true);return}",
+    "original": "if(state.errorSec!==null&&Math.abs(state.errorSec)>3&&!state.warningAcknowledged){msg('Confirma la diferencia entre las dos jugadas antes de guardar.',true);return}"
+  },
+  {
+    "active": "wizard.addEventListener('click',e=>{const b=e.target.closest('[data-vc1611-adjust]');if(!b||b.disabled)return;if(checkContext()||!proposal()?.ok){render();msg('Vuelve a marcar las referencias.',true);return}\n const next=b.dataset.vc1611Adjust==='reset'?0:Math.round((state.adjustment+Number(b.dataset.vc1611Adjust))*100)/100;\n if(!Number.isFinite(next)||Math.abs(next)>60)return;state.adjustment=next;state.warningAcknowledged=false;$('vc1611-risk').checked=false;render();\n});\n$('vc1611-risk').addEventListener('change'",
+    "original": "$('vc1611-risk').addEventListener('change'"
+  },
+  {
+    "active": "if(!verification.ok||verification.scoutMs===state.draft.scoutMs){resetCheck();render();msg(verification.error||'Elige una segunda acción con otro instante de scouting.',true);return}state.verification=verification;",
+    "original": "if(!verification.ok){resetCheck();render();msg(verification.error,true);return}state.verification=verification;"
+  },
+  {
+    "active": "state.draft=draft;state.adjustment=0;state.anchorVideoTime=t;",
+    "original": "state.draft=draft;state.anchorVideoTime=t;"
+  },
+  {
+    "active": "state.anchorKey=e.target.value;state.draft=null;state.adjustment=0;state.anchorVideoTime=null;",
+    "original": "state.anchorKey=e.target.value;state.draft=null;state.anchorVideoTime=null;"
+  },
+  {
+    "active": "const delta=candidate?.verificationError;if(delta==null)return;const expected=state.verificationTime-delta;",
+    "original": "const delta=state.verification.offset-offset(),expected=state.verificationTime-delta;state.errorSec=delta;"
+  },
+  {
+    "active": "function checkLabel(candidate=proposal()){const e=$('vc1611-check-result');state.errorSec=candidate?.ok?candidate.verificationError:null;if(candidate&&!candidate.ok){e.textContent=candidate.error;e.dataset.level='danger';return}",
+    "original": "function checkLabel(){const e=$('vc1611-check-result');"
+  },
+  {
+    "active": "$('vc1611-save').disabled=!ready||!candidate?.ok||candidate.requiresAcknowledgement&&!state.warningAcknowledged;\n $('vc1611-risk-container').hidden=!candidate?.ok||!candidate.requiresAcknowledgement;",
+    "original": "$('vc1611-save').disabled=!ready||offset()===null||(state.errorSec!==null&&Math.abs(state.errorSec)>3&&!state.warningAcknowledged);\n $('vc1611-risk-container').hidden=!(state.errorSec!==null&&Math.abs(state.errorSec)>3);"
+  },
+  {
+    "active": "const candidate=state.step===3?proposal():null;\n $('vc1611-proposed').textContent=signed(offset());$('vc1611-adjustment').textContent=signed(state.adjustment);\n $('vc1611-primary-error').textContent=signed(candidate?.ok?candidate.primaryError:null);$('vc1611-reference-difference').textContent=signed(candidate?.ok?candidate.referenceDifference:null);\n for(const b of wizard.querySelectorAll('[data-vc1611-adjust]'))b.disabled=!ready||!candidate?.ok||(b.dataset.vc1611Adjust==='reset'?state.adjustment===0:Math.abs(state.adjustment+Number(b.dataset.vc1611Adjust))>60.000001);\n if(state.step===3)checkLabel(candidate);",
+    "original": "$('vc1611-proposed').textContent=offset()==null?'—':`${offset()>=0?'+':''}${offset().toFixed(2)} segundos`;"
+  },
+  {
+    "active": "state.matchId=match;state.draft=null;state.adjustment=0;state.anchorKey='';",
+    "original": "state.matchId=match;state.draft=null;state.anchorKey='';"
+  },
+  {
+    "active": "state.context=next;state.draft=null;state.adjustment=0;state.anchorVideoTime=null;",
+    "original": "state.context=next;state.draft=null;state.anchorVideoTime=null;"
+  },
+  {
+    "active": "function proposal(){return state.draft?api()?.syncProposal?.({key:state.draft.key,videoTime:state.draft.videoTime,draft:state.draft,verification:state.verification,adjustment:state.adjustment}):null}\nfunction offset(){return state.draft?state.draft.offset+state.adjustment:null}\nconst signed=n=>n==null?'—':`${n>=0?'+':''}${n.toFixed(2)} s`;",
+    "original": "function offset(){return state.draft?.offset??null}"
+  },
+  {
+    "active": "   <div class=\"vc1611-readout\"><span>Ajuste fino (borrador)</span><strong id=\"vc1611-adjustment\">0,00 s</strong><span>Error de referencia principal</span><strong id=\"vc1611-primary-error\">—</strong><span>Diferencia entre referencias</span><strong id=\"vc1611-reference-difference\">—</strong></div>\n   <div class=\"v780-sync-actions\" role=\"group\" aria-label=\"Ajustar desfase propuesto\"><button type=\"button\" data-vc1611-adjust=\"-.25\">−0,25 s</button><button type=\"button\" data-vc1611-adjust=\"-.05\">−0,05 s</button><button type=\"button\" data-vc1611-adjust=\"reset\">Restablecer</button><button type=\"button\" data-vc1611-adjust=\".05\">+0,05 s</button><button type=\"button\" data-vc1611-adjust=\".25\">+0,25 s</button></div>\n   <p class=\"vc1611-hint\">Solo se aplica un desfase constante al guardar; el ajuste no corrige cortes ni variaciones del reloj.</p>\n   <label class=\"vc1611-field\">Buscar segunda jugada",
+    "original": "   <label class=\"vc1611-field\">Buscar segunda jugada"
+  },
+  {
+    "active": "const state={context:null,draft:null,verification:null,adjustment:0,",
+    "original": "const state={context:null,draft:null,verification:null,"
+  }
+]
