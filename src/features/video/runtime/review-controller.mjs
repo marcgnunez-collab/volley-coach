@@ -1,13 +1,13 @@
 /* Video Studio controller. Receives its host and ports explicitly; no new media or storage owners. */
 export function createVideoReviewController({root,doc,state,$,feedback,normalizeMarkers,clipTime,renderTimelineIfChanged}){
- let renderedScope=null,railRevision=null,selected=null;
+ let renderedScope=null,railRevision=null,selected=null,observed=null;
  const listNodes=new Map(),railNodes=new Map();let markersByKey=new Map();
  function scope(){
   const d=root.v780Diagnostics?.({includeRows:false}),source=['live','delay','local','youtube'].find(x=>$('v117-review-source-'+x)?.classList?.contains('active'))||'local';
   const duration=Number(d?.duration);
   if(!d?.videoLoaded||d.match==null||!['local','youtube'].includes(source)||d.mediaType!==source||!Number.isFinite(duration)||duration<=0)return null;
   const team=root.VC_SCOUT_VIDEO_BRIDGE?.getTeamId?.()??null;
-  return {duration,selectedKey:String(d.selectedKey??''),key:JSON.stringify([team,d.match,source,d.sourceKey,d.sourceEpoch,d.syncOffset,duration]),transportKey:JSON.stringify([team,source,d.match,d.sourceKey,d.sourceEpoch,d.syncOffset])};
+  return {duration,selectedKey:String(d.selectedKey??''),playheadKey:String(d.playheadKey??''),key:JSON.stringify([team,d.match,source,d.sourceKey,d.sourceEpoch,d.syncOffset,duration]),transportKey:JSON.stringify([team,source,d.match,d.sourceKey,d.sourceEpoch,d.syncOffset])};
  }
  function getMarkers(current=scope()){
   if(!current)return [];
@@ -33,7 +33,7 @@ export function createVideoReviewController({root,doc,state,$,feedback,normalize
     button.append(type,title,time);list.append(button);listNodes.set(item.key,button);
    }
   },renderedScope);
-  paintRail(current);syncSelection(current);
+  paintRail(current);syncSelection(current);syncPlayhead(current);
  }
  function paintRail(current){
   const rail=$('vc183-marker-rail');if(!rail)return;
@@ -65,8 +65,19 @@ export function createVideoReviewController({root,doc,state,$,feedback,normalize
   if(label)label.textContent=item?`Selección: ${item.label} · ${clipTime(item.time)}`:key?'Selección sin marca visible para este filtro.':'Ninguna acción seleccionada.';
   selected={key,list,rail,item};
  }
+ // The observed code is separate from the analyst's selection. Do not seek,
+ // select, scroll the table or rebuild the catalogue on playback ticks.
+ function syncPlayhead(current=scope()){
+  const key=current?.key===renderedScope?current.playheadKey:'';
+  const item=markersByKey.get(key),list=listNodes.get(key),rail=railNodes.get(key);
+  if(observed?.key===key&&observed.list===list&&observed.rail===rail&&observed.item===item)return;
+  for(const node of [observed?.list,observed?.rail])node?.removeAttribute('data-vc-video-now');
+  for(const node of [list,rail])node?.setAttribute('data-vc-video-now','true');
+  const label=$('vc183-mark-now');if(label)label.textContent=item?`En vídeo: ${item.label} · ${clipTime(item.time)}`:key?'Acción actual fuera del filtro.':'Sin acción reciente sincronizada.';
+  observed={key,list,rail,item};
+ }
  // Existing workspace refresh checks identity only; it does not rebuild the timeline at every tick.
- function syncTimeline(){const current=scope();if((current?.key??null)!==renderedScope)drawTimeline();else {paintRail(current);syncSelection(current);}}
+ function syncTimeline(){const current=scope();if((current?.key??null)!==renderedScope)drawTimeline();else {paintRail(current);syncSelection(current);syncPlayhead(current);}}
  function openMarker(key){
   const current=scope();if(!current||current.key!==renderedScope){drawTimeline();feedback('La fuente ha cambiado. Selecciona de nuevo la acción.',true);return false;}
   const item=markersByKey.get(String(key));if(!item)return false;

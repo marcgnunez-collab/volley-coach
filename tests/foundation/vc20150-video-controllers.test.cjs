@@ -113,3 +113,16 @@ test('native review selection is mirrored without a seek, catalogue read or DOM 
  f.root.VC_VIDEO_REVIEW_API.play=()=>false;assert.equal(a.openMarker('a'),false);assert.equal(d.selectedKey,'b');
  d.selectedKey='a';a.syncTimeline();const old=list.children[0];assert.equal(old.attrs['aria-current'],'true');d.videoLoaded=false;a.syncTimeline();assert.equal(old.attrs['aria-current'],undefined);assert.match(status.textContent,/Ninguna/);
 });
+
+test('observed playback marks are separate from selection and reuse the marker catalogue',async()=>{
+ const f=fixture(),{normalizeMarkers,clipTime,createVideoTimelineRevision}=await moduleApi('timeline-markers'),{createVideoReviewController}=await moduleApi('review-controller');
+ const d={videoLoaded:true,mediaType:'local',match:1,sourceEpoch:1,sourceKey:'file:a',duration:100,syncOffset:0,selectedKey:'b',playheadKey:'a'};let reads=0;
+ const rows=[{key:'a',skill:'A',label:'Attack',range:{center:7}},{key:'b',skill:'S',label:'Serve',range:{center:30}}];
+ f.root.v780Diagnostics=()=>d;f.root.VC_VIDEO_REVIEW_API={timeline:()=>{reads++;return rows},rangeForRow:x=>x.range};
+ const a=createVideoReviewController({...f,doc:{createElement:()=>node()},normalizeMarkers,clipTime,renderTimelineIfChanged:createVideoTimelineRevision()});a.drawTimeline();
+ const rail=f.$('vc183-marker-rail'),list=f.$('vc183-marker-list'),status=f.$('vc183-mark-now'),ra=rail.children[0],rb=rail.children[1];
+ assert.equal(ra.attrs['data-vc-video-now'],'true');assert.equal(rb.attrs['aria-current'],'true');assert.match(status.textContent,/Attack/);
+ d.playheadKey='b';a.syncTimeline();assert.equal(ra.attrs['data-vc-video-now'],undefined);assert.equal(rb.attrs['data-vc-video-now'],'true');assert.equal(rb.attrs['aria-current'],'true');assert.equal(list.children[0].attrs['data-vc-video-now'],'true');assert.equal(reads,1);assert.deepEqual(f.calls,[]);
+ f.$('vc183-mark-filter').value='ataque';a.drawTimeline();assert.match(status.textContent,/fuera del filtro/);assert.equal(rb.attrs['data-vc-video-now'],undefined);
+ d.playheadKey='a';a.syncTimeline();const old=list.children[0];assert.equal(old.attrs['data-vc-video-now'],'true');d.videoLoaded=false;a.syncTimeline();assert.equal(old.attrs['data-vc-video-now'],undefined);assert.match(status.textContent,/Sin acción/);
+});

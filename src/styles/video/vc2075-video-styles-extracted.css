@@ -584,3 +584,8 @@
 /* V21.18.21: selection shared with the original review table. */
 #scout-video-hub.vc183-ready .vc183-marker-row[aria-current="true"]{border-color:#176dcc;background:#e1edfc;box-shadow:inset 3px 0 #176dcc}
 #scout-video-hub.vc183-ready .vc183-rail-marker[aria-current="true"]{outline:2px solid #17365d;outline-offset:2px;z-index:2}
+
+/* Observed playhead, independent of explicit selection. */
+#scout-video-hub .v780-row[data-vc-video-now="true"],#scout-video-hub.vc183-ready .vc183-marker-row[data-vc-video-now="true"]{box-shadow:inset -3px 0 #087f82}
+#scout-video-hub.vc183-ready .vc183-rail-marker[data-vc-video-now="true"]{background:#087f82;z-index:3}
+#scout-video-hub.vc183-ready #vc183-mark-now{color:#087f82;font-weight:600}

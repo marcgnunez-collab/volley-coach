@@ -97,11 +97,27 @@ test('real Chromium: original review table and precision marks share selection a
  let driver;try{
   driver=await launch();await driver.until('!!document.body');
   const code=source.replace(/\}\)\(\);\s*$/,'window.__test={state};})();');
-  await driver.evaluate(`(()=>{document.body.innerHTML=${JSON.stringify(html)};const m={id:1,video:{syncOffset:0},sets:[{number:1,rallies:[{id:1,actions:[{id:1,skill:'A',scoutMs:300,code:'A#'},{id:2,skill:'S',scoutMs:1100,code:'S+'}]}]}]};window.VC_SCOUT_VIDEO_BRIDGE={getMatches:()=>[m],getActiveId:()=>1,getTeamId:()=>'club'};${code}\n${modules}\nconst $=id=>document.getElementById(id),studio=$('scout-video-hub');studio.classList.add('active');const section=document.createElement('section');section.innerHTML='<div id="vc183-marker-rail"></div><p id="vc183-mark-selected"></p><div id="vc183-marker-list"></div>';studio.append(section);const review=createVideoReviewController({root:window,doc:document,state:{markers:[]},$,feedback:()=>{},normalizeMarkers,clipTime,renderTimelineIfChanged:createVideoTimelineRevision()});studio.addEventListener('vc-video-review-selection',()=>review.syncTimeline());studio.addEventListener('vc-video-review-catalogue',()=>review.drawTimeline());section.addEventListener('click',e=>{const b=e.target.closest('[data-vc183-key]');if(b)review.openMarker(b.dataset.vc183Key)});window.review=review;const v=$('v780-player-video');v.muted=true;v.src='data:video/webm;base64,${webm}';Object.assign(window.__test.state,{fileMatchId:1,fileScope:'club'});return true})()`);
+  await driver.evaluate(`(()=>{document.body.innerHTML=${JSON.stringify(html)};const m={id:1,video:{syncOffset:0},sets:[{number:1,rallies:[{id:1,actions:[{id:1,skill:'A',scoutMs:300,code:'A#'},{id:2,skill:'S',scoutMs:1100,code:'S+'}]}]}]};window.VC_SCOUT_VIDEO_BRIDGE={getMatches:()=>[m],getActiveId:()=>1,getTeamId:()=>'club'};${code}\n${modules}\nconst $=id=>document.getElementById(id),studio=$('scout-video-hub');studio.classList.add('active');const section=document.createElement('section');section.innerHTML='<div id="vc183-marker-rail"></div><p id="vc183-mark-selected"></p><p id="vc183-mark-now"></p><div id="vc183-marker-list"></div>';studio.append(section);const review=createVideoReviewController({root:window,doc:document,state:{markers:[]},$,feedback:()=>{},normalizeMarkers,clipTime,renderTimelineIfChanged:createVideoTimelineRevision()});studio.addEventListener('vc-video-review-selection',()=>review.syncTimeline());studio.addEventListener('vc-video-review-playhead',()=>review.syncTimeline());studio.addEventListener('vc-video-review-catalogue',()=>review.drawTimeline());section.addEventListener('click',e=>{const b=e.target.closest('[data-vc183-key]');if(b)review.openMarker(b.dataset.vc183Key)});window.review=review;const v=$('v780-player-video');v.muted=true;v.src='data:video/webm;base64,${webm}';Object.assign(window.__test.state,{fileMatchId:1,fileScope:'club'});return true})()`);
   await driver.until("document.querySelector('#v780-player-video').readyState>=2",10000);
   await driver.evaluate(`review.drawTimeline();v780Select('a:1:1:1');true`);
   assert.equal(await driver.evaluate(`document.querySelector('#v780-player-video').paused&&document.querySelector('#vc183-marker-list [aria-current="true"]').dataset.vc183Key==='a:1:1:1'&&document.querySelector('#v780-timeline .selected').dataset.key==='a:1:1:1'`),true);
+  await driver.evaluate(`v780Select('a:1:1:2');VC_VIDEO_REVIEW_API.seek(.6);true`);
+  await driver.until(`document.querySelector('#vc183-marker-list [data-vc-video-now="true"]')?.dataset.vc183Key==='a:1:1:1'`,5000);
+  assert.equal(await driver.evaluate(`document.querySelector('#v780-player-video').paused&&document.querySelector('#v780-timeline [data-vc-video-now="true"]').dataset.key==='a:1:1:1'&&document.querySelector('#v780-timeline .selected').dataset.key==='a:1:1:2'&&document.querySelector('#vc183-marker-list [aria-current="true"]').dataset.vc183Key==='a:1:1:2'`),true);
   await driver.evaluate(`document.querySelector('#vc183-marker-list [data-vc183-key="a:1:1:2"]').click();true`);
   assert.equal(await driver.evaluate(`document.querySelector('#v780-timeline .selected').dataset.key==='a:1:1:2'&&document.querySelector('#vc183-marker-rail [aria-current="true"]').dataset.vc183Key==='a:1:1:2'&&document.querySelectorAll('#vc183-marker-list [aria-current="true"]').length===1`),true);
  }finally{driver?.close()}
+});
+
+test('native observed playhead uses actual mapped action time, never selects or seeks, and clears stale scope',()=>{
+ const f=fixture(),api=f.window.VC_VIDEO_REVIEW_API,diag=()=>f.window.v780Diagnostics({includeRows:false});
+ api.select('a:1:1:2');f.match.video.syncOffset=2;
+ // A source-confirmed explicit timestamp can differ from scout time or offset.
+ f.window.VC_SCOUTING_EDITOR_19315={videoTime:a=>a.id===3?15:null};
+ for(const [time,key] of [[11.9,''],[12,'a:1:1:1'],[14.9,'a:1:1:1'],[15,'a:1:1:3'],[20,''],[21.9,''],[22,'a:1:1:2'],[100,'']]){
+  f.player.currentTime=time;f.listeners.timeupdate();assert.equal(diag().playheadKey,key);assert.equal(diag().selectedKey,'a:1:1:2');assert.equal(f.player.currentTime,time);
+ }
+ f.player.currentTime=15;f.listeners.seeked();assert.equal(diag().playheadKey,'a:1:1:3');
+ f.elements['v117-review-source-delay']={classList:{contains:()=>true}};f.listeners.timeupdate();assert.equal(diag().playheadKey,'');delete f.elements['v117-review-source-delay'];
+ f.listeners.timeupdate();assert.equal(diag().playheadKey,'a:1:1:3');f.setScope('other');assert.equal(diag().playheadKey,'');f.api.releaseVideo();assert.equal(diag().playheadKey,'');
 });

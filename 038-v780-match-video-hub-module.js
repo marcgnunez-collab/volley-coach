@@ -14,7 +14,7 @@ const state={
   lastRows:[],loadedRecording:null,rotation:0,tv:false,
   mediaType:'local',youtubePlayer:null,youtubeId:null,youtubeUrl:'',
   youtubeReady:false,youtubeApiPromise:null,youtubeTicker:null,
-  playheadCache:null,playingRowKey:null,playingRowNode:null,sourceEpoch:0,requestEpoch:0,sourceKey:null,sourceStatus:null,sourceRequest:null
+  playheadCache:null,playheadKey:'',playheadScope:null,playheadNode:null,playingRowKey:null,playingRowNode:null,sourceEpoch:0,requestEpoch:0,sourceKey:null,sourceStatus:null,sourceRequest:null
 };
 
 function bridge(){return window.VC_SCOUT_VIDEO_BRIDGE||null}
@@ -259,7 +259,7 @@ function youtubeErrorText(code){
   return map[Number(code)]||`YouTube ha devuelto el error ${code}.`;
 }
 function mediaTick(){
-  if(!mediaLoaded())return;
+  if(!mediaLoaded()){setPlayhead(null,null);return;}
   updatePlayhead();
   const now=mediaCurrentTime();
   if(state.stopAt!=null&&now>=state.stopAt-.08)finishSegment();
@@ -454,6 +454,7 @@ function releaseVideo(){
   detachLocalSource();const v=video();
   if(state.youtubePlayer||state.youtubeId)destroyYouTube();
   state.mediaType='local';
+  setPlayhead(null,null);
   v?.classList.remove('hidden');
   youtubeWrap()?.classList.add('hidden');
   const empty=$('v780-video-empty');if(empty){empty.classList.remove('hidden');empty.innerHTML='<b>Sin vídeo cargado</b><span>Abre un archivo, una grabación o pega un enlace de YouTube.</span>'; }
@@ -589,39 +590,44 @@ function playRow(row,fromPlaylist=false){
   mediaSeek(range.start);state.stopAt=range.end;setSelectedKey(row.key);
   mediaPlay();renderTimeline();renderSelection();return true;
 }
-function nearestPlayheadRow(m,scoutMs){
-  // Timeline creation sorts every rally/action. Cache briefly for video ticks,
-  // refresh on any explicit UI render, and refresh periodically for edits elsewhere.
-  const now=Date.now(),id=String(m?.id??''),stamp=String(m?.updatedAt??'');
-  let c=state.playheadCache;
-  if(!c||c.id!==id||c.stamp!==stamp||now-c.at>1500){
-    c={id,stamp,at:now,rows:timeline(m)};
-    state.playheadCache=c;
+// The native Review owner is also the single owner of the observed playhead.
+// A playhead is not a selected clip: following must never seek or change selection.
+function playheadScope(m=currentMatch(),duration=mediaDuration()){
+  const active=['live','delay','local','youtube'].find(key=>$('v117-review-source-'+key)?.classList.contains('active'))||'local';
+  if(!m||active!==state.mediaType||!mediaLoaded()||!Number.isFinite(duration)||duration<=0)return null;
+  return JSON.stringify([reviewScope(),m.id,state.mediaType,state.sourceKey,state.sourceEpoch,m.video?.syncOffset??null,duration]);
+}
+function currentPlayheadKey(){return state.playheadScope!==null&&state.playheadScope===playheadScope()?state.playheadKey:'';}
+function paintPlayheadRow(key){
+  if(state.playheadNode?.isConnected&&state.playheadNode.dataset.key===key)return;
+  state.playheadNode?.removeAttribute('data-vc-video-now');state.playheadNode=null;
+  if(key){for(const node of document.querySelectorAll('#v780-timeline .v780-row')){if(node.dataset.key===key){node.setAttribute('data-vc-video-now','true');state.playheadNode=node;break;}}}
+}
+function setPlayhead(row,scope){
+  const key=row?.key||'',changed=state.playheadKey!==key||state.playheadScope!==scope;
+  state.playheadKey=key;state.playheadScope=scope;
+  if(changed)paintPlayheadRow(key);
+  const ov=$('v780-now-overlay');
+  if(ov){if(row){const html=`<b>${esc(row.label)}</b> · ${esc(row.copy)}`;ov.classList.remove('hidden');if(ov.innerHTML!==html)ov.innerHTML=html;}else ov.classList.add('hidden');}
+  if(changed)$('scout-video-hub')?.dispatchEvent?.(new Event('vc-video-review-playhead'));
+}
+function nearestPlayheadRow(m,current,duration,scope){
+  // Use the same source-aware mapping as the timeline, including explicit
+  // timestamps and recording pause windows. Keep the existing cache lifetime.
+  const now=Date.now(),stamp=String(m?.updatedAt??'');let c=state.playheadCache;
+  if(!c||c.scope!==scope||c.match!==m||c.stamp!==stamp||now-c.at>1500){
+    const rows=[];for(const row of timeline(m)){if(row.type!=='action')continue;const time=actionVideoTime(row.a,m);if(typeof time==='number'&&Number.isFinite(time)&&time>=0&&time<=duration)rows.push({row,time});}
+    rows.sort((a,b)=>a.time-b.time);c={scope,match:m,stamp,at:now,rows};state.playheadCache=c;
   }
-  const rows=c.rows;
-  if(!rows.length)return null;
-  let lo=0,hi=rows.length;
-  while(lo<hi){const mid=(lo+hi)>>1;if(rows[mid].ms<scoutMs)lo=mid+1;else hi=mid;}
-  if(lo<=0)return rows[0];
-  if(lo>=rows.length)return rows[rows.length-1];
-  return Math.abs(rows[lo].ms-scoutMs)<Math.abs(rows[lo-1].ms-scoutMs)?rows[lo]:rows[lo-1];
+  const rows=c.rows;let lo=0,hi=rows.length;
+  while(lo<hi){const mid=(lo+hi)>>>1;if(rows[mid].time<=current)lo=mid+1;else hi=mid;}
+  const item=rows[lo-1];return item&&current-item.time<5?item.row:null;
 }
 function updatePlayhead(){
   const head=$('v780-ruler-playhead'),duration=mediaDuration(),current=mediaCurrentTime();
   if(head&&duration>0)head.style.left=`${Math.max(0,Math.min(100,current/duration*100))}%`;
-  const m=currentMatch();
-  if(m&&meta(m)?.syncOffset!=null&&mediaLoaded()){
-    const scoutMs=state.loadedRecording
-      ?window.VC_VIDEO_TIMELINE_1923?.scoutMsAtMediaTime?.(m,current,state.loadedRecording,recordingCorrection(m))
-      :(current-Number(meta(m).syncOffset))*1000;
-    const closest=scoutMs==null?null:nearestPlayheadRow(m,scoutMs);
-    const ov=$('v780-now-overlay');
-    if(ov&&closest&&Math.abs(closest.ms-scoutMs)<5000){
-      const html=`<b>${esc(closest.type==='rally'?'RALLY':closest.label)}</b> · ${esc(closest.copy)}`;
-      ov.classList.remove('hidden');
-      if(ov.innerHTML!==html)ov.innerHTML=html;
-    }else ov?.classList.add('hidden');
-  }
+  const m=currentMatch(),scope=playheadScope(m,duration);
+  setPlayhead(scope&&Number.isFinite(current)&&current>=0&&current<=duration?nearestPlayheadRow(m,current,duration,scope):null,scope);
 }
 function renderRuler(){
   const box=$('v780-ruler'),m=currentMatch(),duration=mediaDuration();if(!box)return;
@@ -714,6 +720,7 @@ function renderTimeline(){
       <div class="v780-row-actions"><button class="${playable?'primary':'ghost'}" ${playable?'':'disabled'} onclick="event.stopPropagation();v780PlayKey('${esc(r.key)}')">▶</button><button class="ghost" onclick="event.stopPropagation();v780CreateClip('${esc(r.key)}')">Clip −8/+5</button></div>
     </article>`;
   }).join(''):'<div class="match-empty">No hay elementos para estos filtros.</div>';
+  paintPlayheadRow(currentPlayheadKey());
   renderPresetCounts();
 }
 
@@ -1060,7 +1067,8 @@ if(v&&!v.dataset.v780Bound){
   v.dataset.v780Bound='1';
   v.addEventListener('timeupdate',()=>{if(!isYouTube())mediaTick()});
   v.addEventListener('ended',()=>{if(!isYouTube()&&v.ended)mediaEnded()});
-  v.addEventListener('loadedmetadata',renderRuler);
+  v.addEventListener('loadedmetadata',()=>{renderRuler();if(!isYouTube())updatePlayhead()});
+  v.addEventListener('seeked',()=>{if(!isYouTube())updatePlayhead()});
 }
 
 document.addEventListener('keydown',e=>{
@@ -1101,5 +1109,5 @@ window.VC_V159_VIDEO_ENGINE={
 };
 window.VC_VIDEO_REVIEW_API={transportState:mediaTransportState,playbackRates:mediaPlaybackRates,toggleAudio:mediaToggleAudio,version:'19.2.3',openMatch:openReviewMatch,openAt:window.v780OpenAt,select:key=>window.v780Select?.(key),play:key=>window.v780PlayKey?.(key),createClip:key=>window.v780CreateClip?.(key),createVisibleClips:()=>window.v780CreateSmartClips('visible'),currentTime:()=>mediaCurrentTime(),loaded:()=>mediaLoaded(),seek:seconds=>{const target=Number(seconds),duration=mediaDuration();if(!mediaLoaded()||!Number.isFinite(target)||target<0||!(duration>0)||target>duration)return false;clearPlaylist();mediaSeek(target);return true;},timeline:()=>timeline(currentMatch()),rangeForRow:row=>rowRange(row),rangeForKey:key=>rowRange(findRow(String(key))),recording:()=>state.loadedRecording};
 
-window.v780Diagnostics=({includeRows=true}={})=>{const m=currentMatch();return {version:VERSION,matches:matches().length,match:m?.id||null,videoLoaded:mediaLoaded(),mediaType:state.mediaType,sourceStatus:sourceMatches()?state.sourceStatus:null,sourceKey:sourceMatches()?state.sourceKey:null,youtubeId:state.youtubeId||null,fileMatchId:state.fileMatchId,sourceEpoch:state.sourceEpoch,syncOffset:validOffset(m?.video?.syncOffset)?Number(m.video.syncOffset):null,sourceName:sourceMatches(m)?String(m?.video?.source||''):'',duration:mediaDuration(),currentTime:mediaCurrentTime(),selectedKey:mediaLoaded()?selectedKey(m):'',...(includeRows?{rows:timeline(m).length}:{}),recording:state.loadedRecording?.id||null,rotation:state.rotation||null,player:$('v780-player')?.value||null,tv:state.tv};};
+window.v780Diagnostics=({includeRows=true}={})=>{const m=currentMatch();return {version:VERSION,matches:matches().length,match:m?.id||null,videoLoaded:mediaLoaded(),mediaType:state.mediaType,sourceStatus:sourceMatches()?state.sourceStatus:null,sourceKey:sourceMatches()?state.sourceKey:null,youtubeId:state.youtubeId||null,fileMatchId:state.fileMatchId,sourceEpoch:state.sourceEpoch,syncOffset:validOffset(m?.video?.syncOffset)?Number(m.video.syncOffset):null,sourceName:sourceMatches(m)?String(m?.video?.source||''):'',duration:mediaDuration(),currentTime:mediaCurrentTime(),selectedKey:mediaLoaded()?selectedKey(m):'',playheadKey:currentPlayheadKey(),...(includeRows?{rows:timeline(m).length}:{}),recording:state.loadedRecording?.id||null,rotation:state.rotation||null,player:$('v780-player')?.value||null,tv:state.tv};};
 })();
