@@ -105,3 +105,61 @@ export function createVideoTransportController({root,studio,state,$,technical,fi
  function activeSource(){return ['live','delay','local','youtube'].find(x=>$('v117-review-source-'+x)?.classList.contains('active'))||'local'}
  return {mode,viewContext,changeTab,invoke,perform,activeSource,playback,controls,setRate};
 }
+
+/* DV4 §9.1.4: one range, normal scale and a temporary ~60 s precision scale.
+ * The review API remains the only media writer; scrubbing is a read-only preview. */
+export function createVideoTimelineController({root,slider,clock,durationLabel,zoomLabel,playback,formatSeconds,refresh}){
+ const doc=slider.ownerDocument,scale=1000,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+ let key=null,zoom=null,drag=null,hold=null;
+ function bounds(p){const duration=Number(p.d.duration),time=Number(p.d.currentTime);return p.recorded&&p.d.duration!=null&&p.d.currentTime!=null&&Number.isFinite(duration)&&duration>0&&Number.isFinite(time)?{duration,time:clamp(time,0,duration)}:null;}
+ function windowFor(duration){return zoom||{start:0,end:duration};}
+ function preciseWindow(duration,time,ratio=.5){const width=Math.min(duration,60),start=clamp(time-width*ratio,0,duration-width);return {start,end:start+width};}
+ function fraction(t,w){return clamp((t-w.start)/Math.max(Number.EPSILON,w.end-w.start),0,1);}
+ function target(value,w){return w.start+clamp(Number(value)/scale,0,1)*(w.end-w.start);}
+ function clearHold(){if(hold!==null){root.clearTimeout(hold);hold=null;}}
+ function clearDrag(){clearHold();const pointer=drag?.pointer;drag=null;slider.dataset.dragging='0';if(pointer!=null)try{if(slider.hasPointerCapture(pointer))slider.releasePointerCapture(pointer);}catch(_){} }
+ function cancel(){clearDrag();zoom=null;sync(playback());}
+ function show(t,b){const w=windowFor(b.duration),fine=!!zoom;if(slider.dataset.precise!==String(fine))slider.dataset.precise=String(fine);
+  const value=String(Math.round(scale*fraction(t,w)));if(slider.value!==value)slider.value=value;
+  const time=formatSeconds(t),total=formatSeconds(b.duration);if(clock.textContent!==time)clock.textContent=time;if(durationLabel.textContent!==total)durationLabel.textContent=total;
+  const label=fine?`${formatSeconds(w.start)} – ${formatSeconds(w.end)}`:'';if(zoomLabel.textContent!==label)zoomLabel.textContent=label;if(zoomLabel.hidden===fine)zoomLabel.hidden=!fine;
+  const spoken=fine?`${t.toFixed(2)} s · ${label}`:`${time} / ${total}`;if(slider.getAttribute('aria-valuetext')!==spoken)slider.setAttribute('aria-valuetext',spoken);
+ }
+ function sync(p){const b=bounds(p);if(key!==p.key||!b){clearDrag();zoom=null;key=p.key;}
+  slider.disabled=!b;
+  if(!b){slider.value='0';slider.dataset.precise='false';zoomLabel.hidden=true;zoomLabel.textContent='';clock.textContent='--:--';durationLabel.textContent='--:--';slider.removeAttribute('aria-valuetext');return;}
+  if(zoom&&(zoom.end>b.duration||(!drag&&(b.time<zoom.start||b.time>zoom.end))))zoom=null;
+  if(drag&&drag.duration!==b.duration){clearDrag();zoom=null;}
+  show(drag?drag.time:b.time,b);
+ }
+ function commit(){const pending=drag,p=playback(),b=bounds(p);clearDrag();if(pending?.temporary)zoom=null;
+  if(pending&&b&&pending.key===p.key&&pending.duration===b.duration)root.VC_VIDEO_REVIEW_API?.seek?.(clamp(pending.time,0,b.duration));
+  refresh();
+ }
+ function pointerRatio(e){const rect=slider.getBoundingClientRect(),inset=Math.min(6,rect.width/2);return clamp((e.clientX-rect.left-inset)/Math.max(1,rect.width-2*inset),0,1);}
+ function preview(e,b){const ratio=pointerRatio(e);drag.time=target(ratio*scale,windowFor(b.duration));show(drag.time,b);}
+ slider.addEventListener('pointerdown',e=>{
+  const p=playback(),b=bounds(p);if(!b||slider.disabled||e.button!==0||e.isPrimary===false||drag?.pointer!=null)return;
+  e.preventDefault();if(key!==p.key){sync(p);return;}slider.focus({preventScroll:true});clearDrag();
+  drag={key:p.key,duration:b.duration,time:b.time,pointer:e.pointerId,x:e.clientX,y:e.clientY,temporary:false};slider.dataset.dragging='1';
+  try{slider.setPointerCapture(e.pointerId);}catch(_){}
+  preview(e,b);
+  // Long press only while stationary. No interval/polling is introduced.
+  if(!zoom&&b.duration>60)hold=root.setTimeout(()=>{hold=null;const now=playback(),current=bounds(now);if(!drag||now.key!==drag.key||!current||current.duration!==drag.duration||doc.hidden||!slider.isConnected||!slider.getClientRects().length){cancel();return;}
+   zoom=preciseWindow(current.duration,drag.time,pointerRatio({clientX:drag.x}));drag.temporary=true;show(drag.time,current);
+  },450);
+ });
+ slider.addEventListener('pointermove',e=>{if(drag?.pointer!==e.pointerId)return;const p=playback(),b=bounds(p);if(!b||p.key!==drag.key||b.duration!==drag.duration){cancel();return;}
+  if(Math.abs(e.clientX-drag.x)>4||Math.abs(e.clientY-drag.y)>4)clearHold();preview(e,b);
+ });
+ slider.addEventListener('pointerup',e=>{if(drag?.pointer!==e.pointerId)return;e.preventDefault();commit();});
+ for(const name of ['pointercancel','lostpointercapture'])slider.addEventListener(name,e=>{if(drag?.pointer===e.pointerId)cancel();});
+ // Keep the native range keyboard/assistive-technology path; no second slider.
+ slider.addEventListener('input',()=>{if(drag?.pointer!=null)return;const p=playback(),b=bounds(p);if(!b||key!==p.key){cancel();return;}if(!drag)drag={key:p.key,duration:b.duration,time:b.time};if(drag.key!==p.key||drag.duration!==b.duration){cancel();return;}drag.time=target(slider.value,windowFor(b.duration));slider.dataset.dragging='1';show(drag.time,b);});
+ slider.addEventListener('change',()=>{if(drag?.pointer==null)commit();});
+ slider.addEventListener('keydown',e=>{if(e.key==='Escape'&&(zoom||drag)){e.preventDefault();cancel();return;}if(e.key.toLowerCase()!=='z'||e.altKey||e.ctrlKey||e.metaKey||drag)return;
+  const p=playback(),b=bounds(p);if(!b||b.duration<=60||key!==p.key)return;e.preventDefault();zoom=zoom?null:preciseWindow(b.duration,b.time);sync(p);
+ });
+ slider.addEventListener('blur',cancel);doc.addEventListener('visibilitychange',()=>{if(doc.hidden)cancel();});
+ return {sync};
+}

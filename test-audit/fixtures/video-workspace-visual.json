@@ -70,5 +70,13 @@
   [
     "",
     "\n/* V21.18.17: compact DV4 transport; no secondary speed selector. */\n#scout-video-hub.vc183-ready .vc181-control-row button[aria-pressed=\"true\"],#scout-video-hub.vc183-ready .vc181-control-row .vc181-play{background:#176dcc!important;color:#fff!important}\n#scout-video-hub.vc181-ready #vc181-fullscreen-status:not(:empty){flex:1 0 100%;text-align:center;overflow-wrap:anywhere}\n#scout-video-hub.vc181-ready .vc181-control-row button{display:inline-flex;align-items:center;justify-content:center;flex:0 0 32px;width:32px;height:32px;box-sizing:border-box}\n#scout-video-hub.vc181-ready .vc181-muted-line{display:none}\n#scout-video-hub.vc181-ready [data-vc181-action=\"audio\"][aria-pressed=\"true\"] .vc181-muted-line{display:block}\n@media(max-width:620px){#scout-video-hub.vc181-ready .vc181-control-row button{flex-basis:40px;width:40px;height:40px}}\n"
+  ],
+  [
+    "#scout-video-hub.vc181-ready #vc181-seek{width:100%!important;min-width:0;accent-color:#1880bd;cursor:pointer;margin:0!important}",
+    "#scout-video-hub.vc181-ready #vc181-seek{width:100%!important;min-width:0;accent-color:#176dcc;cursor:pointer;margin:0!important;touch-action:none}"
+  ],
+  [
+    "",
+    "\n/* V21.18.18: the same scrubber becomes the DV4 precision ruler. */\n#scout-video-hub.vc181-ready #vc181-seek[data-precise=\"true\"]{background:repeating-linear-gradient(90deg,transparent 0,transparent calc(1.6667% - 1px),#7896bc calc(1.6667% - 1px),#7896bc 1.6667%);border-radius:0}\n#scout-video-hub.vc181-ready .vc181-scrub .vc181-zoom-range{grid-column:2;text-align:center;background:#176dcc;color:#fff;font-size:10px;font-weight:600;line-height:1.3}\n#scout-video-hub.vc181-ready .vc181-zoom-range[hidden]{display:none!important}\n"
   ]
 ]

@@ -62,7 +62,7 @@
    const chrome=doc.createElement('section');chrome.className='vc181-chrome';chrome.id='vc181-chrome';chrome.innerHTML=html;hub.insertBefore(chrome,hub.firstElementChild);
    const player=main.querySelector('.v780-video-panel');
    const transport=doc.createElement('div');transport.className='vc181-transport';transport.id='vc181-transport';
-   transport.innerHTML=`<div class="vc181-scrub" role="group" aria-label="Línea temporal de reproducción"><span class="vc181-time-pair"><span id="vc181-clock">--:--</span> / <span id="vc181-duration">--:--</span></span><input id="vc181-seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Buscar momento del vídeo" disabled></div>
+   transport.innerHTML=`<div class="vc181-scrub" role="group" aria-label="Línea temporal de reproducción"><span class="vc181-time-pair"><span id="vc181-clock">--:--</span> / <span id="vc181-duration">--:--</span></span><input id="vc181-seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Buscar momento del vídeo" title="Mantén pulsado el cursor para ampliar 60 segundos; tecla Z para alternar la precisión" aria-keyshortcuts="Z" disabled><span id="vc181-zoom-range" class="vc181-zoom-range" hidden></span></div>
     <div class="vc181-control-row" role="group" aria-label="Reproducción">
       <button type="button" data-vc181-action="snapshot" title="Guardar fotograma PNG (archivo local)" aria-label="Guardar fotograma PNG"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h4l2-3h4l2 3h4v15H4z"/><circle cx="12" cy="13.5" r="4"/></svg></button>
       <button type="button" data-vc181-action="clip" title="Abrir Clip Studio" aria-label="Abrir Clip Studio">✂</button>
@@ -111,6 +111,7 @@
    studio.classList.add('vc181-ready');
    function feedback(message,error=false){state.lastError=error?clean(message):'';const el=$('vc181-feedback');if(el){el.textContent=clean(message);el.dataset.error=error?'1':'0'}}
    const {mode,viewContext,changeTab,invoke,perform,activeSource,playback,controls}=createVideoTransportController({root,studio,state,$,technical,filterDetails,feedback,refresh,validContext,validTab});
+   const timeline=createVideoTimelineController({root,slider:$('vc181-seek'),clock:$('vc181-clock'),durationLabel:$('vc181-duration'),zoomLabel:$('vc181-zoom-range'),playback,formatSeconds,refresh});
    function showPanel(){
     studio.dataset.vc181Context=state.context;
     const name=state.context==='partido'?'Vídeo de partido':state.context==='entrenamiento'?'Vídeo de entrenamiento':'Análisis de vídeo';
@@ -150,10 +151,7 @@
     $('vc181-source-state').textContent='FUENTE · '+sourceLabel+(available?' lista':'');
     const title=recorded?(clean(d.sourceName)||sourceLabel):sourceLabel;if(caption.textContent!==title)caption.textContent=title;
     const active=!!rec.active;$('vc181-record-state').textContent=active?'● REC · Activo':'REC · Detenido';$('vc181-record-state').dataset.recording=String(active);
-    const duration=recorded?Number(d.duration):0,time=recorded?Number(d.currentTime):0;
-    const playable=recorded&&Number.isFinite(duration)&&duration>0&&Number.isFinite(time);
-    $('vc181-clock').textContent=playable?formatSeconds(time):'--:--';$('vc181-duration').textContent=playable?formatSeconds(duration):'--:--';
-    const slider=$('vc181-seek');if(slider){slider.disabled=!playable;if(!playable)slider.value='0';else if(slider.dataset.dragging!=='1')slider.value=String(Math.round(Math.max(0,Math.min(1,time/duration))*1000));}
+    timeline.sync(playbackState);
     // Never enable editing or replay controls just because a source badge exists.
     for(const act of ['play','back','next']){const b=transport.querySelector(`[data-vc181-action="${act}"]`);if(b)b.disabled=!available;}
     const status=controls(playbackState),buttons=act=>transport.querySelector(`[data-vc181-action="${act}"]`);
@@ -175,9 +173,6 @@
    function updateFullscreen(){const on=doc.fullscreenElement===player||doc.fullscreenElement===frame;
     fullscreenButton.setAttribute('aria-pressed',String(on));fullscreenButton.setAttribute('aria-label',on?'Salir de pantalla completa':'Pantalla completa');fullscreenButton.title=on?'Salir de pantalla completa (Esc)':'Pantalla completa del reproductor';fullscreenButton.textContent=on?'✕':'⛶';}
    doc.addEventListener('fullscreenchange',updateFullscreen);updateFullscreen();
-   let dragKey=null;
-   const slider=$('vc181-seek');slider?.addEventListener('input',()=>{const p=playback();if(!p.recorded)return;if(slider.dataset.dragging!=='1')dragKey=p.key;slider.dataset.dragging='1';if(dragKey===p.key)$('vc181-clock').textContent=formatSeconds(Number(p.d.duration)*Number(slider.value)/1000)});
-   slider?.addEventListener('change',()=>{const p=playback(),valid=dragKey===p.key;dragKey=null;slider.dataset.dragging='0';if(valid&&p.recorded&&Number(p.d.duration)>0)root.VC_VIDEO_REVIEW_API?.seek?.(Number(p.d.duration)*Number(slider.value)/1000);refresh()});
    $('v780-match')?.addEventListener('change',refresh);
    const recorder=$('vc-rec34-strip');if(recorder&&root.MutationObserver)new root.MutationObserver(()=>{if(doc.querySelector('#scout-video-hub.view.active'))refresh()}).observe(recorder,{attributes:true,attributeFilter:['data-active']});
    let pending=false;function schedule(){if(pending||doc.hidden||!studio.classList.contains('active'))return;pending=true;const run=()=>{pending=false;if(!doc.hidden&&studio.classList.contains('active'))refresh();};if(root.requestAnimationFrame)root.requestAnimationFrame(run);else run();}

@@ -60,3 +60,28 @@ test('Chromium: one compact toolbar follows the DV4 control order for implemente
  assert.equal(await driver.evaluate(`(()=>{const row=document.querySelector('.vc181-control-row'),r=row.getBoundingClientRect();return [...row.querySelectorAll('button')].filter(b=>getComputedStyle(b).display!=='none').every(b=>{const x=b.getBoundingClientRect();return x.left>=r.left-1&&x.right<=r.right+1&&x.height>=30})})()`),true);
  }finally{driver?.close()}
 });
+
+test('Chromium: DV4 hold-to-zoom on the existing timeline, precise seek and cancellation',{skip:!browser,timeout:60000},async()=>{
+ const {renderClassicAsset}=await import('../../scripts/build-classic-assets.mjs');
+ const part=renderClassicAsset(rootDir,'162-vc1830-video-workspaces.js').toString().split('/* VC20715_SOURCE_BEGIN:160-vc1810-video-studio-layout.js */\n')[1].split('\n/* VC20715_SOURCE_END:160-vc1810-video-studio-layout.js */')[0];
+ const html=fs.readFileSync(path.join(rootDir,'src/features/video/views/hub.html'),'utf8'),css=fs.readFileSync(path.join(rootDir,'src/styles/video/vc2075-video-styles-extracted.css'),'utf8');let driver;
+ try{driver=await launch();await driver.until('!!document.body');await driver.command('Emulation.setDeviceMetricsOverride',{width:1400,height:1000,deviceScaleFactor:1,mobile:false});
+ await driver.evaluate(`(()=>{document.body.innerHTML=${JSON.stringify(html)};const s=document.createElement('style');s.textContent=${JSON.stringify(css)};document.head.append(s);window.d={videoLoaded:true,mediaType:'local',match:1,sourceEpoch:1,sourceKey:'file:a',sourceName:'match.webm',duration:3600,currentTime:1800};window.v780Diagnostics=()=>d;window.calls=[];window.VC_VIDEO_REVIEW_API={seek:n=>{calls.push(n);d.currentTime=n;return true}};${part}\nconst hub=document.getElementById('scout-video-hub');hub.classList.add('active');window.seek=document.getElementById('vc181-seek');seek.scrollIntoView({block:'center'});return true})()`);
+ const pos=await driver.evaluate(`(()=>{const r=seek.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2,w:r.width}})()`);assert.ok(pos.w>100,JSON.stringify(pos));
+ const mouse=(type,x=pos.x)=>driver.command('Input.dispatchMouseEvent',{type,x,y:pos.y,button:type==='mouseMoved'?'none':'left',buttons:type==='mouseReleased'?0:1,clickCount:1});
+ await mouse('mousePressed');await driver.until(`seek.dataset.precise==='true'`);
+ assert.equal(await driver.evaluate(`document.getElementById('vc181-zoom-range').textContent`),'29:30 – 30:30');assert.deepEqual(await driver.evaluate('calls'),[]);
+ // While a precision drag is held, refresh must not replace its preview with the media clock.
+ await mouse('mouseMoved',pos.x+(pos.w-12)/4);await driver.evaluate('VC_VIDEO_STUDIO_1810.refresh()');assert.equal(await driver.evaluate('seek.value'),'750');
+ await mouse('mouseReleased',pos.x+(pos.w-12)/4);assert.equal(await driver.evaluate('calls.length'),1);assert.ok(Math.abs((await driver.evaluate('calls[0]'))-1815)<.2);assert.equal(await driver.evaluate('seek.dataset.precise'),'false');
+ // A different source invalidates the entire gesture, not only its final seek.
+ await mouse('mousePressed');await driver.until(`seek.dataset.precise==='true'`);await driver.evaluate('d.sourceEpoch++;VC_VIDEO_STUDIO_1810.refresh()');await mouse('mouseReleased');assert.equal(await driver.evaluate('calls.length'),1);assert.equal(await driver.evaluate('seek.dataset.precise'),'false');
+ // Ordinary click seeks once on release; moving before the hold threshold cancels zoom.
+ await mouse('mousePressed',pos.x);await mouse('mouseMoved',pos.x+(pos.w-12)/4);await new Promise(r=>setTimeout(r,550));assert.equal(await driver.evaluate('seek.dataset.precise'),'false');await mouse('mouseReleased',pos.x+(pos.w-12)/4);assert.equal(await driver.evaluate('calls.length'),2);assert.ok(Math.abs((await driver.evaluate('calls[1]'))-2700)<1);
+ // Accessible keyboard precision and boundaries, no seek on Escape/cancel.
+ assert.equal(await driver.evaluate(`(()=>{d.currentTime=5;VC_VIDEO_STUDIO_1810.refresh();seek.dispatchEvent(new KeyboardEvent('keydown',{key:'z',bubbles:true}));return document.getElementById('vc181-zoom-range').textContent})()`),'00:00 – 01:00');
+ assert.equal(await driver.evaluate(`(()=>{seek.value='500';seek.dispatchEvent(new Event('input'));seek.dispatchEvent(new Event('change'));return calls.at(-1)})()`),30);
+ assert.equal(await driver.evaluate(`(()=>{seek.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));d.currentTime=3598;VC_VIDEO_STUDIO_1810.refresh();seek.dispatchEvent(new KeyboardEvent('keydown',{key:'z',bubbles:true}));return document.getElementById('vc181-zoom-range').textContent})()`),'59:00 – 01:00:00');
+ assert.equal(await driver.evaluate(`(()=>{seek.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));d.duration=40;d.currentTime=20;VC_VIDEO_STUDIO_1810.refresh();seek.dispatchEvent(new KeyboardEvent('keydown',{key:'z',bubbles:true}));return seek.dataset.precise})()`),'false');
+ }finally{driver?.close()}
+});
