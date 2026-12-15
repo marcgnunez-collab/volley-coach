@@ -8,7 +8,7 @@ const digest=s=>crypto.createHash('sha256').update(s).digest('hex');
 // Keep the migration digest frozen. Reverse only explicitly approved
 // asset-specific cache-key changes before the usual release normalization.
 const nativeLayoutUrls=[
- ['./099-vc158-bench-runtime.js?v=16.0.2.1&amp;rev=20.7.18&amp;historical=21.18.1','./099-vc158-bench-runtime.js?v=16.0.2.1&amp;rev=20.7.18'],
+ ['./099-vc158-bench-runtime.js?v=16.0.2.1&amp;rev=20.7.18&amp;historical=21.18.2','./099-vc158-bench-runtime.js?v=16.0.2.1&amp;rev=20.7.18'],
  ['./162-vc1830-video-workspaces.js?v=18.4.3&amp;rev=21.4.7','./162-vc1830-video-workspaces.js?v=18.4.3&amp;rev=20.15.1'],
   ['./198-vc193161-distribution-intelligence.js?v=19.3.19.3&amp;rev=20.7.18&amp;setter=21.10.0','./198-vc193161-distribution-intelligence.js?v=19.3.19.3&amp;rev=20.7.18'],
   ['./147-vc1730-analysis-workspace.js?v=19.1.3&amp;rev=20.7.16&amp;shell=21.4.5','./147-vc1730-analysis-workspace.js?v=19.1.3&amp;rev=20.7.16'],
@@ -18,7 +18,7 @@ const nativeLayoutUrls=[
   ['./inline-styles-03.css?v=20.7.37&amp;ui=21.4.9','./inline-styles-03.css?v=20.7.37'],
   ['./vc2071-global-reliability-unified.css?v=20.7.1&amp;ui=21.4.9','./vc2071-global-reliability-unified.css?v=20.7.1'],
   ['./vc2071-professional-workspaces-unified.css?v=20.7.1&amp;rev=21.4.9','./vc2071-professional-workspaces-unified.css?v=20.7.1'],
-  ['./vc2075-analysis-ui-unified.js?v=20.7.5&amp;rev=21.4.2&amp;worksheet=21.17.3&amp;historical=21.18.1','./vc2075-analysis-ui-unified.js?v=20.7.5'],
+  ['./vc2075-analysis-ui-unified.js?v=20.7.5&amp;rev=21.4.2&amp;worksheet=21.17.3&amp;historical=21.18.2','./vc2075-analysis-ui-unified.js?v=20.7.5'],
   ['./vc193161-distribution-intelligence.css?v=19.3.19.3&amp;rev=21.3.0','./vc193161-distribution-intelligence.css?v=19.3.19.3'],
   ['./vc2075-review-tools-unified.js?v=20.7.5&amp;rev=20.7.26&amp;worksheet=21.17.3','./vc2075-review-tools-unified.js?v=20.7.5&amp;rev=20.7.26'],
   ['./213-vc2021-scouting-speed-pro.js?v=20.7.0&amp;rev=21.14.0','./213-vc2021-scouting-speed-pro.js?v=20.7.0'],

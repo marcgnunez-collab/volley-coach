@@ -1,0 +1,50 @@
+[
+  {
+    "active": "const VERSION='21.18.2', $=id=>document.getElementById(id), arr=x=>Array.isArray(x)?x:[], B=()=>window.VC_SCOUT_REPORT_BRIDGE||null, S=()=>window.VC_STATS_ENGINE||null;\n",
+    "original": "const VERSION='21.18.1', $=id=>document.getElementById(id), arr=x=>Array.isArray(x)?x:[], B=()=>window.VC_SCOUT_REPORT_BRIDGE||null, S=()=>window.VC_STATS_ENGINE||null;\n"
+  },
+  {
+    "active": "function readMatch(m,team,cache){\n if(cache?.has(m))return cache.get(m);\n const b=B(),rows=getRows(m),ours=rows.filter(a=>a?.team===team);let full=null;\n try{full=b?.fullStats?.(m,team,false)}catch(_){}\n const value={rows,ours,full,players:new Map(arr(full?.players).map(p=>[String(p?.key),p])),rallies:null};if(cache)cache.set(m,value);return value;\n}\nfunction readRallies(m,team,data){if(data.rallies===null){try{data.rallies=arr(B()?.rallies?.(m,team,false)).filter(knownPhase)}catch(_){data.rallies=[]}}return data.rallies}\nfunction stats(m,key='',team='ours',cache){\n",
+    "original": "function stats(m,key='',team='ours'){\n"
+  },
+  {
+    "active": " const b=B(),data=readMatch(m,team,cache),{rows,ours}=data,st=key?data.players.get(String(key)):data.full?.teamStat;\n",
+    "original": " const b=B(),rows=getRows(m),ours=rows.filter(a=>a?.team===team);\n let st=null;try{const full=b?.fullStats?.(m,team,false);st=key?arr(full?.players).find(p=>String(p?.key)===String(key)):full?.teamStat}catch(_){}\n"
+  },
+  {
+    "active": " const rallies=key?[]:readRallies(m,team,data);\n",
+    "original": " let rallies=[];if(!key){try{rallies=arr(b?.rallies?.(m,team,false)).filter(x=>knownPhase(x))}catch(_){}}\n"
+  },
+  {
+    "active": "function selected(cache=null){resetScope();const candidates=filtered(),ms=scoped(candidates),key=state.team==='ours'?state.player:'',ordered=ms.slice().sort(compareMatches),comparison=new Set(ordered.slice(-2*state.n)),rows=ms.map(m=>stats(m,key,state.team,comparison.has(m)?cache:null));const byId=new Map(rows.map(r=>[r.id,r])),chronological=ordered.map(m=>byId.get(String(m.id))),latest=chronological.slice(-state.n),previous=chronological.slice(-2*state.n,-state.n);\n",
+    "original": "function selected(){resetScope();const candidates=filtered(),ms=scoped(candidates),key=state.team==='ours'?state.player:'',rows=ms.map(m=>stats(m,key,state.team));const byId=new Map(rows.map(r=>[r.id,r])),chronological=ms.slice().sort(compareMatches).map(m=>byId.get(String(m.id))),latest=chronological.slice(-state.n),previous=chronological.slice(-2*state.n,-state.n);\n"
+  },
+  {
+    "active": " const list=$('v156-select-matches'),summary=$('v156-selected-total'),positions=new Map(ms.map((m,i)=>[String(m.id),i])),chosen=new Set(positions.keys()),available=resolveSelection(candidates,null,state.order==='asc'?'asc':'desc');\n",
+    "original": " const list=$('v156-select-matches'),summary=$('v156-selected-total'),chosen=new Set(ms.map(m=>String(m.id))),available=resolveSelection(candidates,null,state.order==='asc'?'asc':'desc');\n"
+  },
+  {
+    "active": " if(list)list.innerHTML=`<thead><tr><th>Seleccionar</th><th>Fecha</th><th>Rival</th><th>Orden</th></tr></thead><tbody>${ordered.length?ordered.map(m=>{const id=String(m.id),i=positions.get(id)??-1,selected=i>=0;return `<tr><td><input type=\"checkbox\" data-v156-select=\"${esc(id)}\" aria-label=\"Seleccionar ${esc(m.opponent||'Rival')} ${esc(date(m))}\" ${selected?'checked':''}></td><td>${esc(date(m)||'—')}</td><td>${esc(m.opponent||'Rival')}</td><td>${selected?`${i+1} <button type=\"button\" class=\"v156-table-link\" data-v156-move=\"${esc(id)}\" data-direction=\"-1\" aria-label=\"Subir partido\" ${i===0?'disabled':''}>↑</button> <button type=\"button\" class=\"v156-table-link\" data-v156-move=\"${esc(id)}\" data-direction=\"1\" aria-label=\"Bajar partido\" ${i===ms.length-1?'disabled':''}>↓</button>`:'—'}</td></tr>`}).join(''):'<tr><td colspan=\"4\">Sin partidos disponibles.</td></tr>'}</tbody>`;\n",
+    "original": " if(list)list.innerHTML=`<thead><tr><th>Seleccionar</th><th>Fecha</th><th>Rival</th><th>Orden</th></tr></thead><tbody>${ordered.length?ordered.map(m=>{const id=String(m.id),i=ms.findIndex(x=>String(x.id)===id),selected=i>=0;return `<tr><td><input type=\"checkbox\" data-v156-select=\"${esc(id)}\" aria-label=\"Seleccionar ${esc(m.opponent||'Rival')} ${esc(date(m))}\" ${selected?'checked':''}></td><td>${esc(date(m)||'—')}</td><td>${esc(m.opponent||'Rival')}</td><td>${selected?`${i+1} <button type=\"button\" class=\"v156-table-link\" data-v156-move=\"${esc(id)}\" data-direction=\"-1\" aria-label=\"Subir partido\" ${i===0?'disabled':''}>↑</button> <button type=\"button\" class=\"v156-table-link\" data-v156-move=\"${esc(id)}\" data-direction=\"1\" aria-label=\"Bajar partido\" ${i===ms.length-1?'disabled':''}>↓</button>`:'—'}</td></tr>`}).join(''):'<tr><td colspan=\"4\">Sin partidos disponibles.</td></tr>'}</tbody>`;\n"
+  },
+  {
+    "active": "function render(){ensure();if(!$('v156-history'))return;const cache=new Map(),{candidates,matches:ms,rows,latest,previous,total,latestStats:b,previousStats:a}=selected(cache);state.lastRows=rows;renderSelection(candidates,ms,total);\n",
+    "original": "function render(){ensure();if(!$('v156-history'))return;const {candidates,matches:ms,rows,latest,previous,total,latestStats:b,previousStats:a}=selected();state.lastRows=rows;renderSelection(candidates,ms,total);\n"
+  },
+  {
+    "active": " if(rot){const list=!state.player&&state.team==='ours'?rotationBlocks(previous,latest,ms,cache):[];rot.innerHTML=state.team==='opponent'?'<div class=\"v156-empty\">Rotaciones de referencia del equipo seleccionado: pendientes de integración.</div>':state.player?'<div class=\"v156-empty\">El análisis por rotaciones se calcula a nivel de equipo. Selecciona «Equipo completo» para verlo.</div>':`<div class=\"v156-scroll\"><table><thead><tr><th>Rot.</th><th>K1 anterior</th><th>K1 reciente</th><th>Δ</th><th>G-P anterior</th><th>G-P reciente</th></tr></thead><tbody>${list.map(r=>`<tr><td><b>R${r.no}</b></td><td>${pct(r.a.so)} <span class=\"v156-sample\">${r.a.k1w}/${r.a.k1}</span></td><td>${pct(r.b.so)} <span class=\"v156-sample\">${r.b.k1w}/${r.b.k1}</span></td>${diffCell(r.a.so,r.b.so,true,r.a.k1,r.b.k1)}<td>${signed(r.a.gp)}</td><td>${signed(r.b.gp)}</td></tr>`).join('')}</tbody></table></div>`}\n",
+    "original": " if(rot){const list=!state.player&&state.team==='ours'?rotationBlocks(previous,latest):[];rot.innerHTML=state.team==='opponent'?'<div class=\"v156-empty\">Rotaciones de referencia del equipo seleccionado: pendientes de integración.</div>':state.player?'<div class=\"v156-empty\">El análisis por rotaciones se calcula a nivel de equipo. Selecciona «Equipo completo» para verlo.</div>':`<div class=\"v156-scroll\"><table><thead><tr><th>Rot.</th><th>K1 anterior</th><th>K1 reciente</th><th>Δ</th><th>G-P anterior</th><th>G-P reciente</th></tr></thead><tbody>${list.map(r=>`<tr><td><b>R${r.no}</b></td><td>${pct(r.a.so)} <span class=\"v156-sample\">${r.a.k1w}/${r.a.k1}</span></td><td>${pct(r.b.so)} <span class=\"v156-sample\">${r.b.k1w}/${r.b.k1}</span></td>${diffCell(r.a.so,r.b.so,true,r.a.k1,r.b.k1)}<td>${signed(r.a.gp)}</td><td>${signed(r.b.gp)}</td></tr>`).join('')}</tbody></table></div>`}\n"
+  },
+  {
+    "active": " const sorted=ps.map(p=>({p,a:aggregate(prevM.map(m=>stats(m,p.key,'ours',cache))),b:aggregate(latestM.map(m=>stats(m,p.key,'ours',cache)))})).filter(x=>x.a.actions||x.b.actions).sort((x,y)=>y.b.gp-x.b.gp||y.b.actions-x.b.actions).slice(0,25);\n",
+    "original": " const sorted=ps.map(p=>({p,a:aggregate(prevM.map(m=>stats(m,p.key))),b:aggregate(latestM.map(m=>stats(m,p.key)))})).filter(x=>x.a.actions||x.b.actions).sort((x,y)=>y.b.gp-x.b.gp||y.b.actions-x.b.actions).slice(0,25);\n"
+  },
+  {
+    "active": "function rotationBlocks(previous,latest,ms,cache){\n const prevIds=new Set(previous.map(x=>x.id)),nowIds=new Set(latest.map(x=>x.id)),empty=()=>({k1:0,k1w:0,gp:0}),out=Array.from({length:6},(_,i)=>({no:i+1,a:empty(),b:empty()}));\n for(const m of ms){const id=String(m.id),side=prevIds.has(id)?'a':nowIds.has(id)?'b':null;if(!side)continue;\n  for(const r of readRallies(m,'ours',readMatch(m,'ours',cache))){const no=Number(r.r.rotationBefore);if(!Number.isInteger(no)||no<1||no>6)continue;const x=out[no-1][side];x.gp+=r.win===true?1:-1;if(r.phase==='K1'){x.k1++;x.k1w+=r.win===true?1:0}}\n }return out.map(r=>({...r,a:{...r.a,so:percentage(r.a.k1w,r.a.k1)},b:{...r.b,so:percentage(r.b.k1w,r.b.k1)}}));\n}\n",
+    "original": "function rotationBlocks(previous,latest){const b=B();function agg(ms,no){const x={k1:0,k1w:0,gp:0};ms.forEach(m=>{let rs=[];try{rs=arr(b?.rallies?.(m,'ours',false))}catch(_){}rs.filter(r=>knownPhase(r)&&Number(r.r.rotationBefore)===no).forEach(r=>{x.gp+=r.win===true?1:-1;if(r.phase==='K1'){x.k1++;x.k1w+=r.win===true?1:0}})});return {...x,so:percentage(x.k1w,x.k1)}}const prevIds=new Set(previous.map(x=>x.id)),nowIds=new Set(latest.map(x=>x.id));const all=scoped();return Array.from({length:6},(_,i)=>{const no=i+1;return {no,a:agg(all.filter(m=>prevIds.has(String(m.id))),no),b:agg(all.filter(m=>nowIds.has(String(m.id))),no)}})}\n"
+  },
+  {
+    "active": " let pending=null;document.addEventListener('vc:matchstatechange',()=>{if(!$('v156-history')?.classList.contains('active'))return;clearTimeout(pending);pending=setTimeout(()=>{pending=null;if($('v156-history')?.classList.contains('active'))renderWrapper()},150)});\n",
+    "original": " document.addEventListener('vc:matchstatechange',()=>{if($('v156-history')?.classList.contains('active'))setTimeout(renderWrapper,150)});\n"
+  }
+]
