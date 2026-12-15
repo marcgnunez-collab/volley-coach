@@ -261,5 +261,6 @@
  "vc21174-report-output.test.cjs",
  "vc21175-report-integration.test.cjs",
  "vc21180-historical-analysis.test.cjs",
- "vc211811-video-architecture.test.cjs"
+ "vc211811-video-architecture.test.cjs",
+ "vc211812-video-core.test.cjs"
 ]
