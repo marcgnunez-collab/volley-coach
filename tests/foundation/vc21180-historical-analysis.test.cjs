@@ -328,7 +328,7 @@ test('native video review ignores stale recording reads, mismatched IDs and supe
 });
 
 test('real Chromium: historical video selector opens the native match before navigation, preserves worksheet and rejects stale selections',{skip:!browser,timeout:90000},async()=>{let driver;try{
- const ms=[identifiedMatch(11,'2026-01-01','Rival A',['#']),identifiedMatch(12,'2026-02-01','Rival B',['='])];ms[0].video={source:'local.mp4',syncOffset:0};
+ const ms=[identifiedMatch(11,'2026-01-01','Rival A',['#']),identifiedMatch(12,'2026-02-01','Rival B',['='])];ms[0].video={source:'local.mp4',syncOffset:0};for(const m of ms)for(const r of m.sets[0].rallies)r.actions.forEach((a,i)=>{a.id=i+1;a.code='M'+m.id+'A'+i;});
  const fixtureDOM='<div id="v151-season-root"><nav class="v151-tabs"></nav></div><div id="scout-analysis"><div id="vc157-studio"><button id="vc157-official">PDF</button><div class="vc157-toolbar"><div class="vc157-filterbar"><select id="vc157-match"><option>11</option></select><button id="vc157-refresh-matches">refresh</button></div></div></div></div>'+read('src/features/video/views/hub.html');
  const hub=read('038-v780-match-video-hub-module.js');
  const setup=`(()=>{const q=s=>document.querySelector(s),calls=[];window.historyVideoCalls=calls;window.fixture.matches=${JSON.stringify(ms)};window.VC_SCOUT_VIDEO_BRIDGE.getMatches=()=>window.fixture.matches;window.VC_SCOUT_VIDEO_BRIDGE.getActiveId=()=>11;window.VC_ANALYSIS_MAIN_1937={selectContext:()=>({match:window.fixture.matches[0],team:'ours'})};window.v11Navigate=t=>{q('#scout-analysis').classList.toggle('active',t==='analysis');q('#scout-video-hub').classList.toggle('active',t==='video');if(t==='video'){calls.push(q('#v780-match').value);window.v780Open()}};window.VC_VIDEO_WORKSPACE={openAnalysis:()=>calls.push('analysis')};})();`;
@@ -338,4 +338,21 @@ test('real Chromium: historical video selector opens the native match before nav
  assert.equal(await driver.evaluate('window.VC_V156_HISTORY.analysisContext().matches.length'),2);
  await driver.evaluate("window.v11Navigate('analysis'); true");await driver.until("!!document.querySelector('[data-vc211810-match]')");
  const returned=await driver.evaluate(`(()=>{const q=s=>document.querySelector(s);q('[data-vc193194-group="reports"]').click();q('[data-vc19310-space="worksheets"]').click();return q('[data-cell="C2"]').textContent;})()`);assert.equal(returned,'1');
+ const action=await driver.evaluate(`(()=>{const q=s=>document.querySelector(s),ok=(v,label)=>{if(!v)throw Error(label)};q('[data-vc193194-group="review"]').click();const filter=q('[data-vc211828-filter="match"]');filter.value='11';filter.dispatchEvent(new Event('change',{bubbles:true}));const skill=q('[data-vc211828-filter="skill"]');skill.value='A';skill.dispatchEvent(new Event('change',{bubbles:true}));const b=q('[data-vc211828-action]');ok(b&&!b.disabled,'native contact');ok(document.querySelectorAll('[data-vc211828-action]').length===1,'filter');const original=b.dataset.vc211828Action;b.dataset.vc211828Action='forged';b.click();ok(q('#scout-analysis').classList.contains('active'),'forged key blocked');b.dataset.vc211828Action=original;const raw=window.fixture.matches[0].sets[0].rallies[0].actions[2];raw.code='edited';b.click();ok(q('#scout-analysis').classList.contains('active'),'edited contact blocked');raw.code='M11A2';let selected='',played=0;const api=window.VC_VIDEO_REVIEW_API,select=api.select;api.select=k=>{selected=k;select(k)};api.play=()=>played++;b.click();return {selected,played,match:q('#v780-match').value,calls:window.historyVideoCalls};})()`);assert.equal(action.selected,'a:1:100:3');assert.equal(action.played,0);assert.equal(action.match,'11');assert.deepEqual(action.calls,['12','analysis','11','analysis']);
  }finally{driver?.close();}});
+
+test('historical action catalogue preserves match identity and filters; ambiguous native keys are never offered',()=>{
+ const a=identifiedMatch(11,'2026-01-01','A',Array(35).fill('#')),b=identifiedMatch(12,'2026-02-01','<B>',['=']);
+ for(const m of [a,b])for(const r of m.sets[0].rallies)r.actions.forEach((v,i)=>{v.id=i+1;v.code=`${m.id}:${r.id}:${i}`;});
+ const ctx={historical:true,team:'ours',scopeKey:'club-A',matches:[b,a]},before=JSON.stringify(ctx),p=analysis.historicalProjection(engine,ctx),rows=analysis.historicalActionRows(ctx,p);
+ assert.equal(rows.length,74);assert.equal(rows[0].matchId,'12');assert.equal(rows[3].matchId,'11');assert.equal(rows[0].nativeKey,rows[3].nativeKey);assert.notEqual(rows[0].key,rows[3].key);
+ const first=analysis.historicalActionPage(rows),last=analysis.historicalActionPage(rows,{page:99});assert.equal(first.rows.length,60);assert.equal(last.rows.length,14);assert.equal(last.page,1);
+ assert.equal(analysis.historicalActionPage(rows,{match:'12',skill:'A'}).rows.length,1);
+ const rotated={...ctx,referenceRotation:'3'};assert.equal(analysis.historicalActionRows(rotated,analysis.historicalProjection(engine,rotated)).length,2);
+ const html=analysis.historicalVideoView(ctx,p,{VC_VIDEO_REVIEW_API:{openMatch(){},timeline(){},select(){}}});assert.match(html,/&lt;B&gt;/);assert.doesNotMatch(html,/<B>/);assert.equal((html.match(/data-vc211828-action=/g)||[]).length,60);assert.equal(JSON.stringify(ctx),before);
+ // The duplicate sits outside the historical team filter but shares the same native key.
+ b.sets[0].rallies[0].actions[0].id=b.sets[0].rallies[0].actions[1].id;
+ const duplicate=analysis.historicalActionRows(ctx,analysis.historicalProjection(engine,ctx));assert.equal(duplicate[0].nativeKey,null);
+ b.sets[0].rallies[0].actions[0].id=1;b.liveRally={id:100,actions:[{id:2}]};b.currentSet=1;
+ assert.equal(analysis.historicalActionRows(ctx,analysis.historicalProjection(engine,ctx))[0].nativeKey,null);
+});

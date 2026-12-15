@@ -1,0 +1,46 @@
+[
+  {
+    "active": "}catch(error){const message=error.message||'No se pudo abrir la acción.';setStatus(message);if(!view.classList.contains('active'))win.alert?.(message);}finally",
+    "original": "}catch(error){setStatus(error.message||'No se pudo abrir la acción.');}finally"
+  },
+  {
+    "active": "rows[0].team!==fresh.team||rows[0].skill!==target.skill||val(rows[0].a?.code)!==target.code)",
+    "original": "rows[0].team!==fresh.team||rows[0].skill!==target.skill)"
+  },
+  {
+    "active": "historicalRallyTarget,historicalVideoRows,historicalActionRows,historicalActionPage,historicalVideoView,",
+    "original": "historicalRallyTarget,historicalVideoRows,historicalVideoView,"
+  },
+  {
+    "active": "state.historicalRotation=/^[1-6]$/.test(t.value)?t.value:'';historicalVideoState.page=0;paint();",
+    "original": "state.historicalRotation=/^[1-6]$/.test(t.value)?t.value:'';paint();"
+  },
+  {
+    "active": "   if(historicalVisible){if(state.space==='video'&&node?.contains(t)&&['match','skill'].includes(t.dataset?.vc211828Filter)){const k=t.dataset.vc211828Filter;historicalVideoState[k]=t.value;historicalVideoState.page=0;paint();node.querySelector(`[data-vc211828-filter=\"${k}\"]`)?.focus({preventScroll:true});return;}if(state.space==='worksheets'",
+    "original": "   if(historicalVisible){if(state.space==='worksheets'"
+  },
+  {
+    "active": "    if(state.space==='video'&&b.dataset.vc211828Page!==undefined){\n     const p=historicalActionPage(historicalActionRows(ctx,projection),historicalVideoState);historicalVideoState.page=Math.max(0,Math.min(p.pages-1,p.page+(b.dataset.vc211828Page==='next'?1:-1)));paint();return;\n    }\n    if(state.space==='video'&&b.dataset.vc211828Action!==undefined){\n     const fresh=win.VC_V156_HISTORY?.analysisContext?.();\n     if(!fresh||JSON.stringify([fresh.scopeKey,fresh.team,fresh.matches.map(m=>String(m.id))])!==historicalIdentity){setStatus('La selección histórica ha cambiado. Actualiza la vista.');return;}\n     try{const context={...fresh,referenceRotation:ctx.referenceRotation},next=historicalProjection(win.VC_DATA_ENGINE_1938,context,{includePlayers:false}),key=b.dataset.vc211828Action;\n      const previous=historicalActionPage(historicalActionRows(ctx,projection),historicalVideoState).rows.filter(r=>r.key===key),candidates=historicalActionPage(historicalActionRows(context,next),historicalVideoState).filtered.filter(r=>r.key===key);\n      if(previous.length!==1||candidates.length!==1||!candidates[0].nativeKey||JSON.stringify(previous[0])!==JSON.stringify(candidates[0]))throw Error('La acción original ha cambiado o su identificador no es único. Actualiza la vista.');\n      const target=candidates[0],player=win.VC_VIDEO_REVIEW_API;\n      if(typeof player?.openMatch!=='function'||typeof player?.timeline!=='function'||typeof player?.select!=='function')throw Error('Video Review no disponible.');\n      historicalVideoVisit=true;if(!player.openMatch(target.matchId))throw Error('No se pudo abrir el partido original.');\n      const rows=arr(player.timeline()).filter(r=>r.key===target.nativeKey);\n      if(rows.length!==1||rows[0].type!=='action'||rows[0].live||rows[0].team!==fresh.team||rows[0].skill!==target.skill)throw Error('La acción ya no está disponible en Video Review.');\n      player.select(target.nativeKey);\n     }catch(error){setStatus(error.message||'No se pudo abrir la acción.');}finally{if(view.classList.contains('active'))historicalVideoVisit=false;}return;\n    }\n    if(state.space==='video'&&b.dataset.vc211810Match!==undefined){",
+    "original": "    if(state.space==='video'&&b.dataset.vc211810Match!==undefined){"
+  },
+  {
+    "active": "historicalVideoView(ctx,projection,win,historicalVideoState):state.space",
+    "original": "historicalVideoView(ctx,projection,win):state.space"
+  },
+  {
+    "active": "state.historicalRotation='';historicalChartState=null;historicalWorksheetState=null;historicalVideoState={};}",
+    "original": "state.historicalRotation='';historicalChartState=null;historicalWorksheetState=null;}"
+  },
+  {
+    "active": "let historicalChartState=null,historicalWorksheetState=null,historicalVideoState={};",
+    "original": "let historicalChartState=null,historicalWorksheetState=null;"
+  },
+  {
+    "active": "${ready?'':'<p class=\"vc19310-note\">Video Review no está disponible.</p>'}</section>${historicalActionView(ctx,projection,win,state)}`;",
+    "original": "${ready?'':'<p class=\"vc19310-note\">Video Review no está disponible.</p>'}</section>`;"
+  },
+  {
+    "active": " // Match-local native keys are never concatenated into a cross-match clock.\n // Index the complete raw match, including the live rally, to detect ambiguous\n // keys even when the historical filters hide one of the duplicates.\n function historicalActionRows(context,projection){\n  const matches=new Map(),counts=new Map();\n  for(const m of context.matches){const id=val(m.id);if(!id||matches.has(id))throw Error('Identidad de partido ambigua');matches.set(id,m);const keys=new Map();counts.set(id,keys);\n   const add=(set,r)=>{for(const a of arr(r?.actions)){const k=`a:${set}:${r.id}:${a?.id}`;keys.set(k,(keys.get(k)||0)+1);}};\n   for(const set of arr(m.sets))for(const r of arr(set?.rallies))add(set.number,r);\n   if(m.liveRally)add(m.currentSet,m.liveRally);\n  }\n  const result=[];\n  for(const c of arr(projection?.base?.contacts)){const m=matches.get(c.matchId),src=c.source,set=m?.sets?.[src?.setIndex],r=set?.rallies?.[src?.rallyIndex],a=r?.actions?.[src?.actionIndex];\n   const nativeKey=`a:${set?.number}:${r?.id}:${a?.id}`;\n   const valid=!!(a&&r&&val(r.id)&&val(a.id)&&src?.stableId&&src.matchId===c.matchId&&val(a.id)===c.nativeId&&a.team===c.team&&val(a.skill).toUpperCase()===c.skill&&val(set.number)===val(c.set)&&counts.get(c.matchId)?.get(nativeKey)===1);\n   result.push({key:c.key,matchId:c.matchId,date:val(m?.date),opponent:val(m?.opponent),set:c.set,rally:c.rallyIndex,code:c.code,skill:c.skill,evaluation:c.evaluation,player:c.player,marked:c.video,clocked:c.scoutMs!=null&&Number.isFinite(c.scoutMs)&&c.scoutMs>=0,nativeKey:valid?nativeKey:null});\n  }return result;\n }\n const HISTORICAL_VIDEO_PAGE=60;\n function historicalActionPage(rows,state={}){\n  const skill=Object.hasOwn(SKILLS,state.skill)?state.skill:'',match=val(state.match),filtered=rows.filter(r=>(!skill||r.skill===skill)&&(!match||r.matchId===match));\n  const pages=Math.max(1,Math.ceil(filtered.length/HISTORICAL_VIDEO_PAGE)),page=Math.min(pages-1,Math.max(0,Number.isSafeInteger(state.page)?state.page:0));\n  return {filtered,page,pages,rows:filtered.slice(page*HISTORICAL_VIDEO_PAGE,(page+1)*HISTORICAL_VIDEO_PAGE)};\n }\n function historicalActionView(ctx,projection,win,state={}){\n  const all=historicalActionRows(ctx,projection),p=historicalActionPage(all,state),ready=typeof win.VC_VIDEO_REVIEW_API?.openMatch==='function'&&typeof win.VC_VIDEO_REVIEW_API?.timeline==='function'&&typeof win.VC_VIDEO_REVIEW_API?.select==='function';\n  const options=(entries,selected)=>entries.map(([id,label])=>`<option value=\"${esc(id)}\"${id===selected?' selected':''}>${esc(label)}</option>`).join('');\n  return `<section class=\"vc19310-panel\"><div class=\"vc19310-panelhead\"><strong>ACCIONES HISTÓRICAS · VIDEO REVIEW</strong><span>${p.filtered.length} / ${all.length} acciones</span></div><p class=\"vc19310-note\">Orden de partidos seleccionado y orden original de scouting. Los tiempos pertenecen a cada partido, no a una grabación conjunta. Abrir acción selecciona su código original, sin iniciar la reproducción; comprueba el archivo y la sincronización en Video Review.</p><div class=\"vc-ds-actions\"><label>Partido <select data-vc211828-filter=\"match\">${options([['','Todos'],...ctx.matches.map(m=>[val(m.id),[m.date,m.opponent||m.id].filter(Boolean).join(' · ')])],val(state.match))}</select></label><label>Fundamento <select data-vc211828-filter=\"skill\">${options(skillOptions,state.skill||'')}</select></label><button type=\"button\" data-vc211828-page=\"prev\"${p.page===0?' disabled':''}>Anterior</button><span>${p.page+1} / ${p.pages}</span><button type=\"button\" data-vc211828-page=\"next\"${p.page+1>=p.pages?' disabled':''}>Siguiente</button></div><div class=\"vc19310-scroll vc-ds-table-scroll\"><table class=\"vc-ds-table\"><thead><tr><th>Partido</th><th>Set</th><th>Rally</th><th>Código</th><th>Fundamento</th><th>Jugador</th><th>Referencia</th><th>Vídeo</th></tr></thead><tbody>${p.rows.map(r=>`<tr><th>${esc([r.date,r.opponent||r.matchId].filter(Boolean).join(' · '))}</th><td>${esc(r.set)}</td><td>${esc(r.rally)}</td><td>${esc(r.code||'—')}</td><td>${esc(SKILLS[r.skill]||'—')} ${esc(r.evaluation||'')}</td><td>${esc(r.player||'—')}</td><td>${r.marked?'Marca vídeo':r.clocked?'Reloj scouting':'Sin tiempo registrado'}</td><td><button type=\"button\" data-vc211828-action=\"${esc(r.key)}\"${ready&&r.nativeKey?'':' disabled'}>${r.nativeKey?'Abrir acción':'ID no verificable'}</button></td></tr>`).join('')||'<tr><td colspan=\"8\">Sin acciones en esta selección.</td></tr>'}</tbody></table></div></section>`;\n }\n function historicalVideoView(ctx,projection,win,state={}){",
+    "original": " function historicalVideoView(ctx,projection,win){"
+  }
+]
