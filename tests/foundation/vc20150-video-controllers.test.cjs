@@ -99,3 +99,17 @@ test('canonical controllers are the exact code used in the classic browser works
  }
  assert.doesNotMatch(component,/VC_VIDEO_(?:CAPTURE|REVIEW|WORKSPACE|PRESENTATION)_CONTROLLER \*\//);
 });
+
+test('native review selection is mirrored without a seek, catalogue read or DOM replacement; filters and source changes clear old highlights',async()=>{
+ const f=fixture(),{normalizeMarkers,clipTime,createVideoTimelineRevision}=await moduleApi('timeline-markers'),{createVideoReviewController}=await moduleApi('review-controller');
+ const d={videoLoaded:true,mediaType:'local',match:1,sourceEpoch:1,sourceKey:'file:a',duration:100,syncOffset:0,selectedKey:''};let reads=0;
+ const rows=[{key:'a',skill:'A',label:'Attack',range:{center:7}},{key:'b',skill:'S',label:'Serve',range:{center:30}}];
+ f.root.v780Diagnostics=()=>d;f.root.VC_VIDEO_REVIEW_API={timeline:()=>{reads++;return rows},rangeForRow:x=>x.range,rangeForKey:key=>rows.find(x=>x.key===key)?.range,play:key=>{f.calls.push(key);d.selectedKey=key;return true}};
+ const a=createVideoReviewController({...f,doc:{createElement:()=>node()},normalizeMarkers,clipTime,renderTimelineIfChanged:createVideoTimelineRevision()});
+ const rail=f.$('vc183-marker-rail'),list=f.$('vc183-marker-list'),status=f.$('vc183-mark-selected');a.drawTimeline();
+ const first=list.children[0],ra=rail.children[0];d.selectedKey='a';a.syncTimeline();assert.equal(ra.attrs['aria-current'],'true');assert.equal(list.children[1].attrs['aria-current'],'true');assert.match(status.textContent,/Attack/);assert.equal(reads,1);assert.deepEqual(f.calls,[]);
+ assert.equal(a.openMarker('b'),true);assert.deepEqual(f.calls,['b']);assert.equal(ra.attrs['aria-current'],undefined);assert.equal(first.attrs['aria-current'],'true');assert.equal(list.children[0],first);assert.equal(reads,1);
+ f.$('vc183-mark-filter').value='ataque';a.drawTimeline();assert.equal(first.attrs['aria-current'],undefined);assert.match(status.textContent,/sin marca visible/);
+ f.root.VC_VIDEO_REVIEW_API.play=()=>false;assert.equal(a.openMarker('a'),false);assert.equal(d.selectedKey,'b');
+ d.selectedKey='a';a.syncTimeline();const old=list.children[0];assert.equal(old.attrs['aria-current'],'true');d.videoLoaded=false;a.syncTimeline();assert.equal(old.attrs['aria-current'],undefined);assert.match(status.textContent,/Ninguna/);
+});

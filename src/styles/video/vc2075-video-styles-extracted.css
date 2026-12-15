@@ -580,3 +580,7 @@
 #scout-video-hub.vc181-ready #vc181-seek[data-precise="true"]{background:repeating-linear-gradient(90deg,transparent 0,transparent calc(1.6667% - 1px),#7896bc calc(1.6667% - 1px),#7896bc 1.6667%);border-radius:0}
 #scout-video-hub.vc181-ready .vc181-scrub .vc181-zoom-range{grid-column:2;text-align:center;background:#176dcc;color:#fff;font-size:10px;font-weight:600;line-height:1.3}
 #scout-video-hub.vc181-ready .vc181-zoom-range[hidden]{display:none!important}
+
+/* V21.18.21: selection shared with the original review table. */
+#scout-video-hub.vc183-ready .vc183-marker-row[aria-current="true"]{border-color:#176dcc;background:#e1edfc;box-shadow:inset 3px 0 #176dcc}
+#scout-video-hub.vc183-ready .vc183-rail-marker[aria-current="true"]{outline:2px solid #17365d;outline-offset:2px;z-index:2}

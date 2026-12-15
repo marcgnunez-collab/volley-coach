@@ -46,7 +46,7 @@ test('V20.7.5 moves the exact 69,201-byte video stylesheet out of index.html',()
  assert.equal(Buffer.byteLength(styleSource),69201);
  assert.equal(crypto.createHash('sha256').update(styleSource).digest('hex'),'d815093912c7aa343cd8906ae4b02db5b8131e129c76b78a9cd92de8d6f204d7');
  assert.ok(!html.includes('<style id="vc1843-embedded-video-styles"'));
- assert.match(html,/<link id="vc1843-embedded-video-styles" rel="stylesheet" href="\.\/vc2075-video-styles-extracted\.css\?v=20\.7\.5&amp;ui=21\.18\.18" data-vc-ui="V18\.4\.3">/);
+ assert.match(html,/<link id="vc1843-embedded-video-styles" rel="stylesheet" href="\.\/vc2075-video-styles-extracted\.css\?v=20\.7\.5&amp;ui=21\.18\.21" data-vc-ui="V18\.4\.3">/);
  assert.ok(Buffer.byteLength(html)<1780000,'HTML is at least 57 KB smaller than V20.7.4');
  assert.ok(sw.includes(`'./${styleFile}'`));
 });

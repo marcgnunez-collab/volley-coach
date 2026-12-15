@@ -94,7 +94,7 @@ export function verifyInlineRuntime(){
  const trainingCoreTag='<script id="core-training-v150-monolithic"';
  assert.ok(restored.includes(trainingMenuTag+trainingCoreTag),'training menu must load immediately before the native training core');
  restored=restored.replace(trainingMenuTag,'');
- const videoWorkspaceRevised='./162-vc1830-video-workspaces.js?v=18.4.3&amp;rev=21.18.20';
+ const videoWorkspaceRevised='./162-vc1830-video-workspaces.js?v=18.4.3&amp;rev=21.18.21';
  assert.equal(restored.split(videoWorkspaceRevised).length,2,'one revised video workspace loader');
  restored=restored.replace(videoWorkspaceRevised,'./162-vc1830-video-workspaces.js?v=18.4.3&amp;rev=20.7.15');
  const workflowRevised='./226-vc2040-training-pro-workflow.js?v=20.4.0&amp;rev=20.10.2';
@@ -114,8 +114,8 @@ export function verifyInlineRuntime(){
   ['./inline-styles-03.css?v=20.7.37&amp;ui=21.4.9','./inline-styles-03.css?v=20.7.37'],
   ['./vc2071-global-reliability-unified.css?v=20.7.1&amp;ui=21.4.9','./vc2071-global-reliability-unified.css?v=20.7.1'],
   ['./vc2071-professional-workspaces-unified.css?v=20.7.1&amp;rev=21.4.9','./vc2071-professional-workspaces-unified.css?v=20.7.1'],
- ['./vc2075-video-styles-extracted.css?v=20.7.5&amp;ui=21.18.18','./vc2075-video-styles-extracted.css?v=20.7.5'],
- ['./038-v780-match-video-hub-module.js?v=19.3.15&amp;review=21.18.17','./038-v780-match-video-hub-module.js?v=19.3.15'],
+ ['./vc2075-video-styles-extracted.css?v=20.7.5&amp;ui=21.18.21','./vc2075-video-styles-extracted.css?v=20.7.5'],
+ ['./038-v780-match-video-hub-module.js?v=19.3.15&amp;review=21.18.21','./038-v780-match-video-hub-module.js?v=19.3.15'],
   ['./vc2075-analysis-ui-unified.js?v=20.7.5&amp;rev=21.4.2&amp;worksheet=21.17.3&amp;historical=21.18.10','./vc2075-analysis-ui-unified.js?v=20.7.5'],
   ['./vc193161-distribution-intelligence.css?v=19.3.19.3&amp;rev=21.3.0','./vc193161-distribution-intelligence.css?v=19.3.19.3'],
   ['./vc2075-review-tools-unified.js?v=20.7.5&amp;rev=20.7.26&amp;worksheet=21.17.3','./vc2075-review-tools-unified.js?v=20.7.5&amp;rev=20.7.26'],

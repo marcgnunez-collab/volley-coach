@@ -80,3 +80,28 @@ test('real Chromium: snapshot exports the decoded local frame as a correctly siz
  assert.deepEqual(result.result.value,['image/png',16,16,'volley-coach-0s.png',1]);
  }finally{driver?.close()}
 });
+
+test('native review reports successful and rejected play commands and scopes selection to team and match',()=>{
+ const f=fixture(),api=f.window.VC_VIDEO_REVIEW_API,key='a:1:1:1';
+ assert.equal(api.play('missing'),false);assert.equal(api.play('a:1:1:5'),false);assert.equal(api.play(key),true);assert.equal(f.window.v780Diagnostics({includeRows:false}).selectedKey,key);
+ const time=f.player.currentTime;api.select('a:1:1:2');assert.equal(f.player.currentTime,time);assert.equal(f.window.v780Diagnostics({includeRows:false}).selectedKey,'a:1:1:2');
+ f.setScope('other');f.api.state.fileScope='other';assert.equal(f.window.v780Diagnostics({includeRows:false}).selectedKey,'');
+ f.elements['v780-match'].value='2';f.api.state.fileMatchId=2;assert.equal(f.window.v780Diagnostics({includeRows:false}).selectedKey,'');
+});
+
+test('real Chromium: original review table and precision marks share selection and native playback',{skip:!browser,timeout:60000},async()=>{
+ const path=require('node:path'),root=path.resolve(__dirname,'../..'),html=fs.readFileSync(path.join(root,'src/features/video/views/hub.html'),'utf8');
+ const modules=['timeline-markers','review-controller'].map(n=>fs.readFileSync(path.join(root,'src/features/video/runtime',n+'.mjs'),'utf8').replace(/^export function /gm,'function ')).join('\n');
+ const workspace=fs.readFileSync(path.join(root,'legacy-src/workspaces/video/162-vc1830-video-workspaces.js.part'),'utf8');
+ assert.match(workspace,/studio\.addEventListener\('vc-video-review-selection',\(\)=>\{if\(state\.screen==='revision'\)syncTimeline\(\)\}\)/);
+ let driver;try{
+  driver=await launch();await driver.until('!!document.body');
+  const code=source.replace(/\}\)\(\);\s*$/,'window.__test={state};})();');
+  await driver.evaluate(`(()=>{document.body.innerHTML=${JSON.stringify(html)};const m={id:1,video:{syncOffset:0},sets:[{number:1,rallies:[{id:1,actions:[{id:1,skill:'A',scoutMs:300,code:'A#'},{id:2,skill:'S',scoutMs:1100,code:'S+'}]}]}]};window.VC_SCOUT_VIDEO_BRIDGE={getMatches:()=>[m],getActiveId:()=>1,getTeamId:()=>'club'};${code}\n${modules}\nconst $=id=>document.getElementById(id),studio=$('scout-video-hub');studio.classList.add('active');const section=document.createElement('section');section.innerHTML='<div id="vc183-marker-rail"></div><p id="vc183-mark-selected"></p><div id="vc183-marker-list"></div>';studio.append(section);const review=createVideoReviewController({root:window,doc:document,state:{markers:[]},$,feedback:()=>{},normalizeMarkers,clipTime,renderTimelineIfChanged:createVideoTimelineRevision()});studio.addEventListener('vc-video-review-selection',()=>review.syncTimeline());studio.addEventListener('vc-video-review-catalogue',()=>review.drawTimeline());section.addEventListener('click',e=>{const b=e.target.closest('[data-vc183-key]');if(b)review.openMarker(b.dataset.vc183Key)});window.review=review;const v=$('v780-player-video');v.muted=true;v.src='data:video/webm;base64,${webm}';Object.assign(window.__test.state,{fileMatchId:1,fileScope:'club'});return true})()`);
+  await driver.until("document.querySelector('#v780-player-video').readyState>=2",10000);
+  await driver.evaluate(`review.drawTimeline();v780Select('a:1:1:1');true`);
+  assert.equal(await driver.evaluate(`document.querySelector('#v780-player-video').paused&&document.querySelector('#vc183-marker-list [aria-current="true"]').dataset.vc183Key==='a:1:1:1'&&document.querySelector('#v780-timeline .selected').dataset.key==='a:1:1:1'`),true);
+  await driver.evaluate(`document.querySelector('#vc183-marker-list [data-vc183-key="a:1:1:2"]').click();true`);
+  assert.equal(await driver.evaluate(`document.querySelector('#v780-timeline .selected').dataset.key==='a:1:1:2'&&document.querySelector('#vc183-marker-rail [aria-current="true"]').dataset.vc183Key==='a:1:1:2'&&document.querySelectorAll('#vc183-marker-list [aria-current="true"]').length===1`),true);
+ }finally{driver?.close()}
+});
