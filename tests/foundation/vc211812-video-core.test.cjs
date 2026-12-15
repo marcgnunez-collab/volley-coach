@@ -7,7 +7,7 @@ function fixture(){
  const listeners={},timeouts=new Map(),cleared=[],alerts=[],player={src:'blob:test',duration:100,currentTime:0,paused:true,ended:false,dataset:{},classList:{add(){},remove(){}},play(){this.paused=false;this.ended=false;return Promise.resolve()},pause(){this.paused=true},load(){},removeAttribute(){this.src=''},addEventListener(n,f){listeners[n]=f}};
  const elements={'v780-player-video':player,'v780-match':{value:'1'},'v780-playlist-state':{textContent:''}};
  const window={VC_SCOUT_VIDEO_BRIDGE:{getMatches:()=>[match,other],getActiveId:()=>1,getTeamId:()=>scope}},document={getElementById:id=>elements[id]||null,addEventListener(){},querySelectorAll:()=>[]};let id=0;
- vm.runInNewContext(source.replace(/\}\)\(\);\s*$/,'window.__test={state,sourceGuard,releaseVideo,startPlaylist,nextPlaylist,mediaEnded,mediaTick,finishSegment,timeline,playRow};})();'),{window,document,console,alert:x=>alerts.push(x),setTimeout:f=>{timeouts.set(++id,f);return id},clearTimeout:n=>{if(timeouts.has(n))cleared.push(timeouts.get(n));timeouts.delete(n)},clearInterval(){}});
+ vm.runInNewContext(source.replace(/\}\)\(\);\s*$/,'window.__test={state,sourceGuard,releaseVideo,startPlaylist,nextPlaylist,mediaEnded,mediaTick,finishSegment,timeline,playRow,openHistoricalBatch,playHistoricalBatch,closeHistoricalQueue};})();'),{window,document,console,Event,alert:x=>alerts.push(x),setTimeout:f=>{timeouts.set(++id,f);return id},clearTimeout:n=>{if(timeouts.has(n))cleared.push(timeouts.get(n));timeouts.delete(n)},clearInterval(){}});
  const api=window.__test;Object.assign(api.state,{fileMatchId:1,fileScope:scope});
  return {window,api,match,other,player,listeners,timeouts,cleared,alerts,elements,actions,rows:()=>api.timeline(match).filter(r=>r.type==='action'),setScope:x=>scope=x,run(){const entry=timeouts.entries().next().value;if(entry){timeouts.delete(entry[0]);entry[1]()}}};
 }
@@ -156,4 +156,23 @@ test('real Chromium: guided sync uses read-only draft, rejects reload and saves 
  await driver.evaluate(`document.querySelector('[data-vc1611-adjust="reset"]').click();true`);assert.equal(await driver.evaluate('VC_VIDEO_SYNC_ASSISTANT.diagnostics().offset'),-.3);
  await driver.evaluate(`document.querySelector('[data-vc1611-adjust=".05"]').click();click('vc1611-save');true`);assert.equal(await driver.evaluate('saves'),1);assert.equal(await driver.evaluate('m.video.syncOffset'),-.25);assert.equal(await driver.evaluate("document.getElementById('vc1611-save').disabled"),true);
  }finally{driver?.close()}
+});
+
+
+test('historical queue uses one native playlist, confirms each match and refuses the wrong source or changed action',()=>{
+ const f=fixture(),{window:w,api,match,other,player,elements}=f;
+ const sourceKey='local:one';match.video.sourceKey=sourceKey;other.video={sourceKey:'local:two',syncOffset:0};other.sets=[{number:1,rallies:[{id:1,actions:[{...f.actions[0]}]}]}];
+ const select=elements['v780-match'];select.options=[{value:'1'},{value:'2'}];elements['scout-video-hub']={classList:{contains:()=>true},dispatchEvent(){}};w.v11Navigate=()=>{};
+ const entry=a=>({key:`a:1:1:${a.id}`,code:'',skill:a.skill,evaluation:a.evaluation,team:a.team,scoutStamp:String(a.scoutMs)});
+ const plan={groups:[{matchId:'1',sourceKey,actions:f.actions.slice(0,2).map(entry)},{matchId:'2',sourceKey:'local:two',actions:other.sets[0].rallies[0].actions.map(entry)}],excluded:0};
+ Object.assign(api.state,{sourceKey,sourceStatus:'ready'});assert.equal(w.VC_VIDEO_REVIEW_API.prepareHistoricalQueue(plan),true);assert.equal(player.paused,true);assert.equal(api.playHistoricalBatch(),true);assert.equal(api.state.selectedKey,'a:1:1:1');
+ finish(f);f.run();assert.equal(api.state.selectedKey,'a:1:1:2');finish(f);f.run();assert.equal(select.value,'1');assert.equal(player.paused,true);assert.equal(api.state.playlist.length,0);
+ assert.equal(api.openHistoricalBatch(1),true);assert.equal(select.value,'2');assert.equal(api.playHistoricalBatch(),false);
+ Object.assign(api.state,{fileMatchId:2,fileScope:'club',sourceKey:'local:wrong',sourceStatus:'ready'});player.src='blob:wrong';assert.equal(api.playHistoricalBatch(),false);
+ Object.assign(api.state,{sourceKey:'local:two'});player.src='blob:two';assert.equal(api.playHistoricalBatch(),true);assert.equal(api.state.selectedKey,'a:1:1:1');api.closeHistoricalQueue();assert.equal(player.paused,true);assert.equal(api.state.historicalQueue,null);
+ // Fresh queue refuses edits and camera capture, not just wrong match IDs.
+ assert.equal(w.VC_VIDEO_REVIEW_API.prepareHistoricalQueue(plan),true);Object.assign(api.state,{fileMatchId:1,fileScope:'club',sourceKey,sourceStatus:'ready'});player.src='blob:one';f.actions[1].evaluation='=';assert.equal(api.playHistoricalBatch(),false);f.actions[1].evaluation='#';
+ w.liveDelayDiagnostics=()=>({running:true});assert.equal(api.playHistoricalBatch(),false);assert.equal(api.openHistoricalBatch(1),false);w.liveDelayDiagnostics=()=>({running:false});
+ assert.equal(api.playHistoricalBatch(),true);f.actions[1].evaluation='=';finish(f);f.run();assert.equal(api.state.playlist.length,0);assert.equal(player.paused,true);assert.equal(api.state.selectedKey,'a:1:1:1');
+ f.setScope('other');assert.equal(api.openHistoricalBatch(1),false);assert.equal(api.playHistoricalBatch(),false);
 });

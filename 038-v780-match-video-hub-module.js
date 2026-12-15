@@ -10,8 +10,8 @@ const arr=v=>Array.isArray(v)?v:[];
 const skillNames={S:'Saque',R:'Recepción',E:'Colocación',A:'Ataque',B:'Bloqueo',D:'Defensa',F:'Freeball',C:'Cobertura'};
 const state={
   objectUrl:null,file:null,fileMatchId:null,fileScope:null,selectedKey:'',selectionOwner:null,kind:'all',
-  stopAt:null,playlist:[],playlistIndex:-1,playlistName:'',playlistAdvance:null,
-  lastRows:[],loadedRecording:null,rotation:0,tv:false,
+  stopAt:null,playlist:[],playlistIndex:-1,playlistName:'',playlistAdvance:null,playlistPolicy:null,
+  lastRows:[],loadedRecording:null,rotation:0,tv:false,historicalQueue:null,
   mediaType:'local',youtubePlayer:null,youtubeId:null,youtubeUrl:'',
   youtubeReady:false,youtubeApiPromise:null,youtubeTicker:null,
   playheadCache:null,playheadKey:'',playheadScope:null,playheadNode:null,playingRowKey:null,playingRowNode:null,sourceEpoch:0,requestEpoch:0,sourceKey:null,sourceStatus:null,sourceRequest:null
@@ -47,7 +47,7 @@ function cancelPlaylistAdvance(){
   if(state.playlistAdvance!==null){clearTimeout(state.playlistAdvance);state.playlistAdvance=null;}
 }
 function clearPlaylist(){
-  cancelPlaylistAdvance();state.playlist=[];state.playlistIndex=-1;state.playlistName='';state.stopAt=null;
+  cancelPlaylistAdvance();state.playlist=[];state.playlistIndex=-1;state.playlistName='';state.playlistPolicy=null;state.stopAt=null;
   const label=$('v780-playlist-state');if(label)label.textContent='Ninguna playlist activa.';
 }
 // One completion path for local and YouTube media. Disarm before pausing;
@@ -669,6 +669,7 @@ function renderStatus(){
   if($('v780-sync-state'))$('v780-sync-state').textContent=x?.syncOffset==null?'Pendiente':'Sincronizado';
   if($('v780-sync-copy'))$('v780-sync-copy').textContent=x?.syncOffset==null?'—':`${x.syncOffset>=0?'+':''}${Number(x.syncOffset).toFixed(2)} s`;
   if($('v780-sync-title'))$('v780-sync-title').textContent=x?.syncOffset==null?'Vídeo todavía no sincronizado':`Sincronizado · offset ${x.syncOffset>=0?'+':''}${Number(x.syncOffset).toFixed(2)} s`;
+  renderHistoricalQueue();
 }
 function renderSelection(event='vc-video-review-selection'){
   const row=selectedRow(),t=$('v780-selected-title'),c=$('v780-selected-copy');
@@ -839,7 +840,7 @@ window.v780Open=function(){
   restoreRegisteredSource();
 };
 function resetReviewMatch(){releaseVideo();setSelectedKey('');state.rotation=0;if($('v781-rotation'))$('v781-rotation').value='';if($('v780-player'))$('v780-player').value='';}
-window.v780MatchChanged=function(){resetReviewMatch();populateFilters();renderAll();restoreRegisteredSource()};
+window.v780MatchChanged=function(){state.historicalQueue=null;renderHistoricalQueue();resetReviewMatch();populateFilters();renderAll();restoreRegisteredSource()};
 // Explicit native match selection before navigation: never open the previous
 // match's source as an intermediate step, and do not start playback.
 function openReviewMatch(id){
@@ -850,6 +851,57 @@ function openReviewMatch(id){
   if(previous!==id||sel.value!==id||(state.fileMatchId!=null&&(String(state.fileMatchId)!==id||state.fileScope!==reviewScope()))){resetReviewMatch();sel.value=id;for(const key of ['v780-set','v780-team','v780-skill','v780-search']){const field=$(key);if(field)field.value='';}state.kind='all';for(const kind of ['all','rally','action'])$(`v780-kind-${kind}`)?.classList.toggle('active',kind==='all');}
   window.v11Navigate('video');window.VC_VIDEO_WORKSPACE?.openAnalysis?.();
   return String(currentMatch()?.id)===id&&!!$('scout-video-hub')?.classList.contains('active');
+}
+// Historical batch plan: only user gestures switch matches or start playback.
+// A source that cannot be restored never falls back to another match/file.
+function historicalCaptureIdle(){
+ try{const c=window.liveDelayDiagnostics?.()||{},r=window.vcRecordingDiagnostics?.()||{};return !c.running&&!c.starting&&!r.active&&!r.stopping;}catch(_){return false;}
+}
+function historicalQueueGroup(){
+ const q=state.historicalQueue;if(!q||q.scope!==reviewScope())return null;
+ const g=q.groups[q.index],m=matches().filter(x=>String(x.id)===g?.matchId);
+ return m.length===1?{q,g,m:m[0]}:null;
+}
+function historicalActionMatches(r,a){
+ const text=v=>String(v??'').trim();return !!(r&&a&&r.type==='action'&&!r.live&&r.team===a.team&&text(r.skill)===a.skill&&text(r.evaluation)===a.evaluation&&text(r.a?.code)===a.code&&text(r.a?.scoutMs)===a.scoutStamp);
+}
+function historicalQueueRows(group,m){
+ const byKey=new Map();for(const row of timeline(m))byKey.set(row.key,byKey.has(row.key)?null:row);
+ return group.actions.map(a=>{const r=byKey.get(a.key);return historicalActionMatches(r,a)?r:null;});
+}
+function renderHistoricalQueue(message){
+ const target=historicalQueueGroup(),frame=$('v780-video-frame');let panel=$('v780-historical-queue');
+ if(!target){state.historicalQueue=null;panel?.remove();return;}
+ if(!frame?.parentElement)return;
+ if(!panel){panel=document.createElement('section');panel.id='v780-historical-queue';panel.className='v780-playlist-state';panel.innerHTML='<strong>COLA HISTÓRICA</strong><p data-queue-info aria-live="polite"></p><div class="v780-playlist-grid"><button type="button" data-queue-play>▶ Reproducir bloque</button><button type="button" data-queue-next>Siguiente partido</button><button type="button" data-queue-close>Cerrar cola</button></div>';frame.insertAdjacentElement('afterend',panel);panel.querySelector('[data-queue-play]').onclick=()=>playHistoricalBatch();panel.querySelector('[data-queue-next]').onclick=()=>openHistoricalBatch((state.historicalQueue?.index??-1)+1);panel.querySelector('[data-queue-close]').onclick=closeHistoricalQueue;}
+ const {q,g,m}=target,ready=String(currentMatch()?.id)===g.matchId&&!!g.sourceKey&&state.sourceKey===g.sourceKey&&syncContext()&&mediaDuration()>0;
+ if(message!==undefined)q.message=message;
+ panel.querySelector('[data-queue-info]').textContent=`Partido ${q.index+1}/${q.groups.length} · ${m.opponent||m.id} · ${g.actions.length} acciones · ${q.excluded} ID no verificables excluidos. ${q.message||(!g.sourceKey?'Registra el archivo y vuelve a preparar la cola.':ready?'Fuente preparada. Confirma la reproducción.':'Carga la fuente registrada antes de reproducir.')}`;
+ panel.querySelector('[data-queue-play]').disabled=!ready;
+ panel.querySelector('[data-queue-next]').disabled=q.index+1>=q.groups.length;
+}
+function closeHistoricalQueue(){state.historicalQueue=null;if(state.playlistPolicy)window.v780StopPlaylist();$('v780-historical-queue')?.remove();}
+function openHistoricalBatch(index){
+ const q=state.historicalQueue;if(!q||q.scope!==reviewScope()||!Number.isInteger(index)||index<0||index>=q.groups.length||!historicalCaptureIdle())return false;
+ const previous=q.index;q.index=index;const target=historicalQueueGroup();
+ if(!target||String(target.m.video?.sourceKey||'')!==target.g.sourceKey||historicalQueueRows(target.g,target.m).some(r=>!r)){q.index=previous;renderHistoricalQueue('El partido, fuente o acciones han cambiado. Vuelve a preparar la cola.');return false;}
+ clearPlaylist();mediaPause();q.message='';
+ if(!openReviewMatch(target.g.matchId)){q.index=previous;renderHistoricalQueue('No se pudo abrir el partido.');return false;}
+ renderHistoricalQueue();return true;
+}
+function prepareHistoricalQueue(plan){
+ if(!historicalCaptureIdle()||!Array.isArray(plan?.groups)||!plan.groups.length)return false;
+ const groups=[],seen=new Set();for(const g of plan.groups){if(!g||typeof g.matchId!=='string'||seen.has(g.matchId)||typeof g.sourceKey!=='string'||!Array.isArray(g.actions)||!g.actions.length)return false;seen.add(g.matchId);const keys=new Set();for(const a of g.actions){if(!a||typeof a.key!=='string'||keys.has(a.key)||!['ours','opponent'].includes(a.team))return false;keys.add(a.key);}groups.push({matchId:g.matchId,sourceKey:g.sourceKey,actions:g.actions.map(a=>({...a}))});}
+ state.historicalQueue={scope:reviewScope(),groups,index:0,excluded:Number.isSafeInteger(plan.excluded)&&plan.excluded>=0?plan.excluded:0,message:''};
+ if(openHistoricalBatch(0))return true;state.historicalQueue=null;renderHistoricalQueue();return false;
+}
+function playHistoricalBatch(){
+ const target=historicalQueueGroup();if(!target||!historicalCaptureIdle())return false;const {q,g,m}=target;
+ if(currentMatch()!==m||!g.sourceKey||state.sourceKey!==g.sourceKey||String(m.video?.sourceKey||'')!==g.sourceKey||!syncContext()||!(mediaDuration()>0)||!$('scout-video-hub')?.classList.contains('active')){renderHistoricalQueue('Carga la fuente registrada del partido.');return false;}
+ const rows=historicalQueueRows(g,m);if(rows.some(r=>!r)){renderHistoricalQueue('Las acciones han cambiado. Vuelve a preparar la cola.');return false;}
+ const playable=rows.filter(r=>playableRange(rowRange(r,m)));if(!playable.length){renderHistoricalQueue('Ninguna acción sincronizada dentro de este vídeo.');return false;}
+ const expected=new Map(g.actions.map(a=>[a.key,a])),guard=sourceGuard(m),context=syncContext();
+ const ok=startPlaylist(playable,`Histórico ${q.index+1}/${q.groups.length}`,row=>state.historicalQueue===q&&guard()&&syncContext()===context&&historicalCaptureIdle()&&$('scout-video-hub')?.classList.contains('active')&&historicalActionMatches(row,expected.get(row?.key)));renderHistoricalQueue(`${playable.length} acciones reproducibles · ${rows.length-playable.length} sin intervalo válido. El siguiente partido requiere confirmación.`);return ok;
 }
 window.v780FiltersChanged=function(){populateFilters();renderAll()};
 window.v780SetKind=function(kind){state.kind=['all','rally','action'].includes(kind)?kind:'all';['all','rally','action'].forEach(k=>$(`v780-kind-${k}`)?.classList.toggle('active',k===state.kind));renderAll()};
@@ -948,10 +1000,10 @@ window.v780CreateClip=function(key){
   }
 };
 window.v780CreateClipSelected=function(){const key=selectedKey();if(!key){alert('Selecciona primero un elemento.');return}v780CreateClip(key)};
-function startPlaylist(rows,name){
+function startPlaylist(rows,name,policy=null){
   if(!mediaLoaded()){alert('Carga primero el vídeo de este partido.');return false}
   const playable=rows.filter(r=>playableRange(rowRange(r)));if(!playable.length){alert('No hay elementos sincronizados dentro de este vídeo.');return false}
-  clearPlaylist();state.playlist=playable.map(r=>r.key);state.playlistName=name;return nextPlaylist();
+  clearPlaylist();state.playlist=playable.map(r=>r.key);state.playlistName=name;state.playlistPolicy=policy;return nextPlaylist();
 }
 function nextPlaylist(){
   cancelPlaylistAdvance();
@@ -961,12 +1013,13 @@ function nextPlaylist(){
   for(const row of timeline(currentMatch()))rows.set(row.key,rows.has(row.key)?null:row);
   while(++state.playlistIndex<state.playlist.length){
     const row=rows.get(state.playlist[state.playlistIndex]);
+    if(state.playlistPolicy&&!state.playlistPolicy(row)){window.v780StopPlaylist();renderHistoricalQueue('Cola detenida: ha cambiado el contexto o la acción.');return false;}
     if(row&&playRow(row,true)){
       const label=$('v780-playlist-state');if(label)label.textContent=`${state.playlistName} · ${state.playlistIndex+1}/${state.playlist.length}`;
       return true;
     }
   }
-  window.v780StopPlaylist();const label=$('v780-playlist-state');if(label)label.textContent='Playlist terminada.';return false;
+  const historical=!!state.playlistPolicy;window.v780StopPlaylist();const label=$('v780-playlist-state');if(label)label.textContent='Playlist terminada.';if(historical)renderHistoricalQueue('Bloque terminado. Abre el siguiente partido o cierra la cola.');return false;
 }
 window.v780PlayPreset=function(type){startPlaylist(presetRows(type),({points:'Puntos nuestros',errors:'Errores',kills:'Ataques #',recepbad:'Recepciones negativas',aces:'Aces'})[type]||'Playlist')};
 window.v780PlayVisible=function(){startPlaylist(state.lastRows,'Filtro actual')};
@@ -1133,7 +1186,7 @@ window.VC_V159_VIDEO_ENGINE={
   clips:(keys)=>{const m=currentMatch(),x=meta(m);if(!m||!x)return 0;x.clips=arr(x.clips);const existing=new Set(x.clips.map(c=>String(c.sourceKey||'')));const wanted=new Set(keys.map(String));let n=0;timeline(m).filter(r=>r.type==='action'&&wanted.has(r.key)).forEach(r=>{const t=actionVideoTime(r.a,m);if(t==null||existing.has(r.key))return;const start=Math.max(0,t-8),end=t+5;x.clips.push({id:`v159_${Date.now()}_${n}_${Math.random().toString(36).slice(2,6)}`,name:`${r.player||'Jugador'} · ${r.label}`,tag:r.team==='opponent'?'opponent':'technical',note:r.copy,start,end,duration:end-start,sourceKey:r.key,type:'action',set:r.set,team:r.team||'',skill:r.skill||'',evaluation:r.evaluation||'',player:r.player||'',createdAt:new Date().toISOString(),source:x.source||'',videoTimestamp:t,auto:true});existing.add(r.key);n++});if(n){save();renderAll()}return n},
   seekKey:key=>{const row=timeline(currentMatch()).find(r=>r.key===String(key));if(!row)return false;playRow(row);return true}
 };
-window.VC_VIDEO_REVIEW_API={syncContext,syncAnchorPreview,syncProposal,transportState:mediaTransportState,playbackRates:mediaPlaybackRates,toggleAudio:mediaToggleAudio,version:'19.2.3',openMatch:openReviewMatch,openAt:window.v780OpenAt,select:key=>window.v780Select?.(key),play:key=>window.v780PlayKey?.(key),createClip:key=>window.v780CreateClip?.(key),createVisibleClips:()=>window.v780CreateSmartClips('visible'),currentTime:()=>mediaCurrentTime(),loaded:()=>mediaLoaded(),seek:seconds=>{const target=Number(seconds),duration=mediaDuration();if(!mediaLoaded()||!Number.isFinite(target)||target<0||!(duration>0)||target>duration)return false;clearPlaylist();mediaSeek(target);return true;},timeline:()=>timeline(currentMatch()),rangeForRow:row=>rowRange(row),rangeForKey:key=>rowRange(findRow(String(key))),recording:()=>state.loadedRecording};
+window.VC_VIDEO_REVIEW_API={prepareHistoricalQueue,syncContext,syncAnchorPreview,syncProposal,transportState:mediaTransportState,playbackRates:mediaPlaybackRates,toggleAudio:mediaToggleAudio,version:'19.2.3',openMatch:openReviewMatch,openAt:window.v780OpenAt,select:key=>window.v780Select?.(key),play:key=>window.v780PlayKey?.(key),createClip:key=>window.v780CreateClip?.(key),createVisibleClips:()=>window.v780CreateSmartClips('visible'),currentTime:()=>mediaCurrentTime(),loaded:()=>mediaLoaded(),seek:seconds=>{const target=Number(seconds),duration=mediaDuration();if(!mediaLoaded()||!Number.isFinite(target)||target<0||!(duration>0)||target>duration)return false;clearPlaylist();mediaSeek(target);return true;},timeline:()=>timeline(currentMatch()),rangeForRow:row=>rowRange(row),rangeForKey:key=>rowRange(findRow(String(key))),recording:()=>state.loadedRecording};
 
 window.v780Diagnostics=({includeRows=true}={})=>{const m=currentMatch();return {version:VERSION,matches:matches().length,match:m?.id||null,videoLoaded:mediaLoaded(),mediaType:state.mediaType,sourceStatus:sourceMatches()?state.sourceStatus:null,sourceKey:sourceMatches()?state.sourceKey:null,youtubeId:state.youtubeId||null,fileMatchId:state.fileMatchId,sourceEpoch:state.sourceEpoch,syncOffset:validOffset(m?.video?.syncOffset)?Number(m.video.syncOffset):null,sourceName:sourceMatches(m)?String(m?.video?.source||''):'',duration:mediaDuration(),currentTime:mediaCurrentTime(),selectedKey:mediaLoaded()?selectedKey(m):'',playheadKey:currentPlayheadKey(),...(includeRows?{rows:timeline(m).length}:{}),recording:state.loadedRecording?.id||null,rotation:state.rotation||null,player:$('v780-player')?.value||null,tv:state.tv};};
 })();

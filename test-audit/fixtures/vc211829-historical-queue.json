@@ -1,0 +1,42 @@
+[
+  {
+    "active": "nativeKey:valid?nativeKey:null,scoutStamp:val(a?.scoutMs),sourceKey:val(m?.video?.sourceKey)});",
+    "original": "nativeKey:valid?nativeKey:null,scoutStamp:val(a?.scoutMs)});"
+  },
+  {
+    "active": "const previous=arr(historicalVideoState.renderedPage).filter(r=>r.key===key),candidates=",
+    "original": "const previous=historicalActionPage(historicalActionRows(ctx,projection),historicalVideoState).rows.filter(r=>r.key===key),candidates="
+  },
+  {
+    "active": "const previous=historicalVideoState.renderedRows||[],current=",
+    "original": "const previous=historicalActionPage(historicalActionRows(ctx,projection),historicalVideoState).filtered,current="
+  },
+  {
+    "active": "  // Snapshot exactly the rows rendered, not mutable raw actions at click time.\n  state.renderedRows=p.filtered;state.renderedPage=p.rows;\n  const options=(entries,selected)=>entries.map(([id,label])=>",
+    "original": "  const options=(entries,selected)=>entries.map(([id,label])=>"
+  },
+  {
+    "active": "historicalActionRows,historicalActionPage,historicalPlaybackPlan,historicalVideoView,",
+    "original": "historicalActionRows,historicalActionPage,historicalVideoView,"
+  },
+  {
+    "active": "    if(state.space==='video'&&b.dataset.vc211829Queue==='prepare'){\n     const fresh=win.VC_V156_HISTORY?.analysisContext?.();\n     if(!fresh||JSON.stringify([fresh.scopeKey,fresh.team,fresh.matches.map(m=>String(m.id))])!==historicalIdentity){setStatus('La selección histórica ha cambiado. Actualiza la vista.');return;}\n     try{const context={...fresh,referenceRotation:ctx.referenceRotation},next=historicalProjection(win.VC_DATA_ENGINE_1938,context,{includePlayers:false});\n      const previous=historicalActionPage(historicalActionRows(ctx,projection),historicalVideoState).filtered,current=historicalActionPage(historicalActionRows(context,next),historicalVideoState).filtered;\n      if(JSON.stringify(previous)!==JSON.stringify(current))throw Error('Las acciones originales han cambiado. Actualiza la vista.');\n      const plan=historicalPlaybackPlan(context,current),player=win.VC_VIDEO_REVIEW_API;\n      if(!plan.groups.length||typeof player?.prepareHistoricalQueue!=='function')throw Error('No hay acciones verificables para la cola.');\n      historicalVideoVisit=true;if(!player.prepareHistoricalQueue(plan))throw Error('No se pudo preparar la cola. Comprueba que no hay una captura activa.');\n     }catch(error){const message=error.message||'No se pudo preparar la cola.';setStatus(message);if(!view.classList.contains('active'))win.alert?.(message);}finally{if(view.classList.contains('active'))historicalVideoVisit=false;}return;\n    }\n    if(state.space==='video'&&b.dataset.vc211828Page!==undefined){",
+    "original": "    if(state.space==='video'&&b.dataset.vc211828Page!==undefined){"
+  },
+  {
+    "active": "<button type=\"button\" data-vc211829-queue=\"prepare\"${typeof win.VC_VIDEO_REVIEW_API?.prepareHistoricalQueue==='function'&&p.filtered.some(r=>r.nativeKey)?'':' disabled'}>Preparar cola histórica</button><button type=\"button\" data-vc211828-page=\"prev\"",
+    "original": "<button type=\"button\" data-vc211828-page=\"prev\""
+  },
+  {
+    "active": "Abrir acción selecciona su código original, sin iniciar la reproducción; comprueba el archivo y la sincronización en Video Review. La cola usa todo el filtro, no solo la página visible, y requiere confirmar cada cambio de partido.",
+    "original": "Abrir acción selecciona su código original, sin iniciar la reproducción; comprueba el archivo y la sincronización en Video Review."
+  },
+  {
+    "active": " // Build an ordered queue of match-local batches, never of merged timecodes.\n function historicalPlaybackPlan(context,rows){\n  const groups=new Map(context.matches.map(m=>[val(m.id),{matchId:val(m.id),sourceKey:val(m.video?.sourceKey),actions:[]}])) ;let excluded=0;\n  for(const r of rows){const g=groups.get(r.matchId);if(!g||!r.nativeKey){excluded++;continue;}g.actions.push({key:r.nativeKey,code:r.code,skill:r.skill,evaluation:r.evaluation,team:context.team,scoutStamp:r.scoutStamp});}\n  return {groups:[...groups.values()].filter(g=>g.actions.length),excluded};\n }\n const HISTORICAL_VIDEO_PAGE=60;",
+    "original": " const HISTORICAL_VIDEO_PAGE=60;"
+  },
+  {
+    "active": "nativeKey:valid?nativeKey:null,scoutStamp:val(a?.scoutMs)});",
+    "original": "nativeKey:valid?nativeKey:null});"
+  }
+]
