@@ -265,5 +265,6 @@
  "vc211812-video-core.test.cjs",
  "vc211813-media-sources.test.cjs",
  "vc211814-video-workspace.test.cjs",
- "vc211815-video-match-explorer.test.cjs"
+ "vc211815-video-match-explorer.test.cjs",
+ "vc211816-video-presentation.test.cjs"
 ]

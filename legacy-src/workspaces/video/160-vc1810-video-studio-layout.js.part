@@ -30,7 +30,7 @@
    const $=id=>doc.getElementById(id);
    const studio=$('scout-video-hub'),hub=studio?.querySelector('.v780-hub'),main=studio?.querySelector('.v780-main');
    if(!studio||!hub||!main||!$('v780-video-frame'))return false;
-   const state={context:selectContext(root.VC17_VIDEO_UNIFIED?.getKind?.()),tab:'directo',wide:false,solo:false,updates:0,lastError:''};
+   const state={context:selectContext(root.VC17_VIDEO_UNIFIED?.getKind?.()),tab:'directo',updates:0,lastError:''};
    const html=`
     <div class="vc181-titlebar">
       <div class="vc181-identity"><span class="vc181-logo" aria-hidden="true">VC</span><div><span class="vc181-eyebrow">VOLLEY COACH · VIDEO STUDIO PRO</span><h2 id="vc181-title">Vídeo de partido</h2><p id="vc181-subtitle">Grabación, directo y revisión en un mismo espacio</p></div></div>
@@ -70,9 +70,7 @@
       <label>Velocidad <select id="vc181-speed" aria-label="Velocidad de reproducción"><option value="0.5">0,5×</option><option value="0.75">0,75×</option><option value="1" selected>1×</option><option value="1.25">1,25×</option><option value="1.5">1,5×</option><option value="2">2×</option></select></label>
       <button type="button" data-vc181-action="clip">Crear clip</button>
       <span class="vc181-spacer"></span>
-      <button type="button" data-vc181-action="wide" aria-pressed="false" title="Vídeo grande con panel lateral">Vídeo +</button>
-      <button type="button" data-vc181-action="solo" aria-pressed="false" title="Ocultar panel lateral">Solo vídeo</button>
-      <button type="button" data-vc181-action="fullscreen" title="Pantalla completa del reproductor" aria-label="Pantalla completa">⛶</button>
+      <button type="button" data-vc181-action="fullscreen" aria-pressed="false" title="Pantalla completa del reproductor" aria-label="Pantalla completa">⛶</button><span id="vc181-fullscreen-status" role="status" aria-live="polite"></span>
     </div>`;
    const frame=$('v780-video-frame'),caption=doc.createElement('div');caption.className='vc181-media-caption';caption.textContent='Vídeo';frame.before(caption);frame.insertAdjacentElement('afterend',transport);
    // Keep the original review controls available, without showing a second transport by default.
@@ -122,8 +120,7 @@
     $('vc181-side-eyebrow').textContent=state.context.toUpperCase();
     $('vc181-side-title').textContent=state.context==='entrenamiento'?'Control del entrenamiento':state.context==='analisis'?'Revisión táctica':'Scouting y vídeo';
     $('vc181-side-help').textContent=state.context==='entrenamiento'?'Ejercicio, Delay y clips técnicos.':state.context==='analisis'?'Filtra jugadas y abre el momento de vídeo.':'Sigue el partido sin duplicar acciones ni códigos.';
-    studio.querySelector('[data-vc181-action="wide"]')?.setAttribute('aria-pressed',String(state.wide));
-    studio.querySelector('[data-vc181-action="solo"]')?.setAttribute('aria-pressed',String(state.solo));
+
     const selection=$('v780-match')?.selectedOptions?.[0]?.textContent||'';
     $('vc181-match-label').textContent=clean(selection)||'Selecciona un partido';
     // Display data only from the original match scoreboard, not mirrored mutable state.
@@ -164,6 +161,10 @@
     const delay=e.target.closest?.('[data-vc181-delay]');if(delay&&side.contains(delay)){const sec=Number(delay.dataset.vc181Delay);if(sec>=1&&sec<=180){invoke('liveDelaySetDelay',sec);changeTab('delay');feedback('Delay ajustado a '+sec+' s. Inicia la cámara si todavía está detenida.');}return}
     const b=e.target.closest?.('[data-vc181-action]');if(b&&studio.contains(b)&&!b.disabled)perform(b.dataset.vc181Action);
    });
+   const fullscreenButton=transport.querySelector('[data-vc181-action="fullscreen"]');
+   function updateFullscreen(){const on=doc.fullscreenElement===player||doc.fullscreenElement===frame;
+    fullscreenButton.setAttribute('aria-pressed',String(on));fullscreenButton.setAttribute('aria-label',on?'Salir de pantalla completa':'Pantalla completa');fullscreenButton.title=on?'Salir de pantalla completa (Esc)':'Pantalla completa del reproductor';fullscreenButton.textContent=on?'✕':'⛶';}
+   doc.addEventListener('fullscreenchange',updateFullscreen);updateFullscreen();
    const speed=$('vc181-speed');speed?.addEventListener('change',()=>{
     const rate=Number(speed.value);const {recorded,delay}=playback();
     if(recorded){const original=$('v780-speed');if(original){const option=Array.from(original.options).find(o=>Number(o.value)===rate);if(option){original.value=option.value;invoke('v780SpeedChanged')}}else invoke('vcReviewProSpeed',rate)}
@@ -181,7 +182,7 @@
    // Preserve the selected source on mount; selecting Directo must be an explicit action.
    state.tab=activeSource()==='delay'?'delay':activeSource()==='live'?'directo':'revision';
    studio.dataset.vc181Tab=state.tab;mode(state.tab==='revision'?'review':'capture');refresh();
-   root.VC_VIDEO_STUDIO_1810={version:VERSION,setContext:viewContext,setTab:changeTab,refresh,diagnostics:()=>({version:VERSION,context:state.context,tab:state.tab,wide:state.wide,solo:state.solo,updates:state.updates,originalVideoCount:studio.querySelectorAll('#v780-player-video').length,originalLiveCount:studio.querySelectorAll('#v117-review-stream').length,originalRecorderCount:studio.querySelectorAll('#vc-rec34-strip').length,lastError:state.lastError,scoutingEngineModified:false,syncEngineModified:false})};
+   root.VC_VIDEO_STUDIO_1810={version:VERSION,setContext:viewContext,setTab:changeTab,refresh,diagnostics:()=>({version:VERSION,context:state.context,tab:state.tab,wide:studio.dataset.vc2147Layout==='video',solo:studio.dataset.vc2147Layout==='focus',updates:state.updates,originalVideoCount:studio.querySelectorAll('#v780-player-video').length,originalLiveCount:studio.querySelectorAll('#v117-review-stream').length,originalRecorderCount:studio.querySelectorAll('#vc-rec34-strip').length,lastError:state.lastError,scoutingEngineModified:false,syncEngineModified:false})};
    return true;
   }
   let attempts=0;

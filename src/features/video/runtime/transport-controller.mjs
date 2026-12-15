@@ -50,9 +50,11 @@ export function createVideoTransportController({root,studio,state,$,technical,fi
    case 'next':{const p=playback();return p.recorded?invoke('v780Jump',2):p.delay?invoke('vcReviewProSkip',2):false;}
    case 'play':{const p=playback();return p.recorded?invoke('v780TogglePlay'):p.delay?invoke('vcReviewProToggle'):false;}
    case 'clip':if(state.context==='entrenamiento')return perform('compare');if(state.tab!=='clips')changeTab('clips');$('vc-clip33-selected')?.click();return;
-   case 'wide':state.wide=!state.wide;studio.classList.toggle('vc181-wide',state.wide);refresh();return;
-   case 'solo':state.solo=!state.solo;studio.classList.toggle('vc181-solo',state.solo);refresh();return;
-   case 'fullscreen':return invoke('v780Fullscreen');
+   case 'fullscreen':{
+    const status=$('vc181-fullscreen-status');if(status)status.textContent='';
+    const fn=root.v780Fullscreen;if(typeof fn!=='function')return false;
+    return Promise.resolve(fn()).then(ok=>{if(ok===false&&status)status.textContent='Pantalla completa no disponible.';return ok!==false;}).catch(()=>{if(status)status.textContent='El navegador no ha permitido pantalla completa.';return false;});
+   }
    case 'scouting':{const ok=root.VC17_WORKSPACE?.route?.('scout-match-mode','matches');if(!ok)feedback('No se pudo abrir el modo de scouting.',true);return}
    case 'record-start':{const b=$('vc-rec34-strip-start');if(!b||b.disabled){feedback('Conecta una fuente LIVE y comprueba los permisos de cámara antes de grabar.',true);openTechnical();return}b.click();return}
    case 'record-stop':{const b=$('vc-rec34-strip-stop');if(!b||b.disabled){feedback('No hay una grabación activa que finalizar.',true);return}b.click();return}

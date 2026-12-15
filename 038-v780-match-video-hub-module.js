@@ -825,7 +825,20 @@ window.v780PlaySelected=function(){const r=selectedRow();if(!r){alert('Seleccion
 window.v780Jump=function(delta){if(mediaLoaded()){if(state.playlistAdvance!==null)clearPlaylist();mediaSeek(mediaCurrentTime()+Number(delta||0))}};
 window.v780TogglePlay=function(){if(!mediaLoaded())return;if(state.playlistAdvance!==null)clearPlaylist();mediaIsPaused()?mediaPlay():mediaPause()};
 window.v780SpeedChanged=function(){mediaSetSpeed(Number($('v780-speed')?.value)||1)};
-window.v780Fullscreen=async function(){const el=$('v780-video-frame'),v=video();try{if(document.fullscreenElement)return document.exitFullscreen();if(el?.requestFullscreen)return el.requestFullscreen();if(!isYouTube()&&v?.webkitEnterFullscreen)return v.webkitEnterFullscreen()}catch(err){console.warn(err)}};
+// One fullscreen owner: include the existing transport when it is mounted.
+window.v780Fullscreen=async function(){
+ const frame=$('v780-video-frame'),transport=$('vc181-transport'),panel=frame?.parentElement;
+ const target=transport?.parentElement===panel&&panel?.classList.contains('v780-video-panel')?panel:frame;
+ const active=['live','delay','local','youtube'].find(key=>$('v117-review-source-'+key)?.classList.contains('active'))||'local';
+ const native=active==='live'||active==='delay'?$('v117-review-stream'):active==='local'?video():null;
+ try{
+  const current=document.fullscreenElement;
+  if(current){if(current!==frame&&current!==panel)return false;await document.exitFullscreen();return true;}
+  if(target?.requestFullscreen&&document.fullscreenEnabled!==false){await target.requestFullscreen();return true;}
+  if(native?.webkitEnterFullscreen&&native.readyState>=2){native.webkitEnterFullscreen();return true;}
+ }catch(err){console.warn('Video fullscreen:',err);}
+ return false;
+};
 window.v780RulerSeek=function(e){const box=$('v780-ruler'),duration=mediaDuration();if(!mediaLoaded()||duration<=0||!box)return;const r=box.getBoundingClientRect(),x=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));if(state.playlistAdvance!==null)clearPlaylist();mediaSeek(x*duration)};
 window.v780SyncSelected=function(){
   const m=currentMatch(),row=selectedRow();if(!m||!row){alert('Selecciona un rally o una acción.');return}if(!mediaLoaded()){alert('Carga primero el vídeo.');return}
