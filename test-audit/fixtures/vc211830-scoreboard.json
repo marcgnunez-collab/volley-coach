@@ -1,0 +1,70 @@
+[
+  {
+    "active": "const sig=[context,match.id",
+    "original": "const sig=[review.syncContext(),match.id"
+  },
+  {
+    "active": "   const context=review?.syncContext?.();\n   if(!match||!review?.loaded?.()||!context){",
+    "original": "   if(!match||!review?.loaded?.()||!review.syncContext?.()){"
+  },
+  {
+    "active": "const sets=arr(match?.sets),total={ours:0,opponent:0};\n  if(setNo>sets.length+1)return null;",
+    "original": "const sets=arr(match?.sets),total={ours:0,opponent:0};"
+  },
+  {
+    "active": "snapshot,sourceTime,setsBefore,buildTimeline,",
+    "original": "snapshot,sourceTime,buildTimeline,"
+  },
+  {
+    "active": "  doc.addEventListener('change',e=>{if(e.target?.id==='v780-match')reset()});\n  // Native seek and source lifecycle notifications complement the existing\n  // periodic refresh (which also supports YouTube). No new polling loop.\n  for(const name of ['seeking','emptied'])doc.addEventListener(name,e=>{if(e.target?.id==='v780-player-video'){const overlay=$('vc19312-video-overlay');if(overlay)overlay.hidden=true;if(name==='emptied')reset();}},true);\n  for(const name of ['seeked','loadedmetadata'])doc.addEventListener(name,e=>{if(e.target?.id==='v780-player-video')tick();},true);",
+    "original": "  doc.addEventListener('change',e=>{if(e.target?.id==='v780-match')reset()});"
+  },
+  {
+    "active": "const key=JSON.stringify(snapshotNow);",
+    "original": "const key=[snapshotNow.set,snapshotNow.rally,snapshotNow.stage,snapshotNow.scores.ours,snapshotNow.scores.opponent,snapshotNow.serving].join(':');"
+  },
+  {
+    "active": "const sig=[review.syncContext(),match.id,match.video?.sourceKey||'',offset,match.clockStartedAt||match.createdAt||'',rec?.id||'',rec?.startedAt||'',rec?.endedAt||'',rec?.durationMs??'',rec?.completed??'',JSON.stringify(rec?.pauseWindows||[]),...arr(match.sets).flatMap(s=>[s.number,s.finished,s.winner,",
+    "original": "const sig=[match.id,match.video?.sourceKey||'',offset,rec?.id||'',...arr(match.sets).flatMap(s=>[s.number,"
+  },
+  {
+    "active": "   // Use the canonical active-source guard. A loaded but inactive file cannot\n   // supply historical scores (e.g. while switching from local to Live).\n   if(!match||!review?.loaded?.()||!review.syncContext?.()){overlay.hidden=true;if(label)label.textContent='Carga un vídeo activo del partido';return;}\n   const native=$('v780-player-video');\n   if($('v117-review-source-local')?.classList.contains('active')&&native?.seeking){overlay.hidden=true;return;}",
+    "original": "   if(!match||!review?.loaded?.()){overlay.hidden=true;if(label)label.textContent='Carga un vídeo del partido';return;}"
+  },
+  {
+    "active": "function reset(){state.signature='';state.timeline=[];state.lastView='';state.lastScore='';const overlay=$('vc19312-video-overlay');if(overlay)overlay.hidden=true;}",
+    "original": "function reset(){state.signature='';state.timeline=[];state.lastView='';state.lastScore=''}"
+  },
+  {
+    "active": "${rotations}${s.rotationsAreBefore?' · rotaciones al inicio':''}</span>${sets}</div>`;",
+    "original": "${rotations}${s.rotationsAreBefore?' · rotaciones al inicio':''}</span></div>`;"
+  },
+  {
+    "active": "const rotations=`R${s.ownRotation??'—'} / R${s.rivalRotation??'—'}`;\n  const sets=s.sets?`<span>Sets ${s.sets.ours}–${s.sets.opponent}</span>`:'';",
+    "original": "const rotations=`R${s.ownRotation??'—'} / R${s.rivalRotation??'—'}`;"
+  },
+  {
+    "active": "  // Upper bound: never show a future rally, even within a millisecond.\n  let lo=0,hi=events.length;\n  while(lo<hi){const mid=lo+Math.floor((hi-lo)/2);if(events[mid].start<=time)lo=mid+1;else hi=mid;}\n  const at=lo-1;",
+    "original": "  // Find last rally whose scout start does not exceed current media time.\n  let at=-1;\n  for(let i=0;i<events.length;i++){\n   if(events[i].start<=time+0.001)at=i;else break;\n  }"
+  },
+  {
+    "active": "    if(!hasScore(before)||!hasScore(after))continue;\n    before.sets=sets;after.sets=sets;\n    // Only the recorded final rally of a completed set can increment sets won.\n    if(sets&&i===set.rallies.length-1&&set.finished===true&&['ours','opponent'].includes(set.winner)&&r.winner===set.winner){\n     after.sets={...sets,[set.winner]:sets[set.winner]+1};\n    }\n    timeline.push({set:setNo,index:i+1,id:r.id??null,start,end,before,after});",
+    "original": "    if(!hasScore(before)||!hasScore(after))continue;\n    timeline.push({set:setNo,index:i+1,id:r.id??null,start,end,before,after});"
+  },
+  {
+    "active": "   if(!Number.isInteger(setNo)||setNo<1)continue;\n   const sets=setsBefore(match,setNo);\n   for(const [i,r] of arr(set.rallies).entries()){",
+    "original": "   if(setNo==null)continue;\n   for(const [i,r] of arr(set.rallies).entries()){"
+  },
+  {
+    "active": " // Set totals are historical, not the current match result. Unknown or missing\n // preceding sets invalidate the total rather than treating them as zero.\n function setsBefore(match,setNo){\n  if(!Number.isInteger(setNo)||setNo<1)return null;\n  const sets=arr(match?.sets),total={ours:0,opponent:0};\n  for(let n=1;n<setNo;n++){\n   const found=sets.filter(s=>number(s?.number)===n);\n   if(found.length!==1||found[0].finished!==true||!['ours','opponent'].includes(found[0].winner))return null;\n   total[found[0].winner]++;\n  }\n  return total;\n }\n function buildTimeline(match,recording=null,timelineApi=null){",
+    "original": " function buildTimeline(match,recording=null,timelineApi=null){"
+  },
+  {
+    "active": "ownRotation:Number.isInteger(ownRotation)&&ownRotation>=1&&ownRotation<=6?ownRotation:null,\n   rivalRotation:Number.isInteger(rivalRotation)&&rivalRotation>=1&&rivalRotation<=6?rivalRotation:null,\n   rotationsAreBefore:true",
+    "original": "ownRotation:ownRotation>=1&&ownRotation<=6?ownRotation:null,\n   rivalRotation:rivalRotation>=1&&rivalRotation<=6?rivalRotation:null,\n   rotationsAreBefore:!before"
+  },
+  {
+    "active": " const number=v=>v!==null&&v!==undefined&&typeof v!=='boolean'&&String(v).trim()!==''&&Number.isFinite(Number(v))?Number(v):null;",
+    "original": " const number=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))?Number(v):null;"
+  }
+]

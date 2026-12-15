@@ -101,7 +101,7 @@ test('HTML has only three deferred bundles in their former positions, 15 fewer r
   const found=external.filter(m=>m[1].split('?')[0]===target);
   assert.equal(found.length,1,target+' loaded exactly once');
   assert.match(found[0][0],/\bdefer\b/);
-  assert.match(found[0][0],/rev=20\.7\.(?:17|26|27)/);
+  assert.match(found[0][0],target==='193-vc19312-video-scoreboard.js'?/rev=21\.18\.30/:/rev=20\.7\.(?:17|26|27)/);
   const at=html.indexOf(found[0][0]);assert.ok(at>last,'bundle order '+target);last=at;
  }
  for(const candidate of retired)assert.ok(!external.some(m=>m[1].split('?')[0]===candidate),'old script not active: '+candidate);

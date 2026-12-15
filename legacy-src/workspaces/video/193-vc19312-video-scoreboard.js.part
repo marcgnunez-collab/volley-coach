@@ -13,7 +13,7 @@
  const arr=x=>Array.isArray(x)?x:[];
  const str=x=>String(x??'').trim();
  const esc=x=>str(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const number=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))?Number(v):null;
+ const number=v=>v!==null&&v!==undefined&&typeof v!=='boolean'&&String(v).trim()!==''&&Number.isFinite(Number(v))?Number(v):null;
  const timestamp=v=>{const n=number(v);return n!=null&&n>=0?n:null;};
  function score(raw){
   const a=number(raw?.us),b=number(raw?.opponent);
@@ -26,9 +26,9 @@
    :(raw.winner==='ours'||raw.winner==='opponent'?raw.winner:null);
   const ownRotation=number(raw.rotationBefore),rivalRotation=number(raw.opponentRotationBefore);
   return {set:setNo,rally:index,stage:before?'before':'after',scores:current,
-   serving,ownRotation:ownRotation>=1&&ownRotation<=6?ownRotation:null,
-   rivalRotation:rivalRotation>=1&&rivalRotation<=6?rivalRotation:null,
-   rotationsAreBefore:!before,source:'scouting'};
+   serving,ownRotation:Number.isInteger(ownRotation)&&ownRotation>=1&&ownRotation<=6?ownRotation:null,
+   rivalRotation:Number.isInteger(rivalRotation)&&rivalRotation>=1&&rivalRotation<=6?rivalRotation:null,
+   rotationsAreBefore:true,source:'scouting'};
  }
  function hasScore(s){return !!s?.scores?.complete}
  function sourceTime(match,scoutMs,recording,timelineApi){
@@ -47,11 +47,25 @@
   const result=ms/1000+offset;
   return Number.isFinite(result)&&result>=0?result:null;
  }
+ // Set totals are historical, not the current match result. Unknown or missing
+ // preceding sets invalidate the total rather than treating them as zero.
+ function setsBefore(match,setNo){
+  if(!Number.isInteger(setNo)||setNo<1)return null;
+  const sets=arr(match?.sets),total={ours:0,opponent:0};
+  if(setNo>sets.length+1)return null;
+  for(let n=1;n<setNo;n++){
+   const found=sets.filter(s=>number(s?.number)===n);
+   if(found.length!==1||found[0].finished!==true||!['ours','opponent'].includes(found[0].winner))return null;
+   total[found[0].winner]++;
+  }
+  return total;
+ }
  function buildTimeline(match,recording=null,timelineApi=null){
   const timeline=[];
   for(const set of arr(match?.sets)){
    const setNo=number(set?.number);
-   if(setNo==null)continue;
+   if(!Number.isInteger(setNo)||setNo<1)continue;
+   const sets=setsBefore(match,setNo);
    for(const [i,r] of arr(set.rallies).entries()){
     if(!r)continue;
     const startMs=timestamp(r.scoutStartMs);
@@ -61,6 +75,11 @@
     if(start==null||end==null||end<start)continue;
     const before=snapshot(r,setNo,i+1,'before'),after=snapshot(r,setNo,i+1,'after');
     if(!hasScore(before)||!hasScore(after))continue;
+    before.sets=sets;after.sets=sets;
+    // Only the recorded final rally of a completed set can increment sets won.
+    if(sets&&i===set.rallies.length-1&&set.finished===true&&['ours','opponent'].includes(set.winner)&&r.winner===set.winner){
+     after.sets={...sets,[set.winner]:sets[set.winner]+1};
+    }
     timeline.push({set:setNo,index:i+1,id:r.id??null,start,end,before,after});
    }
   }
@@ -69,11 +88,10 @@
  function atVideoTime(seconds,timeline){
   const time=number(seconds),events=arr(timeline);
   if(time==null||time<0||!events.length)return null;
-  // Find last rally whose scout start does not exceed current media time.
-  let at=-1;
-  for(let i=0;i<events.length;i++){
-   if(events[i].start<=time+0.001)at=i;else break;
-  }
+  // Upper bound: never show a future rally, even within a millisecond.
+  let lo=0,hi=events.length;
+  while(lo<hi){const mid=lo+Math.floor((hi-lo)/2);if(events[mid].start<=time)lo=mid+1;else hi=mid;}
+  const at=lo-1;
   if(at<0)return null;
   const current=events[at],next=events[at+1];
   if(time<=current.end)return current.before;
@@ -125,8 +143,9 @@
   const ours=s.scores.ours==null?'—':s.scores.ours,other=s.scores.opponent==null?'—':s.scores.opponent;
   const serving=s.serving==='ours'?'Saque nuestro':s.serving==='opponent'?'Saque rival':'Saque sin registrar';
   const rotations=`R${s.ownRotation??'—'} / R${s.rivalRotation??'—'}`;
+  const sets=s.sets?`<span>Sets ${s.sets.ours}–${s.sets.opponent}</span>`:'';
   const moment=s.stage==='after'?'Después del rally':'Antes del rally';
-  return `<div class="vc19312-score-bar"><div class="vc19312-score-team ${s.serving==='ours'?'is-serving':''}"><span>NUESTRO EQUIPO</span><strong>${ours}</strong></div><div class="vc19312-score-mid"><b>SET ${s.set}</b><small>RALLY ${s.rally}</small><span>${moment}</span></div><div class="vc19312-score-team ${s.serving==='opponent'?'is-serving':''}"><span>RIVAL</span><strong>${other}</strong></div></div><div class="vc19312-score-meta"><span>${serving}</span><span>${rotations}${s.rotationsAreBefore?' · rotaciones al inicio':''}</span></div>`;
+  return `<div class="vc19312-score-bar"><div class="vc19312-score-team ${s.serving==='ours'?'is-serving':''}"><span>NUESTRO EQUIPO</span><strong>${ours}</strong></div><div class="vc19312-score-mid"><b>SET ${s.set}</b><small>RALLY ${s.rally}</small><span>${moment}</span></div><div class="vc19312-score-team ${s.serving==='opponent'?'is-serving':''}"><span>RIVAL</span><strong>${other}</strong></div></div><div class="vc19312-score-meta"><span>${serving}</span><span>${rotations}${s.rotationsAreBefore?' · rotaciones al inicio':''}</span>${sets}</div>`;
  }
  function renderAnalysis(ctx,projection){
   const base=projection?.base||{},rallies=arr(base.rallies),all=arr(base.contacts);
@@ -191,7 +210,7 @@
    const label=b.querySelector('[data-vc19312-toggle-label]');if(label)label.textContent=state.enabled?'Activado':'Desactivado';
    else if(b.id==='vc19312-video-toggle'||b.closest('#vc19312-video-controls'))b.textContent=state.enabled?'Ocultar marcador':'Mostrar marcador';
   });}
-  function reset(){state.signature='';state.timeline=[];state.lastView='';state.lastScore=''}
+  function reset(){state.signature='';state.timeline=[];state.lastView='';state.lastScore='';const overlay=$('vc19312-video-overlay');if(overlay)overlay.hidden=true;}
   function tick(){
    if(!attach())return;
    syncButtons();const overlay=$('vc19312-video-overlay'),label=$('vc19312-sync-state'),review=win.VC_VIDEO_REVIEW_API;
@@ -212,26 +231,35 @@
     if(label)label.textContent=`DELAY verificado · Set ${snap.set} · Rally ${snap.rally}`;
     return;
    }
-   if(!match||!review?.loaded?.()){overlay.hidden=true;if(label)label.textContent='Carga un vídeo del partido';return;}
+   // Use the canonical active-source guard. A loaded but inactive file cannot
+   // supply historical scores (e.g. while switching from local to Live).
+   const context=review?.syncContext?.();
+   if(!match||!review?.loaded?.()||!context){overlay.hidden=true;if(label)label.textContent='Carga un vídeo activo del partido';return;}
+   const native=$('v780-player-video');
+   if($('v117-review-source-local')?.classList.contains('active')&&native?.seeking){overlay.hidden=true;return;}
    const rec=review.recording?.()||null,offset=number(match.video?.syncOffset);
    if(offset==null){overlay.hidden=true;if(label)label.textContent='Sincroniza el vídeo para activar el marcador histórico';return;}
-   const sig=[match.id,match.video?.sourceKey||'',offset,rec?.id||'',...arr(match.sets).flatMap(s=>[s.number,...arr(s.rallies).map(r=>[r.id,r.scoutStartMs,r.scoutEndMs,r.scoreBefore?.us,r.scoreBefore?.opponent,r.scoreAfter?.us,r.scoreAfter?.opponent,r.servingBefore,r.winner,r.rotationBefore,r.opponentRotationBefore].join('/'))])].join('|');
+   const sig=[context,match.id,match.video?.sourceKey||'',offset,match.clockStartedAt||match.createdAt||'',rec?.id||'',rec?.startedAt||'',rec?.endedAt||'',rec?.durationMs??'',rec?.completed??'',JSON.stringify(rec?.pauseWindows||[]),...arr(match.sets).flatMap(s=>[s.number,s.finished,s.winner,...arr(s.rallies).map(r=>[r.id,r.scoutStartMs,r.scoutEndMs,r.scoreBefore?.us,r.scoreBefore?.opponent,r.scoreAfter?.us,r.scoreAfter?.opponent,r.servingBefore,r.winner,r.rotationBefore,r.opponentRotationBefore].join('/'))])].join('|');
    if(sig!==state.signature){state.signature=sig;state.timeline=buildTimeline(match,rec,win.VC_VIDEO_TIMELINE_1923);state.lastScore='';}
    if(!state.timeline.length){overlay.hidden=true;if(label)label.textContent='Sin marcas temporales completas de rallies';return;}
    const snapshotNow=atVideoTime(review.currentTime?.(),state.timeline);
    if(!snapshotNow){overlay.hidden=true;if(label)label.textContent='Fuera de rallies con tiempo verificado';return;}
    overlay.hidden=false;
-   const key=[snapshotNow.set,snapshotNow.rally,snapshotNow.stage,snapshotNow.scores.ours,snapshotNow.scores.opponent,snapshotNow.serving].join(':');
+   const key=JSON.stringify(snapshotNow);
    if(state.lastScore!==key){overlay.innerHTML=scoreMarkup(snapshotNow);state.lastScore=key;}
    if(label)label.textContent=`Sincronizado · Set ${snapshotNow.set} · Rally ${snapshotNow.rally}`;
   }
   doc.addEventListener('click',e=>{if(!e.target.closest('[data-vc19312-toggle]'))return;state.enabled=!state.enabled;writeEnabled(win,state.enabled);tick();});
   doc.addEventListener('change',e=>{if(e.target?.id==='v780-match')reset()});
+  // Native seek and source lifecycle notifications complement the existing
+  // periodic refresh (which also supports YouTube). No new polling loop.
+  for(const name of ['seeking','emptied'])doc.addEventListener(name,e=>{if(e.target?.id==='v780-player-video'){const overlay=$('vc19312-video-overlay');if(overlay)overlay.hidden=true;if(name==='emptied')reset();}},true);
+  for(const name of ['seeked','loadedmetadata'])doc.addEventListener(name,e=>{if(e.target?.id==='v780-player-video')tick();},true);
   if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',attach,{once:true});else attach();
   // Read-only UI refresh. Also covers YouTube playback, which doesn't dispatch HTML5 timeupdate.
   const interval=win.setInterval(tick,750);
   win.addEventListener('pagehide',()=>win.clearInterval(interval),{once:true});
   win.VC_VIDEO_SCORE_19312_STATE={refresh:tick,get enabled(){return state.enabled},setEnabled:on=>{state.enabled=!!on;writeEnabled(win,state.enabled);tick()},reset};
  }
- return {VERSION,PREF_KEY,score,snapshot,sourceTime,buildTimeline,atVideoTime,delaySnapshot,scoreMarkup,renderAnalysis,updatePreview,openRally,mount};
+ return {VERSION,PREF_KEY,score,snapshot,sourceTime,setsBefore,buildTimeline,atVideoTime,delaySnapshot,scoreMarkup,renderAnalysis,updatePreview,openRally,mount};
 });

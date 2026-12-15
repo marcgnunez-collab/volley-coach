@@ -266,5 +266,6 @@
  "vc211813-media-sources.test.cjs",
  "vc211814-video-workspace.test.cjs",
  "vc211815-video-match-explorer.test.cjs",
- "vc211816-video-presentation.test.cjs"
+ "vc211816-video-presentation.test.cjs",
+ "vc211830-dynamic-scoreboard.test.cjs"
 ]

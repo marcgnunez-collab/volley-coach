@@ -84,7 +84,7 @@ test('retired originals are archived while no active JS uses their names outside
   assert.ok(built.includes(name),name+' remains in Vite publication');
  }
  assert.ok(html.includes('138-vc1655-tactical-video.js?v=16.5.5&amp;rev=20.7.26'));
- assert.ok(html.includes('193-vc19312-video-scoreboard.js?v=19.3.14&amp;rev=20.7.27'));
+ assert.ok(html.includes('193-vc19312-video-scoreboard.js?v=19.3.14&amp;rev=21.18.30'));
  assert.ok(html.includes('vc2075-review-tools-unified.js?v=20.7.5&amp;rev=20.7.26'));
  // V20.7.43 extracted the inline lazy loader without changing its behavior.
  // Verify the live HTML slot, the published page, and the original lazy target.

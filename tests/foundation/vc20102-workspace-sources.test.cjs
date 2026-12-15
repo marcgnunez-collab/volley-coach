@@ -102,6 +102,9 @@ test('V20.14.0 emits 23 byte-exact workspace assets without tracked duplicates',
    const b=historical.indexOf('\n/* '+(name==='147-vc1730-analysis-workspace.js'?'VC20716':'VC20717')+'_SOURCE_END:'+segment+' */',a);assert.ok(b>a);
    historical=historical.slice(0,a)+project(segment,historical.slice(a,b))+historical.slice(b);
   }
+  if(name==='193-vc19312-video-scoreboard.js'){
+   const begin='VC20717_SOURCE_BEGIN:'+name+' */\n',a=historical.indexOf(begin)+begin.length,b=historical.indexOf('\n/* VC20717_SOURCE_END:'+name+' */',a);assert.ok(a>=begin.length&&b>a);historical=historical.slice(0,a)+project(name,historical.slice(a,b))+historical.slice(b);
+  }
   if(name==='198-vc193161-distribution-intelligence.js')historical=require('../../test-audit/fixtures/dv229-historical.cjs').linkedEdit(historical);
   assert.equal(createHash('sha256').update(historical).digest('hex'),expected[name],name+' migration parity');
   assert.equal([...html.matchAll(/<script\b[^>]*\bsrc="\.\/([^"?]+)(?:\?[^"]*)?"[^>]*><\/script>/gi)].filter(m=>m[1]===name).length,1,name+' loaded once');
