@@ -37,7 +37,15 @@ test('presence is still a separate live signal, not a successful sync claim',()=
 test('shared filters and tables are adopted by actual analysis renderers without changing data attributes',()=>{
  assert.match(analysis,/class="vc-ds-field"[^\n]*class="vc-ds-control" data-vc19310-filter/);
  assert.match(analysis,/class="vc-ds-control" data-vc2130-filter/);
- assert.equal((analysis.match(/<table class="vc-ds-table">/g)||[]).length,2);
+ // Historical Video adds a third legitimate table using the same design system.
+ // Verify the individual renderers, not only a global count which breaks on additions.
+ for(const name of ['historicalVideoView','reportTable','tableHtml']){
+  const start=analysis.indexOf(' function '+name+'(');assert.ok(start>=0,name+' renderer');
+  const end=analysis.indexOf('\n function ',start+1);const body=analysis.slice(start,end<0?undefined:end);
+  assert.equal((body.match(/<table class="vc-ds-table">/g)||[]).length,1,name+' uses one shared table');
+  assert.match(body,/class="vc19310-scroll vc-ds-table-scroll"/);
+ }
+ assert.equal((analysis.match(/<table class="vc-ds-table">/g)||[]).length,3);
  assert.match(analysis,/class="vc-ds-button" type="button" data-vc193194-action="open-video" disabled/);
  for(const cls of ['field','control','filterbar','table','table-scroll'])assert.ok(css.includes('body.v11-shell.vc-design-v1 .vc-ds-'+cls));
  assert.match(css,/\.vc-ds-table\s+thead th/);assert.match(css,/\.vc-ds-control:disabled/);

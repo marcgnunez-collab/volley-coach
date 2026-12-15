@@ -122,33 +122,50 @@ function parseYouTubeId(value){
 function ensureYouTubeAPI(){
   if(window.YT?.Player)return Promise.resolve(window.YT);
   if(state.youtubeApiPromise)return state.youtubeApiPromise;
-  state.youtubeApiPromise=new Promise((resolve,reject)=>{
+  const pending=new Promise((resolve,reject)=>{
     const old=window.onYouTubeIframeAPIReady;
-    let done=false;
-    const finish=()=>{
-      if(done)return;
-      if(window.YT?.Player){done=true;resolve(window.YT)}
+    let done=false,poll=null,script=null,owned=false;
+    const cleanup=()=>{
+      if(poll!==null){clearInterval(poll);poll=null;}
+      if(window.onYouTubeIframeAPIReady===ready){if(old===undefined)delete window.onYouTubeIframeAPIReady;else window.onYouTubeIframeAPIReady=old;}
+      if(owned&&script)script.onerror=null;
     };
-    window.onYouTubeIframeAPIReady=function(){
+    const finish=()=>{
+      if(done||!window.YT?.Player)return;
+      done=true;cleanup();resolve(window.YT);
+    };
+    const fail=message=>{
+      if(done)return;done=true;cleanup();
+      if(owned)script?.remove?.();
+      reject(new Error(message));
+    };
+    const ready=function(){
       try{if(typeof old==='function')old()}catch(err){console.warn(err)}
       finish();
     };
-    let script=[...document.scripts].find(s=>/youtube\.com\/iframe_api/.test(s.src||''));
-    if(!script){
-      script=document.createElement('script');
-      script.src='https://www.youtube.com/iframe_api';
-      script.async=true;
-      script.onerror=()=>{if(!done){done=true;reject(new Error('No se ha podido cargar la API de YouTube.'))}};
-      document.head.appendChild(script);
-    }
-    const started=Date.now();
-    const poll=setInterval(()=>{
-      if(done){clearInterval(poll);return}
-      if(window.YT?.Player){clearInterval(poll);finish();return}
-      if(Date.now()-started>12000){clearInterval(poll);done=true;reject(new Error('Tiempo de espera agotado cargando YouTube.'))}
-    },120);
+    window.onYouTubeIframeAPIReady=ready;
+    try{
+      script=[...document.scripts].find(s=>/youtube\.com\/iframe_api/.test(s.src||''));
+      const started=Date.now();
+      poll=setInterval(()=>{
+        if(window.YT?.Player){finish();return;}
+        if(Date.now()-started>12000)fail('Tiempo de espera agotado cargando YouTube.');
+      },120);
+      if(!script){
+        script=document.createElement('script');owned=true;
+        script.src='https://www.youtube.com/iframe_api';script.async=true;
+        script.onerror=()=>fail('No se ha podido cargar la API de YouTube.');
+        document.head.appendChild(script);
+      }
+      finish();
+    }catch(error){fail(String(error?.message||error));}
   });
-  return state.youtubeApiPromise;
+  state.youtubeApiPromise=pending;
+  // The promise is shared only while loading. An offline/error attempt must
+  // not poison future attempts; do not clear a newer request's state.
+  const clear=()=>{if(state.youtubeApiPromise===pending)state.youtubeApiPromise=null;};
+  pending.then(clear,clear);
+  return pending;
 }
 function resetYouTubeContainer(){
   const wrap=youtubeWrap();if(!wrap)return;

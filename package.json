@@ -1,6 +1,6 @@
 {
   "name": "volley-coach",
-  "version": "21.18.10",
+  "version": "21.18.11",
   "private": true,
   "scripts": {
     "dev": "vite --host 127.0.0.1",
@@ -40,7 +40,8 @@
     "build:domain:legacy": "npm run build:domain && node scripts/publish-domain.mjs",
     "audit:training-source": "node scripts/assemble-legacy-training.mjs --check",
     "audit:training-menu": "node scripts/generate-training-menu.mjs --check",
-    "audit:parity": "node scripts/audit-dv4-parity.mjs"
+    "audit:parity": "node scripts/audit-dv4-parity.mjs",
+    "audit:video": "node scripts/audit-video-architecture.mjs"
   },
   "devDependencies": {
     "postcss": "8.5.33",
