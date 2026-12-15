@@ -50,5 +50,25 @@
   [
     "@media(max-width:1080px){#scout-video-hub.vc181-ready .v780-main,#scout-video-hub.vc181-ready[data-vc58-tab=\"player\"] .v780-main,#scout-video-hub.vc181-ready[data-vc58-tab=\"analysis\"] .v780-main,#scout-video-hub.vc181-ready.vc1642-ready[data-vc1642-mode=\"clips\"] .v780-main,#scout-video-hub.vc181-ready.vc181-wide .v780-main{grid-template-columns:minmax(0,1fr)!important}#scout-video-hub.vc181-ready .v780-main>.v780-video-panel{grid-column:1!important;grid-row:1!important}#scout-video-hub.vc181-ready .v780-main>#vc181-side{grid-column:1!important;grid-row:2!important}#scout-video-hub.vc181-ready .vc181-original-side{grid-column:1!important;grid-row:3!important}}\n",
     "@media(max-width:1080px){#scout-video-hub.vc181-ready .v780-main,#scout-video-hub.vc181-ready[data-vc58-tab=\"player\"] .v780-main,#scout-video-hub.vc181-ready[data-vc58-tab=\"analysis\"] .v780-main,#scout-video-hub.vc181-ready.vc1642-ready[data-vc1642-mode=\"clips\"] .v780-main{grid-template-columns:minmax(0,1fr)!important}#scout-video-hub.vc181-ready .v780-main>.v780-video-panel{grid-column:1!important;grid-row:1!important}#scout-video-hub.vc181-ready .v780-main>#vc181-side{grid-column:1!important;grid-row:2!important}#scout-video-hub.vc181-ready .vc181-original-side{grid-column:1!important;grid-row:3!important}}\n"
+  ],
+  [
+    "#scout-video-hub.vc183-ready .vc181-control-row{gap:6px!important;flex-wrap:wrap!important}",
+    "#scout-video-hub.vc183-ready .vc181-control-row{gap:4px!important;flex-wrap:wrap!important;justify-content:center}"
+  ],
+  [
+    "#scout-video-hub.vc183-ready .vc181-control-row button{min-height:32px!important;font-size:11px!important;padding:4px 8px!important;border-radius:16px!important}",
+    "#scout-video-hub.vc183-ready .vc181-control-row button{min-height:30px!important;min-width:30px!important;font-size:12px!important;padding:3px 6px!important;border-radius:50%!important;background:#17365d!important;color:#fff!important;border-color:#7896bc!important}"
+  ],
+  [
+    "#scout-video-hub.vc183-ready[data-vc183-screen=\"revision\"] .vc181-control-row [data-vc181-action=\"clip\"]{display:none!important}",
+    "#scout-video-hub.vc183-ready[data-vc183-screen=\"revision\"] .vc181-control-row [data-vc181-action=\"clip\"]{display:inline-flex!important;align-items:center;justify-content:center}"
+  ],
+  [
+    "#scout-video-hub.vc183-ready .vc181-control-row{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important}",
+    "#scout-video-hub.vc183-ready .vc181-control-row{display:flex!important;flex-wrap:wrap!important;gap:5px!important}"
+  ],
+  [
+    "",
+    "\n/* V21.18.17: compact DV4 transport; no secondary speed selector. */\n#scout-video-hub.vc183-ready .vc181-control-row button[aria-pressed=\"true\"],#scout-video-hub.vc183-ready .vc181-control-row .vc181-play{background:#176dcc!important;color:#fff!important}\n#scout-video-hub.vc181-ready #vc181-fullscreen-status:not(:empty){flex:1 0 100%;text-align:center;overflow-wrap:anywhere}\n#scout-video-hub.vc181-ready .vc181-control-row button{display:inline-flex;align-items:center;justify-content:center;flex:0 0 32px;width:32px;height:32px;box-sizing:border-box}\n#scout-video-hub.vc181-ready .vc181-muted-line{display:none}\n#scout-video-hub.vc181-ready [data-vc181-action=\"audio\"][aria-pressed=\"true\"] .vc181-muted-line{display:block}\n@media(max-width:620px){#scout-video-hub.vc181-ready .vc181-control-row button{flex-basis:40px;width:40px;height:40px}}\n"
   ]
 ]

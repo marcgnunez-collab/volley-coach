@@ -57,3 +57,26 @@ test('real Chromium: local WebM plays and advances a native playlist once, then 
   assert.equal(await driver.evaluate("document.querySelector('video').paused&&window.__test.state.playlistAdvance===null&&window.__test.state.playlist.length===0"),true);
  }finally{driver?.close();}
 });
+
+test('provider audio uses the current review source and cannot mute an inactive recording',()=>{
+ const f=fixture(),api=f.window.VC_VIDEO_REVIEW_API;f.player.muted=false;f.player.playbackRate=1;f.player.videoWidth=640;f.player.videoHeight=360;
+ assert.equal(api.transportState().width,640);assert.equal(api.toggleAudio(),true);assert.equal(f.player.muted,true);assert.equal(api.toggleAudio(),true);assert.equal(f.player.muted,false);
+ f.elements['v117-review-source-delay']={classList:{contains:()=>true}};assert.equal(api.toggleAudio(),false);assert.equal(f.player.muted,false);delete f.elements['v117-review-source-delay'];
+ let muted=false;Object.assign(f.api.state,{mediaType:'youtube',youtubeReady:true,youtubeId:'example',youtubePlayer:{isMuted:()=>muted,mute:()=>{muted=true},unMute:()=>{muted=false},getPlaybackRate:()=>.5}});f.elements['v117-review-source-youtube']={classList:{contains:()=>true}};
+ assert.equal(api.transportState().rate,.5);assert.equal(api.transportState().width,null);assert.equal(api.toggleAudio(),true);assert.equal(muted,true);assert.equal(api.toggleAudio(),true);assert.equal(muted,false);
+ f.setScope('another');assert.equal(api.toggleAudio(),false);assert.equal(api.transportState(),null);
+});
+test('real Chromium: snapshot exports the decoded local frame as a correctly sized PNG, no new player',{skip:!browser,timeout:60000},async()=>{
+ const {renderClassicAsset}=await import('../../scripts/build-classic-assets.mjs');const root=require('node:path').resolve(__dirname,'../..');const bundle=renderClassicAsset(root,'162-vc1830-video-workspaces.js').toString();
+ const part=bundle.split('/* VC20715_SOURCE_BEGIN:160-vc1810-video-studio-layout.js */\n')[1].split('\n/* VC20715_SOURCE_END:160-vc1810-video-studio-layout.js */')[0];
+ const html=fs.readFileSync(require('node:path').join(root,'src/features/video/views/hub.html'),'utf8');let driver;
+ try{driver=await launch();await driver.until('!!document.body');
+ const code=source.replace(/\}\)\(\);\s*$/,'window.__test={state};})();');
+ await driver.evaluate(`(()=>{document.body.innerHTML=${JSON.stringify(html)};const m={id:1,video:{source:'match.webm',syncOffset:0},sets:[]};window.VC_SCOUT_VIDEO_BRIDGE={getMatches:()=>[m],getActiveId:()=>1,getTeamId:()=>'club'};${code}\nconst v=document.querySelector('#v780-player-video');v.src='data:video/webm;base64,${webm}';Object.assign(window.__test.state,{fileMatchId:1,fileScope:'club'});const orig=URL.createObjectURL;window.png=null;URL.createObjectURL=b=>{if(b.type==='image/png')window.png=b;return orig.call(URL,b)};window.download=null;HTMLAnchorElement.prototype.click=function(){window.download=this.download};${part}\nreturn true})()`);
+ await driver.until("document.querySelector('#v780-player-video').readyState>=2",10000);await driver.evaluate('VC_VIDEO_STUDIO_1810.refresh();true');
+ assert.equal(await driver.evaluate(`(()=>{const b=document.querySelector('[data-vc181-action="snapshot"]');if(b.disabled)return false;b.click();return true})()`),true);
+ await driver.until('!!png&&!!download',8000);
+ const result=await driver.command('Runtime.evaluate',{expression:`(async()=>{const bitmap=await createImageBitmap(png),out=[png.type,bitmap.width,bitmap.height,download,document.querySelectorAll('#v780-player-video').length];bitmap.close();return out})()`,awaitPromise:true,returnByValue:true});
+ assert.deepEqual(result.result.value,['image/png',16,16,'volley-coach-0s.png',1]);
+ }finally{driver?.close()}
+});

@@ -45,7 +45,7 @@ export function normalizeVideoLayout(value){return ['balanced','video','stack','
 export function mountTechnicalVideoLayout({root,studio,panel}){
  if(!panel)return null;
  const doc=root.document,key='vc2147.videoLayout',bar=doc.createElement('div');bar.id='vc2147-video-tools';bar.setAttribute('role','group');bar.setAttribute('aria-label','Distribución del vídeo');
- bar.innerHTML='<label>Distribución <select aria-label="Distribución del reproductor"><option value="balanced">Equilibrada</option><option value="video">Priorizar vídeo</option><option value="stack">Vídeo ancho completo</option><option value="focus">Solo vídeo</option></select></label><button type="button" data-vc2147-pip>Vídeo en ventana flotante</button><span role="status" aria-live="polite"></span>';
+ bar.innerHTML='<label>Distribución <select aria-label="Distribución del reproductor"><option value="balanced">Equilibrada</option><option value="video">Priorizar vídeo</option><option value="stack">Vídeo ancho completo</option><option value="focus">Solo vídeo</option></select></label><button type="button" data-vc2147-pip aria-label="Vídeo en ventana flotante"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="1"/><path d="M8 21h8M12 18v3M12 14l5-5m-4 0h4v4"/></svg></button><span role="status" aria-live="polite"></span>';
  const select=bar.querySelector('select'),button=bar.querySelector('button'),status=bar.querySelector('[role=status]');
  let saved='balanced';try{saved=normalizeVideoLayout(root.localStorage.getItem(key));}catch(_){}
  select.value=saved;studio.dataset.vc2147Layout=saved;
@@ -58,7 +58,7 @@ export function mountTechnicalVideoLayout({root,studio,panel}){
  let pending=false,staleAttempt=null;
  const candidate=()=>selectPictureInPictureVideo(videos(),visible);
  function refresh(){select.disabled=studio.dataset.vc183Screen!=='camara';const current=doc.pictureInPictureElement,owned=!!current&&panel.contains(current);
-  button.textContent=owned?'Cerrar flotante':'Monitor externo';button.title=owned?'Cerrar vídeo flotante':'Vídeo en ventana flotante (monitor externo)';button.setAttribute('aria-pressed',String(owned));button.disabled=pending||(!owned&&(!doc.pictureInPictureEnabled||!!current||!candidate()));
+  button.title=owned?'Cerrar vídeo flotante':'Vídeo en ventana flotante (monitor externo)';button.setAttribute('aria-label',button.title);button.setAttribute('aria-pressed',String(owned));button.disabled=pending||(!owned&&(!doc.pictureInPictureEnabled||!!current||!candidate()));
   // Never leave an old source playing in a floating window after source selection changes.
   if(!owned||videos().includes(current))staleAttempt=null;
   if(!pending&&owned&&!videos().includes(current)&&staleAttempt!==current){staleAttempt=current;pending=true;button.disabled=true;Promise.resolve().then(()=>doc.pictureInPictureElement===current&&doc.exitPictureInPicture()).catch(()=>{status.textContent='Cierra la ventana flotante anterior antes de cambiar de vídeo.';}).finally(()=>{pending=false;refresh();});}

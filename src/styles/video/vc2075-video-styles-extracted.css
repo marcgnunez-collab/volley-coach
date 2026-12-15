@@ -291,7 +291,7 @@
 #scout-video-hub.vc183-ready[data-vc183-screen="camara"] .vc181-timeline-note{display:none!important}
 #scout-video-hub.vc183-ready[data-vc183-screen="camara"] .vc183-clips-heading,
 #scout-video-hub.vc183-ready[data-vc183-screen="camara"] .vc183-library-heading{display:none!important}
-#scout-video-hub.vc183-ready[data-vc183-screen="revision"] .vc181-control-row [data-vc181-action="clip"]{display:none!important}
+#scout-video-hub.vc183-ready[data-vc183-screen="revision"] .vc181-control-row [data-vc181-action="clip"]{display:inline-flex!important;align-items:center;justify-content:center}
 #scout-video-hub.vc183-ready[data-vc183-screen="revision"] .v780-hub>#vc183-clips-heading,
 #scout-video-hub.vc183-ready[data-vc183-screen="revision"] .v780-hub>#vc183-library-heading{display:none!important}
 #scout-video-hub.vc183-ready[data-vc183-screen="revision"] .vc183-marker-list{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -444,8 +444,8 @@
  background:#081d30!important;border-radius:0!important;overflow:hidden!important
 }
 #scout-video-hub.vc183-ready .vc181-transport{margin-top:0!important;padding:5px!important;background:#e5edf7!important;border-radius:2px!important;border:1px solid #b5c8dc!important}
-#scout-video-hub.vc183-ready .vc181-control-row{gap:6px!important;flex-wrap:wrap!important}
-#scout-video-hub.vc183-ready .vc181-control-row button{min-height:32px!important;font-size:11px!important;padding:4px 8px!important;border-radius:16px!important}
+#scout-video-hub.vc183-ready .vc181-control-row{gap:4px!important;flex-wrap:wrap!important;justify-content:center}
+#scout-video-hub.vc183-ready .vc181-control-row button{min-height:30px!important;min-width:30px!important;font-size:12px!important;padding:3px 6px!important;border-radius:50%!important;background:#17365d!important;color:#fff!important;border-color:#7896bc!important}
 #scout-video-hub.vc183-ready .v780-main>.vc181-original-side{display:none!important}
 #scout-video-hub.vc183-ready .v780-main>#vc181-side{display:none!important}
 #scout-video-hub.vc183-ready .vc181-extras{margin:0!important;border:1px solid #dce7f1!important;border-radius:11px!important;background:#fff!important}
@@ -515,7 +515,7 @@
  #scout-video-hub.vc183-ready .vc183-navigation button small{font-size:9px!important}
  #scout-video-hub.vc183-ready .vc183-screen-heading,#scout-video-hub.vc183-ready .vc183-clips-heading,#scout-video-hub.vc183-ready .vc183-library-heading{padding:13px!important}
  #scout-video-hub.vc183-ready .vc181-status{width:100%;justify-content:flex-start}
- #scout-video-hub.vc183-ready .vc181-control-row{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important}
+ #scout-video-hub.vc183-ready .vc181-control-row{display:flex!important;flex-wrap:wrap!important;gap:5px!important}
  #scout-video-hub.vc183-ready .vc181-control-row button{font-size:10px!important;padding:8px 5px!important}
  #scout-video-hub.vc183-ready #vc1842-stats-drawer .vc159-filters{grid-template-columns:repeat(2,minmax(0,1fr))!important}
  #scout-video-hub.vc183-ready #vc181-filters[open] .v780-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))!important}
@@ -567,3 +567,11 @@
 #scout-video-hub.vc181-ready #vc181-fullscreen-status:empty{display:none!important}
 #scout-video-hub.vc181-ready #vc181-fullscreen-status{font-size:11px;color:#17365d}
 #scout-video-hub.vc181-ready .v780-video-panel:fullscreen [data-vc181-action="clip"]{display:none!important}
+
+/* V21.18.17: compact DV4 transport; no secondary speed selector. */
+#scout-video-hub.vc183-ready .vc181-control-row button[aria-pressed="true"],#scout-video-hub.vc183-ready .vc181-control-row .vc181-play{background:#176dcc!important;color:#fff!important}
+#scout-video-hub.vc181-ready #vc181-fullscreen-status:not(:empty){flex:1 0 100%;text-align:center;overflow-wrap:anywhere}
+#scout-video-hub.vc181-ready .vc181-control-row button{display:inline-flex;align-items:center;justify-content:center;flex:0 0 32px;width:32px;height:32px;box-sizing:border-box}
+#scout-video-hub.vc181-ready .vc181-muted-line{display:none}
+#scout-video-hub.vc181-ready [data-vc181-action="audio"][aria-pressed="true"] .vc181-muted-line{display:block}
+@media(max-width:620px){#scout-video-hub.vc181-ready .vc181-control-row button{flex-basis:40px;width:40px;height:40px}}

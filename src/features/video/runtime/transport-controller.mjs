@@ -35,8 +35,34 @@ export function createVideoTransportController({root,studio,state,$,technical,fi
  function playback(){
   const source=activeSource(),d=root.v780Diagnostics?.({includeRows:false})||{};
   const recorded=(source==='local'||source==='youtube')&&d.mediaType===source&&!!d.videoLoaded;
-  const delay=source==='delay'&&!!root.liveDelayGetReviewTimeline?.()?.available;
-  return {source,d,recorded,delay,available:recorded||delay,key:JSON.stringify([source,d.match,d.sourceKey,d.sourceEpoch])};
+  const delayTimeline=source==='delay'?root.liveDelayGetReviewTimeline?.():null,delay=!!delayTimeline?.available;
+  return {source,d,recorded,delay,delayTimeline,available:recorded||delay,key:JSON.stringify([source,d.match,d.sourceKey,d.sourceEpoch])};
+ }
+ function nativeReview(p){if(!p.recorded||p.source!=='local')return null;const v=$('v780-player-video');return v?.readyState>=2&&v.videoWidth>0&&v.videoHeight>0?v:null;}
+ function controls(p=playback()){
+  const media=p.recorded?root.VC_VIDEO_REVIEW_API?.transportState?.():null;
+  return {muted:typeof media?.muted==='boolean'?media.muted:null,rate:media?.rate??(p.delay?p.delayTimeline.speed??null:null),paused:media?.paused??(p.delay&&typeof p.delayTimeline.playing==='boolean'?!p.delayTimeline.playing:null),snapshot:!!nativeReview(p)};
+ }
+ function notice(message){const el=$('vc181-fullscreen-status');if(el)el.textContent=message;else feedback(message);}
+ function setRate(rate,p=playback()){
+  if(!p.available||![.5,.75,1,1.25,1.5,2].includes(rate))return false;
+  if(p.recorded){const original=$('v780-speed');if(original){const option=Array.from(original.options).find(o=>Number(o.value)===rate);if(!option)return false;original.value=option.value;return invoke('v780SpeedChanged');}}
+  return invoke('vcReviewProSpeed',rate);
+ }
+ let snapshotPending=false;
+ async function snapshot(){
+  const p=playback(),v=nativeReview(p);if(!v||snapshotPending)return false;
+  snapshotPending=true;let canvas;
+  try{
+   canvas=root.document.createElement('canvas');canvas.width=v.videoWidth;canvas.height=v.videoHeight;
+   const context=canvas.getContext('2d');if(!context)throw Error('Canvas no disponible');context.drawImage(v,0,0);
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+   if(!blob)throw Error('No se pudo codificar la imagen');
+   const current=playback();if(current.key!==p.key||nativeReview(current)!==v){notice('La fuente ha cambiado; captura cancelada.');return false;}
+   const url=root.URL.createObjectURL(blob);try{const a=root.document.createElement('a');a.href=url;a.download='volley-coach-'+Math.floor(Number(p.d.currentTime)||0)+'s.png';root.document.body.append(a);try{a.click();}finally{a.remove();}}finally{root.setTimeout(()=>root.URL.revokeObjectURL(url),1000);}
+   notice('Descarga del fotograma PNG iniciada.');return true;
+  }catch(_){notice('No se pudo guardar el fotograma de esta fuente.');return false;}
+  finally{if(canvas){canvas.width=0;canvas.height=0;}snapshotPending=false;}
  }
  function perform(action){
   switch(action){
@@ -46,6 +72,16 @@ export function createVideoTransportController({root,studio,state,$,technical,fi
    case 'youtube':if(state.context==='entrenamiento'){feedback('YouTube no es una fuente de grabación. Usa un archivo local o la cámara.');return}return invoke('v782OpenYouTubeDialog');
    case 'configure':openTechnical();if(state.tab==='delay')root.v117ReviewSetSource?.('delay');else root.v117ReviewSetSource?.('live');technical.scrollIntoView?.({block:'nearest'});return;
    case 'recordings':root.VC17_VIDEO_UNIFIED?.openLibrary?.();return;
+   case 'snapshot':return snapshot();
+   case 'audio':{const p=playback();if(!p.recorded||controls(p).muted===null)return false;const ok=root.VC_VIDEO_REVIEW_API?.toggleAudio?.()===true;if(!ok)notice('Audio no disponible en esta fuente.');refresh();return ok;}
+   case 'slow':case 'fast':{
+    const p=playback();if(!p.available)return false;const rate=controls(p).rate;
+    const supported=p.source==='youtube'?root.VC_VIDEO_REVIEW_API?.playbackRates?.()||[]:[.5,.75,1,1.25,1.5,2];
+    const sequence=(action==='slow'?[.75,.5,1]:[1.25,1.5,2,1]).filter(x=>supported.includes(x));
+    if(!sequence.some(x=>x!==1)||!sequence.includes(1)){notice('Esta fuente no ofrece esta velocidad.');return false;}
+    const next=sequence[(sequence.indexOf(rate)+1)%sequence.length],ok=setRate(next,p);if(ok)notice('Velocidad solicitada: '+next+'×');refresh();return ok;
+   }
+   case 'info':{const p=playback();if(!p.recorded)return false;const media=root.VC_VIDEO_REVIEW_API?.transportState?.();const size=media?.width&&media?.height?` · ${media.width} × ${media.height}`:'';const seconds=n=>n!=null&&Number.isFinite(Number(n))&&Number(n)>=0?Number(n).toFixed(1)+' s':'—';notice(`${p.d.sourceName||p.source}${size} · ${seconds(p.d.currentTime)} / ${seconds(p.d.duration)} · ${media?.rate??'—'}×`);return true;}
    case 'back':{const p=playback();return p.recorded?invoke('v780Jump',-2):p.delay?invoke('vcReviewProSkip',-2):false;}
    case 'next':{const p=playback();return p.recorded?invoke('v780Jump',2):p.delay?invoke('vcReviewProSkip',2):false;}
    case 'play':{const p=playback();return p.recorded?invoke('v780TogglePlay'):p.delay?invoke('vcReviewProToggle'):false;}
@@ -67,5 +103,5 @@ export function createVideoTransportController({root,studio,state,$,technical,fi
   }
  }
  function activeSource(){return ['live','delay','local','youtube'].find(x=>$('v117-review-source-'+x)?.classList.contains('active'))||'local'}
- return {mode,viewContext,changeTab,invoke,perform,activeSource,playback};
+ return {mode,viewContext,changeTab,invoke,perform,activeSource,playback,controls,setRate};
 }
