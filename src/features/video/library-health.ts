@@ -142,11 +142,13 @@ export function mountVideoLibraryHealth(root:VideoLibraryWindow):boolean{
    try{
     records=await root.VC_RECORDING_PRO!.list();
     const select=$('vc1925-select') as HTMLSelectElement,previous=select.value;
+    const recording=root.vcRecordingDiagnostics?.();
+    const isActive=(item:RecordingReference)=>!!recording?.active&&String(item.id)===String(recording.sessionId);
     select.replaceChildren();
     const placeholder=doc.createElement('option');placeholder.value='';placeholder.textContent='Selecciona una grabación';select.append(placeholder);
     for(const item of records){
      const option=doc.createElement('option');option.value=String(item.id);
-     option.textContent=`${item.filename||item.id} · ${recordingLabel(item)} · ${item.completed?'Finalizada':'Interrumpida'}`;
+     option.textContent=`${item.filename||item.id} · ${recordingLabel(item)} · ${isActive(item)?'REC en curso':item.completed?'Finalizada':item.mode==='disk'?'Archivo externo sin finalizar':'Interrumpida'}`;
      select.append(option);
     }
     if(records.some(record=>String(record.id)===previous))select.value=previous;
@@ -155,7 +157,7 @@ export function mountVideoLibraryHealth(root:VideoLibraryWindow):boolean{
     let persisted=false;try{persisted=!!(await root.navigator?.storage?.persisted?.());}catch(_){}
     $('vc1925-storage').textContent=status.known?`${formatLibraryBytes(status.free)} libres · ${status.minutes} min aprox. · ${persisted?'Protegido':'Sin protección garantizada'}`:`Cuota desconocida · ${persisted?'Protegido':'Sin protección garantizada'}`;
     $('vc1925-storage').dataset.level=status.risk;
-    $('vc1925-help').textContent=`${records.length} sesiones locales · ${records.filter(x=>!x.completed).length} interrumpidas · ${records.filter(x=>x.mode==='disk').length} guardadas en disco externo. Los vídeos no se sincronizan automáticamente.`;
+    $('vc1925-help').textContent=`${records.length} sesiones locales · ${records.filter(x=>!x.completed&&x.mode!=='disk'&&!isActive(x)).length} interrumpidas · ${records.filter(x=>x.mode==='disk').length} guardadas en disco externo. Los vídeos no se sincronizan automáticamente.`;
     if(status.risk==='critical')say('Espacio disponible crítico: exporta grabaciones y no empieces REC recuperable sin liberar espacio.',true);
     lastCheck={count:records.length,storage:status,persisted};return true;
    }catch(err){say('No se pudo consultar la videoteca: '+String(err instanceof Error?err.message:err),true);return false;}
@@ -174,7 +176,8 @@ export function mountVideoLibraryHealth(root:VideoLibraryWindow):boolean{
     const scan=await inspectLibraryChunks(id,root.indexedDB,root.IDBKeyRange);
     const integrity={...scan,missingExpected:Number(rec.chunkCount||0)>scan.count};
     integrity.contiguous=integrity.contiguous&&!integrity.missingExpected;
-    const status=classifyLibraryRecording(rec,integrity,activeId);
+    const current=root.vcRecordingDiagnostics?.();
+    const status=classifyLibraryRecording(rec,integrity,current?.active?current.sessionId:null);
     say(status.text,['damaged','empty'].includes(status.status));
     return status.status==='available'||status.status==='recoverable';
    }catch(err){say('No se pudo comprobar la grabación: '+String(err instanceof Error?err.message:err),true);return false;}

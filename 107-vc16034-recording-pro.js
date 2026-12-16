@@ -44,30 +44,45 @@ async function walkChunks(id,callback){const db=await openDB();let after=null,to
 function download(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.download=name;a.href=u;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
 function metadata(s){return{version:VERSION,id:s.id,filename:s.filename,mode:s.mode,mime:s.mime,startedAt:s.startedAt,endedAt:s.endedAt||null,durationMs:s.durationMs,bytes:s.bytes,completed:!!s.completed,error:s.error||null,match:s.match||null,training:s.training||null,markers:Array.isArray(s.markers)?s.markers:[],checkpointAt:s.checkpointAt||null,chunkCount:s.chunkCount||null}}
 async function downloadMetadata(id){const s=await getSession(id);if(!s)throw Error('Grabación no encontrada');download(new Blob([JSON.stringify(metadata(s),null,2)],{type:'application/json'}),safeName(s.filename||id)+'_marcadores.json');tell('Metadatos exportados.')}
-async function doExport(id){if(state.busy)return false;const s=await getSession(id);if(!s)throw Error('Grabación no encontrada');
- if(s.mode==='disk'){
-  tell('La grabación ya se guardó como archivo del dispositivo. Puedes abrirla en Review o buscar el archivo en tu ordenador.');return false;
- }
- if(!['browser','gallery'].includes(s.mode))throw Error('Formato de grabación no compatible.');
- if(!s.completed&&!confirm('La sesión está incompleta. El archivo puede reproducirse parcialmente o requerir reparación. ¿Intentar exportar los fragmentos conservados?'))return false;
- state.busy=true;render();
- let writer=null,handle=null;
+// Recovery is a read-only operation. Never export a recording that can still
+// receive fragments; never publish an output shorter than its checkpoint.
+const FALLBACK_EXPORT_LIMIT=280*1024*1024;
+function assertInactive(id){const d=window.vcRecordingDiagnostics?.()||{};
+ if(d.active&&String(d.sessionId)===String(id))throw Error('Finaliza REC antes de exportar esta sesión.');}
+function verifyExport(s,result){
+ if(!result.chunks||!result.bytes)throw Error('No existen fragmentos de vídeo recuperables.');
+ const count=Number(s.chunkCount),bytes=Number(s.bytes);
+ if(Number.isSafeInteger(count)&&count>0&&(result.chunks<count||(s.completed&&result.chunks!==count)))throw Error('Los fragmentos no coinciden con el punto de guardado. Conserva la sesión.');
+ if(Number.isFinite(bytes)&&bytes>0&&(result.bytes<bytes||(s.completed&&result.bytes!==bytes)))throw Error('Los bytes no coinciden con el punto de guardado. Conserva la sesión.');
+}
+async function doExport(id){if(state.busy)return false;
+ state.busy=true;render();let writer=null;
  try{
-  const name=safeName(s.filename||id)+'.'+ext(s.mime);
+  assertInactive(id);const s=await getSession(id);if(!s)throw Error('Grabación no encontrada');assertInactive(id);
+  if(s.mode==='disk'){
+   tell('La grabación ya se guardó como archivo del dispositivo. Puedes abrirla en Review o buscar el archivo en tu ordenador.');return false;
+  }
+  if(!['browser','gallery'].includes(s.mode))throw Error('Formato de grabación no compatible.');
+  if(!s.completed&&!confirm('La sesión está incompleta. El archivo puede reproducirse parcialmente o requerir reparación. ¿Intentar exportar los fragmentos conservados?'))return false;
+  const name=safeName(s.filename||id)+(s.completed?'':'_recuperado_parcial')+'.'+ext(s.mime);
   const picker=typeof window.showSaveFilePicker==='function';
   if(picker){
-   try{handle=await window.showSaveFilePicker({suggestedName:name,types:[{description:'Vídeo de Volley Coach',accept:{[ext(s.mime)==='mp4'?'video/mp4':'video/webm']:[`.${ext(s.mime)}`]}}]})}
+   let handle;try{handle=await window.showSaveFilePicker({suggestedName:name,types:[{description:'Vídeo de Volley Coach',accept:{[ext(s.mime)==='mp4'?'video/mp4':'video/webm']:[`.${ext(s.mime)}`]}}]})}
    catch(e){if(e?.name==='AbortError'){tell('Exportación cancelada.');return false}throw e}
-   writer=await handle.createWritable();let written=0;const result=await walkChunks(id,async blob=>{await writer.write(blob);written+=blob.size;if(written%(32*1024*1024)<blob.size)tell(`Exportando ${formatSize(written)}…`)});
-   if(!result.chunks)throw Error('No existen fragmentos recuperables en esta sesión.');
-   await writer.close();writer=null;tell(`Vídeo exportado a archivo · ${formatSize(result.bytes)} · ${result.chunks} fragmentos.`);
+   assertInactive(id);writer=await handle.createWritable();let written=0;
+   const result=await walkChunks(id,async blob=>{assertInactive(id);await writer.write(blob);written+=blob.size;if(written%(32*1024*1024)<blob.size)tell(`Exportando ${formatSize(written)}…`)});
+   assertInactive(id);verifyExport(s,result);
+   await writer.close();writer=null;
+   tell(`${s.completed?'Vídeo exportado':'Copia parcial recuperada'} · ${formatSize(result.bytes)} · ${result.chunks} fragmentos. Comprueba la reproducción antes de eliminar la sesión.`);
   }else{
-   // Browsers without File System Access need a Blob download. Warn for large sessions.
-   if(Number(s.bytes||0)>280*1024*1024&&!confirm('Este navegador no admite guardar por streaming. La grabación es grande y unirla podría agotar la memoria. Se recomienda usar Chrome/Edge en un ordenador compatible. ¿Intentarlo igualmente?'))return false;
-   const blobs=[];const result=await walkChunks(id,async blob=>{blobs.push(blob)});
-   if(!result.chunks)throw Error('No existen fragmentos recuperables.');
+   // Bound actual bytes, not just possibly stale checkpoint metadata.
+   const tooLarge=()=>Error('La grabación supera el límite de exportación en memoria. Usa Chrome/Edge con guardado directo; conserva la sesión.');
+   if(Number(s.bytes||0)>FALLBACK_EXPORT_LIMIT)throw tooLarge();
+   const blobs=[];let total=0;
+   const result=await walkChunks(id,async blob=>{assertInactive(id);total+=blob.size;if(total>FALLBACK_EXPORT_LIMIT)throw tooLarge();blobs.push(blob)});
+   assertInactive(id);verifyExport(s,result);
    download(new Blob(blobs,{type:s.mime||'video/webm'}),name);
-   tell(`Descarga preparada · ${formatSize(result.bytes)}. Comprueba que el archivo se reproduce antes de eliminar la sesión.`);
+   tell(`${s.completed?'Descarga preparada':'Descarga parcial preparada'} · ${formatSize(result.bytes)}. Comprueba que el archivo se reproduce antes de eliminar la sesión.`);
   }
   return true;
  }catch(e){if(writer){try{await writer.abort()}catch(_){}}tell('No se pudo exportar: '+errMsg(e),true);return false}

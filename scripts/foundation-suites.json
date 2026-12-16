@@ -104,6 +104,7 @@
  "vc20718-scout-presentation-extraction.test.cjs",
  "vc20718-ui-deferred-bundles.test.cjs",
  "vc20719-training-video-bundles.test.cjs",
+ "vc212011-recording-recovery.test.cjs",
  "vc20719-typed-videoteca.test.cjs",
  "vc2072-navigation-tactics.test.cjs",
  "vc20720-confirmed-storage.test.cjs",
