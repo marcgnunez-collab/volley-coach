@@ -49,3 +49,41 @@ test('match event history combines real change and workflow records, deduplicate
  assert.deepEqual(rows.map(x=>x.type),['timeout_opponent','substitution','timeout_ours']);assert.equal(rows[1].detail,'A → B');assert.equal(rows[1].score,'0–1');assert.equal(rows[2].time,null);assert.equal(rows[2].score,'—');assert.equal(JSON.stringify(m),before);
  const historical={events:[{...a,dvSourceLine:11,uid:'x'},{...a,dvSourceLine:12,uid:'y'}]};assert.deepEqual(matchEventRows(historical).map(x=>x.sourceLine),[12,11]);
 });
+
+test('Chromium: one collapsible source menu reuses native actions and clears stale match projections',{timeout:60000},async()=>{
+ const {launch}=require('../e2e/chromium.cjs');
+ const {STYLE_SOURCES}=require('../../scripts/publication-policy.mjs');
+ const {readIndexHtml}=require('../../scripts/html-source.mjs');
+ const styles=[...readIndexHtml(root).matchAll(/<link\b[^>]*rel="stylesheet"[^>]*href="\.\/([^"?]+)\?[^\"]*"/g)].map(m=>fs.readFileSync(path.join(root,STYLE_SOURCES[m[1]]),'utf8'));
+ // Use the real ES modules with inlined relative imports, avoiding network or a built app.
+ const moduleUrl=file=>'data:text/javascript;base64,'+Buffer.from(fs.readFileSync(file,'utf8').replace(/(from\s+['"])(\.[^'"]+)(['"])/g,(_,a,relative,b)=>a+moduleUrl(path.resolve(path.dirname(file),relative))+b)).toString('base64');
+ const entry=moduleUrl(path.join(root,'src/features/scouting/workspace/unified-studio.mjs'));let browser;
+ try{
+  browser=await launch();const {command,evaluate,until}=browser;
+  await until(`document.readyState==='complete'&&!!document.body`);
+  await command('Emulation.setDeviceMetricsOverride',{width:1150,height:800,deviceScaleFactor:1,mobile:false});
+  const markup='<body class="v11-shell vc-design-v1 vc222-native vc212-studio vc20241-workspace"><main id="v11-main"><section id="scout-match-mode" class="view active"><div id="v800-shell" data-vc52-mode="video"><div id="v800-live"><button id="vc217-dvw">Importar DVW</button><button id="vc217-youtube">YouTube</button><button id="vc217-video-codes">Códigos PRO</button></div><div id="v112-video-drawer" data-studio-native><div class="v112-video-card"><video id="test-native-video"></video></div><input id="v113-video-code" value="7AH#"><section id="vc212-code-history"></section></div></div></section></main></body>';
+  await evaluate(`(async()=>{document.documentElement.innerHTML=${JSON.stringify('<head></head>'+markup)};for(const css of ${JSON.stringify(styles)}){const s=document.createElement('style');s.textContent=css;document.head.appendChild(s);}const main=document.querySelector('#v11-main');main.style.setProperty('position','static','important');main.style.setProperty('margin','0','important');main.style.setProperty('width','100%','important');window.fixture={match:{opponent:'Rival'},snap:{id:'1',set:'1',score:'10 – 9',serving:'Propio',rotation:'1',opponentRotation:'4',ours:[],opponent:[],canChange:true},imports:0};fixture.native=document.getElementById('vc217-dvw');fixture.video=document.getElementById('test-native-video');fixture.input=document.getElementById('v113-video-code');fixture.native.addEventListener('click',()=>fixture.imports++);window.VC_SCOUT_VIDEO_BRIDGE={getActive:()=>fixture.match,getPlayers:()=>[],teamName:()=>'Equipo'};window.VC_PRO_SCOUTING_WORKSPACE_2023={controlSnapshot:()=>fixture.snap};const mod=await import(${JSON.stringify(entry)});window.fixture.install=mod.installUnifiedStudio;return mod.installUnifiedStudio(window);})()`);
+  assert.equal(await evaluate(`document.getElementById('vc21207-source-menu').open`),false);
+  assert.equal(await evaluate(`fixture.native.checkVisibility()`),false);
+  assert.equal(await evaluate(`document.getElementById('vc217-dvw')===fixture.native&&fixture.native.parentElement.id==='vc2171-sources'&&document.querySelectorAll('#vc217-dvw').length===1`),true);
+  await evaluate(`document.getElementById('vc21207-source-summary').click()`);
+  assert.equal(await evaluate(`document.getElementById('vc21207-source-menu').open`),true);
+  assert.equal(await evaluate(`fixture.native.checkVisibility()`),true);
+  await evaluate(`fixture.native.click()`);assert.equal(await evaluate('fixture.imports'),1);
+  await evaluate(`fixture.native.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))`);
+  assert.equal(await evaluate(`!document.getElementById('vc21207-source-menu').open&&document.activeElement.id==='vc21207-source-summary'`),true);
+  assert.equal(await evaluate(`fixture.install(window)`),false);
+  await evaluate(`fixture.match=null`);
+  await until(`document.querySelector('#vc2171-match-head').dataset.unavailable==='true'&&[...document.querySelectorAll('#vc2171-match-commands button')].every(b=>b.disabled)`);
+  assert.equal(await evaluate(`document.querySelector('#vc2171-match-head').textContent`),'Sin partido disponible');
+  await evaluate(`fixture.match={opponent:'Nuevo rival'};fixture.snap={...fixture.snap,id:'2',score:'0 – 0'}`);
+  await until(`document.querySelector('#vc2171-match-head').textContent.includes('Nuevo rival')&&!document.getElementById('vc2172-zones').disabled`);
+  assert.equal(await evaluate(`document.getElementById('test-native-video')===fixture.video&&document.getElementById('v113-video-code')===fixture.input&&fixture.input.value==='7AH#'`),true);
+  await evaluate(`document.getElementById('scout-match-mode').classList.remove('active')`);
+  await until(`fixture.native.parentElement.id==='v800-live'`);
+  await evaluate(`document.getElementById('scout-match-mode').classList.add('active')`);
+  await until(`fixture.native.parentElement.id==='vc2171-sources'`);
+  assert.equal(await evaluate(`document.querySelectorAll('#vc21207-source-menu').length===1&&document.querySelectorAll('#vc217-dvw').length===1&&!document.getElementById('vc21207-source-menu').open`),true);
+ }finally{browser?.close();}
+});

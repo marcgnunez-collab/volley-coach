@@ -1279,3 +1279,20 @@ body.v11-shell.vc-design-v1.vc2171-unified.vc222-native.vc212-studio.vc20241-wor
  body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active :is(.vc19310-grid,.vc19310-video-layout){grid-template-columns:minmax(0,1fr)!important}
 }
 }
+
+/* V21.20.7 · Consolidated scouting toolbar. Native actions and panels stay mounted. */
+@media screen {
+ body.v11-shell.vc-design-v1 #scout-match-mode #vc2171-toolbar #vc21207-source-menu{min-width:0;max-width:100%;margin:0;color:#eaf3ff}
+ body.v11-shell.vc-design-v1 #scout-match-mode #vc2171-toolbar #vc21207-source-summary{cursor:pointer;box-sizing:border-box;min-height:28px;padding:5px 8px;border:1px solid #496682;border-radius:4px;background:#203b56;font:600 11px/1.35 system-ui,sans-serif;color:#eff6ff;white-space:nowrap}
+ body.v11-shell.vc-design-v1 #scout-match-mode #vc2171-toolbar #vc21207-source-summary:focus-visible{outline:2px solid #a6d2ff;outline-offset:2px}
+ body.v11-shell.vc-design-v1 #scout-match-mode #vc2171-toolbar #vc21207-source-menu[open]{flex:1 1 100%}
+ body.v11-shell.vc-design-v1 #scout-match-mode #vc2171-toolbar #vc21207-source-menu[open] #vc2171-sources{margin-top:5px;max-width:100%;padding:4px 0;box-sizing:border-box}
+ body.v11-shell.vc-design-v1 #scout-match-mode #vc2171-toolbar #vc2171-layouts{flex:1 1 auto;min-width:0;max-width:100%;justify-content:flex-end}
+ body.v11-shell.vc-design-v1 #scout-match-mode #vc2171-toolbar #vc2171-layouts>label{white-space:nowrap}
+ body.v11-shell.vc-design-v1 #scout-match-mode #vc2171-match-head[data-unavailable=true]{display:block;color:#a6bfd8;padding:8px;min-height:30px}
+ body.v11-shell.vc-design-v1 #scout-match-mode #vc2171-match-commands button:focus-visible{outline:2px solid #a6d2ff;outline-offset:1px}
+}
+@media screen and (max-width:760px){
+ body.v11-shell.vc-design-v1 #scout-match-mode #vc2171-toolbar #vc2171-layouts{justify-content:flex-start}
+ body.v11-shell.vc-design-v1 #scout-match-mode #vc2171-toolbar #vc2171-sources>button{max-width:100%;white-space:normal!important;overflow-wrap:anywhere}
+}
