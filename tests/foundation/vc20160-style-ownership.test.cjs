@@ -49,6 +49,7 @@ test('all 35 canonical stylesheets retain their historical cascade and stable pu
   assert.equal(fs.existsSync(path.join(root,name)),false,name);
   let original=read(source);
   if(['vc17-workspace.css','inline-styles-03.css','inline-styles-04.css','vc2071-global-reliability-unified.css'].includes(name))original=Buffer.from(require('../../test-audit/fixtures/dv229-historical.cjs').retiredPresentation(name,original.toString('utf8')));
+  if(name==='inline-styles-05.css')original=Buffer.from(require('../../test-audit/fixtures/dv229-historical.cjs').activeSearchStyle(original.toString('utf8')));
   if(name==='vc2071-professional-workspaces-unified.css')original=Buffer.from(require('../../test-audit/fixtures/dv229-historical.cjs').designStyle(original.toString('utf8')));
   if(name==='vc193161-distribution-intelligence.css'){
    const at=original.indexOf(Buffer.from('\n/* VC2130_ROTATION_ATLAS_BEGIN */'));assert.ok(at>0);
@@ -90,5 +91,7 @@ test('root cleanup does not hide stylesheet bytes or omit initial assets',async(
  const retiredDelta=['vc17-workspace.css','inline-styles-03.css','inline-styles-04.css','vc2071-global-reliability-unified.css'].reduce((sum,name)=>{const actual=read(STYLE_SOURCES[name]);return sum+actual.length-Buffer.byteLength(require('../../test-audit/fixtures/dv229-historical.cjs').retiredPresentation(name,actual.toString('utf8')));},0);
  const video=read(STYLE_SOURCES['vc2075-video-styles-extracted.css']);
  const videoDelta=video.length-Buffer.byteLength(require('../../test-audit/fixtures/video-workspace-visual.cjs')(video.toString('utf8')));
- assert.equal(metrics.totalStylesheetBytes,1335059+added+setup.length-setupAt+2489+delta+retiredDelta+videoDelta);
+ const search=read(STYLE_SOURCES['inline-styles-05.css']);
+ const searchDelta=search.length-Buffer.byteLength(require('../../test-audit/fixtures/dv229-historical.cjs').activeSearchStyle(search.toString('utf8')));
+ assert.equal(metrics.totalStylesheetBytes,1335059+added+setup.length-setupAt+2489+delta+retiredDelta+videoDelta+searchDelta);
 });

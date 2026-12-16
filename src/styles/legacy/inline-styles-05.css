@@ -86,6 +86,13 @@
 #scout-analysis.vc19310-active .vc19310-filterrow label,#scout-analysis.vc19310-active .vc19310-court-tools label{display:flex;flex-direction:column;gap:4px;min-width:130px;flex:1;color:#607b95;font-size:10px;font-weight:800}
 #scout-analysis.vc19310-active .vc19310-filterrow input,#scout-analysis.vc19310-active .vc19310-filterrow select,#scout-analysis.vc19310-active .vc19310-court-tools select{width:100%;max-width:100%;min-width:0;min-height:34px;background:#fff;border:1px solid #cadbe9;border-radius:4px;padding:5px 8px;color:#193d62;font:600 11px system-ui}
 #scout-analysis.vc19310-active .vc19310-filterrow button,#scout-analysis.vc19310-active .vc19310-court-tools button,#scout-analysis.vc19310-active .vc19310-search-modes button{border:1px solid #c8dcea!important;background:#f0f7ff!important;color:#17588e!important;border-radius:4px!important;font:800 11px system-ui!important;min-height:34px!important;padding:7px 11px!important;box-shadow:none!important}
+/* Shared Free Search Wizard in the active professional workspace. */
+#scout-analysis.vc19310-active .vc19310-wizard-host{background:#fff;border:1px solid var(--vc19310-line);border-radius:6px;padding:10px;margin-bottom:9px;min-width:0}
+#scout-analysis.vc19310-active .vc19310-wizard-host summary{font-weight:750;color:#17588e;cursor:pointer}
+#scout-analysis.vc19310-active .vc19310-wizard-host .vc1939-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px}
+#scout-analysis.vc19310-active .vc19310-wizard-host label{display:flex;flex-direction:column;min-width:0;gap:4px;font-size:11px}
+#scout-analysis.vc19310-active .vc19310-wizard-host :is(input,select){width:100%;min-width:0;box-sizing:border-box}
+#scout-analysis.vc19310-active .vc19310-wizard-host .vc1939-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 #scout-analysis.vc19310-active .vc19310-search-modes{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px}
 #scout-analysis.vc19310-active .vc19310-search-modes .is-current{color:#fff!important;background:#1769c2!important;border-color:#1769c2!important}
 #scout-analysis.vc19310-active .vc19310-large-video{aspect-ratio:16/8;min-height:180px;background:linear-gradient(120deg,#132e4b,#224b70);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;color:white;border-radius:6px;padding:15px}

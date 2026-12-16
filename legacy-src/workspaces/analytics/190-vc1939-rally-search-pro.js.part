@@ -220,5 +220,5 @@
    if(b.hasAttribute('data-vc1939-delete')){try{win.localStorage?.setItem(STORAGE_KEY,JSON.stringify(readPresets(win.localStorage).filter(x=>x.name!==s.preset)));s.preset='';decorate(panel,s.ctx,'search');}catch(_){}return;}
   });}
  }
- return {VERSION,FILTERS,query,catalog,renderPanel,toCSV,normFilters,readPresets,decorate};
+ return {VERSION,FILTERS,query,catalog,renderPanel,toCSV,normFilters,readPresets,decorate,wizard};
 });
