@@ -44,8 +44,17 @@ test('real normalized projection honors team/set/phase and excludes unclosed ral
  const match=fixture(),before=JSON.stringify(match),data=normalizeAnalysisMatch(match),base=filterAnalysis(data,{team:'ours',set:1,phase:'K1'});const summary=summarizeDVReference(base.contacts,'A');assert.equal(summary.recorded,3);assert.equal(summary.rated,2);assert.equal(summary.referencePct,0);assert.equal(JSON.stringify(match),before);
 });
 test('reference skill view separates distinct player IDs with equal names, labels unknown, escapes HTML, links evidence',()=>{
- const match=fixture(),base=filterAnalysis(normalizeAnalysisMatch(match),{team:'ours',phase:'K1'});const view=ui.referenceSkillsView({match,team:'ours'},{base},{skill:'A'},summarizeDVReference);assert.match(view.html,/TOTAL EQUIPO/);assert.match(view.html,/Same &lt;name&gt; · #9 · ID 1/);assert.match(view.html,/Same &lt;name&gt; · #10 · ID 2/);assert.match(view.html,/Sin identidad verificable/);assert.doesNotMatch(view.html,/<name>/);assert.equal(view.rallies.length,1);
+ const match=fixture(),base=filterAnalysis(normalizeAnalysisMatch(match),{team:'ours',phase:'K1'});const view=ui.referenceSkillsView({match,team:'ours'},{base},{skill:'A'},summarizeDVReference);assert.match(view.html,/TOTAL EQUIPO/);assert.match(view.html,/title="ID 1">Same &lt;name&gt; · #9<\/th>/);assert.match(view.html,/title="ID 2">Same &lt;name&gt; · #10<\/th>/);assert.match(view.html,/Sin identidad verificable/);assert.doesNotMatch(view.html,/<name>/);assert.equal(view.rallies.length,1);
 });
 test('bridge exposes canonical reference operation without changing historic evaluate return or counters',()=>{
  const win={performance:{now:()=>0}},bridge=installAnalysisOperationsBridge(win);const contacts=rows('A',sample);assert.equal(bridge.reference(contacts,'A').referencePct,-12.5);assert.equal(bridge.evaluate(contacts,'A').efficiency,-12.5);assert.equal(bridge.diagnostics().evaluations,1);assert.equal(installAnalysisOperationsBridge(win),bridge);
+});
+
+test('identical visible names and dorsals remain distinct records without exposing internal IDs in table text',()=>{
+ const match=fixture();match.sets[0].rallies[0].actions[1].playerNumber=9;
+ const base=filterAnalysis(normalizeAnalysisMatch(match),{team:'ours',phase:'K1'});
+ const view=ui.referenceSkillsView({match,team:'ours'},{base},{skill:'A'},summarizeDVReference);
+ assert.match(view.html,/title="ID 1">Same &lt;name&gt; · #9 \(1\)<\/th>/);
+ assert.match(view.html,/title="ID 2">Same &lt;name&gt; · #9 \(2\)<\/th>/);
+ assert.match(view.html,/<th>TOTAL EQUIPO<\/th><td>3<\/td><td>2<\/td>/);
 });

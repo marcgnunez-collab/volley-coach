@@ -204,12 +204,19 @@
   const stats=distribution([],chains),p=planePositions(),lines=stats.zones.map(z=>{const end=p[z.zone];if(!end)return '';const width=Math.min(8,2+z.count/Math.max(1,stats.coded)*18);return `<path d="M 200 190 Q ${200+(end[0]*400-200)*.40} 80 ${Math.round(end[0]*400)} ${Math.round(end[1]*250)}" fill="none" stroke="#146bb8" stroke-width="${width.toFixed(1)}" stroke-linecap="round" marker-end="url(#vc19310-arrow)" opacity=".85"/>`;}).join('');
   return `<svg class="vc19310-dist-svg" viewBox="0 0 400 250" role="img" aria-label="Distribución explícita del colocador a las zonas codificadas"><defs><marker id="vc19310-arrow" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0 0 L5 2.5 L0 5" fill="none" stroke="#146bb8" stroke-width="1.5"/></marker></defs><rect x="4" y="4" width="392" height="242" rx="4" fill="#f0c38e" stroke="#fff" stroke-width="3"/><path d="M4 82 H396 M4 164 H396 M135 4 V246 M265 4 V246" stroke="#fff" stroke-width="2"/>${lines}<circle cx="200" cy="190" r="16" fill="#133b65"/><text x="200" y="194" font-size="12" font-weight="700" text-anchor="middle" fill="#fff">E</text>${stats.zones.map(z=>{const q=p[z.zone];return `<text x="${Math.round(q[0]*400)}" y="${Math.round(q[1]*250)+5}" font-size="11" text-anchor="middle" font-weight="700" fill="#153c60">Z${z.zone}</text>`}).join('')}</svg><p class="vc19310-note">Solo flechas con destino de colocación explícito: ${stats.coded}/${stats.total}. El grosor representa volumen, no trayectoria medida.</p>`;
  }
+ // Presentation only: native match.opponent and date are the archived labels.
+ function matchLabel(match,team){
+  const opponent=val(match?.opponent)||val(match?.opponentName),date=val(match?.date);
+  const name=[match?.name,match?.title].map(val).find(x=>x&&x!==val(match?.id)&&!/^\d+$/.test(x));
+  const title=opponent?'vs '+opponent:name||'Partido sin nombre';
+  return [date,title,team==='opponent'?'Rival':'Nuestro equipo'].filter(Boolean).join(' · ');
+ }
  function createShell(doc){
   const node=doc.createElement('section');node.id='vc19310-workspace';node.className='vc19310-workspace vc193194-workspace';
   node.innerHTML=`<header class="vc-ds-page-head"><div class="vc-ds-page-title"><h2>Análisis profesional</h2><p>Estadísticas, táctica y revisión del partido.</p></div><div class="vc-ds-actions"><button class="vc-ds-button" type="button" data-vc21160-action="back" hidden>← Composición</button><button class="vc-ds-button" type="button" data-vc19310-command="refresh">Actualizar datos</button><button class="vc-ds-button" type="button" data-vc19310-command="official">Match Report</button><button class="vc-ds-button" type="button" data-vc19310-command="advanced">Herramientas anteriores</button></div></header>
    <nav class="vc-ds-tabs" role="tablist" aria-label="Áreas del centro de análisis">${GROUPS.map((group,i)=>`<button type="button" role="tab" data-vc193194-group="${group.id}" aria-selected="${i===0}" aria-controls="vc19310-body" title="${group.description}"><strong>${group.title}</strong></button>`).join('')}</nav>
    <nav class="vc193194-subnav" role="tablist" aria-label="Herramientas del área" hidden></nav>
-   <div class="vc19310-subbar vc193194-contextbar"><div><strong id="vc19310-match-label">Sin scouting seleccionado</strong><span id="vc19310-sample" aria-live="polite">Selecciona un partido para comenzar</span></div><span class="vc193194-readonly">Consulta en vivo del scouting · sin copias de estadísticas</span></div>
+   <div class="vc19310-subbar vc193194-contextbar"><div><strong id="vc19310-match-label">Sin scouting seleccionado</strong><span id="vc19310-sample" aria-live="polite">Selecciona un partido para comenzar</span></div><span class="vc193194-readonly">Datos del scouting</span></div>
    <div class="vc193194-selection-dock" aria-label="Jugada seleccionada"><div><small>JUGADA SELECCIONADA</small><strong id="vc193194-current-rally" aria-live="polite">Ninguna</strong></div><button class="vc-ds-button" type="button" data-vc193194-action="open-video" disabled>Consultar vídeo de la jugada</button></div>
    <div id="vc19310-body" role="tabpanel"></div><div class="vc19310-status" role="status" aria-live="polite"></div>`;
   return node;
@@ -233,11 +240,14 @@
    const valid=raw&&raw.team===c.team&&raw.skill===c.skill&&String(raw.id??'').trim()===String(c.nativeId??'').trim();
    const id=valid?String(raw.playerId??'').trim():'',dorsal=valid?String(raw.playerNumberSnapshot??raw.playerNumber??'').trim():'';
    const key=id?'id:'+id:dorsal&&/^\d{1,2}$/.test(dorsal)&&Number(dorsal)>0?'dorsal:'+Number(dorsal):'unknown';
-   const label=key==='unknown'?'Sin identidad verificable':`${c.player||'Jugador'}${dorsal?' · #'+dorsal:''}${id?' · ID '+id:''}`;
-   if(!playerGroups.has(key))playerGroups.set(key,{label,contacts:[]});playerGroups.get(key).contacts.push(c);
+   const label=key==='unknown'?'Sin identidad verificable':`${c.player||'Jugador'}${dorsal?' · #'+dorsal:''}`;
+   if(!playerGroups.has(key))playerGroups.set(key,{label,id,contacts:[]});playerGroups.get(key).contacts.push(c);
   }
-  const renderRow=(label,m)=>`<tr><th>${esc(label)}</th><td>${m.recorded}</td><td>${m.rated}</td><td>${m.missing}</td>${grades.map(g=>`<td>${m.counts[g]}</td>`).join('')}<td>${format(m.referencePct)}</td><td>${format(m.perfectPct)}</td></tr>`;
-  const items=[renderRow('TOTAL EQUIPO',total),...[...playerGroups.values()].map(g=>renderRow(g.label,calculate(g.contacts,skill)))];
+  // Keep the stable grouping key; show internal IDs only in the audit tooltip.
+  const labelCounts=new Map();for(const g of playerGroups.values())labelCounts.set(g.label,(labelCounts.get(g.label)||0)+1);
+  const labelIndexes=new Map();
+  const renderRow=(label,m,id='')=>`<tr><th${id?` title="${esc('ID '+id)}"`:''}>${esc(label)}</th><td>${m.recorded}</td><td>${m.rated}</td><td>${m.missing}</td>${grades.map(g=>`<td>${m.counts[g]}</td>`).join('')}<td>${format(m.referencePct)}</td><td>${format(m.perfectPct)}</td></tr>`;
+  const items=[renderRow('TOTAL EQUIPO',total),...[...playerGroups.values()].map(g=>{const i=(labelIndexes.get(g.label)||0)+1;labelIndexes.set(g.label,i);return renderRow(!ctx.historical&&labelCounts.get(g.label)>1?`${g.label} (${i})`:g.label,calculate(g.contacts,skill),g.id);})];
   const buttons=Object.entries(SKILLS).map(([id,title])=>`<button type="button" data-vc193194-skill="${id}" aria-pressed="${id===skill}" class="${id===skill?'is-active':''}"><b>${id}</b>${title}</button>`).join('');
   return {rallies,html:`<section class="vc193194-skills"><header class="vc193194-section-heading"><div><small>PERFIL ESTADÍSTICO DE REFERENCIA · DV MEDIA 4.2024.01</small><h3>${esc(SKILLS[skill])}</h3><p>${esc(formula)} · pendiente de contrastar con las tablas de tu temporada DV4.</p></div><span>${total.recorded} contactos</span></header><div class="vc193194-skills-nav" aria-label="Seleccionar fundamento">${buttons}</div><div class="vc19310-kpis vc193194-kpis"><div><small>Registrados / evaluados</small><strong>${total.recorded} / ${total.rated}</strong></div><div><small>Sin evaluación válida</small><strong>${total.missing}</strong></div><div><small>Índice de referencia</small><strong>${format(total.referencePct)}</strong><span>${total.numerator??'—'} / ${total.rated}</span></div><div><small>Valoración #</small><strong>${format(total.perfectPct)}</strong><span>${total.counts['#']} / ${total.rated}</span></div></div><div class="vc193194-data-grid"><section class="vc19310-panel"><div class="vc19310-panelhead"><strong>DESGLOSE AUDITABLE</strong><span>Rallies cerrados · filtros activos</span></div>${tableHtml([ctx.historical&&ctx.team==='opponent'?'Equipo':'Jugador','N','Eval.','Sin eval.','#','+','!','-','/','=','Índice ref. %','# %'],items)}<p class="vc19310-note">El denominador es N evaluado. Sin muestra = —. No se asignan valoraciones ausentes. ${ctx.historical?(ctx.team==='opponent'?'Rivales: solo total de equipo.':'Identidad histórica: código original DVW o ID local del equipo; nunca por dorsal o nombre. Las acciones sin identidad verificable se conservan en el total y en una fila separada.'):'Los dorsales solo identifican jugadores dentro de este partido; sin ID ni dorsal verificable se agrupan como desconocidos.'} Las otras pantallas conservan sus fórmulas históricas hasta su migración.</p></section>${ctx.historical?'':evidenceHtml(rallies)}</div></section>`};
  }
@@ -522,8 +532,13 @@
    const entries=GROUPS.find(g=>g.id===group)?.spaces||[];
    const sub=node.querySelector('.vc193194-subnav');if(!sub)return;
    sub.hidden=entries.length<2;
-   if(entries.length>=2)sub.innerHTML=entries.map(id=>`<button type="button" role="tab" data-vc19310-space="${id}" aria-selected="${id===state.space}" aria-controls="vc19310-body">${esc(SUBTAB_LABELS[id]||SPACES.find(s=>s[0]===id)?.[1]||id)}</button>`).join('');
-   else sub.innerHTML='';
+   // Preserve the actual navigation nodes (and keyboard focus) on refresh.
+   const signature=JSON.stringify(entries);
+   if(sub.dataset.vcAnalysisTabs!==signature){
+    sub.innerHTML=entries.length>=2?entries.map(id=>`<button type="button" role="tab" data-vc19310-space="${id}" aria-selected="false" aria-controls="vc19310-body">${esc(SUBTAB_LABELS[id]||SPACES.find(s=>s[0]===id)?.[1]||id)}</button>`).join(''):'';
+    sub.dataset.vcAnalysisTabs=signature;
+   }
+   sub.querySelectorAll('[data-vc19310-space]').forEach(b=>{b.disabled=false;b.setAttribute('aria-selected',String(b.dataset.vc19310Space===state.space));});
   }
   function switchSpace(space){
    if(!SPACES.some(s=>s[0]===space))return;
@@ -543,7 +558,7 @@
   function toggleLegacy(value){
    state.advanced=!!value;if(state.advanced){win.VC_VIDEO_MONTAGE_19317?.unmount?.(win);win.VC_INTEGRATED_VIDEO_19314?.park?.(win);}view.classList.toggle('vc19310-legacy',state.advanced);
    const btn=node?.querySelector('[data-vc19310-command="advanced"]');
-   if(btn)btn.textContent=state.advanced?'Volver al Análisis Pro':'Herramientas originales';
+   if(btn)btn.textContent=state.advanced?'Volver al Análisis Pro':'Herramientas anteriores';
    view.dataset.vc1937Mode=state.advanced?'advanced':'pro';
    const back=doc.getElementById('vc19310-return');if(back)back.hidden=!state.advanced;
   }
@@ -575,16 +590,25 @@
     body.innerHTML=header+(!context.matches.length?'<p>La selección ya no contiene partidos. Modifícala para continuar.</p>':state.space==='charts'?charts?.render?.({space:'charts',ctx,projection,state:historicalChartState,win})?.html||'<p>Chart Analysis no disponible.</p>':state.space==='worksheets'?charts?.render?.({space:'worksheets',ctx,projection,state:historicalWorksheetState,win})?.html||'<p>Worksheet no disponible.</p>':state.space==='video'?historicalVideoView(ctx,projection,win,historicalVideoState):state.space==='match'?matchView(ctx,projection,win):typeof reference==='function'?referenceSkillsView(ctx,projection,state,reference).html:'<p>Motor estadístico no disponible.</p>');
    }catch(error){body.innerHTML=header+'<p>'+esc(error.message)+'</p>';}
   }
+  function clearUnavailable(message){
+   win.VC_VIDEO_MONTAGE_19317?.unmount?.(win);win.VC_INTEGRATED_VIDEO_19314?.park?.(win);
+   ctx=null;projection=null;filteredRallies=[];legacyRallies=[];state.selected=null;state.selections={};state.analysisIdentity=null;state.atlas=atlasDefaults();state.analysisUnavailable=true;node._vc19310VideoKeys=[];
+   const body=node.querySelector('#vc19310-body');body.dataset.vc19314Signature='';body.innerHTML='<div class="vc19310-panel"><p>'+esc(message)+'</p></div>';
+   node.querySelector('#vc19310-match-label').textContent='Sin análisis disponible';node.querySelector('#vc19310-sample').textContent='';
+   selectionDock();showNavigation();setStatus(message);
+  }
   function paint(){if(!view.classList.contains('active')){win.VC_VIDEO_MONTAGE_19317?.unmount?.(win);win.VC_INTEGRATED_VIDEO_19314?.park?.(win);return;}if(!build())return;if(state.advanced||view.classList.contains('vc1930-active')){win.VC_VIDEO_MONTAGE_19317?.unmount?.(win);win.VC_INTEGRATED_VIDEO_19314?.park?.(win);return;}
    const historical=win.VC_V156_HISTORY?.analysisContext?.();if(historical){paintHistorical(historical);return;}historicalVisible=false;historicalVideoVisit=false;historicalMode(false);
-   ctx=findContext();if(!ctx||!ctx.match){win.VC_VIDEO_MONTAGE_19317?.unmount?.(win);win.VC_INTEGRATED_VIDEO_19314?.park?.(win);node.querySelector('#vc19310-body').innerHTML='<div class="vc19310-panel"><p>Selecciona un scouting en la barra superior para comenzar.</p></div>';filteredRallies=[];legacyRallies=[];state.selected=null;state.selections={};state.analysisIdentity=null;state.atlas=atlasDefaults();node._vc19310VideoKeys=[];node.querySelector('#vc19310-match-label').textContent='Sin scouting seleccionado';node.querySelector('#vc19310-sample').textContent='Selecciona un partido para comenzar';selectionDock();showNavigation();return;}
-   projection=baseProjection(win.VC_DATA_ENGINE_1938,ctx.match,ctx);if(!projection){setStatus('Motor de datos no disponible');return;}
+   ctx=findContext();if(!ctx?.match){clearUnavailable('Selecciona un scouting en la barra superior para comenzar.');return;}
+   try{projection=baseProjection(win.VC_DATA_ENGINE_1938,ctx.match,ctx);}catch(_){projection=null;}
+   if(!projection){clearUnavailable('No se pudo calcular el análisis del partido seleccionado. Actualiza los datos.');return;}
+   if(state.analysisUnavailable){state.analysisUnavailable=false;setStatus('');}
    const identity=JSON.stringify([ctx.match.id,ctx.team,ctx.set,ctx.rotation,ctx.phase]);
    const oldWizard=state.space==='search'&&state.searchMode==='codes'&&state.analysisIdentity===identity?node.querySelector('.vc19310-wizard-host [data-vc1939-wizard]'):null;
    const oldDetails=state.space==='actionDetails'&&state.analysisIdentity===identity?node.querySelector('.vc21163-details .vc21163-scroll'):null;
    const detailsScroll=oldDetails?{left:oldDetails.scrollLeft,top:oldDetails.scrollTop,focus:oldDetails.contains(doc.activeElement)?doc.activeElement.dataset?.vc19310Rally:null,scrollFocus:doc.activeElement===oldDetails}:null;
    if(state.analysisIdentity!==identity){state.analysisIdentity=identity;state.compositionCourtStates={};state.atlas=atlasDefaults();state.selected=null;state.selections={};}
-   const opts=ctx.team==='ours'?'Nuestro equipo':'Rival';node.querySelector('#vc19310-match-label').textContent=`${val(ctx.match.name||ctx.match.title||ctx.match.opponentName||ctx.match.id)} · ${opts}`;
+   node.querySelector('#vc19310-match-label').textContent=matchLabel(ctx.match,ctx.team);
    node.querySelector('#vc19310-sample').textContent=`${projection.base.rallies.length} rallies cerrados · ${projection.base.contacts.length} contactos${state.space==='actionDetails'?' del equipo seleccionado':''} · Set ${ctx.set||"todos"} · Rot. ${ctx.rotation||"todas"} · ${ctx.phase||"todas las fases"}`;
    showNavigation();
    const body=node.querySelector('#vc19310-body');
@@ -848,5 +872,5 @@
   if(view.classList.contains('active'))delay();
   win.VC_PRO_ANALYSIS_19310_STATE={get space(){return state.space},get mounted(){return initialized},show:space=>{if(SPACES.some(x=>x[0]===space)){state.space=space;toggleLegacy(false);paint();}},refresh:delay};
  }
- return {VERSION,historicalTeamScope,historicalPlayerGroups,actionDetailsView,lastHitsView,lastHitTone,COMPOSITION_TOOLS,compositionDefaults,validateComposition,editComposition,saveComposition,loadComposition,compositionParameters,compositionProfile,captureComposition,compositionLibrary,saveCompositionProfile,deleteCompositionProfile,restoreCompositionProfile,compositionToolState,compositionResult,compositionPreview,compositionView,SPACES,GROUPS,GROUP_DEFAULT,GROUP_FOR_SPACE,skillsView,referenceSkillsView,rotationAtlas,atlasView,initialState,baseProjection,historicalProjection,historicalRallyTarget,historicalVideoRows,historicalActionRows,historicalActionPage,historicalPlaybackPlan,historicalVideoView,pointSummary,rotationReport,groupContacts,attackEff,collectZones,distribution,filterCourtRallies,evidenceCandidates,reportTable,distributionSvg,createShell,mount};
+ return {VERSION,matchLabel,historicalTeamScope,historicalPlayerGroups,actionDetailsView,lastHitsView,lastHitTone,COMPOSITION_TOOLS,compositionDefaults,validateComposition,editComposition,saveComposition,loadComposition,compositionParameters,compositionProfile,captureComposition,compositionLibrary,saveCompositionProfile,deleteCompositionProfile,restoreCompositionProfile,compositionToolState,compositionResult,compositionPreview,compositionView,SPACES,GROUPS,GROUP_DEFAULT,GROUP_FOR_SPACE,skillsView,referenceSkillsView,rotationAtlas,atlasView,initialState,baseProjection,historicalProjection,historicalRallyTarget,historicalVideoRows,historicalActionRows,historicalActionPage,historicalPlaybackPlan,historicalVideoView,pointSummary,rotationReport,groupContacts,attackEff,collectZones,distribution,filterCourtRallies,evidenceCandidates,reportTable,distributionSvg,createShell,mount};
 });

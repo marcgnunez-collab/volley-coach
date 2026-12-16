@@ -1296,3 +1296,19 @@ body.v11-shell.vc-design-v1.vc2171-unified.vc222-native.vc212-studio.vc20241-wor
  body.v11-shell.vc-design-v1 #scout-match-mode #vc2171-toolbar #vc2171-layouts{justify-content:flex-start}
  body.v11-shell.vc-design-v1 #scout-match-mode #vc2171-toolbar #vc2171-sources>button{max-width:100%;white-space:normal!important;overflow-wrap:anywhere}
 }
+
+/* V21.20.8 · Compact analysis context and selection, without moving native controls. */
+@media screen {
+ body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193194-contextbar>div{flex:1 1 420px;gap:3px 10px;align-items:baseline}
+ body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193194-contextbar #vc19310-match-label{font-size:13px;max-width:100%;overflow-wrap:anywhere}
+ body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193194-contextbar #vc19310-sample{font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere}
+ body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193194-readonly{white-space:normal;flex:0 0 auto}
+ body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193194-selection-dock>div{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px}
+ body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193194-selection-dock button{min-height:32px!important;padding:5px 10px!important}
+ body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193194-selection-dock[hidden]{display:none!important}
+ body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193194-subnav button:focus-visible{outline:2px solid var(--vc-ui-blue);outline-offset:2px}
+}
+@media screen and (max-width:740px){
+ body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193194-contextbar>div{flex:0 1 auto}
+ body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193194-selection-dock{gap:4px}
+}

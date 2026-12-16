@@ -1,0 +1,38 @@
+[
+  {
+    "active": " return {VERSION,matchLabel,historicalTeamScope",
+    "original": " return {VERSION,historicalTeamScope"
+  },
+  {
+    "active": "   node.querySelector('#vc19310-match-label').textContent=matchLabel(ctx.match,ctx.team);",
+    "original": "   const opts=ctx.team==='ours'?'Nuestro equipo':'Rival';node.querySelector('#vc19310-match-label').textContent=`${val(ctx.match.name||ctx.match.title||ctx.match.opponentName||ctx.match.id)} · ${opts}`;"
+  },
+  {
+    "active": "  function clearUnavailable(message){\n   win.VC_VIDEO_MONTAGE_19317?.unmount?.(win);win.VC_INTEGRATED_VIDEO_19314?.park?.(win);\n   ctx=null;projection=null;filteredRallies=[];legacyRallies=[];state.selected=null;state.selections={};state.analysisIdentity=null;state.atlas=atlasDefaults();state.analysisUnavailable=true;node._vc19310VideoKeys=[];\n   const body=node.querySelector('#vc19310-body');body.dataset.vc19314Signature='';body.innerHTML='<div class=\"vc19310-panel\"><p>'+esc(message)+'</p></div>';\n   node.querySelector('#vc19310-match-label').textContent='Sin análisis disponible';node.querySelector('#vc19310-sample').textContent='';\n   selectionDock();showNavigation();setStatus(message);\n  }\n  function paint(){if(!view.classList",
+    "original": "  function paint(){if(!view.classList"
+  },
+  {
+    "active": "   ctx=findContext();if(!ctx?.match){clearUnavailable('Selecciona un scouting en la barra superior para comenzar.');return;}\n   try{projection=baseProjection(win.VC_DATA_ENGINE_1938,ctx.match,ctx);}catch(_){projection=null;}\n   if(!projection){clearUnavailable('No se pudo calcular el análisis del partido seleccionado. Actualiza los datos.');return;}\n   if(state.analysisUnavailable){state.analysisUnavailable=false;setStatus('');}\n",
+    "original": "   ctx=findContext();if(!ctx||!ctx.match){win.VC_VIDEO_MONTAGE_19317?.unmount?.(win);win.VC_INTEGRATED_VIDEO_19314?.park?.(win);node.querySelector('#vc19310-body').innerHTML='<div class=\"vc19310-panel\"><p>Selecciona un scouting en la barra superior para comenzar.</p></div>';filteredRallies=[];legacyRallies=[];state.selected=null;state.selections={};state.analysisIdentity=null;state.atlas=atlasDefaults();node._vc19310VideoKeys=[];node.querySelector('#vc19310-match-label').textContent='Sin scouting seleccionado';node.querySelector('#vc19310-sample').textContent='Selecciona un partido para comenzar';selectionDock();showNavigation();return;}\n   projection=baseProjection(win.VC_DATA_ENGINE_1938,ctx.match,ctx);if(!projection){setStatus('Motor de datos no disponible');return;}\n"
+  },
+  {
+    "active": "   // Preserve the actual navigation nodes (and keyboard focus) on refresh.\n   const signature=JSON.stringify(entries);\n   if(sub.dataset.vcAnalysisTabs!==signature){\n    sub.innerHTML=entries.length>=2?entries.map(id=>`<button type=\"button\" role=\"tab\" data-vc19310-space=\"${id}\" aria-selected=\"false\" aria-controls=\"vc19310-body\">${esc(SUBTAB_LABELS[id]||SPACES.find(s=>s[0]===id)?.[1]||id)}</button>`).join(''):'';\n    sub.dataset.vcAnalysisTabs=signature;\n   }\n   sub.querySelectorAll('[data-vc19310-space]').forEach(b=>{b.disabled=false;b.setAttribute('aria-selected',String(b.dataset.vc19310Space===state.space));});",
+    "original": "   if(entries.length>=2)sub.innerHTML=entries.map(id=>`<button type=\"button\" role=\"tab\" data-vc19310-space=\"${id}\" aria-selected=\"${id===state.space}\" aria-controls=\"vc19310-body\">${esc(SUBTAB_LABELS[id]||SPACES.find(s=>s[0]===id)?.[1]||id)}</button>`).join('');\n   else sub.innerHTML='';"
+  },
+  {
+    "active": "   const label=key==='unknown'?'Sin identidad verificable':`${c.player||'Jugador'}${dorsal?' · #'+dorsal:''}`;\n   if(!playerGroups.has(key))playerGroups.set(key,{label,id,contacts:[]});playerGroups.get(key).contacts.push(c);\n  }\n  // Keep the stable grouping key; show internal IDs only in the audit tooltip.\n  const labelCounts=new Map();for(const g of playerGroups.values())labelCounts.set(g.label,(labelCounts.get(g.label)||0)+1);\n  const labelIndexes=new Map();\n  const renderRow=(label,m,id='')=>`<tr><th${id?` title=\"${esc('ID '+id)}\"`:''}>${esc(label)}</th><td>${m.recorded}</td><td>${m.rated}</td><td>${m.missing}</td>${grades.map(g=>`<td>${m.counts[g]}</td>`).join('')}<td>${format(m.referencePct)}</td><td>${format(m.perfectPct)}</td></tr>`;\n  const items=[renderRow('TOTAL EQUIPO',total),...[...playerGroups.values()].map(g=>{const i=(labelIndexes.get(g.label)||0)+1;labelIndexes.set(g.label,i);return renderRow(!ctx.historical&&labelCounts.get(g.label)>1?`${g.label} (${i})`:g.label,calculate(g.contacts,skill),g.id);})];",
+    "original": "   const label=key==='unknown'?'Sin identidad verificable':`${c.player||'Jugador'}${dorsal?' · #'+dorsal:''}${id?' · ID '+id:''}`;\n   if(!playerGroups.has(key))playerGroups.set(key,{label,contacts:[]});playerGroups.get(key).contacts.push(c);\n  }\n  const renderRow=(label,m)=>`<tr><th>${esc(label)}</th><td>${m.recorded}</td><td>${m.rated}</td><td>${m.missing}</td>${grades.map(g=>`<td>${m.counts[g]}</td>`).join('')}<td>${format(m.referencePct)}</td><td>${format(m.perfectPct)}</td></tr>`;\n  const items=[renderRow('TOTAL EQUIPO',total),...[...playerGroups.values()].map(g=>renderRow(g.label,calculate(g.contacts,skill)))];"
+  },
+  {
+    "active": "Datos del scouting</span>",
+    "original": "Consulta en vivo del scouting · sin copias de estadísticas</span>"
+  },
+  {
+    "active": "state.advanced?'Volver al Análisis Pro':'Herramientas anteriores'",
+    "original": "state.advanced?'Volver al Análisis Pro':'Herramientas originales'"
+  },
+  {
+    "active": " // Presentation only: native match.opponent and date are the archived labels.\n function matchLabel(match,team){\n  const opponent=val(match?.opponent)||val(match?.opponentName),date=val(match?.date);\n  const name=[match?.name,match?.title].map(val).find(x=>x&&x!==val(match?.id)&&!/^\\d+$/.test(x));\n  const title=opponent?'vs '+opponent:name||'Partido sin nombre';\n  return [date,title,team==='opponent'?'Rival':'Nuestro equipo'].filter(Boolean).join(' · ');\n }\n function createShell(doc){",
+    "original": " function createShell(doc){"
+  }
+]

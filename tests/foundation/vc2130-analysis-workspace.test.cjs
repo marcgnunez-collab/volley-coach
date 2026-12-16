@@ -11,3 +11,34 @@ test('all foundations have explicit map fields and do not infer missing coordina
 test('duplicate rally keys are excluded from atlas evidence rather than assigning ambiguous rotations',()=>{const f=fixture();f.rallies.push({...f.rallies[0],ownRotation:3});const m=api.rotationAtlas(f,'ours',{skill:'A'});assert.equal(m.unknown,4);assert.ok(!m.rallies.some(r=>r.key==='a'));});
 test('view exposes six courts, counts, valid percentages, empty samples and escaped player labels',()=>{const f=fixture();f.contacts[0].player='<img src=x onerror=alert(1)>';const view=api.atlasView({team:'ours'},{base:f},api.initialState());assert.equal((view.html.match(/class="vc2130-card"/g)||[]).length,6);assert.equal((view.html.match(/class="vc2130-court"/g)||[]).length,6);assert.match(view.html,/66,7 %/);assert.match(view.html,/—/);assert.match(view.html,/&lt;img/);assert.doesNotMatch(view.html,/<img/);assert.ok(api.GROUPS.some(g=>g.spaces.includes('atlas')));});
 test('native data projection supplies the match context and excludes open rallies',()=>{const match={id:'m',sets:[{number:1,rallies:[{id:'one',winner:'ours',servingBefore:'opponent',rotationBefore:1,opponentRotationBefore:6,actions:[{team:'ours',skill:'A',evaluation:'#',playerNumber:9,endZone:'7B'}]},{id:'two',winner:'opponent',servingBefore:'ours',rotationBefore:6,actions:[{team:'ours',skill:'A',evaluation:'=',playerNumber:9,endZone:'1'}]},{id:'open',rotationBefore:1,actions:[{team:'ours',skill:'A',evaluation:'#',endZone:'7'}]}]}]};const p=api.baseProjection(engine,match,{team:'ours',set:'1',phase:'K1'});assert.equal(p.base.rallies.length,1);const m=api.rotationAtlas(p.base,'ours',{skill:'A'});assert.equal(m.total,1);assert.equal(m.rows[0].zones.find(z=>z.zone===7).count,1);});
+
+test('analysis title uses archived opponent and date rather than internal IDs',()=>{
+ assert.equal(api.matchLabel({id:1793661554461,opponent:'CV Sant Celoni',date:'2026-10-31'},'ours'),'2026-10-31 · vs CV Sant Celoni · Nuestro equipo');
+ assert.equal(api.matchLabel({id:12,opponentName:'Rival B'},'opponent'),'vs Rival B · Rival');
+ assert.equal(api.matchLabel({id:12,name:'12'},'ours'),'Partido sin nombre · Nuestro equipo');
+ assert.equal(api.matchLabel({id:12,title:'Final'},'ours'),'Final · Nuestro equipo');
+});
+test('Chromium: one analysis shell preserves navigation focus, clears stale evidence on a missing or invalid context and recovers',{timeout:60000},async()=>{
+ const fs=require('node:fs'),path=require('node:path'),{launch}=require('../e2e/chromium.cjs');
+ const source=fs.readFileSync(path.resolve(__dirname,'../../legacy-src/workspaces/analytics/191-vc19310-professional-analysis-architecture.js.part'),'utf8');
+ const engineSource=fs.readFileSync(path.resolve(__dirname,'../../legacy-src/workspaces/analytics/189-vc1938-professional-data-engine.js.part'),'utf8');
+ const match={id:'match-1',opponent:'CV Sant Celoni',date:'2026-10-31',sets:[{number:1,rallies:[{id:'one',winner:'ours',servingBefore:'opponent',rotationBefore:1,actions:[{id:'a',team:'ours',skill:'A',evaluation:'#',playerNumber:9,endZone:'7B'}]}]}]};
+ const b=await launch();try{
+  await b.evaluate(`(()=>{document.body.innerHTML='<div id="scout-analysis" class="active"><div id="vc157-studio"><div class="vc157-toolbar"></div></div></div>';window.matchFixture=${JSON.stringify(match)};window.context={match:matchFixture,team:'ours',set:'',rotation:'',phase:'',data:{rallies:[]}};window.VC_ANALYSIS_MAIN_1937={selectContext:()=>window.context};window.VC_INTEGRATED_VIDEO_19314={park:()=>{window.parked=(window.parked||0)+1;}};window.reportCalls=[];window.scoutOpenMatchReport=id=>reportCalls.push(id);(0,eval)(${JSON.stringify(engineSource)});(0,eval)(${JSON.stringify(source)});})()`);
+  await b.until("document.querySelector('#vc19310-match-label')?.textContent.includes('CV Sant Celoni')");
+  await b.evaluate(`(()=>{const q=s=>document.querySelector(s);q('[data-vc193194-group="skills"]').click();window.oldTab=q('[data-vc19310-space="skills"]');oldTab.focus();window.oldBody=q('#vc19310-body').firstElementChild;q('[data-vc19310-command="refresh"]').click();})()`);
+  await b.until("document.querySelector('#vc19310-body').firstElementChild!==window.oldBody");
+  assert.equal(await b.evaluate(`oldTab===document.querySelector('[data-vc19310-space="skills"]')&&document.activeElement===oldTab&&oldTab.getAttribute('aria-selected')==='true'&&document.querySelectorAll('#vc19310-workspace').length===1`),true);
+  await b.evaluate(`(()=>{const q=s=>document.querySelector(s);q('[data-vc19310-command="official"]').click();window.context=null;q('[data-vc19310-command="refresh"]').click();})()`);
+  await b.until("document.querySelector('#vc19310-match-label').textContent==='Sin análisis disponible'");
+  assert.equal(await b.evaluate(`(()=>{const q=s=>document.querySelector(s);q('[data-vc19310-command="official"]').click();return reportCalls.length===1&&q('[data-vc193194-action="open-video"]').disabled&&q('#vc193194-current-rally').textContent==='Ninguna'&&!q('.vc19310-evidence')&&q('#vc19310-workspace')._vc19310VideoKeys.length===0;})()`),true);
+  await b.evaluate(`window.context={match:matchFixture,team:'ours',set:'',rotation:'',phase:'',data:{rallies:[]}};document.querySelector('[data-vc19310-command="refresh"]').click()`);
+  await b.until("document.querySelector('#vc19310-match-label').textContent.includes('CV Sant Celoni')");
+  await b.evaluate(`window.originalNormalize=VC_DATA_ENGINE_1938.normalize;VC_DATA_ENGINE_1938.normalize=()=>null;document.querySelector('[data-vc19310-command="refresh"]').click()`);
+  await b.until("document.querySelector('#vc19310-body').textContent.includes('No se pudo calcular')");
+  assert.equal(await b.evaluate(`document.querySelector('[data-vc193194-action="open-video"]').disabled&&!document.querySelector('.vc19310-evidence')`),true);
+  await b.evaluate(`VC_DATA_ENGINE_1938.normalize=originalNormalize;document.querySelector('[data-vc19310-command="refresh"]').click()`);
+  await b.until("document.querySelector('#vc19310-match-label').textContent.includes('CV Sant Celoni')");
+  assert.equal(await b.evaluate(`!document.querySelector('.vc19310-status').textContent&&!!document.querySelector('.vc19310-evidence')&&window.parked>0`),true);
+ }finally{b.close();}
+});
