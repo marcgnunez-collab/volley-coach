@@ -1,5 +1,5 @@
-import {attackCounts,tallySkillContacts} from '../../domain/contact-statistics';
-import {tenthPercent as pct,attackRate,emptyPhaseTotals,recordPhase,type PhaseCounts} from '../../domain/statistical-rates';
+import {attackCounts,tallySkillContacts,emptyContactTally,recordContactGrade,receptionCounts} from '../../domain/contact-statistics';
+import {tenthPercent as pct,attackNetPoints,attackRate,emptyPhaseTotals,recordPhase,type PhaseCounts} from '../../domain/statistical-rates';
 /* V20.5.25 · Pure, typed Data Engine operations from the V19.3.8 contract.
  * The normalized projection remains read-only. No native writes or subscriptions.
  */
@@ -91,6 +91,21 @@ export function evaluateAnalysisContacts(contacts:readonly NormalizedContact[]|n
  return {recorded,rated,missing:recorded-rated,
   kills,errors,blocked,killPct:pct(kills,rated),
   efficiency:skill==='A'?attackRate(kills,errors,blocked,rated,'tenth'):null};
+}
+
+/** Existing Worksheet/Chart metrics, now calculated by the shared contact
+ * tally. Keep the historical truthy policy and divide-first tenth rounding;
+ * native normalized contacts have only recognized symbols or null. No data writes. */
+export function calculateWorksheetMetrics(rows:readonly {skill?:unknown;evaluation?:unknown}[]){
+ const total=emptyContactTally(),a=emptyContactTally(),r=emptyContactTally(),s=emptyContactTally();
+ for(const c of rows){
+  recordContactGrade(total,c.evaluation,'truthy');
+  const bucket=c.skill==='A'?a:c.skill==='R'?r:c.skill==='S'?s:null;
+  if(bucket)recordContactGrade(bucket,c.evaluation,'truthy');
+ }
+ const percent=(n:number,d:number)=>d>0?Math.round(n/d*1000)/10:null;
+ const {kills,errors,blocked}=attackCounts(a),{positive}=receptionCounts(r),g=total.counts,aces=s.counts['#'];
+ return {N:total.recorded,EVAL:total.rated,UNRATED:total.recorded-total.rated,POINT:g['#'],PLUS:g['+'],ERROR:g['='],BLOCKED:g['/'],POSITIVE:g['#']+g['+'],POS_RATE:percent(g['#']+g['+'],total.rated),ATTACKS:a.recorded,KILL:kills,ATTACK_RATE:percent(kills,a.rated),ATTACK_EFF:percent(attackNetPoints(kills,errors,blocked),a.rated),RECEPTIONS:r.recorded,RECEPTION_POS:percent(positive,r.rated),SERVES:s.recorded,SERVE_ACE:aces,SERVE_ACE_RATE:percent(aces,s.rated)};
 }
 
 export function calculateAnalysisPoints(rows:readonly NormalizedRally[]|null|undefined,teamId:unknown):PointsSummary|null{

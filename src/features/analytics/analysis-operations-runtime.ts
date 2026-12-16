@@ -5,7 +5,7 @@ import {summarizeDVReference,type DVSkill,type DVRule,type DVReferenceSummary} f
 /* V20.5.25 · Read-only bridge for Data Engine filtering, evaluation and coverage.
  * Instrumentation contains numbers only; it never keeps native scouting data.
  */
-import {filterAnalysis,evaluateAnalysisContacts,calculateAnalysisPoints,
+import {filterAnalysis,evaluateAnalysisContacts,calculateWorksheetMetrics,calculateAnalysisPoints,
  inspectAnalysisCoverage,reconcileAnalysisPoints,projectRotationMatchup,type AnalysisEngineFilters,
  type FilteredAnalysis,type EvaluationSummary,type PointsSummary,
  type CoverageSummary,type PointsReconciliation} from './analysis-operations';
@@ -23,6 +23,7 @@ export interface AnalysisOperationsBridge{
  readonly VERSION:'20.5.25';readonly readOnly:true;
  readonly filter:(data:NormalizedAnalysis,filters?:AnalysisEngineFilters)=>FilteredAnalysis;
  readonly evaluate:(contacts:readonly NormalizedContact[]|null|undefined,skill?:string)=>EvaluationSummary;
+ readonly worksheetMetrics:typeof calculateWorksheetMetrics;
  readonly points:(rallies:readonly NormalizedRally[]|null|undefined,teamId:unknown)=>PointsSummary|null;
  readonly matchupRows:typeof projectRotationMatchup;
  readonly rotationSelector:typeof createAnalysisRotationSelector;
@@ -70,6 +71,7 @@ export function installAnalysisOperationsBridge(win:AnalysisOperationsWindow):Re
   filter:(data:NormalizedAnalysis,filters:AnalysisEngineFilters={})=>measure('filter',()=>filterAnalysis(data,filters)),
   evaluate:(contacts:readonly NormalizedContact[]|null|undefined,skill='A')=>
    measure('evaluate',()=>evaluateAnalysisContacts(contacts,skill)),
+  worksheetMetrics:calculateWorksheetMetrics,
   points:(rallies:readonly NormalizedRally[]|null|undefined,teamId:unknown)=>
    measure('points',()=>calculateAnalysisPoints(rallies,teamId)),
   rotationSelector:createAnalysisRotationSelector,

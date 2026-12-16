@@ -79,3 +79,32 @@ test('zero recorded attempts are null, not zero percent; unknown winner never be
  assert.deepEqual(sideOutBreakPoint(m.sets[0].rallies).sideOut,{attempts:0,won:0,percent:null,unknown:1});
  assert.equal(calculateAnalysisPoints([{closed:true,serving:'opponent',winner:null}],'ours').k1.pct,0);
 });
+
+const {calculateWorksheetMetrics}=loadTS('src/features/analytics/analysis-operations.ts');
+const {installAnalysisOperationsBridge}=loadTS('src/features/analytics/analysis-operations-runtime.ts');
+const worksheet=require('../../legacy-src/workspaces/reports/200-vc19318-worksheets-reports-pro.js.part');
+test('shared worksheet tallies preserve every legacy metric, denominator and rounding on mixed samples',()=>{
+ const inputs=['#','+','!','-','/','=','?',null,undefined,'',0,1,' #'];
+ const all=['A','R','S','E','D','B','F','C',null].flatMap(skill=>inputs.map(evaluation=>({skill,evaluation})));
+ const samples=[[],all,...all.map(c=>[c]),...Array.from({length:80},(_,i)=>all.filter((_,j)=>(j*7+i*13)%31<i%31))];
+ for(const sample of samples){const before=JSON.stringify(sample);assert.deepEqual(calculateWorksheetMetrics(sample),worksheet.metrics(sample));assert.equal(JSON.stringify(sample),before);}
+ assert.equal(calculateWorksheetMetrics([{skill:'A',evaluation:null}]).ATTACK_EFF,null);
+ assert.equal(calculateWorksheetMetrics([{skill:'A',evaluation:'='}]).ATTACK_EFF,-100);
+});
+test('worksheet table, formulas, charts and evidence share the same typed bridge with exact classic fallback',()=>{
+ const bridge=installAnalysisOperationsBridge({performance:{now:()=>0}});let calls=0;
+ const context={worksheetMetrics:rows=>{calls++;return bridge.worksheetMetrics(rows);}};
+ const rallies=[{key:'r1',set:1,ownRotation:1,winner:'ours',closed:true,serving:'opponent'},{key:'r2',set:2,ownRotation:6,winner:'opponent',closed:true,serving:'ours'}];
+ const contacts=['#','+','/','=',null].map((evaluation,i)=>({key:'c'+i,rallyKey:i<3?'r1':'r2',team:'ours',skill:'A',player:i<3?'7':'9',evaluation,set:i<3?1:2}));
+ contacts.push({key:'rival',rallyKey:'r1',team:'opponent',skill:'A',player:'7',evaluation:'#',set:1});
+ for(const [i,r] of rallies.entries()){r.index=i+1;r.contacts=contacts.filter(c=>c.rallyKey===r.key);}
+ const projection={base:{rallies,contacts}},before=JSON.stringify(projection);
+ const cfg={...worksheet.defaultConfig(),skill:'A',group:'player',columns:['N','EVAL','ATTACK_EFF']};
+ assert.deepEqual(worksheet.calc(projection,'ours',cfg,context),worksheet.calc(projection,'ours',cfg));assert.ok(calls>0);
+ const f=worksheet.chartFormula({mode:'stat',skill:'A',metric:'ATTACK_EFF'}),cells={A1:f,B1:f};
+ const prev=calls;const evaluated=worksheet.evaluateSheet(cells,projection,'ours',context);assert.deepEqual(evaluated,worksheet.evaluateSheet(cells,projection,'ours'));assert.equal(calls-prev,1);assert.deepEqual(evaluated.evidence.A1,['r1','r2']);
+ const chart={type:'column',group:'set',series:[{mode:'stat',skill:'A',metric:'ATTACK_EFF'}]};const prior=calls;assert.deepEqual(worksheet.chartModel(chart,projection,'ours',context),worksheet.chartModel(chart,projection,'ours'));assert.ok(calls>prior);
+ const w={VC_ANALYSIS_OPERATIONS_20525:context};const state={};const n=calls;
+ assert.equal(worksheet.render({space:'worksheets',ctx:{team:'ours'},projection,state,win:w}).html,worksheet.render({space:'worksheets',ctx:{team:'ours'},projection,state:{}}).html);assert.ok(calls>n);
+ assert.equal(JSON.stringify(projection),before);
+});

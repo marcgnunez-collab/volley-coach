@@ -1,0 +1,30 @@
+[
+  {
+    "original": " function metrics(rows){const rated=",
+    "active": " function metrics(rows,shared){if(typeof shared==='function')return shared(rows);const rated="
+  },
+  {
+    "original": " function calc(projection,team,cfg){",
+    "active": " function calc(projection,team,cfg,context={}){"
+  },
+  {
+    "original": "const m=metrics(rows);if(fn)",
+    "active": "const m=metrics(rows,context.worksheetMetrics);if(fn)"
+  },
+  {
+    "original": "statCache.set(key,{metrics:metrics(rows),rows});",
+    "active": "statCache.set(key,{metrics:metrics(rows,context.worksheetMetrics),rows});"
+  },
+  {
+    "original": " function sheetContext(ctx,win){if(ctx.historical)return {historical:true,matches:ctx.matches,attackEntries:win?.VC_DISTRIBUTION_193161?.dvAttackEntries};return {match:ctx.match,attackEntries:win?.VC_DISTRIBUTION_193161?.dvAttackEntries,rotationSelector:win?.VC_ANALYSIS_OPERATIONS_20525?.rotationSelector};}",
+    "active": " function sheetContext(ctx,win){const worksheetMetrics=win?.VC_ANALYSIS_OPERATIONS_20525?.worksheetMetrics;if(ctx.historical)return {historical:true,matches:ctx.matches,attackEntries:win?.VC_DISTRIBUTION_193161?.dvAttackEntries,worksheetMetrics};return {match:ctx.match,attackEntries:win?.VC_DISTRIBUTION_193161?.dvAttackEntries,rotationSelector:win?.VC_ANALYSIS_OPERATIONS_20525?.rotationSelector,worksheetMetrics};}"
+  },
+  {
+    "original": "data=calc(projection,ctx.team,cfg),",
+    "active": "data=calc(projection,ctx.team,cfg,sheetContext(ctx,win)),"
+  },
+  {
+    "original": "data=calc(projection,ctx.team,c);",
+    "active": "data=calc(projection,ctx.team,c,sheetContext(ctx,win));"
+  }
+]
