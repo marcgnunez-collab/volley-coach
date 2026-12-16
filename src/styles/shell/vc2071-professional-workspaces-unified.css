@@ -1219,3 +1219,29 @@ body.v11-shell.vc-design-v1.vc2171-unified.vc222-native.vc212-studio.vc20241-wor
   body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193195-zone-layout.is-rotation{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
   body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193195-zone-layout.is-rotation .vc193195-zone-values span{white-space:normal;overflow-wrap:anywhere}
 }
+
+/* V21.20.5 · bounded session-only panel sizing; preserve native player and previews. */
+@media screen {
+ body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc21160-toolbar :is(.vc-panel-split,.vc-panel-height),
+ body.v11-shell.vc-design-v1 #scout-video-hub #vc2147-video-tools .vc-video-panel-size{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px}
+ body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc21160-toolbar .vc-panel-split[hidden],
+ body.v11-shell.vc-design-v1 #scout-video-hub #vc2147-video-tools .vc-video-panel-size[hidden]{display:none!important}
+ body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc21160-toolbar input[type=range],
+ body.v11-shell.vc-design-v1 #scout-video-hub #vc2147-video-tools input[type=range]{width:105px!important;min-width:0!important;min-height:26px!important;height:26px!important;padding:0!important;accent-color:#245fb7;cursor:ew-resize}
+ body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc21160-toolbar output,
+ body.v11-shell.vc-design-v1 #scout-video-hub #vc2147-video-tools output{min-width:40px;font-variant-numeric:tabular-nums;color:var(--vc-ui-ink)}
+ body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc21160-grid[style] .vc21160-preview{flex:0 1 auto;max-height:var(--vc-composition-height,480px);min-height:0;overflow:auto}
+ body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc21160-grid[style]{align-items:start}
+}
+@media screen and (min-width:741px){
+ body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc21160-grid[data-columns="2"][style]{grid-template-columns:minmax(0,calc(var(--vc-composition-split,50%) - 4px)) minmax(0,1fr)}
+}
+@media screen and (max-width:740px){
+ body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc21160-toolbar .vc-panel-split{display:none!important}
+}
+@media screen and (min-width:1121px){
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready[data-vc183-screen="camara"]:is([data-vc2147-layout="balanced"],[data-vc2147-layout="video"]) .v780-main{grid-template-columns:minmax(0,1fr) minmax(255px,var(--vc-video-side-width,30%))!important}
+}
+@media screen and (max-width:1120px){
+ body.v11-shell.vc-design-v1 #scout-video-hub #vc2147-video-tools .vc-video-panel-size{display:none!important}
+}

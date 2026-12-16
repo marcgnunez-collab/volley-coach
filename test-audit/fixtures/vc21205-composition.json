@@ -1,0 +1,26 @@
+[
+  {
+    "active": "  view.addEventListener('input',e=>{const t=e.target;if(state.space!=='composition'||!node?.contains(t))return;if(t.matches?.('[data-vc21161-name]'))state.compositionName=t.value;\n   const key=t.dataset?.vc21205Size;if(!['split','height'].includes(key))return;\n   const split=key==='split',n=split?compositionSize(t.value,35,65,50):compositionSize(t.value,240,680,480);\n   state[split?'compositionSplit':'compositionHeight']=n;\n   const value=n+(split?'%':'px');node.querySelector('.vc21160-grid')?.style.setProperty(split?'--vc-composition-split':'--vc-composition-height',value);\n   const output=t.parentElement?.querySelector('output');if(output)output.textContent=n+(split?'%':' px');\n  });",
+    "original": "  view.addEventListener('input',e=>{if(state.space==='composition'&&e.target.matches?.('[data-vc21161-name]'))state.compositionName=e.target.value;});"
+  },
+  {
+    "active": "     state.composition=editComposition(compositionState(state),action,action==='add'?node.querySelector('[data-vc21160-add]')?.value:tool);\n     if(action==='reset'){state.compositionSplit=50;state.compositionHeight=480;}",
+    "original": "     state.composition=editComposition(compositionState(state),action,action==='add'?node.querySelector('[data-vc21160-add]')?.value:tool);"
+  },
+  {
+    "active": "<div class=\"vc21160-grid\" data-columns=\"${layout.columns}\" style=\"--vc-composition-split:${split}%;--vc-composition-height:${height}px\">",
+    "original": "<div class=\"vc21160-grid\" data-columns=\"${layout.columns}\">"
+  },
+  {
+    "active": "</div><label class=\"vc-panel-split\" ${layout.columns!==2?'hidden':''}>Ancho izquierda <input type=\"range\" min=\"35\" max=\"65\" step=\"1\" value=\"${split}\" data-vc21205-size=\"split\" aria-label=\"Ancho de la columna izquierda\"><output>${split}%</output></label><label class=\"vc-panel-height\">Altura de vistas <input type=\"range\" min=\"240\" max=\"680\" step=\"20\" value=\"${height}\" data-vc21205-size=\"height\" aria-label=\"Altura de las vistas previas\"><output>${height} px</output></label><label>Añadir análisis <select data-vc21160-add",
+    "original": "</div><label>Añadir análisis <select data-vc21160-add"
+  },
+  {
+    "active": "  const layout=compositionState(state),available=Object.entries(COMPOSITION_TOOLS).filter(([id])=>!layout.panels.some(p=>p.tool===id));\n  const split=compositionSize(state.compositionSplit,35,65,50),height=compositionSize(state.compositionHeight,240,680,480);",
+    "original": "  const layout=compositionState(state),available=Object.entries(COMPOSITION_TOOLS).filter(([id])=>!layout.panels.some(p=>p.tool===id));"
+  },
+  {
+    "active": " function compositionSize(value,min,max,fallback){const n=Number(value);return value!=null&&value!==''&&Number.isFinite(n)?Math.max(min,Math.min(max,Math.round(n))):fallback;}\n function compositionView(ctx,projection,state,win){",
+    "original": " function compositionView(ctx,projection,state,win){"
+  }
+]
