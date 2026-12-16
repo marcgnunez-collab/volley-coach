@@ -107,8 +107,8 @@ export function verifyInlineRuntime(){
  // Reverse only the exact approved URL changes; all other historical markup
  // and script body hashes remain subject to the original frozen digest.
  const nativeLayoutRevisions=[
-  // V21.18.30 changes the scoreboard cache key, not its historical loader slot.
-  ['./193-vc19312-video-scoreboard.js?v=19.3.14&amp;rev=21.19.2','./193-vc19312-video-scoreboard.js?v=19.3.14&amp;rev=20.7.27'],
+  // The release synchronizer owns the scoreboard cache key; its historical loader slot stays fixed.
+  [`./193-vc19312-video-scoreboard.js?v=19.3.14&amp;rev=${version}`,'./193-vc19312-video-scoreboard.js?v=19.3.14&amp;rev=20.7.27'],
   ['./099-vc158-bench-runtime.js?v=16.0.2.1&amp;rev=20.7.18&amp;historical=21.18.4','./099-vc158-bench-runtime.js?v=16.0.2.1&amp;rev=20.7.18'],
   ['./040-v800-match-mode-module.js?v=20.7.0&amp;rev=21.7.0','./040-v800-match-mode-module.js?v=20.7.0'],
   ['./198-vc193161-distribution-intelligence.js?v=19.3.19.3&amp;rev=20.7.18&amp;setter=21.10.0','./198-vc193161-distribution-intelligence.js?v=19.3.19.3&amp;rev=20.7.18'],
