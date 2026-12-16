@@ -1312,3 +1312,49 @@ body.v11-shell.vc-design-v1.vc2171-unified.vc222-native.vc212-studio.vc20241-wor
  body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193194-contextbar>div{flex:0 1 auto}
  body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193194-selection-dock{gap:4px}
 }
+
+/* V21.20.10 · Video Studio workspace: keep all native owners and controls mounted. */
+@media screen {
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready{container-type:inline-size;min-width:0}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready :is(.v780-hub,.v780-main,.v780-video-panel,#vc183-timeline,#vc183-capture-side,#vc-clip33){min-width:0!important;max-width:100%;box-sizing:border-box}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready .v780-hub>.vc181-chrome{padding:10px 12px!important;gap:6px!important}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready .vc183-navigation .vc183-nav-icon{width:24px!important;height:24px!important;font-size:13px!important}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready .vc183-navigation button{gap:7px!important;min-height:36px!important}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready .vc183-heading-actions{flex:1 1 270px;min-width:0;max-width:100%;gap:4px}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready .vc183-heading-tools{min-width:0;max-width:100%}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready .vc183-match-slot{min-width:0;max-width:100%;flex-wrap:wrap}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready .vc183-match-slot :is(label,select){min-width:0;max-width:100%}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready #vc183-capture-side{gap:7px!important;padding:9px!important;align-self:start}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready #vc183-capture-side .vc1845-capture-group{gap:6px!important;padding:9px!important}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready #vc183-capture-side .vc183-linked-switch button{min-height:44px!important;padding:4px 5px!important;gap:2px!important}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready #vc183-capture-side :is(.vc183-record-controls,.vc183-record-head,.vc183-signal){gap:5px!important}
+ /* The connection hub already delegates to these exact native buttons. Hide only their redundant presentation,
+    only when all replacement controls are mounted. The underlying buttons and listeners remain intact. */
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready.vc1920-ready #vc183-capture-side:has(#vc1920-connection-hub #vc1920-source):has(#vc1920-connection-hub #vc1920-start):has(#vc1920-connection-hub #vc1920-stop) :is(.vc183-source-select,.vc183-capture-buttons){display:none!important}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready #vc1920-connection-hub{padding:9px!important;gap:6px!important}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready #vc183-timeline{align-self:start;min-width:0;gap:7px!important;padding:10px!important}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready #vc183-timeline :is(.vc183-code-toolbar,.vc183-timeline-filters){flex-wrap:wrap;min-width:0}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready #vc183-timeline :is(.vc183-marker-list,.vc183-marker-rail,.vc183-code-columns){min-width:0;max-width:100%}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready #vc-clip33-list{max-height:clamp(200px,45vh,480px);overflow-y:auto;overscroll-behavior:contain}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready #vc-clip33 :is(.vc-clip33-actions,.vc1924-tabs){flex-wrap:wrap;min-width:0}
+}
+@media screen {
+ /* Use available workspace width, not viewport width (the application sidebar may be expanded). */
+ @container (min-width:860px){
+  body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready[data-vc183-screen="revision"]:not([data-vc183-training="true"]) .v780-hub:has(>#vc183-timeline){display:grid!important;grid-template-columns:minmax(0,1.7fr) minmax(290px,1fr)!important;align-items:start;gap:10px!important}
+  body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready[data-vc183-screen="revision"]:not([data-vc183-training="true"]) .v780-hub:has(>#vc183-timeline)>*{grid-column:1/-1}
+  body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready[data-vc183-screen="revision"]:not([data-vc183-training="true"]) .v780-hub:has(>#vc183-timeline)>.v780-main{grid-column:1!important;grid-row:auto!important}
+  body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready[data-vc183-screen="revision"]:not([data-vc183-training="true"]) .v780-hub>#vc183-timeline{grid-column:2!important;grid-row:auto!important}
+  body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready[data-vc183-screen="clips"]:not([data-vc183-training="true"]) .v780-hub{grid-template-columns:minmax(0,1.35fr) minmax(310px,1fr)!important;align-items:start}
+  body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready[data-vc183-screen="clips"]:not([data-vc183-training="true"]) .v780-hub>.v780-main{grid-column:1!important;grid-row:3!important;align-self:start}
+  body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready[data-vc183-screen="clips"]:not([data-vc183-training="true"]) .v780-hub>#vc-clip33{grid-column:2!important;grid-row:3!important;align-self:start}
+  body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready[data-vc183-screen="camara"]:not([data-vc2147-layout="stack"]):not([data-vc2147-layout="focus"]) .v780-main{grid-template-columns:minmax(0,1fr) minmax(270px,var(--vc-video-side-width,30%))!important;align-items:start}
+  body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready[data-vc183-screen="camara"]:not([data-vc2147-layout="stack"]):not([data-vc2147-layout="focus"]) .v780-main>#vc183-capture-side{grid-column:2!important;grid-row:1!important}
+ }
+ @container (max-width:859px){
+  body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready[data-vc183-screen="camara"] .v780-main{grid-template-columns:minmax(0,1fr)!important}
+  body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready[data-vc183-screen="camara"] .v780-main>#vc183-capture-side{grid-column:1!important;grid-row:2!important}
+  body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready[data-vc183-screen="clips"]:not([data-vc183-training="true"]) .v780-hub{grid-template-columns:minmax(0,1fr)!important}
+  body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready[data-vc183-screen="clips"]:not([data-vc183-training="true"]) .v780-hub>#vc-clip33{grid-column:1!important;grid-row:4!important}
+ }
+}
