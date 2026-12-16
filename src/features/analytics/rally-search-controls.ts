@@ -1,6 +1,7 @@
 /* V20.5.31 · Rally Search Pro interactions. Owns only search controls and
  * the existing optional local preset key; never native scouting or cloud data.
  */
+import {createFreeSearchWizard} from './free-search-wizard';
 import {normalizeRallySearchFilters,type SearchResult,type SearchFilterKey} from './analysis-query';
 
 export const RALLY_SEARCH_PRESETS_KEY='vc1939:search-presets:1' as const;
@@ -90,10 +91,13 @@ export function installRallySearchControls(win:RallySearchControlsWindow):Readon
     const key=target.dataset.vc1939Filter;if(!key)return;
     s.filters[key]=target.value??'';filters++;refreshLater(350);
    };
+   const wizard=createFreeSearchWizard();
    const onClick=(event:Event)=>{
     const button=(event.target as HTMLElement|null)?.closest?.('button');
     if(!button)return;
     const session=panel._vc1939;if(!session?.ctx)return;
+    const action=wizard.handle(button);
+    if(action.handled){if(action.code!==undefined){win.clearTimeout(panel._vc1939Timer);session.filters.code=action.code;filters++;hooks.refresh();}return;}
     if(button.hasAttribute('data-vc1939-clear')){
      session.filters={status:'closed'};filters++;hooks.refresh();return;
     }

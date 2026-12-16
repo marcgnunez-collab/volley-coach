@@ -72,3 +72,45 @@ test('V21.19.1: imported away perspective preserves canonical team and original 
  assertQueryParity(input,[['*05AH#X6~24BH3',['31']],['a05AH#X6~24BH3',[]]]);
  const noProvenance={...input,dvImport:undefined};assertQueryParity(noProvenance,[['*05AH#X6~24BH3',[]]]);
 });
+
+test('V21.19.2: wizard creates valid masks with blank slots, without changing recorded contacts',()=>{
+ const wizard=src('free-search-wizard').createFreeSearchWizard();
+ const data=normalizeAnalysisMatch(extendedMatch);
+ for(const [fields,ids] of [
+  [{side:'*',jersey:'9',skill:'A',hit:'H',grade:'#',combo:'X1',origin:'3',end:'2',subzone:'A',subtype:'H',players:'1'},['11']],
+  [{side:'*',skill:'A',grade:'#',origin:'4',end:'1',subzone:'B',subtype:'H',players:'2',special:'S',custom:'wh'},['12']],
+  [{side:'a',skill:'S',hit:'Q',grade:'='},['13']],
+  [{side:'*',skill:'E',combo:'K1',target:'F',origin:'3',end:'3'},['15']],
+  [{side:'*',jersey:'?5',skill:'R'},['19']],
+  [{side:'*',skill:'A',players:'0',combo:'X1'},['22']],
+  [{skill:'R'},['19']]
+ ]){const built=wizard.build(fields);assert.equal(built.error,undefined);assert.equal(typeof compileFreeSearchCode(built.code),'function',built.code);assertQueryParity(extendedMatch,[[built.code,ids]]);}
+ assert.equal(wizard.build({}).code,'');
+ for(const fields of [{jersey:'000'},{jersey:'-2'},{combo:'X'},{combo:'X1',skill:'R'},{origin:'0'},{custom:'<html>'},{target:'Z'},{players:'10'}])assert.ok(wizard.build(fields).error);
+ const result=queryRallies(data,{}),view=renderRallySearchView(data,result,{});
+ assert.deepEqual(view,classic.VC_RALLY_SEARCH_1939.renderPanel(data,result,{}));
+ assert.equal((view.left.match(/data-vc1939-wizard>/g)||[]).length,1);
+ assert.equal((view.left.match(/data-vc1939-slot=/g)||[]).length,14);
+});
+test('V21.19.2: typed delegated wizard applies only code, reset and invalid input do not search, no second binding',()=>{
+ const {installRallySearchControls}=src('rally-search-controls');const listeners=new Map();let refreshed=0,cleared=0;
+ const win={clearTimeout(){cleared++;}},panel={dataset:{},_vc1939:{ctx:{},filters:{code:'*09',skill:'A',status:'closed'}},addEventListener(k,v){listeners.set(k,v)},removeEventListener(k){listeners.delete(k)}};
+ const controller=installRallySearchControls(win);controller.bind(panel,{refresh(){refreshed++},toCSV(){return ''}});controller.bind(panel,{refresh(){throw Error('duplicate')},toCSV(){return ''}});
+ const status={textContent:''},controls=[{dataset:{vc1939Slot:'side'},value:'*'},{dataset:{vc1939Slot:'jersey'},value:'5'}];
+ const box={querySelectorAll:()=>controls,querySelector:()=>status};
+ const click=key=>listeners.get('click')({target:{closest:()=>({hasAttribute:k=>k===key,closest:()=>box})}});
+ click('data-vc1939-wizard-apply');assert.deepEqual(panel._vc1939.filters,{code:'*05???',skill:'A',status:'closed'});assert.equal(refreshed,1);assert.equal(cleared,1);
+ controls[1].value='00';click('data-vc1939-wizard-apply');assert.equal(refreshed,1);assert.match(status.textContent,/dorsal/);
+ click('data-vc1939-wizard-reset');assert.equal(refreshed,1);assert.equal(controls[1].value,'');assert.equal(panel._vc1939.filters.code,'*05???');
+ click('data-vc1939-wizard-apply');assert.equal(panel._vc1939.filters.code,'');assert.equal(refreshed,2);assert.equal(listeners.size,3);
+});
+test('V21.19.2: classic fallback applies the same wizard mask through its existing click listener',()=>{
+ const win={VC_DATA_ENGINE_1938:classic.VC_DATA_ENGINE_1938,clearTimeout(){}},listeners=new Map();
+ const el=klass=>({innerHTML:'',get firstElementChild(){return {classList:{contains:x=>x===klass}}}});
+ const left=el('vc1939-left'),center=el('vc1939-center-body');
+ const panel={ownerDocument:{defaultView:win},dataset:{},querySelector:k=>({'.vc1937-left-body':left,'.vc1937-courtbody':center}[k]||null),querySelectorAll:()=>[],addEventListener:(k,v)=>listeners.set(k,v)};
+ const ctx={match:extendedMatch,data:{rallies:[]}};classic.VC_RALLY_SEARCH_1939.decorate(panel,ctx,'search');
+ const controls=[{dataset:{vc1939Slot:'side'},value:'a'},{dataset:{vc1939Slot:'skill'},value:'S'},{dataset:{vc1939Slot:'grade'},value:'='}];
+ listeners.get('click')({target:{closest:()=>({hasAttribute:k=>k==='data-vc1939-wizard-apply',closest:()=>({querySelectorAll:()=>controls,querySelector:()=>null})})}});
+ assert.equal(panel._vc1939.filters.code,'a??S?=');assert.deepEqual(panel._vc1939.result.contacts.map(c=>c.nativeId),['13']);assert.equal(listeners.size,3);
+});

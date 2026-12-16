@@ -72,6 +72,10 @@ export function collectWorkspaceAssets(root=ROOT,selected=null){
     if(body.split(marker).length!==2)throw Error('Missing or duplicated Free Search helper');
     const helper=readFileSync(path.join(root,'src/features/analytics/free-search-code.ts'),'utf8').replace(/^export function /m,'function ');
     body=body.replace(marker,()=>compileCompatFragment(helper));
+    const wizardMarker=' /* VC_FREE_SEARCH_WIZARD */\n';
+    if(body.split(wizardMarker).length!==2)throw Error('Missing or duplicated Free Search Wizard helper');
+    const wizardSource=readFileSync(path.join(root,'src/features/analytics/free-search-wizard.ts'),'utf8').replace(/^export function /m,'function ');
+    body=body.replace(wizardMarker,()=>compileCompatFragment(wizardSource));
    }
    new vm.Script(body,{filename:p.file});
    new vm.Script(p.after,{filename:b.output+':compatibility-adapter'});

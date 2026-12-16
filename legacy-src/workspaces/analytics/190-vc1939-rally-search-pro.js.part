@@ -28,6 +28,8 @@
   status:[['closed','Solo cerrados'],['all','Cerrados y abiertos'],['open','Solo abiertos']]
  };
  /* VC_FREE_SEARCH_CODE */
+ /* VC_FREE_SEARCH_WIZARD */
+ const wizard=createFreeSearchWizard();
  const normFilters=f=>Object.fromEntries(FILTERS.map(k=>[k,val(f?.[k]).slice(0,k==='code'?100:80)]));
  function query(data,filters={}){
   const f=normFilters(filters),target=validTeam(filters.team),set=val(filters.set),rotation=val(filters.rotation),phase=val(filters.phase).toUpperCase();
@@ -124,6 +126,7 @@
   const filterBlock=`<div class="vc1939-search" aria-label="Buscar rallies con filtros cruzados"><div class="vc1939-intro"><strong>RALLY SEARCH PRO</strong><small>Búsqueda libre DV · * propio, a rival, ? ambos · máscaras sobre un solo contacto</small></div>
   <div class="vc1939-grid vc1939-basic"><label>Código / texto<input data-vc1939-filter="code" maxlength="100" placeholder="Ej.: *05, a??AH#, *??A?#~~~4?B" title="Formato: equipo, dorsal, fundamento, tipo, valoración. ? o ~ omiten campos en la máscara VC. Ej.: *05AH#X1, a??SQ=, *??A?#~~~4?B. Otros textos usan búsqueda literal."></label>
   ${field('Fundamento','skill',selectors.skill)}${field('Jugador','player',selectOptions(c.players))}${field('Valoración','evaluation',selectors.evaluation)}</div>
+  ${wizard.render()}
   <details class="vc1939-advanced"><summary>Guía de máscaras DV</summary><p>*05: dorsal 5 · a??SQ=: errores de saque en salto del rival · *??A#X1: ataques punto X1 · *??A?#~~~4?B: ataques punto desde zona 4 a subzona B.</p><p>Campos después de la valoración: combinación (2), objetivo (1), origen (1), destino (1), subzona (1), subtipo (1), jugadores (1), especial (1), personalizado (hasta 5). ? o ~ = sin filtro. Ej.: *??A?#~~~41BH2.</p></details>
   <details class="vc1939-advanced"><summary>Más criterios · rotaciones, colocador y secuencias</summary><div class="vc1939-grid">
   ${field('Rotación propia','ownRotation',selectors.ownRotation)}${field('Rotación rival','rivalRotation',selectors.rivalRotation)}
@@ -145,9 +148,11 @@
  }
  function decorate(panel,ctx,tab){if(tab!=='search'||!ctx?.match)return;
   const win=panel.ownerDocument.defaultView,api=win?.VC_DATA_ENGINE_1938;const normalized=api?.normalize?.(ctx.match);if(!normalized)return;
+  const sameMatch=panel._vc1939?.matchId===normalized.matchId;
   const session=panel._vc1939&&panel._vc1939.matchId===normalized.matchId?panel._vc1939:{matchId:normalized.matchId,filters:{status:'closed'},active:false};
   const currentInput=panel.ownerDocument.activeElement;const activeFilter=currentInput?.dataset?.vc1939Filter||'';const cursor=activeFilter&&currentInput.tagName==='INPUT'?currentInput.selectionStart:null;
-  const advancedOpen=panel.querySelector('.vc1939-advanced')?.open||false;
+  const openDetails=Array.from(panel.querySelectorAll('.vc1939-advanced')).map(x=>x.open);
+  const existingWizard=sameMatch?panel.querySelector('[data-vc1939-wizard]'):null;
   const merged={...session.filters,team:ctx.team,set:ctx.set,rotation:ctx.rotation,phase:ctx.phase};
   // V20.5.23: the proven UI, presets, exports and video mappings stay here.
   // Only the pure multi-filter query delegates to the typed Vite module.
@@ -165,12 +170,13 @@
   const start=win?.performance?.now?.()??Date.now(),prior=panel._vc1939Rendered||{};
   const leftChanged=prior.left!==html.left||!left.firstElementChild?.classList?.contains('vc1939-left');
   const centerChanged=prior.center!==html.center||!center.firstElementChild?.classList?.contains('vc1939-center-body');
-  if(leftChanged)left.innerHTML=html.left;
+  if(leftChanged){left.innerHTML=html.left;const nextWizard=left.querySelector?.('[data-vc1939-wizard]');if(existingWizard&&nextWizard)nextWizard.replaceWith(existingWizard);}
+  else if(!sameMatch){const old=panel.querySelector('[data-vc1939-wizard]');if(old)old.outerHTML=wizard.render();}
   if(centerChanged)center.innerHTML=html.center;
   panel._vc1939Rendered={left:html.left,center:html.center};
   win?.VC_RENDER_METRICS_20528?.observe?.('rally-search',leftChanged||centerChanged?'render':'skip',
    (win?.performance?.now?.()??Date.now())-start);
-  const advanced=panel.querySelector('.vc1939-advanced');if(advanced)advanced.open=advancedOpen;
+  if(sameMatch)Array.from(panel.querySelectorAll('.vc1939-advanced')).forEach((x,i)=>{x.open=!!openDetails[i];});
   const leftHead=panel.querySelector('.vc1937-left>header strong');if(leftHead)leftHead.textContent='BÚSQUEDA TÁCTICA';
   const centerHead=panel.querySelector('.vc1937-center>header strong');if(centerHead)centerHead.textContent='RESULTADOS DE LA BÚSQUEDA';
   const reset=panel.querySelector('.vc1937-center>header [data-vc1937-reset]');if(reset)reset.hidden=true;
@@ -206,6 +212,7 @@
    win.clearTimeout(panel._vc1939Timer);panel._vc1939Timer=win.setTimeout(()=>{if(panel._vc1939?.ctx)decorate(panel,panel._vc1939.ctx,'search')},350);
   });panel.addEventListener('click',event=>{
    const b=event.target.closest('button');if(!b)return;const s=panel._vc1939;if(!s?.ctx)return;
+   const action=wizard.handle(b);if(action.handled){if(action.code!==undefined){win.clearTimeout(panel._vc1939Timer);s.filters.code=action.code;decorate(panel,s.ctx,'search');}return;}
    if(b.hasAttribute('data-vc1939-clear')){s.filters={status:'closed'};decorate(panel,s.ctx,'search');return;}
    if(b.hasAttribute('data-vc1939-export')){try{const source=toCSV(s.result),blob=new win.Blob([source],{type:'text/csv;charset=utf-8'}),url=win.URL.createObjectURL(blob),a=panel.ownerDocument.createElement('a');a.href=url;a.download='volley-coach-rally-search-'+s.matchId.replace(/[^a-zA-Z0-9_-]/g,'_')+'.csv';panel.ownerDocument.body.append(a);a.click();a.remove();win.setTimeout(()=>win.URL.revokeObjectURL(url),1000);}catch(_){/* blocked download: source data unchanged */}return;}
    if(b.hasAttribute('data-vc1939-save')){const name=win.prompt?.('Nombre de la búsqueda (máximo 40 caracteres)');if(!val(name))return;try{const storage=win.localStorage,all=readPresets(storage).filter(x=>x.name!==val(name).slice(0,40));all.push({name:val(name).slice(0,40),filters:normFilters(s.filters)});storage?.setItem(STORAGE_KEY,JSON.stringify(all.slice(-15)));s.preset=val(name).slice(0,40);decorate(panel,s.ctx,'search');}catch(_){}return;}

@@ -10,7 +10,7 @@ const digest=s=>crypto.createHash('sha256').update(s).digest('hex');
 const nativeLayoutUrls=[
  ['./036-v760-remote-camera-module.js?v=19.2.1&amp;hotfix=21.18.32','./036-v760-remote-camera-module.js?v=19.2.1&amp;hotfix=20.7.58'],
  ['./028-v740-live-scout-video-module.js?v=20.7.0&amp;rev=20.7.10&amp;hotfix=21.18.34','./028-v740-live-scout-video-module.js?v=20.7.0&amp;rev=20.7.10&amp;hotfix=20.7.58'],
- ['./193-vc19312-video-scoreboard.js?v=19.3.14&amp;rev=21.19.1','./193-vc19312-video-scoreboard.js?v=19.3.14&amp;rev=20.7.27'],
+ ['./193-vc19312-video-scoreboard.js?v=19.3.14&amp;rev=21.19.2','./193-vc19312-video-scoreboard.js?v=19.3.14&amp;rev=20.7.27'],
  ['./099-vc158-bench-runtime.js?v=16.0.2.1&amp;rev=20.7.18&amp;historical=21.18.4','./099-vc158-bench-runtime.js?v=16.0.2.1&amp;rev=20.7.18'],
  ['./106-vc16033-scouting-clips.js?v=19.2.4&amp;rev=21.18.25','./106-vc16033-scouting-clips.js?v=19.2.4'],
  ['./162-vc1830-video-workspaces.js?v=18.4.3&amp;rev=21.18.36','./162-vc1830-video-workspaces.js?v=18.4.3&amp;rev=20.15.1'],
