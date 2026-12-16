@@ -66,12 +66,14 @@ test('Chromium: DV4 hold-to-zoom on the existing timeline, precise seek and canc
  const part=renderClassicAsset(rootDir,'162-vc1830-video-workspaces.js').toString().split('/* VC20715_SOURCE_BEGIN:160-vc1810-video-studio-layout.js */\n')[1].split('\n/* VC20715_SOURCE_END:160-vc1810-video-studio-layout.js */')[0];
  const html=fs.readFileSync(path.join(rootDir,'src/features/video/views/hub.html'),'utf8'),css=fs.readFileSync(path.join(rootDir,'src/styles/video/vc2075-video-styles-extracted.css'),'utf8');let driver;
  const modules=['timeline-markers','review-controller'].map(n=>fs.readFileSync(path.join(rootDir,'src/features/video/runtime',n+'.mjs'),'utf8').replace(/^export function /gm,'function ')).join('\n');
- try{driver=await launch();await driver.until('!!document.body');await driver.command('Emulation.setDeviceMetricsOverride',{width:1400,height:1000,deviceScaleFactor:1,mobile:false});
+ try{driver=await launch();await driver.command('Page.bringToFront');await driver.until('!!document.body&&!document.hidden');await driver.command('Emulation.setDeviceMetricsOverride',{width:1400,height:1000,deviceScaleFactor:1,mobile:false});
  await driver.evaluate(`(()=>{document.body.innerHTML=${JSON.stringify(html)};const s=document.createElement('style');s.textContent=${JSON.stringify(css)};document.head.append(s);window.d={videoLoaded:true,mediaType:'local',match:1,sourceEpoch:1,sourceKey:'file:a',sourceName:'match.webm',duration:3600,currentTime:1800};window.v780Diagnostics=()=>d;window.calls=[];window.VC_VIDEO_REVIEW_API={seek:n=>{calls.push(n);d.currentTime=n;return true}};${part}\nconst hub=document.getElementById('scout-video-hub');hub.classList.add('active');window.seek=document.getElementById('vc181-seek');seek.scrollIntoView({block:'center'});${modules}\nconst wrap=document.createElement('section');wrap.innerHTML='<div id="vc183-marker-rail"></div><div id="vc183-marker-list"></div><span id="vc183-mark-scale"></span>';hub.append(wrap);const $=id=>document.getElementById(id);window.markerReads=0;VC_VIDEO_REVIEW_API.timeline=()=>{markerReads++;return [10,1770,1800,1830,3000].map((center,i)=>({key:String(i),range:{center}}))};VC_VIDEO_REVIEW_API.rangeForRow=r=>r.range;const review=createVideoReviewController({root:window,doc:document,state:{markers:[]},$,feedback:()=>{},normalizeMarkers,clipTime,renderTimelineIfChanged:createVideoTimelineRevision()});review.drawTimeline();hub.addEventListener('vc-video-timeline-window',review.syncTimeline);return true})()`);
- // Re-read the hit target for every gesture: expanding the marker rail can reflow the page.
- const position=()=>driver.evaluate(`(()=>{seek.scrollIntoView({block:'center',behavior:'instant'});const r=seek.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2,w:r.width}})()`);
+ // Keep real CDP pointer input; collect cancellation events instead of retrying a failed gesture.
+ await driver.evaluate(`(()=>{window.gestureEvents=[];const record=e=>{gestureEvents.push({type:e.type,pointer:e.pointerId??null,buttons:e.buttons??null,hidden:document.hidden,active:document.activeElement===seek});if(gestureEvents.length>40)gestureEvents.shift();};for(const type of ['pointerdown','pointermove','pointerup','pointercancel','gotpointercapture','lostpointercapture','blur','focus'])seek.addEventListener(type,record);document.addEventListener('visibilitychange',record);return true})()`);
+ // Re-read and validate the hit target for every gesture: the marker rail can reflow the page.
+ const position=async()=>{const p=await driver.evaluate(`(()=>{seek.scrollIntoView({block:'center',behavior:'instant'});const r=seek.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;return {x,y,w:r.width,hit:document.elementFromPoint(x,y)===seek,hidden:document.hidden}})()`);assert.ok(p.hit&&!p.hidden,JSON.stringify(p));return p;};
  let pos=await position();assert.ok(pos.w>100,JSON.stringify(pos));
- const mouse=(type,x=pos.x)=>driver.command('Input.dispatchMouseEvent',{type,x,y:pos.y,button:type==='mouseMoved'?'none':'left',buttons:type==='mouseReleased'?0:1,clickCount:1});
+ const mouse=(type,x=pos.x)=>driver.command('Input.dispatchMouseEvent',{type,x,y:pos.y,button:type==='mouseMoved'?'none':'left',buttons:type==='mouseReleased'?0:1,clickCount:type==='mouseMoved'?0:1});
  const quarter=()=>pos.x+(pos.w-12)/4;
  await mouse('mousePressed');await driver.until(`seek.dataset.precise==='true'`);
  assert.equal(await driver.evaluate(`document.getElementById('vc181-zoom-range').textContent`),'29:30 – 30:30');assert.deepEqual(await driver.evaluate('calls'),[]);
@@ -82,7 +84,7 @@ test('Chromium: DV4 hold-to-zoom on the existing timeline, precise seek and canc
  const previewReady="seek.dataset.dragging==='1'&&seek.dataset.precise==='true'&&Math.abs(Number(seek.value)-750)<=3";
  await mouse('mouseMoved',quarter());
  try{await driver.until(previewReady,10000);}catch(error){
-  const state=await driver.evaluate(`({value:seek.value,precise:seek.dataset.precise,dragging:seek.dataset.dragging,active:document.activeElement===seek,calls})`);
+  const state=await driver.evaluate(`({value:seek.value,precise:seek.dataset.precise,dragging:seek.dataset.dragging,active:document.activeElement===seek,hidden:document.hidden,calls,events:gestureEvents})`);
   throw new Error('Precise drag preview: '+JSON.stringify(state),{cause:error});
  }
  const previewValue=await driver.evaluate('seek.value');assert.deepEqual(await driver.evaluate('calls'),[]);
@@ -98,6 +100,8 @@ test('Chromium: DV4 hold-to-zoom on the existing timeline, precise seek and canc
  await driver.evaluate(`new Promise(resolve=>setTimeout(resolve,550))`);assert.equal(await driver.evaluate('seek.dataset.precise'),'false');assert.equal(await driver.evaluate('seek.value'),'750');await driver.evaluate(`gesture('pointerup',moveEnd);true`);assert.equal(await driver.evaluate('calls.length'),3);assert.ok(Math.abs((await driver.evaluate('calls[2]'))-2700)<1);
  // A release can carry a new coordinate without any intermediate pointermove.
  assert.equal(await driver.evaluate(`(()=>{const r=seek.getBoundingClientRect(),x=r.left+r.width/2;gesture('pointerdown',x);gesture('pointerup',x-(r.width-12)/4);return calls.length===4&&Math.abs(calls[3]-900)<1})()`),true);
+ // Explicit pointer cancellation must never turn a preview into a seek.
+ assert.equal(await driver.evaluate(`(()=>{const r=seek.getBoundingClientRect(),x=r.left+r.width/2;gesture('pointerdown',x);gesture('pointermove',x+20);gesture('pointercancel',x+20);gesture('pointerup',x+20);return calls.length===4&&seek.dataset.dragging==='0'&&seek.dataset.precise==='false'})()`),true);
  // Accessible keyboard precision and boundaries, no seek on Escape/cancel.
  assert.equal(await driver.evaluate(`(()=>{d.currentTime=5;VC_VIDEO_STUDIO_1810.refresh();seek.dispatchEvent(new KeyboardEvent('keydown',{key:'z',bubbles:true}));return document.getElementById('vc181-zoom-range').textContent})()`),'00:00 – 01:00');
  assert.equal(await driver.evaluate(`(()=>{seek.value='500';seek.dispatchEvent(new Event('input'));seek.dispatchEvent(new Event('change'));return calls.at(-1)})()`),30);

@@ -1,13 +1,13 @@
 {
   "name": "volley-coach",
-  "version": "21.20.14",
+  "version": "21.20.15",
   "private": true,
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "audit:assets": "node scripts/audit-runtime-assets.mjs",
     "audit:retirement": "node scripts/preview-retired-cleanup.mjs",
     "audit:retirement:simulate": "node scripts/retirement-rehearsal.mjs",
-    "prebuild": "npm run audit:repository && npm run audit:parity && npm run audit:architecture && npm run audit:features && npm run audit:assets && node scripts/verify-generated.mjs && npm run audit:budget:source",
+    "prebuild": "npm run audit:repository && npm run audit:parity && npm run audit:architecture && npm run audit:video && npm run audit:features && npm run audit:assets && node scripts/verify-generated.mjs && npm run audit:budget:source",
     "build": "vite build",
     "build:domain": "vite build --config vite.domain.config.mjs --logLevel error",
     "preview": "vite preview --host 127.0.0.1",
