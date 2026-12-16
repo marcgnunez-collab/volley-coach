@@ -178,7 +178,18 @@ export function createVideoTimelineController({root,slider,clock,durationLabel,z
  slider.addEventListener('pointerup',e=>{if(drag?.pointer!==e.pointerId)return;e.preventDefault();const p=playback(),b=bounds(p);if(!b||p.key!==drag.key||b.duration!==drag.duration){cancel();return;}
   // Chromium may coalesce pointermove events under load. The released position is authoritative.
   preview(e,b);commit();});
- for(const name of ['pointercancel','lostpointercapture'])slider.addEventListener(name,e=>{if(drag?.pointer===e.pointerId)cancel();});
+ slider.addEventListener('pointercancel',e=>{if(drag?.pointer===e.pointerId)cancel();});
+ slider.addEventListener('lostpointercapture',e=>{
+  if(drag?.pointer!==e.pointerId)return;
+  const p=playback(),b=bounds(p);
+  // Chromium may release capture while the native range is being repainted.
+  // Recover once only, with a still-held primary button and unchanged source.
+  if(e.isTrusted&&(e.buttons&1)&&!drag.recapture&&!doc.hidden&&doc.activeElement===slider&&slider.isConnected&&slider.getClientRects().length&&b&&p.key===drag.key&&b.duration===drag.duration){
+   drag.recapture=true;
+   try{slider.setPointerCapture(e.pointerId);if(slider.hasPointerCapture(e.pointerId))return;}catch(_){}
+  }
+  cancel();
+ });
  // Keep the native range keyboard/assistive-technology path; no second slider.
  slider.addEventListener('input',()=>{if(drag?.pointer!=null)return;const p=playback(),b=bounds(p);if(!b||key!==p.key){cancel();return;}if(!drag)drag={key:p.key,duration:b.duration,time:b.time};if(drag.key!==p.key||drag.duration!==b.duration){cancel();return;}drag.time=target(slider.value,windowFor(b.duration));slider.dataset.dragging='1';show(drag.time,b);paintRange(p,b);});
  slider.addEventListener('change',()=>{if(drag?.pointer==null)commit();});

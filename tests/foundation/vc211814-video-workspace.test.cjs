@@ -136,3 +136,20 @@ test('Chromium: one manual interval shared by timeline and Clip Studio, scoped t
  assert.deepEqual(await driver.evaluate(`(()=>{d.currentTime=20;VC_SCOUT_CLIPS_PRO.markIn();d.currentTime=40;VC_SCOUT_CLIPS_PRO.markOut();VC_VIDEO_STUDIO_1810.refresh();const $=id=>document.getElementById(id);$('vc181-interval-save').click();$('vc181-interval-save').click();return [saves,m.video.clips.length,m.video.clips[0].start,m.video.clips[0].end,VC_SCOUT_CLIPS_PRO.readMarks().in,$('vc181-interval-band').hidden,$('vc181-interval-save').disabled,$('vc181-interval-status').textContent]})()`),[1,1,20,40,null,true,true,'Referencia de clip guardada.']);
  }finally{driver?.close()}
 });
+
+test('timeline recovers one trusted capture loss while held and cancels repeated, released or stale gestures',async()=>{
+ const {createVideoTimelineController}=await import('../../src/features/video/runtime/transport-controller.mjs');
+ const handlers=new Map(),attrs=new Map(),calls=[];let capture=false,attempts=0,source='a',timer;
+ const doc={hidden:false,activeElement:null,addEventListener(){}};
+ const slider={ownerDocument:doc,dataset:{},value:'500',isConnected:true,disabled:false,focus(){doc.activeElement=this},getClientRects:()=>[{}],getBoundingClientRect:()=>({left:0,width:412}),addEventListener:(n,fn)=>handlers.set(n,fn),setPointerCapture(){capture=true;attempts++},hasPointerCapture:()=>capture,releasePointerCapture(){capture=false},getAttribute:n=>attrs.get(n),setAttribute:(n,v)=>attrs.set(n,v),removeAttribute:n=>attrs.delete(n),dispatchEvent(){}};
+ const root={Event,setTimeout:fn=>{timer=fn;return 1},clearTimeout:()=>{timer=null},VC_VIDEO_REVIEW_API:{seek:n=>calls.push(n)}};
+ const playback=()=>({recorded:true,key:source,d:{duration:3600,currentTime:1800}});
+ const api=createVideoTimelineController({root,slider,clock:{},durationLabel:{},zoomLabel:{},playback,formatSeconds:String,refresh:()=>api.sync(playback())});api.sync(playback());
+ const fire=(n,opts={})=>handlers.get(n)({pointerId:1,isPrimary:true,isTrusted:true,button:0,buttons:1,clientX:206,clientY:20,preventDefault(){},...opts});
+ const start=()=>{fire('pointerdown');const hold=timer;hold();assert.equal(slider.dataset.precise,'true')};
+ start();capture=false;fire('lostpointercapture');assert.equal(attempts,2);assert.equal(slider.dataset.dragging,'1');fire('pointermove',{clientX:306});assert.deepEqual(calls,[]);fire('pointerup',{buttons:0,clientX:306});assert.deepEqual(calls,[1815]);
+ start();capture=false;fire('lostpointercapture');capture=false;fire('lostpointercapture');fire('pointerup',{buttons:0});assert.equal(slider.dataset.dragging,'0');assert.equal(slider.dataset.precise,'false');assert.equal(calls.length,1);
+ start();capture=false;fire('lostpointercapture',{buttons:0});fire('pointerup',{buttons:0});assert.equal(calls.length,1);
+ start();source='b';capture=false;fire('lostpointercapture');fire('pointerup',{buttons:0});assert.equal(calls.length,1);assert.equal(slider.dataset.dragging,'0');
+ start();capture=false;fire('lostpointercapture',{isTrusted:false});fire('pointerup',{buttons:0});assert.equal(calls.length,1);
+});

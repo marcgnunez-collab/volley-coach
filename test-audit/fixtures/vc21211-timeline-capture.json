@@ -1,0 +1,6 @@
+[
+  {
+    "active": " slider.addEventListener('pointercancel',e=>{if(drag?.pointer===e.pointerId)cancel();});\n slider.addEventListener('lostpointercapture',e=>{\n  if(drag?.pointer!==e.pointerId)return;\n  const p=playback(),b=bounds(p);\n  // Chromium may release capture while the native range is being repainted.\n  // Recover once only, with a still-held primary button and unchanged source.\n  if(e.isTrusted&&(e.buttons&1)&&!drag.recapture&&!doc.hidden&&doc.activeElement===slider&&slider.isConnected&&slider.getClientRects().length&&b&&p.key===drag.key&&b.duration===drag.duration){\n   drag.recapture=true;\n   try{slider.setPointerCapture(e.pointerId);if(slider.hasPointerCapture(e.pointerId))return;}catch(_){}\n  }\n  cancel();\n });",
+    "original": " for(const name of ['pointercancel','lostpointercapture'])slider.addEventListener(name,e=>{if(drag?.pointer===e.pointerId)cancel();});"
+  }
+]

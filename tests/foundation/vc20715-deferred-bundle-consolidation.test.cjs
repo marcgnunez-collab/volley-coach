@@ -56,6 +56,9 @@ test('all 11 deferred scripts preserve approved bytes and relative order',()=>{
    if(name==='162-vc1830-video-workspaces.js'){
     assert.equal(sha(code),'8df658129454cfde4b0665a263bc0aa66ccdd22fbf40b837d82f5727d60f1715','approved V21.20.5 presentation controller SHA-256');
     assert.equal(sha(require('../../test-audit/fixtures/dv229-historical.cjs').videoPresentation(code)),hash,'original canonical-compatibility SHA-256: '+name);
+   }else if(name==='160-vc1810-video-studio-layout.js'){
+    assert.equal(sha(code),'baebfb6652dc3f622204ec3256f2a0fcb3b30cdb30ba7f70b20ad20b03957003','approved V21.21.1 timeline capture recovery SHA-256');
+    assert.equal(sha(require('../../test-audit/fixtures/dv229-historical.cjs').workspace(name,code)),hash,'original canonical-compatibility SHA-256: '+name);
    }else assert.equal(sha(code),hash,'approved canonical-compatibility SHA-256: '+name);
    if(name!==target)assert.equal(sha(read(name)),hash,'canonical component checksum: '+name);
    const ast=ts.createSourceFile(name,code,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS);
@@ -73,7 +76,7 @@ test('HTML replaces 11 deferred requests with only two deferred bundles',()=>{
  const first=html.indexOf('id="vc1655-tactical-video"'),last=html.indexOf('id="vc1830-video-workspaces"');
  assert.ok(first>0&&last>first,'maintains group positions');
  assert.match(html,/138-vc1655-tactical-video\.js\?v=16\.5\.5&amp;rev=20\.7\.26" defer/);
- assert.match(html,/162-vc1830-video-workspaces\.js\?v=18\.4\.3&amp;rev=21\.20\.6" defer/);
+ assert.match(html,/162-vc1830-video-workspaces\.js\?v=18\.4\.3&amp;rev=21\.21\.1" defer/);
  assert.equal(html.split('id="vc1655-tactical-video"').length-1,1);
  assert.equal(html.split('id="vc1830-video-workspaces"').length-1,1);
  assert.ok(html.indexOf('id="vc16158-reliability-loader"')>first);
