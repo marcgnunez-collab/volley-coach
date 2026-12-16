@@ -44,3 +44,24 @@ test('Chromium: shared active toolbar styles preserve visibility, selection, and
   assert.ok(narrow.client>0&&narrow.scroll<=narrow.client+1&&narrow.pScroll<=narrow.pClient+1,JSON.stringify(narrow));assert.equal(narrow.labels[0],narrow.labels[1]);
  }finally{browser.close();}
 });
+
+test('Chromium: compact analysis tables preserve every cell, keep labels visible and isolate horizontal scrolling',{timeout:60000},async()=>{
+ const links=[...readIndexHtml(root).matchAll(/<link\b[^>]*rel="stylesheet"[^>]*href="\.\/([^"?]+)\?[^\"]*"/g)].map(m=>m[1]);
+ const styles=links.map(n=>read(STYLE_SOURCES[n]));
+ const cols=['Jugador','N','Eval.','Sin eval.','#','+','!','-','/','=','Índice ref. %','# %'];
+ const vals=['13','13','0','1','4','3','3','1','1','-7,7 %','7,7 %'];
+ const row=`<tr><th><button data-original-action>Jugador de nombre muy largo · #23 · ID 1791190541753</button></th>${vals.map(v=>`<td>${v}</td>`).join('')}</tr>`;
+ const fixture=`<body class="v11-shell vc-design-v1"><main id="v11-main"><section id="scout-analysis" class="view vc19310-active"><div id="vc19310-body"><div class="vc19310-panel"><div class="vc19310-scroll vc-ds-table-scroll" id="stats" style="width:100%;max-height:160px"><table class="vc-ds-table"><thead><tr>${cols.map(v=>`<th>${v}</th>`).join('')}</tr></thead><tbody>${row.repeat(12)}</tbody></table></div></div><div class="vc19318-table-scroll" id="sheet"><table class="vc19318-stats"><thead><tr><th>Grupo</th><th>N</th></tr></thead><tbody><tr><th><button>Grupo A</button></th><td>12</td></tr></tbody></table></div><div class="vc193161-table" id="distribution"><table><thead><tr><th>Zona</th><th>Uso</th></tr></thead><tbody><tr><th>Z4</th><td>100 %</td></tr></tbody></table></div></div></section><section id="v11-reports" class="view"><div class="vc19310-scroll"><table id="outside"><tbody><tr><td>Informe</td></tr></tbody></table></div></section></main></body>`;
+ const browser=await launch();try{
+  await browser.command('Emulation.setDeviceMetricsOverride',{width:1150,height:800,deviceScaleFactor:1,mobile:false});
+  await browser.evaluate(`(()=>{document.documentElement.innerHTML=${JSON.stringify('<head></head>'+fixture)};for(const css of ${JSON.stringify(styles)}){const s=document.createElement('style');s.textContent=css;document.head.appendChild(s);}const main=document.querySelector('#v11-main');main.style.setProperty('position','static','important');main.style.setProperty('margin','0','important');main.style.setProperty('width','100%','important');for(const v of main.querySelectorAll(':scope>.view'))v.style.setProperty('display','block','important');})()`);
+  const measure=()=>browser.evaluate(`(()=>{const q=s=>document.querySelector(s),c=s=>getComputedStyle(q(s)),s=q('#stats'),r=q('#stats tbody tr');return {width:s.clientWidth,scroll:s.scrollWidth,padding:c('#stats td').paddingTop,head:c('#stats thead th').position,label:c('#stats tbody th').position,wrap:c('#stats tbody th').whiteSpace,values:[...r.querySelectorAll('td')].map(e=>e.textContent),visible:[...r.cells].every(e=>getComputedStyle(e).display!=='none'&&e.getBoundingClientRect().width>0),sheet:c('#sheet td').paddingTop,distribution:c('#distribution td').paddingTop,outside:c('#outside td').paddingTop};})()`);
+  const desktop=await measure();assert.equal(desktop.padding,'4px');assert.equal(desktop.head,'sticky');assert.equal(desktop.label,'sticky');assert.equal(desktop.wrap,'normal');assert.deepEqual(desktop.values,vals);assert.ok(desktop.visible);assert.equal(desktop.sheet,'4px');assert.equal(desktop.distribution,'4px');
+  await browser.command('Emulation.setDeviceMetricsOverride',{width:390,height:800,deviceScaleFactor:1,mobile:false});
+  const narrow=await measure();assert.ok(narrow.width>0&&narrow.width<=390&&narrow.scroll>narrow.width,JSON.stringify(narrow));assert.deepEqual(narrow.values,vals);assert.ok(narrow.visible);
+  const sticky=await browser.evaluate(`(()=>{const s=document.querySelector('#stats'),h=s.querySelector('thead th'),r=s.querySelector('tbody th');s.scrollLeft=s.scrollWidth;s.scrollTop=70;return {x:s.getBoundingClientRect().left,hx:h.getBoundingClientRect().left,rx:r.getBoundingClientRect().left,y:s.getBoundingClientRect().top,hy:h.getBoundingClientRect().top,scroll:s.scrollLeft};})()`);
+  assert.ok(sticky.scroll>0&&Math.abs(sticky.x-sticky.hx)<=3&&Math.abs(sticky.x-sticky.rx)<=3&&Math.abs(sticky.y-sticky.hy)<=3,JSON.stringify(sticky));
+  await browser.evaluate(`(()=>{const b=document.querySelector('[data-original-action]');b.addEventListener('click',()=>b.dataset.clicked='yes');b.click()})()`);assert.equal(await browser.evaluate(`document.querySelector('[data-original-action]').dataset.clicked`),'yes');
+  await browser.command('Emulation.setEmulatedMedia',{media:'print'});const print=await measure();assert.notEqual(print.padding,'4px');assert.equal(print.outside,desktop.outside);
+ }finally{browser.close();}
+});

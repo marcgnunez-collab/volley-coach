@@ -1141,3 +1141,35 @@ body.v11-shell.vc-design-v1.vc2171-unified.vc222-native.vc212-studio.vc20241-wor
 #scout-analysis.vc19310-active .vc193195-comb-matrix td button:hover:not(:disabled),#scout-analysis.vc19310-active .vc193195-comb-matrix td button[aria-pressed="true"]{background:#176dcc!important;color:#fff!important;}
 #scout-analysis.vc19310-active .vc193195-comb-matrix td button:focus-visible{outline:2px solid #176dcc!important;outline-offset:-2px!important;}
 #scout-analysis.vc19310-active .vc193195-comb-matrix td button:disabled{opacity:.55;cursor:default;}
+
+/* V21.20.3 · Compact statistical tables. Screen only; keep report print layouts intact. */
+@media screen {
+  body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active :is(.vc19310-scroll,.vc193161-table,.vc193195-table-scroll,.vc19318-table-scroll){
+    min-width:0;max-width:100%;box-sizing:border-box;overflow:auto;scrollbar-width:thin;
+  }
+  body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active :is(.vc19310-scroll,.vc193161-table,.vc193195-table-scroll,.vc19318-table-scroll)>table{
+    width:100%;min-width:0!important;border-collapse:separate!important;border-spacing:0;font-variant-numeric:tabular-nums;
+  }
+  body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active :is(.vc19310-scroll,.vc193161-table,.vc193195-table-scroll,.vc19318-table-scroll)>table>:is(thead,tbody,tfoot)>tr>:is(th,td){
+    padding:4px 6px!important;font-size:11.5px!important;line-height:1.35!important;vertical-align:middle;box-sizing:border-box;
+  }
+  body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active :is(.vc19310-scroll,.vc193161-table,.vc193195-table-scroll,.vc19318-table-scroll)>table>thead>tr>th{
+    white-space:normal!important;letter-spacing:normal!important;font-weight:700!important;
+  }
+  /* Keep simple row labels in view. Do not freeze grouped or multi-row headers. */
+  body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active :is(.vc19310-scroll>table.vc-ds-table,.vc19318-table-scroll>table.vc19318-stats):has(>thead>tr:only-child)>:is(thead,tbody)>tr>:first-child:is(th):not([colspan],[rowspan]){
+    position:sticky;left:0;z-index:2;max-width:clamp(100px,20vw,180px);white-space:normal!important;overflow-wrap:anywhere;text-align:left!important;
+    box-shadow:1px 0 0 var(--vc-ui-line);
+  }
+  body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active :is(.vc19310-scroll>table.vc-ds-table,.vc19318-table-scroll>table.vc19318-stats):has(>thead>tr:only-child)>thead>tr>th{
+    position:sticky;top:0;z-index:3;
+  }
+  body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active :is(.vc19310-scroll>table.vc-ds-table,.vc19318-table-scroll>table.vc19318-stats):has(>thead>tr:only-child)>thead>tr>th:first-child{z-index:4}
+  body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active :is(.vc19310-scroll>table.vc-ds-table,.vc19318-table-scroll>table.vc19318-stats):has(>thead>tr:only-child)>tbody>tr>th:first-child:not([colspan],[rowspan]){background:var(--vc-ui-surface)!important}
+  body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active :is(.vc19310-scroll>table.vc-ds-table,.vc19318-table-scroll>table.vc19318-stats):has(>thead>tr:only-child)>tbody>tr:is(:hover,.is-selected)>th:first-child:not([colspan],[rowspan]){background:var(--vc-ui-blue-soft)!important}
+  body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active :is(.vc19310-scroll>table.vc-ds-table,.vc19318-table-scroll>table.vc19318-stats)>tbody>tr>th:first-child button{
+    max-width:100%;white-space:normal!important;overflow-wrap:anywhere;
+  }
+  /* Values retain their authored signs and alignment; do not hide columns or cells. */
+  body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active :is(.vc19310-scroll,.vc193161-table,.vc193195-table-scroll,.vc19318-table-scroll)>table>:is(tbody,tfoot)>tr>td:not(:first-child):not([colspan]){white-space:nowrap}
+}
