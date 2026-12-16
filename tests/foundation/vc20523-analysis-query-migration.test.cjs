@@ -128,7 +128,7 @@ test('legacy tactical analysis delegates to the TypeScript engine but works with
  const data=legacyData.normalize(nativeFixture());
  const win={performance:{now:()=>1},document:{}};installAnalysisQueryBridge(win);
  win.VC_DATA_ENGINE_1938={normalize:()=>data};
- const panel={ownerDocument:{defaultView:win,activeElement:null},dataset:{},querySelector:()=>null};
+ const panel={ownerDocument:{defaultView:win,activeElement:null},dataset:{},querySelector:()=>null,querySelectorAll:()=>[]};
  legacySearch.decorate(panel,{match:nativeFixture(),team:'ours',set:1,rotation:1,phase:'K1'},'search');
  assert.equal(panel.dataset.vc20523QueryEngine,'typescript');
  assert.equal(win.VC_ANALYSIS_QUERY_20523.diagnostics().queries,1);
