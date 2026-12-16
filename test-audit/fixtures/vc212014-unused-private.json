@@ -1,0 +1,14 @@
+{
+  "097-vc156-historical-pro-runtime.js": [
+    {
+      "active": "const originalRender=render;\n",
+      "original": "function renderWithPlayers(){ensure();const sel=$('v156-player');if(sel){const ps=arr(window.VC_V151_SEASON?.players?.());sel.replaceChildren(new Option('Equipo completo',''),...ps.map(p=>new Option(p.label||'Jugador',String(p.key))));if(state.player&&ps.some(x=>String(x.key)===state.player))sel.value=state.player;else{state.player='';sel.value=''}}render()}\nconst originalRender=render;\n"
+    }
+  ],
+  "198-vc193161-distribution-intelligence.js": [
+    {
+      "active": " // Distribution matrix: one row per real rotation, percent within known\n",
+      "original": " function callMatrix(entries,kind='zone'){\n  const values=kind==='zone'?layout.map(z=>'Z'+z):unique(entries.map(e=>e.attacker)).slice(0,9);\n  const known=entries.filter(e=>e.callCode),calls=unique(known.map(e=>e.callCode));\n  const f=e=>kind==='zone'?(e.attackZone?'Z'+e.attackZone:''):e.attacker;\n  const body=calls.map(call=>{const row=known.filter(e=>e.callCode===call),knownForRow=row.filter(e=>values.includes(f(e))),size=knownForRow.length;\n   const cells=values.map(v=>{const items=knownForRow.filter(e=>f(e)===v),n=items.length;return `<td title=\"${n} acciones para ${esc(call)} → ${esc(v)}\"><b>${n}</b><small>${fmt(pct(n,size))}</small></td>`;}).join('');\n   return `<tr><th><button type=\"button\" data-vc193161-call=\"${esc(call)}\">${esc(call)}</button></th><td>${row.length}</td>${cells}</tr>`;\n  }).join('');\n  return `<section class=\"vc193161-card vc193161-callmatrix\"><h4>${kind==='zone'?'Llamadas × zona de ataque':'Llamadas × atacante'}</h4><div class=\"vc193161-table\"><table><thead><tr><th>Llamada K</th><th>E</th>${values.map(v=>`<th>${esc(v)}</th>`).join('')}</tr></thead><tbody>${body||`<tr><td colspan=\"${values.length+2}\">No existen llamadas K codificadas.</td></tr>`}</tbody></table></div><p class=\"vc193161-hint\">Cada celda muestra N y porcentaje de casos con ese ${kind==='zone'?'origen de ataque':'atacante'} identificado para la llamada. Los casos sin dato no se distribuyen artificialmente.</p></section>`;\n }\n // Distribution matrix: one row per real rotation, percent within known\n"
+    }
+  ]
+}

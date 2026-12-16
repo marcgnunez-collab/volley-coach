@@ -113,9 +113,9 @@ export function verifyInlineRuntime(){
  const nativeLayoutRevisions=[
   // The release synchronizer owns the scoreboard cache key; its historical loader slot stays fixed.
   [`./193-vc19312-video-scoreboard.js?v=19.3.14&amp;rev=${version}`,'./193-vc19312-video-scoreboard.js?v=19.3.14&amp;rev=20.7.27'],
-  ['./099-vc158-bench-runtime.js?v=16.0.2.1&amp;rev=20.7.18&amp;historical=21.18.4','./099-vc158-bench-runtime.js?v=16.0.2.1&amp;rev=20.7.18'],
+  ['./099-vc158-bench-runtime.js?v=16.0.2.1&amp;rev=20.7.18&amp;historical=21.18.4&amp;cleanup=21.20.14','./099-vc158-bench-runtime.js?v=16.0.2.1&amp;rev=20.7.18'],
   ['./040-v800-match-mode-module.js?v=20.7.0&amp;rev=21.7.0','./040-v800-match-mode-module.js?v=20.7.0'],
-  ['./198-vc193161-distribution-intelligence.js?v=19.3.19.3&amp;rev=20.7.18&amp;setter=21.10.0&amp;evidence=21.20.12','./198-vc193161-distribution-intelligence.js?v=19.3.19.3&amp;rev=20.7.18'],
+  ['./198-vc193161-distribution-intelligence.js?v=19.3.19.3&amp;rev=20.7.18&amp;setter=21.10.0&amp;evidence=21.20.12&amp;cleanup=21.20.14','./198-vc193161-distribution-intelligence.js?v=19.3.19.3&amp;rev=20.7.18'],
   ['./147-vc1730-analysis-workspace.js?v=19.1.3&amp;rev=20.7.16&amp;shell=21.4.5','./147-vc1730-analysis-workspace.js?v=19.1.3&amp;rev=20.7.16'],
   ['./166-vc1860-training-planner.js?v=19.1.0&amp;rev=20.7.17&amp;ui=21.4.9','./166-vc1860-training-planner.js?v=19.1.0&amp;rev=20.7.17'],
   ['./vc17-workspace.css?v=17.4.1&amp;ui=21.4.9','./vc17-workspace.css?v=17.4.1'],

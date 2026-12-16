@@ -103,3 +103,23 @@ test('PWA references, 89 historical candidates and native writer ownership remai
   assert.ok(core.includes(marker),marker);
  assert.ok(require('../../scripts/foundation-suites.json').includes('vc20718-ui-deferred-bundles.test.cjs'));
 });
+
+test('private cleanup removes only unreferenced declarations, with exact restoration of the previous active source',()=>{
+ const fixture=require('../../test-audit/fixtures/vc212014-unused-private.json');
+ for(const [name,id] of [['097-vc156-historical-pro-runtime.js','renderWithPlayers'],['198-vc193161-distribution-intelligence.js','callMatrix']]){
+  const target=Object.entries(groups).find(([,names])=>names.includes(name))[0];
+  const active=sourceOf(read(target),name),[row]=fixture[name];
+  assert.equal(active.split(row.active).length,2);
+  const before=active.replace(row.active,()=>row.original);
+  const ast=ts.createSourceFile(name,before,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS);
+  let declaration=null,uses=0;
+  function visit(n){if(ts.isIdentifier(n)&&n.text===id)uses++;if(ts.isFunctionDeclaration(n)&&n.name?.text===id)declaration=n;ts.forEachChild(n,visit);}
+  visit(ast);assert.equal(ast.parseDiagnostics.length,0);assert.equal(uses,1);assert.ok(declaration);
+  assert.ok(ts.isBlock(declaration.parent),'private block declaration');
+  assert.equal(before.split(id).length,2,'no textual references outside declaration');
+  assert.equal(active.includes(id),false);
+  const start=before.lastIndexOf('\n',declaration.getStart()-1)+1,end=before.indexOf('\n',declaration.end)+1;
+  assert.equal(before.slice(0,start)+before.slice(end),active,'no other behavior changed');
+  assert.equal(ts.createSourceFile(name,active,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS).parseDiagnostics.length,0);
+ }
+});

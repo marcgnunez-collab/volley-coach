@@ -117,16 +117,6 @@
  }
  function rotationTable(entries){const rows=rotationSummary(entries).map(row=>`<tr><th>P${row.rotation}</th><td>${row.n}</td><td>${fmt(row.use)}</td><td>${row.k1}</td><td>${row.k2}</td><td>${row.attack}</td><td>${row.rated}</td><td>${row.kills}</td><td>${row.errors}</td><td>${row.blocked}</td><td>${fmt(row.kill)}</td><td>${fmt(row.eff)}</td></tr>`).join('');
   return `<section class="vc193161-card vc193161-rotation-table"><h4>Resumen por rotación</h4><div class="vc193161-table"><table><thead><tr><th>Rot.</th><th>E</th><th>Uso</th><th>K1</th><th>K2</th><th>A</th><th>A val.</th><th>#</th><th>=</th><th>/</th><th>Kill</th><th>EFF</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;}
- function callMatrix(entries,kind='zone'){
-  const values=kind==='zone'?layout.map(z=>'Z'+z):unique(entries.map(e=>e.attacker)).slice(0,9);
-  const known=entries.filter(e=>e.callCode),calls=unique(known.map(e=>e.callCode));
-  const f=e=>kind==='zone'?(e.attackZone?'Z'+e.attackZone:''):e.attacker;
-  const body=calls.map(call=>{const row=known.filter(e=>e.callCode===call),knownForRow=row.filter(e=>values.includes(f(e))),size=knownForRow.length;
-   const cells=values.map(v=>{const items=knownForRow.filter(e=>f(e)===v),n=items.length;return `<td title="${n} acciones para ${esc(call)} → ${esc(v)}"><b>${n}</b><small>${fmt(pct(n,size))}</small></td>`;}).join('');
-   return `<tr><th><button type="button" data-vc193161-call="${esc(call)}">${esc(call)}</button></th><td>${row.length}</td>${cells}</tr>`;
-  }).join('');
-  return `<section class="vc193161-card vc193161-callmatrix"><h4>${kind==='zone'?'Llamadas × zona de ataque':'Llamadas × atacante'}</h4><div class="vc193161-table"><table><thead><tr><th>Llamada K</th><th>E</th>${values.map(v=>`<th>${esc(v)}</th>`).join('')}</tr></thead><tbody>${body||`<tr><td colspan="${values.length+2}">No existen llamadas K codificadas.</td></tr>`}</tbody></table></div><p class="vc193161-hint">Cada celda muestra N y porcentaje de casos con ese ${kind==='zone'?'origen de ataque':'atacante'} identificado para la llamada. Los casos sin dato no se distribuyen artificialmente.</p></section>`;
- }
  // Distribution matrix: one row per real rotation, percent within known
  // attack destinations; missing data are explicit and not imputed.
  function rotationDistribution(entries,kind='zone'){
