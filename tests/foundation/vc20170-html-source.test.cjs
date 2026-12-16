@@ -13,7 +13,7 @@ const nativeLayoutUrls=[
  [`./193-vc19312-video-scoreboard.js?v=19.3.14&amp;rev=${require('../../package.json').version}`,'./193-vc19312-video-scoreboard.js?v=19.3.14&amp;rev=20.7.27'],
  ['./099-vc158-bench-runtime.js?v=16.0.2.1&amp;rev=20.7.18&amp;historical=21.18.4','./099-vc158-bench-runtime.js?v=16.0.2.1&amp;rev=20.7.18'],
  ['./106-vc16033-scouting-clips.js?v=19.2.4&amp;rev=21.18.25','./106-vc16033-scouting-clips.js?v=19.2.4'],
- ['./162-vc1830-video-workspaces.js?v=18.4.3&amp;rev=21.18.36','./162-vc1830-video-workspaces.js?v=18.4.3&amp;rev=20.15.1'],
+ ['./162-vc1830-video-workspaces.js?v=18.4.3&amp;rev=21.20.6','./162-vc1830-video-workspaces.js?v=18.4.3&amp;rev=20.15.1'],
   ['./198-vc193161-distribution-intelligence.js?v=19.3.19.3&amp;rev=20.7.18&amp;setter=21.10.0','./198-vc193161-distribution-intelligence.js?v=19.3.19.3&amp;rev=20.7.18'],
   ['./147-vc1730-analysis-workspace.js?v=19.1.3&amp;rev=20.7.16&amp;shell=21.4.5','./147-vc1730-analysis-workspace.js?v=19.1.3&amp;rev=20.7.16'],
   ['./166-vc1860-training-planner.js?v=19.1.0&amp;rev=20.7.17&amp;ui=21.4.9','./166-vc1860-training-planner.js?v=19.1.0&amp;rev=20.7.17'],

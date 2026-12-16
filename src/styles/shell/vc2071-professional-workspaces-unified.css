@@ -1245,3 +1245,37 @@ body.v11-shell.vc-design-v1.vc2171-unified.vc222-native.vc212-studio.vc20241-wor
 @media screen and (max-width:1120px){
  body.v11-shell.vc-design-v1 #scout-video-hub #vc2147-video-tools .vc-video-panel-size{display:none!important}
 }
+
+/* V21.20.6 · Fit the workspace, not the viewport; keep every action accessible. */
+@media screen {
+ body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active #vc19310-body{container-type:inline-size;box-sizing:border-box}
+ body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active :is(.vc19310-grid,.vc19310-video-layout,.vc19310-panel,.vc19310-evidence,.vc21160-grid,.vc21160-preview){min-width:0;max-width:100%;box-sizing:border-box}
+ body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active :is(.vc19310-grid-search,.vc19310-grid-court,.vc19310-grid-worksheets,.vc19310-video-layout){grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}
+ body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active :is(.vc19310-grid-match,.vc19310-grid-dist){grid-template-columns:repeat(3,minmax(0,1fr))}
+ body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active :is(.vc19310-head,.vc193194-section-heading,.vc193194-selection-dock,.vc193161-head,.vc21160-toolbar){flex-wrap:wrap;min-width:0;overflow-wrap:anywhere}
+ body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active :is(.vc19310-head,.vc193194-section-heading,.vc193194-selection-dock,.vc193161-head,.vc21160-toolbar)>*{min-width:0;max-width:100%}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready :is(#vc-clip33,#vc1924-catalogue,#vc-clip33-list,#vc1920-connection-hub){min-width:0;max-width:100%;box-sizing:border-box}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready #vc-clip33 :is(.vc-clip33-filters,.vc1924-filters){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:7px;align-items:end}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready #vc-clip33 :is(.vc-clip33-filters,.vc1924-filters)>label{min-width:0!important;max-width:100%;width:auto!important;display:grid;gap:4px}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready #vc-clip33 :is(.vc-clip33-filters,.vc1924-filters) :is(input,select){min-width:0!important;width:100%;max-width:100%;box-sizing:border-box}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready #vc-clip33 .vc-clip33-card{display:grid;grid-template-columns:24px minmax(0,1fr);align-items:center;gap:6px 8px;padding:8px;justify-content:initial}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready #vc-clip33 .vc-clip33-card>input[type=checkbox]{appearance:auto;width:16px!important;min-width:16px!important;height:16px!important;min-height:16px!important;margin:0 auto!important;padding:0!important;justify-self:center;accent-color:var(--vc-ui-blue)}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready #vc-clip33 .vc-clip33-info{min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready #vc-clip33 .vc-clip33-actions{grid-column:2;justify-content:flex-start;min-width:0;gap:4px}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready #vc-clip33 .vc-clip33-actions>button{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready #vc1920-connection-hub .vc1920-steps{display:grid;gap:5px;margin:6px 0}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready #vc1920-connection-hub :is(.vc1920-connect-actions,.vc1920-footer){display:flex;flex-wrap:wrap;gap:5px;min-width:0}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready #vc1920-connection-hub :is(.vc1920-connect-actions,.vc1920-footer)>button{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+}
+@media screen {
+@container (min-width:1201px){
+ body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active :is(.vc19310-grid-match,.vc19310-grid-dist)>.vc19310-evidence{grid-column:auto}
+}
+@container (max-width:1200px){
+ body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active :is(.vc19310-grid-match,.vc19310-grid-dist){grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active :is(.vc19310-grid-match,.vc19310-grid-dist)>.vc19310-evidence{grid-column:1/-1}
+}
+@container (max-width:740px){
+ body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active :is(.vc19310-grid,.vc19310-video-layout){grid-template-columns:minmax(0,1fr)!important}
+}
+}

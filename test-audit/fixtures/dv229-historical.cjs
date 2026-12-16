@@ -24,4 +24,5 @@ function workspace(name,source){if(name==='191-vc19310-professional-analysis-arc
 function withoutSharedDesign(source){return reverse(source,require('./vc21201-design-foundation.json'));}
 function designStyle(source){source=withoutSharedDesign(source);source=reverse(source,require('./dv21130-combination-style.json'));source=reverse(source,require('./dv21123-zone-style.json'));source=reverse(source,require('./dv21122-directions-style.json'));source=reverse(source,require('./dv21121-directions-style.json'));source=reverse(source,require('./dv21120-directions-style.json'));source=reverse(source,require('./dv21110-zone-style.json'));return reverse(retiredPresentation('vc2071-professional-workspaces-unified.css',source),require('./vc2140-style-migration.json'));}
 function activeSearchStyle(source){return reverse(source,require('./vc21200-active-search.json')['inline-styles-05.css']);}
-module.exports={core,workspace,designStyle,withoutSharedDesign,retiredPresentation,linkedEdit,activeSearchStyle};
+function videoPresentation(source){return reverse(source,require('./vc21205-video-presentation.json'));}
+module.exports={videoPresentation,core,workspace,designStyle,withoutSharedDesign,retiredPresentation,linkedEdit,activeSearchStyle};
