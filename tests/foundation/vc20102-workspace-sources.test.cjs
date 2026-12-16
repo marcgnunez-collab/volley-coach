@@ -107,7 +107,17 @@ test('V20.14.0 emits 23 byte-exact workspace assets without tracked duplicates',
   if(name==='193-vc19312-video-scoreboard.js')for(const segment of ['189-vc1938-professional-data-engine.js','190-vc1939-rally-search-pro.js',name]){
    const begin='VC20717_SOURCE_BEGIN:'+segment+' */\n',a=historical.indexOf(begin)+begin.length,b=historical.indexOf('\n/* VC20717_SOURCE_END:'+segment+' */',a);assert.ok(a>=begin.length&&b>a);historical=historical.slice(0,a)+project(segment,historical.slice(a,b))+historical.slice(b);
   }
-  if(name==='162-vc1830-video-workspaces.js')historical=require('../../test-audit/fixtures/dv229-historical.cjs').videoPresentation(historical);
+  if(name==='162-vc1830-video-workspaces.js'){
+   // Reverse the approved timeline change in its own bundled component before
+   // reconstructing the original presentation and checking the frozen digest.
+   const segment='160-vc1810-video-studio-layout.js';
+   const begin='/* VC20715_SOURCE_BEGIN:'+segment+' */\n';
+   const a=historical.indexOf(begin)+begin.length;
+   const b=historical.indexOf('\n/* VC20715_SOURCE_END:'+segment+' */',a);
+   assert.ok(a>=begin.length&&b>a,'complete video timeline component');
+   historical=historical.slice(0,a)+project(segment,historical.slice(a,b))+historical.slice(b);
+   historical=require('../../test-audit/fixtures/dv229-historical.cjs').videoPresentation(historical);
+  }
   if(name==='198-vc193161-distribution-intelligence.js')historical=require('../../test-audit/fixtures/dv229-historical.cjs').linkedEdit(historical);
   assert.equal(createHash('sha256').update(historical).digest('hex'),expected[name],name+' migration parity');
   assert.equal([...html.matchAll(/<script\b[^>]*\bsrc="\.\/([^"?]+)(?:\?[^"]*)?"[^>]*><\/script>/gi)].filter(m=>m[1]===name).length,1,name+' loaded once');
