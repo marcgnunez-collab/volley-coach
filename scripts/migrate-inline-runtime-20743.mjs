@@ -94,6 +94,10 @@ export function verifyInlineRuntime(){
  const trainingCoreTag='<script id="core-training-v150-monolithic"';
  assert.ok(restored.includes(trainingMenuTag+trainingCoreTag),'training menu must load immediately before the native training core');
  restored=restored.replace(trainingMenuTag,'');
+ // The recording safety release revised exactly this loader; preserve the frozen HTML hash.
+ const recordingRevised='./107-vc16034-recording-pro.js?v=16.0.3.4&amp;rev=21.20.11';
+ assert.equal(restored.split(recordingRevised).length,2,'one revised recording safety loader');
+ restored=restored.replace(recordingRevised,'./107-vc16034-recording-pro.js?v=16.0.3.4');
  const clipMarksRevised='./106-vc16033-scouting-clips.js?v=19.2.4&amp;rev=21.18.25';
  assert.equal(restored.split(clipMarksRevised).length,2,'one revised clip marks loader');
  restored=restored.replace(clipMarksRevised,'./106-vc16033-scouting-clips.js?v=19.2.4');
@@ -111,7 +115,7 @@ export function verifyInlineRuntime(){
   [`./193-vc19312-video-scoreboard.js?v=19.3.14&amp;rev=${version}`,'./193-vc19312-video-scoreboard.js?v=19.3.14&amp;rev=20.7.27'],
   ['./099-vc158-bench-runtime.js?v=16.0.2.1&amp;rev=20.7.18&amp;historical=21.18.4','./099-vc158-bench-runtime.js?v=16.0.2.1&amp;rev=20.7.18'],
   ['./040-v800-match-mode-module.js?v=20.7.0&amp;rev=21.7.0','./040-v800-match-mode-module.js?v=20.7.0'],
-  ['./198-vc193161-distribution-intelligence.js?v=19.3.19.3&amp;rev=20.7.18&amp;setter=21.10.0','./198-vc193161-distribution-intelligence.js?v=19.3.19.3&amp;rev=20.7.18'],
+  ['./198-vc193161-distribution-intelligence.js?v=19.3.19.3&amp;rev=20.7.18&amp;setter=21.10.0&amp;evidence=21.20.12','./198-vc193161-distribution-intelligence.js?v=19.3.19.3&amp;rev=20.7.18'],
   ['./147-vc1730-analysis-workspace.js?v=19.1.3&amp;rev=20.7.16&amp;shell=21.4.5','./147-vc1730-analysis-workspace.js?v=19.1.3&amp;rev=20.7.16'],
   ['./166-vc1860-training-planner.js?v=19.1.0&amp;rev=20.7.17&amp;ui=21.4.9','./166-vc1860-training-planner.js?v=19.1.0&amp;rev=20.7.17'],
   ['./vc17-workspace.css?v=17.4.1&amp;ui=21.4.9','./vc17-workspace.css?v=17.4.1'],
@@ -121,7 +125,7 @@ export function verifyInlineRuntime(){
   ['./vc2071-professional-workspaces-unified.css?v=20.7.1&amp;rev=21.4.9','./vc2071-professional-workspaces-unified.css?v=20.7.1'],
  ['./vc2075-video-styles-extracted.css?v=20.7.5&amp;ui=21.18.35','./vc2075-video-styles-extracted.css?v=20.7.5'],
  ['./038-v780-match-video-hub-module.js?v=19.3.15&amp;review=21.18.29','./038-v780-match-video-hub-module.js?v=19.3.15'],
-  ['./vc2075-analysis-ui-unified.js?v=20.7.5&amp;rev=21.4.2&amp;worksheet=21.17.3&amp;historical=21.18.29','./vc2075-analysis-ui-unified.js?v=20.7.5'],
+  ['./vc2075-analysis-ui-unified.js?v=20.7.5&amp;rev=21.4.2&amp;worksheet=21.17.3&amp;historical=21.18.29&amp;evidence=21.20.12','./vc2075-analysis-ui-unified.js?v=20.7.5'],
   ['./vc193161-distribution-intelligence.css?v=19.3.19.3&amp;rev=21.3.0','./vc193161-distribution-intelligence.css?v=19.3.19.3'],
   ['./vc2075-review-tools-unified.js?v=20.7.5&amp;rev=20.7.26&amp;worksheet=21.17.3&amp;drawing=21.18.36','./vc2075-review-tools-unified.js?v=20.7.5&amp;rev=20.7.26'],
   ['./213-vc2021-scouting-speed-pro.js?v=20.7.0&amp;rev=21.14.0','./213-vc2021-scouting-speed-pro.js?v=20.7.0'],

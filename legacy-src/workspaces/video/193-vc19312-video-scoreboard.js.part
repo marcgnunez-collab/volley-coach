@@ -172,21 +172,45 @@
   const label=container.querySelector('#vc19312-analysis-description');
   if(label)label.textContent=shown?`Set ${r.set} · Rally ${r.index}. Antes: ${b.scores.ours??'—'}–${b.scores.opponent??'—'}. Después: ${a.scores.ours??'—'}–${a.scores.opponent??'—'}.`:'Este rally no tiene puntuación completa registrada.';
  }
- function openRally(win,match,rally){
-  if(!win?.document||match?.id==null||rally?.nativeId==null||rally?.set==null)return false;
-  try{win.v11Navigate?.('video');win.v780Open?.();}catch(_){return false;}
-  const select=win.document.getElementById('v780-match');
-  if(!select||![...select.options].some(o=>String(o.value)===String(match.id)))return false;
-  if(String(select.value)!==String(match.id)){
-   select.value=String(match.id);
-   win.v780MatchChanged?.();
+ // The original set/rally/action identity is the only bridge into Review.
+ // Reject synthetic IDs, duplicate keys and stale positional references.
+ function resolveEvidence(match,rally,contact=null){
+  const id=str(match?.id),ref=rally?.provenance;
+  if(!id||str(rally?.matchId)!==id||!ref?.stableId||!str(rally.nativeId))return null;
+  const sets=arr(match.sets),found=sets.filter(s=>number(s?.number)===number(rally.set));
+  if(found.length!==1||sets[ref.setIndex]!==found[0])return null;
+  const rows=arr(found[0].rallies),hits=rows.filter(r=>str(r?.id)===str(rally.nativeId));
+  if(hits.length!==1||rows[ref.rallyIndex]!==hits[0])return null;
+  const raw=hits[0],set=found[0].number;
+  if(!contact)return {key:`r:${set}:${raw.id}`,raw};
+  const src=contact.source;
+  if(!src?.stableId||str(contact.matchId)!==id||str(src.matchId)!==id||contact.rallyKey!==rally.key||number(contact.set)!==number(rally.set)||src.setIndex!==ref.setIndex||src.rallyIndex!==ref.rallyIndex||!str(contact.nativeId))return null;
+  const actions=arr(raw.actions),matches=actions.filter(a=>str(a?.id)===str(contact.nativeId)),a=actions[src.actionIndex];
+  if(matches.length!==1||matches[0]!==a||a.team!==contact.team||str(a.skill).toUpperCase()!==str(contact.skillRaw||contact.skill)||str(a.evaluation)!==str(contact.evaluationRaw??contact.evaluation)||str(a.code)!==str(contact.code))return null;
+  return {key:`a:${set}:${raw.id}:${a.id}`,raw,action:a};
+ }
+ function selectEvidence(win,match,evidence,{play=false}={}){
+  const api=win?.VC_VIDEO_REVIEW_API,select=win?.document?.getElementById('v780-match');
+  if(!evidence||!select||str(select.value)!==str(match?.id)||typeof api?.timeline!=='function'||typeof api?.select!=='function')return {ok:false,reason:'El partido o la referencia original no está disponible en Video Review.'};
+  const rows=arr(api.timeline()).filter(r=>r.key===evidence.key);
+  if(rows.length!==1)return {ok:false,reason:'Referencia de vídeo ausente o ambigua.'};
+  api.select(evidence.key);
+  const hasSource=!!api.loaded?.()&&!!api.syncContext?.();
+  if(play&&hasSource){
+   if(api.play?.(evidence.key)!==true)return {ok:true,key:evidence.key,hasSource,played:false,reason:'La acción no está sincronizada o queda fuera del vídeo.'};
+   return {ok:true,key:evidence.key,hasSource,played:true};
   }
-  win.VC_VIDEO_WORKSPACE?.openAnalysis?.();
-  win.v780SetKind?.('rally');
-  const key='r:'+rally.set+':'+rally.nativeId;
-  win.v780Select?.(key);
-  if(win.VC_VIDEO_REVIEW_API?.loaded?.())win.v780PlayKey?.(key);
-  return true;
+  return {ok:true,key:evidence.key,hasSource,played:false};
+ }
+ function openRally(win,match,rally){
+  const evidence=resolveEvidence(match,rally),api=win?.VC_VIDEO_REVIEW_API;
+  if(!evidence||typeof api?.openMatch!=='function')return false;
+  try{
+   if(!api.openMatch(match.id))return false;
+   win.v780SetKind?.('rally');
+   const result=selectEvidence(win,match,evidence,{play:true});
+   return result.ok&&!result.reason;
+  }catch(_){return false;}
  }
  function readEnabled(win){try{return win.localStorage?.getItem(PREF_KEY)!=='off'}catch(_){return true}}
  function writeEnabled(win,on){try{win.localStorage?.setItem(PREF_KEY,on?'on':'off')}catch(_){}}
@@ -271,5 +295,5 @@
   resumeRefresh();
   win.VC_VIDEO_SCORE_19312_STATE={refresh:tick,get enabled(){return state.enabled},setEnabled:on=>{state.enabled=!!on;writeEnabled(win,state.enabled);tick()},reset};
  }
- return {VERSION,PREF_KEY,score,snapshot,sourceTime,setsBefore,buildTimeline,atVideoTime,delaySnapshot,scoreMarkup,renderAnalysis,updatePreview,openRally,mount};
+ return {VERSION,PREF_KEY,score,snapshot,sourceTime,setsBefore,buildTimeline,atVideoTime,delaySnapshot,scoreMarkup,renderAnalysis,updatePreview,resolveEvidence,selectEvidence,openRally,mount};
 });

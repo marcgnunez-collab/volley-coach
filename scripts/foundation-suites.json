@@ -274,5 +274,6 @@
  "vc211834-camera-selection.test.cjs",
  "vc211835-tactical-drawing.test.cjs",
  "vc21190-free-search.test.cjs",
- "vc21201-design-foundation.test.cjs"
+ "vc21201-design-foundation.test.cjs",
+ "vc212012-video-evidence.test.cjs"
 ]

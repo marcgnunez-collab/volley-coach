@@ -80,33 +80,26 @@
   win.VC_VIDEO_SCORE_19312_STATE?.refresh?.();
   return true;
  }
- function findMatchRally(match,rally){return arr(match?.sets).find(s=>Number(s.number)===Number(rally?.set))?.rallies?.[rally?.provenance?.rallyIndex??rally?.index-1]||null;}
  function select(win,match,rally,{play=false}={}){
-  if(!rally)return {ok:false,reason:'Sin rally seleccionado'};
+  const api=win.VC_VIDEO_SCORE_19312,evidence=api?.resolveEvidence?.(match,rally);
+  if(!evidence)return {ok:false,reason:'El rally no tiene una referencia original única y vigente.'};
   if(!alignMatch(win,match))return {ok:false,reason:'El scouting seleccionado no está disponible en Video Review'};
-  if(rally.nativeId==null)return {ok:false,reason:'El rally no tiene un identificador de origen estable'};
-  const key=`r:${rally.set}:${rally.nativeId}`;
-  win.v780Select?.(key);
-  const canPlay=!!win.VC_VIDEO_REVIEW_API?.loaded?.();
-  if(play&&canPlay)win.v780PlayKey?.(key);
-  const raw=findMatchRally(match,rally),before=win.VC_VIDEO_SCORE_19312?.snapshot?.(raw,rally.set,rally.index,'before');
-  return {ok:true,key,played:play&&canPlay,hasSource:canPlay,before:before?.scores?.complete?before:null};
+  const result=api.selectEvidence(win,match,evidence,{play});
+  const before=api.snapshot(evidence.raw,rally.set,rally.index,'before');
+  return {...result,before:result.ok&&before?.scores?.complete?before:null};
  }
- function selectContact(win,match,contact,{play=true}={}){
-  if(!contact)return {ok:false,reason:'Contacto no encontrado'};
+ function selectContact(win,match,contact,{play=true,rally}={}){
+  const api=win.VC_VIDEO_SCORE_19312,evidence=api?.resolveEvidence?.(match,rally,contact);
+  if(!contact||!evidence)return {ok:false,reason:'El contacto no tiene una referencia original única y vigente.'};
   if(!alignMatch(win,match))return {ok:false,reason:'El vídeo no corresponde al scouting seleccionado'};
-  const rally=arr(match?.sets).find(s=>Number(s.number)===Number(contact.set))?.rallies?.[contact.source?.rallyIndex];
-  if(!rally?.id||contact.nativeId==null)return {ok:false,reason:'El contacto no tiene referencia original estable'};
-  const key=`a:${contact.set}:${rally.id}:${contact.nativeId}`;
-  win.v780Select?.(key);
-  const loaded=!!win.VC_VIDEO_REVIEW_API?.loaded?.();
-  if(loaded&&play)win.v780PlayKey?.(key);
-  return {ok:true,key,played:loaded&&play,hasSource:loaded,rallyKey:contact.rallyKey};
+  const result=api.selectEvidence(win,match,evidence,{play});
+  const before=api.snapshot(evidence.raw,rally.set,rally.index,'before');
+  return {...result,rallyKey:contact.rallyKey,before:result.ok&&before?.scores?.complete?before:null};
  }
  function selectionFeedback(root,rally,result){
   if(!root)return;
   const detail=root.querySelector('#vc19314-status'),score=root.querySelector('#vc19314-selection-score'),note=root.querySelector('#vc19314-selection-note');
-  if(detail)detail.textContent=result.ok?(result.played?'Reproduciendo la jugada vinculada.':result.hasSource?'Jugada seleccionada.':'Jugada seleccionada. Carga o vincula su vídeo para reproducirla.'):(result.reason||'No se pudo localizar la jugada');
+  if(detail)detail.textContent=result.reason|| (result.ok?(result.played?'Solicitud de reproducción enviada a Video Review.':result.hasSource?'Jugada seleccionada.':'Jugada seleccionada. Carga o vincula su vídeo para reproducirla.'):'No se pudo localizar la jugada');
   if(score){const s=result.before;score.textContent=s?`SET ${s.set} · ${s.scores.ours}–${s.scores.opponent} · R${s.ownRotation??'—'}/R${s.rivalRotation??'—'}`:'Marcador de este rally no registrado';}
   if(note)note.textContent=result.played?'Video Review gestiona la reproducción y la sincronización del marcador.':'Nunca se muestra como histórico el marcador actual sin referencias de tiempo fiables.';
   const smart=typeof window!=='undefined'?window.VC_SMART_SCOUTING_19316:null;smart?.updateSelection?.(root,rally);
@@ -118,11 +111,13 @@
   const action=button?.dataset?.vc19314Action,contactKey=button?.dataset?.vc19314Contact;
   if(action===undefined&&contactKey===undefined)return {handled:false};
   if(contactKey!==undefined){
-   const c=arr(projection?.base?.contacts).find(x=>x.key===contactKey);
-   if(c?.rallyKey)selectRally?.(c.rallyKey,{play:false});
-   const result=selectContact(win,ctx?.match,c);
-   node.querySelectorAll('.vc19314-code-row.is-selected').forEach(b=>b.classList.remove('is-selected'));button.classList.add('is-selected');
-   selectionFeedback(node,arr(projection?.base?.rallies).find(x=>x.key===c?.rallyKey),result);
+   const contacts=arr(projection?.base?.contacts).filter(x=>x.key===contactKey),c=contacts.length===1?contacts[0]:null;
+   const rallies=arr(projection?.base?.rallies).filter(x=>x.key===c?.rallyKey),r=rallies.length===1?rallies[0]:null;
+   const valid=c&&r&&win.VC_VIDEO_SCORE_19312?.resolveEvidence?.(ctx?.match,r,c);
+   if(valid)selectRally?.(c.rallyKey,{play:false});
+   const result=selectContact(win,ctx?.match,c,{rally:r});
+   node.querySelectorAll('.vc19314-code-row.is-selected').forEach(b=>b.classList.remove('is-selected'));if(result.ok)button.classList.add('is-selected');
+   selectionFeedback(node,r,result);
    return {handled:true};
   }
   switch(action){

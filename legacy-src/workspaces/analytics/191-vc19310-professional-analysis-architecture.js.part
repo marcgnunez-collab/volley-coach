@@ -660,11 +660,13 @@
    else if(filtered.length)selectRally(filtered[filtered.length-1].key);
    else state.selected=null;selectionDock();
   }
-  function selectRally(key,{play:autoplay=false}={}){const r=filteredRallies.find(x=>x.key===key);if(!r)return;state.selected=key;node.querySelectorAll('[data-vc19310-rally]').forEach(b=>b.classList.toggle('is-selected',b.dataset.vc19310Rally===key));
-   const legacy=legacyRallies.find(x=>x.set===r.set&&(r.nativeId!=null&&String(x.id)===String(r.nativeId)||x.index===r.index));
-   const actionKeys=arr(legacy?.actions).filter(a=>a.video&&a.key).map(a=>a.key),videoApi=win.VC_VIDEO_ANALYTICS_1612;
+  function selectRally(key,{play:autoplay=false}={}){const hits=filteredRallies.filter(x=>x.key===key),r=hits.length===1?hits[0]:null;if(!r){state.selected=null;node._vc19310VideoKeys=[];const play=node.querySelector('[data-vc19310-command="play"]');if(play){play.disabled=true;play.dataset.keys='';}selectionDock();return;}state.selected=key;node.querySelectorAll('[data-vc19310-rally]').forEach(b=>b.classList.toggle('is-selected',b.dataset.vc19310Rally===key));
+   const evidence=win.VC_VIDEO_SCORE_19312?.resolveEvidence?.(ctx?.match,r);
+   const candidates=evidence?legacyRallies.filter(x=>x.set===r.set&&String(x.id)===String(r.nativeId)):[];
+   const legacy=candidates.length===1?candidates[0]:null;
+   const actionKeys=arr(legacy?.actions).filter(a=>a.video&&a.key&&arr(r.contacts).some(c=>win.VC_VIDEO_SCORE_19312.resolveEvidence(ctx.match,r,c)?.key===a.key)).map(a=>a.key),videoApi=win.VC_VIDEO_ANALYTICS_1612;
    const play=node.querySelector('[data-vc19310-command="play"]');if(play){
-    const canRally=state.space==='video'&&r.nativeId!=null&&typeof win.VC_VIDEO_SCORE_19312?.openRally==='function';
+    const canRally=state.space==='video'&&!!evidence&&typeof win.VC_VIDEO_SCORE_19312?.openRally==='function';
     play.disabled=!canRally&&(!actionKeys.length||typeof videoApi?.openKeys!=='function');play.dataset.keys=actionKeys.join(',');
    }
    const target=node.querySelector('[data-vc19310-detail]');if(target)target.textContent=`Set ${r.set} · Rally #${r.index} · ${r.contacts.length} contactos · ${actionKeys.length} acciones con vídeo`;
@@ -814,7 +816,7 @@
     case 'official':if(ctx?.match?.id!=null&&typeof win.scoutOpenMatchReport==='function')win.scoutOpenMatchReport(ctx.match.id);else setStatus('Selecciona un partido para abrir el informe.');break;
     case 'play':{
      const rally=filteredRallies.find(r=>r.key===state.selected);
-     if(state.space==='video'&&win.VC_VIDEO_SCORE_19312?.openRally?.(win,ctx?.match,rally)){break;}
+     if(state.space==='video'){if(!win.VC_VIDEO_SCORE_19312?.openRally?.(win,ctx?.match,rally))setStatus('No se pudo abrir la referencia original. Comprueba el partido y su vídeo.');break;}
      const keys=node._vc19310VideoKeys;
      if(keys?.length&&ctx?.match?.id!=null)win.VC_VIDEO_ANALYTICS_1612?.openKeys?.(ctx.match.id,keys);
      break;}
