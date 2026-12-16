@@ -76,8 +76,17 @@ test('Chromium: DV4 hold-to-zoom on the existing timeline, precise seek and canc
  await mouse('mousePressed');await driver.until(`seek.dataset.precise==='true'`);
  assert.equal(await driver.evaluate(`document.getElementById('vc181-zoom-range').textContent`),'29:30 – 30:30');assert.deepEqual(await driver.evaluate('calls'),[]);
  assert.deepEqual(await driver.evaluate(`Array.from(document.querySelectorAll('#vc183-marker-rail button'),b=>[b.dataset.vc183Key,parseFloat(b.style.left)])`),[['1',0],['2',50],['3',100]]);assert.equal(await driver.evaluate('markerReads'),1);
- // CDP acknowledges an input command before a coalesced pointermove necessarily reaches JS.
- await mouse('mouseMoved',quarter());await driver.until(`seek.value==='750'`);await driver.evaluate('VC_VIDEO_STUDIO_1810.refresh()');assert.equal(await driver.evaluate('seek.value'),'750');
+ // CDP can quantize fractional CSS pixels and coalesce moves under load.
+ // Observe an actual intermediate preview, allowing only the existing 0.2 s seek
+ // accuracy (3 slider units in the 60 s zoom window), not an exact pixel value.
+ const previewReady="seek.dataset.dragging==='1'&&seek.dataset.precise==='true'&&Math.abs(Number(seek.value)-750)<=3";
+ await mouse('mouseMoved',quarter());
+ try{await driver.until(previewReady,10000);}catch(error){
+  const state=await driver.evaluate(`({value:seek.value,precise:seek.dataset.precise,dragging:seek.dataset.dragging,active:document.activeElement===seek,calls})`);
+  throw new Error('Precise drag preview: '+JSON.stringify(state),{cause:error});
+ }
+ const previewValue=await driver.evaluate('seek.value');assert.deepEqual(await driver.evaluate('calls'),[]);
+ await driver.evaluate('VC_VIDEO_STUDIO_1810.refresh()');assert.equal(await driver.evaluate('seek.value'),previewValue);
  await mouse('mouseReleased',quarter());await driver.until("calls.length===1&&seek.dataset.dragging==='0'");assert.ok(Math.abs((await driver.evaluate('calls[0]'))-1815)<.2);assert.equal(await driver.evaluate('seek.dataset.precise'),'false');assert.equal(await driver.evaluate(`document.getElementById('vc183-mark-scale').textContent`),'Vídeo completo · 01:00:00');
  // A different source invalidates the entire gesture, not only its final seek.
  pos=await position();await mouse('mousePressed');await driver.until(`seek.dataset.precise==='true'`);await driver.evaluate('d.sourceEpoch++;VC_VIDEO_STUDIO_1810.refresh()');await mouse('mouseReleased');assert.equal(await driver.evaluate('calls.length'),1);assert.equal(await driver.evaluate('seek.dataset.precise'),'false');
