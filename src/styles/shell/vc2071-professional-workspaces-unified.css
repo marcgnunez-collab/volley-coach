@@ -1358,3 +1358,11 @@ body.v11-shell.vc-design-v1.vc2171-unified.vc222-native.vc212-studio.vc20241-wor
   body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready[data-vc183-screen="clips"]:not([data-vc183-training="true"]) .v780-hub>#vc-clip33{grid-column:1!important;grid-row:4!important}
  }
 }
+
+/* V21.20.13 — match context of the existing print workspace, screen only. */
+@media screen {
+ body.v11-shell.vc-design-v1 #vc21170-match-report .vc212013-report-context{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 14px;background:#eef4fa;border-bottom:1px solid #becddd;flex:none;min-width:0}
+ body.v11-shell.vc-design-v1 #vc21170-match-report .vc212013-report-context select{flex:1 1 220px;width:auto;min-width:0;max-width:100%;height:auto;min-height:30px}
+ body.v11-shell.vc-design-v1 #vc21170-match-report .vc212013-report-context small{font-size:11px;color:#526c8c;flex:1 0 100%;white-space:normal}
+ body.v11-shell.vc-design-v1 #vc21170-match-report .vc172-tabs{flex-wrap:wrap}
+}

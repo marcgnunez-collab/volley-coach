@@ -867,14 +867,28 @@ async function v21174PDF(plan,indices,quality,canvas,download,filename,progress=
   download(pdf,filename);
 }
 
+// Only unique, nonempty native match identities can be used for a report.
+function v212013ReportMatches(matches){
+  const rows=Array.isArray(matches)?matches:[],counts=new Map();
+  const key=m=>typeof m?.id==='string'||typeof m?.id==='number'&&Number.isFinite(m.id)?String(m.id).trim():'',valid=rows.filter(m=>key(m)&&Array.isArray(m.sets));
+  for(const m of rows){const id=key(m);if(id)counts.set(id,(counts.get(id)||0)+1);}
+  return valid.filter(m=>counts.get(key(m))===1).map(m=>({id:key(m),match:m,label:[m.date,m.opponent||'Rival',m.competition].filter(Boolean).join(' · ')}));
+}
+function v212013ResolveReport(matches,id,fallback){
+  const explicit=id!=null&&String(id).trim()!=='';
+  const requested=explicit?String(id).trim():String(fallback?.()?.id??'').trim();
+  return v212013ReportMatches(matches).find(row=>row.id===requested)?.match||null;
+}
 async function open(id,ctx){
   const {scoutArr,scoutSession,scoutExportMatch,esc,EQUIPOS,equipoActivo,v21170ReportHTML,v21172ReportPages,scoutSafeFilename,scoutDownloadBlob,v757DownloadJsPDF,v757Canvas,v20750EnsureReportLayout}=ctx;
-  const existing=document.getElementById('vc21170-match-report');if(existing?.open){existing.focus();return false;}if(existing)existing.remove();
-  const explicit=id!=null&&String(id)!=='',m=explicit?scoutArr(scoutSession.scoutingMatches).find(x=>String(x.id)===String(id)):scoutExportMatch();
-  if(!m){alert('No se encuentra el partido seleccionado.');return false;}
+  const m=v212013ResolveReport(scoutSession.scoutingMatches,id,()=>scoutExportMatch());
+  if(!m){alert('No se encuentra un partido único con la referencia seleccionada.');return false;}
+  const existing=document.getElementById('vc21170-match-report');
+  if(existing?.open){if(existing.dataset.reportMatch!==String(m.id).trim()||existing.dataset.reportClub!==String(equipoActivo))alert('Hay otro informe abierto. Ciérralo o selecciona el partido dentro del centro de impresión.');existing.focus();return false;}if(existing)existing.remove();
   const snapshot=JSON.parse(JSON.stringify(m));
-  const dialog=document.createElement('dialog');dialog.id='vc21170-match-report';dialog.setAttribute('aria-labelledby','vc21170-title');
+  const dialog=document.createElement('dialog');dialog.id='vc21170-match-report';dialog.dataset.reportMatch=String(m.id).trim();dialog.dataset.reportClub=String(equipoActivo);dialog.setAttribute('aria-labelledby','vc21170-title');
   dialog.innerHTML=`<header><div><h2 id="vc21170-title">Match Report</h2><p>${esc(EQUIPOS[equipoActivo]?.nombre||'Equipo')} · ${esc(snapshot.opponent||'Rival')} · ${esc(snapshot.date||'')}</p></div><button type="button" data-report="close" aria-label="Cerrar informe">×</button></header>
+  <div class="vc212013-report-context"><label for="vc212013-report-match">Partido del informe</label><select id="vc212013-report-match" aria-label="Partido del informe">${v212013ReportMatches(scoutSession.scoutingMatches).map(row=>`<option value="${esc(row.id)}" ${row.match===m?'selected':''}>${esc(row.label)}</option>`).join('')}</select><button type="button" data-report="switch-match">Abrir partido</button><small>Vista previa de una instantánea. Cambiar de partido reinicia la selección de informe y páginas; las definiciones guardadas se conservan.</small></div>
   <nav class="vc172-tabs" aria-label="Herramientas de informes"><button type="button" data-report="single" aria-pressed="true">Informe individual</button><button type="button" data-report="sequence" aria-pressed="false">Print Sequence</button><button type="button" data-report="composition" aria-pressed="false">Print Composition</button></nav>
   <div class="vc21170-toolbar"><fieldset><legend>Tipo de informe</legend><select aria-label="Tipo de informe" data-report-kind>${Object.entries(v21175Kinds).map(([k,label])=>`<option value="${k}">${esc(label)}</option>`).join('')}</select><span data-tactical="single" hidden><label>Equipo <select data-report-team><option value="ours">Propio</option><option value="opponent">Rival</option></select></label><label>Configuración <select data-report-source></select></label></span></fieldset><fieldset><legend>Ámbito del informe</legend><label><input type="radio" name="vc21170-scope" value="all" checked> Partido completo</label><label><input type="radio" name="vc21170-scope" value="sets"> Sets seleccionados</label><div class="vc21170-sets">${scoutArr(snapshot.sets).map(s=>`<label><input type="checkbox" data-report-set="${esc(s.number)}" checked disabled> Set ${esc(s.number)}</label>`).join('')}</div></fieldset><div class="vc174-output"><label>Páginas <input data-output="range" aria-label="Páginas a exportar" placeholder="Todas · 1-3,5" maxlength="240" disabled></label><label>Calidad <select data-output="quality" aria-label="Calidad de imagen"><option value="1.45">Estándar</option><option value="2" selected>Alta</option><option value="3">Máxima</option></select></label><small data-output="count" aria-live="polite">Sin vista previa</small></div><div class="vc21170-actions"><button type="button" data-report="pdf" disabled>PDF</button><button type="button" data-report="jpeg" disabled>JPEG</button><button type="button" data-report="png" disabled>PNG</button><button type="button" data-report="html" disabled>HTML</button><button type="button" data-report="print" disabled>Imprimir</button></div></div>
   <section class="vc172-editor" hidden aria-label="Secuencias de impresión"><div class="vc172-columns"><section><h3>Secuencias guardadas</h3><select data-seq="list" size="5" aria-label="Secuencias guardadas"></select><div class="vc172-line"><input data-seq="name" maxlength="60" aria-label="Nombre de secuencia" placeholder="Nombre de secuencia"><button type="button" data-seq-action="new">Nueva</button><button type="button" data-seq-action="rename">Renombrar</button><button type="button" data-seq-action="delete">Eliminar</button></div></section><section><h3>Análisis de la secuencia · orden de impresión</h3><select data-seq="items" size="5" aria-label="Orden de impresión"></select><div class="vc172-line"><button type="button" data-seq-action="up">↑ Subir</button><button type="button" data-seq-action="down">↓ Bajar</button><button type="button" data-seq-action="remove">Retirar</button><button type="button" data-seq-action="preview">Vista previa</button></div></section></div><div class="vc172-library"><h3>Biblioteca de análisis</h3><div class="vc172-line"><select data-seq="analyses" aria-label="Análisis guardados"></select><button type="button" data-seq-action="add">Añadir a secuencia</button><button type="button" data-seq-action="deleteAnalysis">Eliminar análisis</button></div><div class="vc172-line"><input data-seq="analysisName" maxlength="60" aria-label="Nombre de análisis" placeholder="Nombre del análisis"><button type="button" data-seq-action="saveAnalysis">Guardar análisis seleccionado</button><small data-seq="scope"></small></div><small>Se guardan configuraciones, no resultados. Se recalculan con la instantánea del partido abierto.</small></div></section>
@@ -892,14 +906,15 @@ async function open(id,ctx){
   const editor=dialog.querySelector('.vc172-editor'),get=k=>editor.querySelector(`[data-seq="${k}"]`),scopeField=dialog.querySelector('.vc21170-toolbar fieldset:nth-child(2)'),kindField=kindSelect.closest('fieldset');
   let library;try{library=v21172Library(window.localStorage);}catch(_){library=v21172Library(null);}
   let api=null,markup='',filename='',busy=false,revision=0,mode='single',plan=null,previewReady=false;
-  const range=dialog.querySelector('[data-output=range]'),quality=dialog.querySelector('[data-output=quality]'),pageCount=dialog.querySelector('[data-output=count]');
+  const range=dialog.querySelector('[data-output=range]'),quality=dialog.querySelector('[data-output=quality]'),pageCount=dialog.querySelector('[data-output=count]'),matchPicker=dialog.querySelector('#vc212013-report-match'),switchButton=dialog.querySelector('[data-report=switch-match]');
   function enable(on){
-    previewReady=!!on;range.disabled=!plan||busy||!previewReady;quality.disabled=busy;let indices=[],error='';
+    previewReady=!!on;const pendingMatch=matchPicker.value!==dialog.dataset.reportMatch;matchPicker.disabled=busy;switchButton.disabled=busy||!pendingMatch;range.disabled=!plan||busy||!previewReady||pendingMatch;quality.disabled=busy||pendingMatch;let indices=[],error='';
     if(plan&&previewReady)try{indices=v21174Selection(range.value,plan.pages.length);}catch(e){error=e.message;}
-    range.setAttribute('aria-invalid',String(!!error));pageCount.textContent=error||(plan&&previewReady?`${indices.length}/${plan.pages.length} páginas${indices.length>1?' · Imagen: elige una página':''}`:'Sin vista previa');
-    for(const b of buttons)b.disabled=!previewReady||busy||!indices.length||(['jpeg','png'].includes(b.dataset.report)&&indices.length!==1);
+    range.setAttribute('aria-invalid',String(!!error));pageCount.textContent=pendingMatch?'Abre el partido seleccionado antes de exportar.':error||(plan&&previewReady?`${indices.length}/${plan.pages.length} páginas${indices.length>1?' · Imagen: elige una página':''}`:'Sin vista previa');
+    for(const b of buttons)b.disabled=!previewReady||busy||pendingMatch||!indices.length||(['jpeg','png'].includes(b.dataset.report)&&indices.length!==1);
   }
   range.addEventListener('input',()=>enable(previewReady));
+  matchPicker.addEventListener('change',()=>enable(previewReady));enable(false);
   async function preparePreview(body,rev){
     try{const next=await v21174Prepare(body,m=>v21175Pages(m,v21172ReportPages),v21174Measure,()=>rev===revision&&dialog.isConnected);if(rev!==revision||!dialog.isConnected)return;
       plan=next;range.value='';frame.srcdoc=v21174Document(plan,v21174Selection('',plan.pages.length),rev);
@@ -1020,7 +1035,7 @@ async function open(id,ctx){
     }catch(error){status.textContent=String(error?.message||error);}
   }
   frame.addEventListener('load',()=>{const current=frame.contentDocument?.body?.dataset.reportRevision===String(revision);if(!current)return;if(mode==='composition'){const valid=compBindFrame();enable(!!markup&&valid);}else enable(!!plan&&!!frame.contentDocument?.querySelector('.vc174-sheet'));});
-  dialog.addEventListener('change',event=>{if(busy||event.target.closest('.vc174-output'))return;if(mode==='single'){try{if(event.target===kindSelect)refreshSingleSources();render();}catch(e){invalidate();status.textContent=e.message;}return;}if(mode==='composition'||!editor.contains(event.target))return;if(event.target===get('list')){invalidate();status.textContent='Pulsa Vista previa para generar la secuencia.';}if(event.target.tagName==='SELECT')try{refreshLibrary();}catch(e){status.textContent=e.message;}});
+  dialog.addEventListener('change',event=>{if(busy||event.target===matchPicker||event.target.closest('.vc174-output'))return;if(mode==='single'){try{if(event.target===kindSelect)refreshSingleSources();render();}catch(e){invalidate();status.textContent=e.message;}return;}if(mode==='composition'||!editor.contains(event.target))return;if(event.target===get('list')){invalidate();status.textContent='Pulsa Vista previa para generar la secuencia.';}if(event.target.tagName==='SELECT')try{refreshLibrary();}catch(e){status.textContent=e.message;}});
   dialog.addEventListener('click',async event=>{
     const button=event.target.closest('button'),action=button?.dataset.report,seq=button?.dataset.seqAction,comp=button?.dataset.compAction;
     if(comp){void compAction(comp);return;}
@@ -1036,6 +1051,14 @@ async function open(id,ctx){
     }catch(e){status.textContent=String(e?.message||e);}return;}
     if(!action)return;if(['single','sequence','composition'].includes(action)){if(!busy&&api&&mode!==action)switchMode(action);return;}
     if(action==='close'){if(!busy&&confirmDiscard()){dialog.close();dialog.remove();}return;}
+    if(action==='switch-match'){
+      if(busy)return;
+      const next=matchPicker.value;
+      if(!v212013ResolveReport(scoutSession.scoutingMatches,next)){status.textContent='El partido ya no está disponible o su referencia es ambigua.';return;}
+      if(next===dialog.dataset.reportMatch){status.textContent='Este partido ya está abierto. Cierra y vuelve a abrir el informe para actualizar su instantánea.';return;}
+      if(!confirmDiscard())return;
+      dialog.close();dialog.remove();await open(next,ctx);return;
+    }
     if(!plan||!previewReady||busy||button.disabled)return;
     const output=plan,indices=v21174Selection(range.value,output.pages.length),scale=Number(quality.value);
     const suffix=indices.length===output.pages.length?'':`_p${indices.map(i=>i+1).join('-')}`;
@@ -1064,7 +1087,7 @@ async function open(id,ctx){
   catch(error){status.textContent=String(error?.message||error);}
   return false;
 }
-window.VC_PRINT_WORKSPACE_21173=Object.freeze({open,analysisKinds:v21175Kinds,analysisDefinition:v21175Definition,analysisSources:v21175Sources,analysisResult:v21175Analysis,analysisMarkup:v21175Markup,analysisPages:v21175Pages,library:v21172Library,compositionModel:v21173CompositionModel,compositionHTML:v21173CompositionHTML,prepare:v21174Prepare,selection:v21174Selection,document:v21174Document,page:v21174Page,raster:v21174Raster,savePDF:v21174PDF});
+window.VC_PRINT_WORKSPACE_21173=Object.freeze({open,matchChoices:v212013ReportMatches,resolveMatch:v212013ResolveReport,analysisKinds:v21175Kinds,analysisDefinition:v21175Definition,analysisSources:v21175Sources,analysisResult:v21175Analysis,analysisMarkup:v21175Markup,analysisPages:v21175Pages,library:v21172Library,compositionModel:v21173CompositionModel,compositionHTML:v21173CompositionHTML,prepare:v21174Prepare,selection:v21174Selection,document:v21174Document,page:v21174Page,raster:v21174Raster,savePDF:v21174PDF});
 })();
 /* VC21173_PRINT_WORKSPACE_END */
 /* VC2078_SCOUT_REPORT_LAYOUT_BEGIN: exact V7.5.7 HTML bodies, read-only. */

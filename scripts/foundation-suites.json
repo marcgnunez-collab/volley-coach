@@ -275,5 +275,6 @@
  "vc211835-tactical-drawing.test.cjs",
  "vc21190-free-search.test.cjs",
  "vc21201-design-foundation.test.cjs",
- "vc212012-video-evidence.test.cjs"
+ "vc212012-video-evidence.test.cjs",
+ "vc212013-report-context.test.cjs"
 ]
