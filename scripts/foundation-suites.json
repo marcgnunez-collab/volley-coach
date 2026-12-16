@@ -278,5 +278,6 @@
  "vc212012-video-evidence.test.cjs",
  "vc212013-report-context.test.cjs",
  "vc21210-statistics-search.test.cjs",
- "vc21212-rotation-search.test.cjs"
+ "vc21212-rotation-search.test.cjs",
+ "vc21213-advanced-search.test.cjs"
 ]

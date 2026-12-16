@@ -12,7 +12,7 @@ test('106 feature-owned sources rebuild 23 legacy assets; reject unregistered fi
   fs.mkdirSync(path.join(dir,'legacy-src'));fs.cpSync(path.join(root,'legacy-src/workspaces'),path.join(dir,'legacy-src/workspaces'),{recursive:true});
   fs.mkdirSync(path.join(dir,'src/features/video'),{recursive:true});fs.cpSync(path.join(root,'src/features/video/runtime'),path.join(dir,'src/features/video/runtime'),{recursive:true});
   fs.mkdirSync(path.join(dir,'src/features/analytics'),{recursive:true});
-  for(const name of ['free-search-code.ts','free-search-wizard.ts'])fs.copyFileSync(path.join(root,'src/features/analytics',name),path.join(dir,'src/features/analytics',name));
+  for(const name of ['free-search-code.ts','free-search-wizard.ts','analysis-query.ts'])fs.copyFileSync(path.join(root,'src/features/analytics',name),path.join(dir,'src/features/analytics',name));
   for(const b of m.bundles)if(!BUILD_ONLY_WORKSPACES.includes(b.output))fs.copyFileSync(path.join(root,b.output),path.join(dir,b.output));
   const duplicate=path.join(dir,BUILD_ONLY_WORKSPACES[0]);fs.writeFileSync(duplicate,read(BUILD_ONLY_WORKSPACES[0]));assert.throws(()=>assembleWorkspaces(dir),/Duplicate build-only workspace/);fs.unlinkSync(duplicate);
   assert.equal(assembleWorkspaces(dir).bundles,23);

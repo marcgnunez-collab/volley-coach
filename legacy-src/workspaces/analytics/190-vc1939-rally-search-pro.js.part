@@ -15,7 +15,7 @@
  const lc=x=>val(x).toLocaleLowerCase('es');
  const validTeam=t=>t==='ours'||t==='opponent'?t:null;
  const option=(x,label=x)=>`<option value="${esc(x)}">${esc(label)}</option>`;
- const FILTERS=['code','skill','player','evaluation','ownRotation','rivalRotation','reception','setter','attacker','tempo','combo','startZone','endZone','outcome','video','status'];
+ const FILTERS=['code','skill','player','evaluation','ownRotation','rivalRotation','reception','setter','attacker','tempo','combo','startZone','endZone','outcome','video','status','relation','relatedCode'];
  const skillLabels={S:'Saque',R:'Recepción',E:'Colocación',A:'Ataque',B:'Bloqueo',D:'Defensa',F:'Freeball',C:'Control'};
  const selectors={
   skill:[['','Todos los fundamentos'],...Object.entries(skillLabels)],
@@ -28,12 +28,14 @@
   status:[['closed','Solo cerrados'],['all','Cerrados y abiertos'],['open','Solo abiertos']]
  };
  /* VC_FREE_SEARCH_CODE */
+ /* VC_ADVANCED_CODE_RULE */
  /* VC_FREE_SEARCH_WIZARD */
  const wizard=createFreeSearchWizard();
- const normFilters=f=>Object.fromEntries(FILTERS.map(k=>[k,val(f?.[k]).slice(0,k==='code'?100:80)]));
+ const normFilters=f=>Object.fromEntries(FILTERS.map(k=>[k,val(f?.[k]).slice(0,k==='code'||k==='relatedCode'?100:80)]));
  function query(data,filters={}){
   const f=normFilters(filters),target=validTeam(filters.team),set=val(filters.set),rotation=val(filters.rotation),phase=val(filters.phase).toUpperCase();
-  const code=lc(f.code),freeCode=compileFreeSearchCode(f.code),actionRequired=!!(code||f.skill||f.player||f.evaluation||f.startZone||f.endZone||f.video);
+  const relationRequired=!!(f.relation||f.relatedCode),relationRule=compileAdvancedCodeRule(f.relation,f.relatedCode);
+  const code=lc(f.code),freeCode=compileFreeSearchCode(f.code),actionRequired=!!(code||f.skill||f.player||f.evaluation||f.startZone||f.endZone||f.video||relationRequired);
   const chainRequired=!!(f.setter||f.attacker||f.tempo||f.combo);
   const sequenceRequired=chainRequired||!!f.reception;
   const selectedRallies=[],contactByKey=new Map(),chainByKey=new Map();
@@ -71,6 +73,11 @@
      (!actionRequired||!f.skill||allowedKeys.has(c.key)));
     if(!actionRequired)candidates=inTeam.filter(c=>allowedKeys.has(c.key));
    }else candidates=inTeam.filter(checkContact);
+   if(relationRequired){
+    if(!relationRule)continue;
+    const matches=relationRule(r.contacts),allowed=new Set(r.contacts.filter((_,i)=>matches(i)));
+    candidates=candidates.filter(c=>allowed.has(c));
+   }
    if((actionRequired||sequenceRequired)&&!candidates.length)continue;
    selectedRallies.push(r);
    for(const c of candidates)contactByKey.set(c.key,c);
@@ -134,7 +141,7 @@
   ${field('Atacante tras colocación','attacker',selectOptions(c.attackers))}${field('Tempo','tempo',selectOptions(c.tempos))}
   ${field('Combinación','combo',selectOptions(c.combos))}${field('Origen','startZone',selectOptions(c.startZones))}
   ${field('Destino','endZone',selectOptions(c.endZones))}${field('Ganador del rally','outcome',selectors.outcome)}
-  ${field('Marca temporal','video',selectors.video)}${field('Estado del rally','status',selectors.status)}</div></details>
+  ${field('Marca temporal','video',selectors.video)}${field('Estado del rally','status',selectors.status)}${field('Relación de códigos','relation',[['','Sin condición'],['previous','Anterior'],['successive','Posterior'],['included','Incluido'],['not-included','No incluido']])}<label>Máscara relacionada<input data-vc1939-filter="relatedCode" maxlength="100" placeholder="Ej.: a??B#"></label></div><p>La relación necesita una máscara DV válida y se comprueba dentro del mismo rally. Sin una regla válida no hay coincidencias.</p></details>
   <div class="vc1939-actions"><button type="button" data-vc1939-clear>Limpiar búsqueda</button><button type="button" data-vc1939-export>Exportar CSV</button></div>
   <div class="vc1939-presets"><select data-vc1939-preset aria-label="Búsquedas guardadas"><option value="">Búsquedas guardadas</option></select><button type="button" data-vc1939-save>Guardar</button><button type="button" data-vc1939-load>Aplicar</button><button type="button" data-vc1939-delete>Eliminar</button></div>
   <p class="vc1939-context-note">Se aplican también los filtros superiores de scouting, equipo, set, rotación y K1/K2. Para búsquedas por secuencia, colocador, recepción y ataque deben pertenecer a una misma posesión.</p></div>`;
@@ -220,5 +227,5 @@
    if(b.hasAttribute('data-vc1939-delete')){try{win.localStorage?.setItem(STORAGE_KEY,JSON.stringify(readPresets(win.localStorage).filter(x=>x.name!==s.preset)));s.preset='';decorate(panel,s.ctx,'search');}catch(_){}return;}
   });}
  }
- return {VERSION,FILTERS,query,catalog,renderPanel,toCSV,normFilters,readPresets,decorate,wizard};
+ return {VERSION,FILTERS,query,catalog,renderPanel,toCSV,normFilters,readPresets,decorate,wizard,compileAdvancedCodeRule};
 });

@@ -46,7 +46,7 @@ function nativeFixture(){
 test('the typed tactical query agrees exactly with the historical search on DV4-style filter combinations',async()=>{
  const {queryRallies,normalizeRallySearchFilters,SEARCH_FILTERS}=await compiled();
  const native=nativeFixture(),data=legacyData.normalize(native),before=JSON.stringify(data);
- assert.equal(SEARCH_FILTERS.length,16);
+ assert.equal(SEARCH_FILTERS.length,18);
  assert.deepEqual(normalizeRallySearchFilters({code:'x'.repeat(200)}).code,'x'.repeat(100));
  const cases=[
   {},{status:'all'},{status:'open'},{status:'closed'},

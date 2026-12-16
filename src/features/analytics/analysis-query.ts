@@ -57,6 +57,7 @@ export interface SearchRally{
 /** DV4 9.5 Code Filter: previous/successive mean adjacent codes, not
  * the nearest contact of the requested skill. Included rules use the whole
  * rally. This predicate does not change the existing possession-chain search. */
+// BEGIN VC_ADVANCED_CODE_RULE
 export const DV_CODE_RELATIONS=['previous','successive','included','not-included'] as const;
 export type DVCodeRelation=typeof DV_CODE_RELATIONS[number];
 export function createDVCodeRelationMatcher<T extends SearchContact>(contacts:readonly T[],relation:DVCodeRelation,match:(contact:T)=>boolean):(index:number)=>boolean{
@@ -72,6 +73,14 @@ export function createDVCodeRelationMatcher<T extends SearchContact>(contacts:re
   }
  };
 }
+/** Compile once; invalid or incomplete rules fail closed, never widen a search. */
+export function compileAdvancedCodeRule(relation:unknown,mask:unknown){
+ if(!DV_CODE_RELATIONS.includes(relation as DVCodeRelation))return null;
+ const match=compileFreeSearchCode(mask);
+ if(!match)return null;
+ return (contacts:readonly SearchContact[])=>createDVCodeRelationMatcher(contacts,relation as DVCodeRelation,match);
+}
+// END VC_ADVANCED_CODE_RULE
 /** Rally phase is relative to the selected team, not the current possession. */
 export type PlayPhase='K1'|'K2';
 export function rallyPlayPhase(serving:unknown,team:unknown):PlayPhase|null{
@@ -109,10 +118,10 @@ export interface SearchFilters extends Readonly<Record<string,unknown>>{
  readonly phase?:unknown;
 }
 export type SearchFilterKey='code'|'skill'|'player'|'evaluation'|'ownRotation'|'rivalRotation'|'reception'|
- 'setter'|'attacker'|'tempo'|'combo'|'startZone'|'endZone'|'outcome'|'video'|'status';
+ 'setter'|'attacker'|'tempo'|'combo'|'startZone'|'endZone'|'outcome'|'video'|'status'|'relation'|'relatedCode';
 export const SEARCH_FILTERS:readonly SearchFilterKey[]=Object.freeze(['code','skill','player','evaluation',
  'ownRotation','rivalRotation','reception','setter','attacker','tempo','combo',
- 'startZone','endZone','outcome','video','status']);
+ 'startZone','endZone','outcome','video','status','relation','relatedCode']);
 
 export interface SearchStatistics{
  readonly rallies:number;
@@ -143,14 +152,15 @@ const lc=(x:unknown):string=>val(x).toLocaleLowerCase('es');
 const validTeam=(x:unknown):'ours'|'opponent'|null=>x==='ours'||x==='opponent'?x:null;
 export function normalizeRallySearchFilters(filters:Readonly<Record<string,unknown>>|null|undefined):Readonly<Record<SearchFilterKey,string>>{
  const f=filters||{};
- return Object.fromEntries(SEARCH_FILTERS.map(key=>[key,val(f[key]).slice(0,key==='code'?100:80)])) as Record<SearchFilterKey,string>;
+ return Object.fromEntries(SEARCH_FILTERS.map(key=>[key,val(f[key]).slice(0,key==='code'||key==='relatedCode'?100:80)])) as Record<SearchFilterKey,string>;
 }
 
 /** Same semantics as legacy V19.3.9, with explicitly typed input/output. */
 export function queryRallies(data:SearchData|null|undefined,filters:SearchFilters={}):SearchResult{
  const f=normalizeRallySearchFilters(filters),target=validTeam(filters.team),set=val(filters.set),
   rotation=val(filters.rotation),phase=val(filters.phase).toUpperCase();
- const code=lc(f.code),freeCode=compileFreeSearchCode(f.code),actionRequired=!!(code||f.skill||f.player||f.evaluation||f.startZone||f.endZone||f.video);
+ const relationRequired=!!(f.relation||f.relatedCode),relationRule=compileAdvancedCodeRule(f.relation,f.relatedCode);
+ const code=lc(f.code),freeCode=compileFreeSearchCode(f.code),actionRequired=!!(code||f.skill||f.player||f.evaluation||f.startZone||f.endZone||f.video||relationRequired);
  const chainRequired=!!(f.setter||f.attacker||f.tempo||f.combo);
  const sequenceRequired=chainRequired||!!f.reception;
  const selectedRallies:SearchRally[]=[],contactByKey=new Map<string,SearchContact>(),chainByKey=new Map<string,SearchChain>();
@@ -200,6 +210,11 @@ export function queryRallies(data:SearchData|null|undefined,filters:SearchFilter
     (!actionRequired||!f.skill||allowedKeys.has(c.key)));
    if(!actionRequired)candidates=inTeam.filter(c=>allowedKeys.has(c.key));
   }else candidates=inTeam.filter(checkContact);
+  if(relationRequired){
+   if(!relationRule)continue;
+   const matches=relationRule(rally.contacts),allowed=new Set(rally.contacts.filter((_,i)=>matches(i)));
+   candidates=candidates.filter(c=>allowed.has(c));
+  }
   if((actionRequired||sequenceRequired)&&!candidates.length)continue;
   selectedRallies.push(rally);
   for(const c of candidates)contactByKey.set(c.key,c);

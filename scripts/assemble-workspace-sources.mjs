@@ -72,6 +72,12 @@ export function collectWorkspaceAssets(root=ROOT,selected=null){
     if(body.split(marker).length!==2)throw Error('Missing or duplicated Free Search helper');
     const helper=readFileSync(path.join(root,'src/features/analytics/free-search-code.ts'),'utf8').replace(/^export function /m,'function ');
     body=body.replace(marker,()=>compileCompatFragment(helper));
+    const ruleMarker=' /* VC_ADVANCED_CODE_RULE */\n';
+    const ruleSource=readFileSync(path.join(root,'src/features/analytics/analysis-query.ts'),'utf8');
+    const ruleParts=ruleSource.split('// BEGIN VC_ADVANCED_CODE_RULE\n');
+    const ruleEnd=ruleParts[1]?.split('// END VC_ADVANCED_CODE_RULE\n');
+    if(body.split(ruleMarker).length!==2||ruleParts.length!==2||ruleEnd?.length!==2)throw Error('Missing or duplicated Advanced Search rule');
+    body=body.replace(ruleMarker,()=>compileCompatFragment(ruleEnd[0].replace(/^export /gm,'')));
     const wizardMarker=' /* VC_FREE_SEARCH_WIZARD */\n';
     if(body.split(wizardMarker).length!==2)throw Error('Missing or duplicated Free Search Wizard helper');
     const wizardSource=readFileSync(path.join(root,'src/features/analytics/free-search-wizard.ts'),'utf8').replace(/^export function /m,'function ');
