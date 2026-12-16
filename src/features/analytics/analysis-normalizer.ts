@@ -19,6 +19,8 @@ export interface NormalizedFields{
  readonly direction:string;readonly blockers:string;readonly serveType:string;readonly subtype:string;
  readonly receivedServeType:string;readonly dvSetType:string;readonly attackCode:string;
  readonly endCone:string;readonly specialCode:string;readonly blockTargetNumber:string;
+ readonly dvHitType?:string;readonly dvInputCode?:string;readonly dvInputSubtype?:string;
+ readonly dvInputPlayers?:string;readonly customCode?:string;readonly dvImportedAway?:boolean;
  readonly startCoordinate:unknown;readonly endCoordinate:unknown;readonly contactCoordinate:unknown;
 }
 export interface NormalizedContact{
@@ -166,6 +168,7 @@ export function normalizeAnalysisMatch(match:unknown):NormalizedAnalysis{
  const issues:NormalizationIssue[]=[],rallies:NormalizedRally[]=[],contacts:NormalizedContact[]=[],
   possessions:NormalizedPossession[]=[],chains:NormalizedChain[]=[];
  const m=asRecord(match),matchId=val(m?.id),setKeys=new Set<number>();
+ const importedAway=asRecord(m?.dvImport)?.schema==='vc-dvw-native/1'&&asRecord(m?.dvImport)?.ownSide==='away';
  for(const [si,rawSet] of asList(m?.sets).entries()){
   const set=asRecord(rawSet),setNumber=Number(set?.number);
   const setId=Number.isInteger(setNumber)&&setNumber>0?setNumber:si+1;
@@ -209,6 +212,12 @@ export function normalizeAnalysisMatch(match:unknown):NormalizedAnalysis{
      subtype:val(a.skillSubtype),receivedServeType:val(a.receivedServeType),
      dvSetType:val(a.dvSetType),attackCode:val(a.attackCode),endCone:val(a.endCone),
      specialCode:val(a.specialCode),blockTargetNumber:val(a.blockTargetNumber),
+     ...(present(a.dvHitType)?{dvHitType:val(a.dvHitType)}:{}),
+     ...(present(a.dvInputCode)?{dvInputCode:val(a.dvInputCode)}:{}),
+     ...(present(a.dvInputSubtype)?{dvInputSubtype:val(a.dvInputSubtype)}:{}),
+     ...(present(a.dvInputPlayers)?{dvInputPlayers:val(a.dvInputPlayers)}:{}),
+     ...(present(a.customCode)?{customCode:val(a.customCode)}:{}),
+     ...(importedAway&&present(a.dvSourceLine)?{dvImportedAway:true}:{}),
      startCoordinate:present(a.startCoordinate)?a.startCoordinate:null,
      endCoordinate:present(a.endCoordinate)?a.endCoordinate:null,
      contactCoordinate:present(a.contactCoordinate)?a.contactCoordinate:null

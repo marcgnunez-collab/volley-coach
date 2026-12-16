@@ -52,9 +52,10 @@ export function renderRallySearchView(data:NormalizedAnalysis,result:SearchResul
  _filters:Readonly<Record<string,unknown>>={}):RallySearchView{
  const c=catalogRallySearch(data),
   selectOptions=(choices:readonly string[])=>[['','Todos'],...choices.map(x=>[x,x])];
- const filterBlock=`<div class="vc1939-search" aria-label="Buscar rallies con filtros cruzados"><div class="vc1939-intro"><strong>RALLY SEARCH PRO</strong><small>Búsqueda libre: *05 o a05A# · * propio, a rival · criterios sobre el mismo contacto</small></div>
-  <div class="vc1939-grid vc1939-basic"><label>Código / texto<input data-vc1939-filter="code" maxlength="100" placeholder="Ej.: *05, a05A#, Z4" title="* = equipo propio; a = rival. Dorsal, fundamento y valoración opcionales según formato corto; otros textos usan búsqueda literal."></label>
+ const filterBlock=`<div class="vc1939-search" aria-label="Buscar rallies con filtros cruzados"><div class="vc1939-intro"><strong>RALLY SEARCH PRO</strong><small>Búsqueda libre DV · * propio, a rival, ? ambos · máscaras sobre un solo contacto</small></div>
+  <div class="vc1939-grid vc1939-basic"><label>Código / texto<input data-vc1939-filter="code" maxlength="100" placeholder="Ej.: *05, a??AH#, *??A?#~~~4?B" title="Formato: equipo, dorsal, fundamento, tipo, valoración. ? o ~ omiten campos en la máscara VC. Ej.: *05AH#X1, a??SQ=, *??A?#~~~4?B. Otros textos usan búsqueda literal."></label>
   ${field('Fundamento','skill',selectors.skill)}${field('Jugador','player',selectOptions(c.players))}${field('Valoración','evaluation',selectors.evaluation)}</div>
+  <details class="vc1939-advanced"><summary>Guía de máscaras DV</summary><p>*05: dorsal 5 · a??SQ=: errores de saque en salto del rival · *??A#X1: ataques punto X1 · *??A?#~~~4?B: ataques punto desde zona 4 a subzona B.</p><p>Campos después de la valoración: combinación (2), objetivo (1), origen (1), destino (1), subzona (1), subtipo (1), jugadores (1), especial (1), personalizado (hasta 5). ? o ~ = sin filtro. Ej.: *??A?#~~~41BH2.</p></details>
   <details class="vc1939-advanced"><summary>Más criterios · rotaciones, colocador y secuencias</summary><div class="vc1939-grid">
   ${field('Rotación propia','ownRotation',selectors.ownRotation)}${field('Rotación rival','rivalRotation',selectors.rivalRotation)}
   ${field('Recepción anterior','reception',selectors.reception)}${field('Colocador','setter',selectOptions(c.setters))}

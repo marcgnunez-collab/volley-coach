@@ -26,6 +26,7 @@ export function releaseChanges(root=ROOT){
  update('src/app/html/head.html',/(021-core-scouting-v150-monolithic\.js\?v=20\.7\.0&amp;rev=)\d+\.\d+\.\d+/g,(_,p)=>p+version,1);
  update('src/app/html/runtime.html',/(021-core-scouting-v150-monolithic\.js\?v=20\.7\.0&amp;rev=)\d+\.\d+\.\d+/g,(_,p)=>p+version,1);
  update('src/app/html/runtime.html',/(011-v5115-pdf-rosters-script\.js\?v=16\.0\.2\.1&amp;rev=)\d+\.\d+\.\d+/g,(_,p)=>p+version,1);
+ update('src/app/html/runtime.html',/(193-vc19312-video-scoreboard\.js\?v=19\.3\.14&amp;rev=)\d+\.\d+\.\d+/g,(_,p)=>p+version,1);
  update('scripts/retained-legacy-assets.json',/("updatedIn"\s*:\s*")\d+\.\d+\.\d+(\")/g,(_,a,b)=>a+version+b,1);
  return {version,changes};
 }

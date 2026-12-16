@@ -62,3 +62,14 @@ test('historical analysis uses preserved player codes from two independently con
  const ctx={historical:true,team:'ours',scopeKey:'archive',matches:[a,b]},before=JSON.stringify(ctx),p=analysis.historicalProjection(engine,ctx),groups=analysis.historicalPlayerGroups(ctx,p.base.contacts.filter(c=>c.skill==='S'));
  assert.equal(groups.length,1);assert.equal(groups[0].code,'p1');assert.equal(groups[0].contacts.length,100);assert.equal(groups[0].matches.size,2);assert.equal(JSON.stringify(ctx),before);
 });
+
+test('V21.19.1 Free Search masks select the same imported contacts in both team perspectives',()=>{
+ const normalize=loadTS('src/features/analytics/analysis-normalizer.ts').normalizeAnalysisMatch;
+ const query=loadTS('src/features/analytics/analysis-query.ts').queryRallies;
+ const home=normalize(convert().match),away=normalize(convert(fixture(),'away').match);
+ const a=query(home,{code:'a03AH=X5~49B'}),b=query(away,{code:'*03AH=X5~49B'});
+ assert.equal(a.contacts.length,48);assert.equal(b.contacts.length,48);
+ assert.deepEqual(a.contacts.map(c=>c.nativeId),b.contacts.map(c=>c.nativeId));
+ assert.equal(query(home,{code:'a03AH=X5~49B',video:'yes'}).contacts.length,0);
+ assert.equal(query(away,{code:'a03AH=X5~49B'}).contacts.length,0);
+});

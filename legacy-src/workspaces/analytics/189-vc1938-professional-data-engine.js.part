@@ -24,6 +24,7 @@
  function normalize(match){
   const issues=[],rallies=[],contacts=[],possessions=[],chains=[];
   const matchId=val(match?.id),setKeys=new Set();
+  const importedAway=match?.dvImport?.schema==='vc-dvw-native/1'&&match?.dvImport?.ownSide==='away';
   for(const [si,set] of arr(match?.sets).entries()){
    const setNumber=Number(set?.number);
    const setId=Number.isInteger(setNumber)&&setNumber>0?setNumber:si+1;
@@ -58,6 +59,12 @@
       subtype:val(a.skillSubtype),receivedServeType:val(a.receivedServeType),
       dvSetType:val(a.dvSetType),attackCode:val(a.attackCode),endCone:val(a.endCone),
       specialCode:val(a.specialCode),blockTargetNumber:val(a.blockTargetNumber),
+      ...(present(a.dvHitType)?{dvHitType:val(a.dvHitType)}:{}),
+      ...(present(a.dvInputCode)?{dvInputCode:val(a.dvInputCode)}:{}),
+      ...(present(a.dvInputSubtype)?{dvInputSubtype:val(a.dvInputSubtype)}:{}),
+      ...(present(a.dvInputPlayers)?{dvInputPlayers:val(a.dvInputPlayers)}:{}),
+      ...(present(a.customCode)?{customCode:val(a.customCode)}:{}),
+      ...(importedAway&&present(a.dvSourceLine)?{dvImportedAway:true}:{}),
       startCoordinate:present(a.startCoordinate)?a.startCoordinate:null,
       endCoordinate:present(a.endCoordinate)?a.endCoordinate:null,
       contactCoordinate:present(a.contactCoordinate)?a.contactCoordinate:null};
