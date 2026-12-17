@@ -266,11 +266,11 @@
    const rows=[];
    for(const [team,data] of Object.entries(obj(backup?.equiposData))){
      for(const type of TYPES){
-       const local=indexed(current?.equiposData?.[team]?.[type],type);let added=0,replaced=0;
+       const local=indexed(current?.equiposData?.[team]?.[type],type);let added=0,replaced=0,preserved=0;
        for(const [id,value] of indexed(data[type],type)){
-         if(!local.has(id))added++;else if(digest(local.get(id))!==digest(value))replaced++;
+         if(!local.has(id))added++;else if(stable(local.get(id))!==stable(value)){if(type==='scoutingMatches')preserved++;else replaced++;}
        }
-       if(added||replaced)rows.push({team,type,added,replaced});
+       if(added||replaced||preserved)rows.push({team,type,added,replaced,preserved});
      }
    }
    return rows;
@@ -303,6 +303,39 @@
    delete result.__vc1915ScoutOverrides;
    return result;
  }
+ // Exact content, not a short hash. Only volatile envelope metadata is ignored.
+ function recoveryContent(state){
+   if(!state?.equiposData||typeof state.equiposData!=='object'||Array.isArray(state.equiposData))throw Error('Estado local incompleto.');
+   const {updatedAt,v138SyncMeta,...content}=state;return stable(content);
+ }
+ function captureRecoveryReview({readState,readContext}){
+   const before=readContext();
+   if(!before||typeof before.account!=='string'||!before.team||!Number.isSafeInteger(before.revision)||before.syncing!==false||before.blocked!==false)
+     throw Error('Hay una sincronización o conflicto activo, o no se puede comprobar la sesión.');
+   const state=readState(),content=recoveryContent(state);
+   if(stable(before)!==stable(readContext()))throw Error('La sesión cambió durante la revisión.');
+   return {context:stable(before),content,state};
+ }
+ async function restoreReviewedBackup(review,imported,deps){
+   for(const name of ['readState','readContext','isCurrent','backup','apply','save','dirty'])if(typeof deps[name]!=='function')throw Error('Protección local no disponible: '+name);
+   validateImport(imported);
+   const verify=()=>{
+     if(!deps.isCurrent())throw Error('La revisión ya no está activa. Examina de nuevo la copia.');
+     const now=captureRecoveryReview(deps);
+     if(!review||now.context!==review.context||now.content!==review.content)throw Error('Los datos o la sesión han cambiado. Examina de nuevo la copia.');
+     return now.state;
+   };
+   verify();
+   const receipt=await deps.backup();
+   const current=verify();
+   if(!receipt?.id||typeof receipt.stateJson!=='string'||recoveryContent(JSON.parse(receipt.stateJson))!==review.content)
+     throw Error('La copia de protección no corresponde a la versión revisada.');
+   const merged=mergeBackup(current,imported);
+   try{
+     deps.apply(merged);deps.save();
+     if(deps.dirty()!==true)throw Error('No se pudo registrar la restauración como pendiente.');
+   }catch(err){throw Error('Restauración no confirmada. Conserva la copia de protección y verifica el estado antes de reintentar: '+String(err.message||err));}
+ }
  // A receipt is not a write instruction. Verify exactly one record on each
  // side and require both the chosen semantic digest and equal actual content.
  function pendingProof(local,remote,pending){
@@ -314,7 +347,7 @@
    const content=record=>Object.fromEntries(semFields(record).map(k=>[k,record[k]]));
    return semanticDigest(l[0])===pending.expectedSemantic&&semanticDigest(r[0])===pending.expectedSemantic&&stable(content(l[0]))===stable(content(r[0]));
  }
- const pure={VERSION,TYPES,pendingProof,digest,recordId,makeManifest,planMerge,decisionProgress,isMatchingUndo,mergeGuarded,mergeIndependentFields,semanticDigest,conflictFields,conflictPreview,validateImport,recoveryPreview,mergeBackup,conflictKey};
+ const pure={VERSION,TYPES,pendingProof,digest,recordId,makeManifest,planMerge,decisionProgress,isMatchingUndo,mergeGuarded,mergeIndependentFields,semanticDigest,conflictFields,conflictPreview,validateImport,recoveryPreview,mergeBackup,captureRecoveryReview,restoreReviewedBackup,conflictKey};
  const context={lastConflicts:[],lastDeletionConflicts:[],pendingResolutions:[],lastPreview:null,lastImport:null,lastError:'',account:'',remoteStamp:'',remoteState:null};
  function install(win){
    const store=win.localStorage, doc=win.document;
@@ -581,39 +614,54 @@
          'Todas las elecciones están registradas. Abre «Conexión nube» y pulsa «Confirmar todas las elecciones».');
      }
    }
+   let recoveryRequest=0,recoveryBusy=false;
+   function recoveryDependencies(request){
+     const cloud=win.VC_V962_CLOUD_EFFICIENT,safety=win.VC_V179_SYNC_SAFETY;
+     return {
+       readState:()=>win.estadoLocal?.(),
+       readContext:()=>{
+         if(typeof cloud?.diagnostics!=='function'||typeof cloud?.getAccountId!=='function'||win.VC_V962_CLOUD_EFFICIENT!==cloud)throw Error('Motor de sincronización no disponible.');
+         const d=cloud.diagnostics(),account=user();
+         if(d.connected!==!!account)throw Error('Identidad de nube incierta.');
+         return {account,team:typeof equipoActivo==='string'?equipoActivo:'',revision:d.localRevision,syncing:d.syncing,
+           blocked:!!(d.blockedReason||d.pendingAccountMismatch||context.lastConflicts.length||context.lastDeletionConflicts.length||context.pendingResolutions.length||getPending().length||Object.keys(getChoices()).length),
+           dirty:d.dirty,remote:d.lastObservedRemoteStamp||'',confirmed:d.lastConfirmedRevision,storage:store.getItem('volleyCoachStateV43')};
+       },
+       isCurrent:()=>request===recoveryRequest,
+       backup:typeof safety?.manualBackup==='function'?()=>safety.manualBackup():null,
+       apply:typeof win.aplicarEstadoCloud==='function'?value=>win.aplicarEstadoCloud(value):null,
+       save:typeof win.guardarEstadoLocalSinCloud==='function'?()=>win.guardarEstadoLocalSinCloud():null,
+       dirty:typeof cloud?.markDirty==='function'?()=>cloud.markDirty('v1915-protected-recovery'):null
+     };
+   }
    function openRecovery(event){
-     const file=event.target.files?.[0];context.lastImport=null;context.lastPreview=null;preview.replaceChildren();
-     if(!file)return;
+     if(recoveryBusy){fileInput.value='';return;}
+     const request=++recoveryRequest,file=event.target.files?.[0];context.lastImport=null;context.lastPreview=null;preview.replaceChildren();
+     fileInput.value='';if(!file)return;
      if(file.size>MAX_FILE){row(preview,'El archivo supera el máximo de 25 MB.');return}
+     const deps=recoveryDependencies(request);let review;
+     try{review=captureRecoveryReview(deps);}catch(err){row(preview,'Revisión detenida: '+String(err.message||err));return;}
      file.text().then(raw=>{
-       const imported=validateImport(JSON.parse(raw));
-       const current=win.estadoLocal?.();
-       if(!current?.equiposData)throw Error('No se ha podido comprobar el estado local antes de restaurar.');
-       const changes=recoveryPreview(current,imported);
+       if(!deps.isCurrent())return;
+       const imported=validateImport(JSON.parse(raw)),now=captureRecoveryReview(deps);
+       if(now.context!==review.context||now.content!==review.content)throw Error('Los datos o la sesión han cambiado. Examina de nuevo la copia.');
+       const changes=recoveryPreview(review.state,imported);
        context.lastImport=imported;context.lastPreview=changes;
-       row(preview,'Restauración conservadora: se añaden registros ausentes y la copia prevalece en planes, historial y jugadores con el mismo ID. Los scoutings existentes no se reemplazan.');
-       for(const c of changes)row(preview,c.team+' · '+c.type+' · '+c.added+' nuevos · '+c.replaced+' diferentes');
-       if(!changes.length)row(preview,'No hay diferencias de registros identificadas; pueden existir metadatos de sesión distintos.');
+       row(preview,'Copia revisada · restauración conservadora. Los scoutings existentes se conservan; los demás registros coincidentes y metadatos de equipo pueden actualizarse.');
+       for(const c of changes)row(preview,c.team+' · '+c.type+' · '+c.added+' nuevos · '+c.replaced+' a sustituir · '+c.preserved+' protegidos');
+       if(!changes.length)row(preview,'No hay diferencias de registros identificados; pueden existir metadatos de sesión distintos.');
+       row(preview,'Se comprobarán la cuenta, el equipo y los datos antes y después de guardar la copia de protección.');
        const btn=element('button','Confirmar restauración protegida');btn.type='button';btn.addEventListener('click',async()=>{
-         btn.disabled=true;
+         if(recoveryBusy||!deps.isCurrent()||btn.disabled)return;
+         if(!win.confirm('Se guardará primero una copia local en IndexedDB. Después se fusionarán los registros de la copia. ¿Continuar?'))return;
+         recoveryBusy=true;btn.disabled=true;fileInput.disabled=true;
          try{
-           if(!win.confirm('Se guardará primero una copia local en IndexedDB. Después se fusionarán los registros de la copia. ¿Continuar?'))return;
-           const safety=win.VC_V179_SYNC_SAFETY;
-           if(typeof safety?.manualBackup!=='function')throw Error('La protección IndexedDB no está disponible. Restauración cancelada.');
-           await safety.manualBackup();
-           const merged=mergeBackup(win.estadoLocal(),imported);
-           if(typeof win.aplicarEstadoCloud!=='function')throw Error('Motor local no disponible.');
-           win.aplicarEstadoCloud(merged);
-           if(typeof win.guardarEstadoLocalSinCloud!=='function')throw Error('No puede confirmarse el guardado local.');
-           win.guardarEstadoLocalSinCloud();
-           win.VC_V962_CLOUD_EFFICIENT?.markDirty?.('v1915-protected-recovery');
+           await restoreReviewedBackup(review,imported,deps);
            row(preview,'Restauración aplicada y guardada localmente. Queda pendiente confirmar la nube y verificar registros.');
-           context.lastImport=null;context.lastPreview=null;
          }catch(err){row(preview,'Restauración detenida: '+String(err.message||err));}
-         finally{btn.disabled=false}
+         finally{recoveryBusy=false;fileInput.disabled=false;context.lastImport=null;context.lastPreview=null;review=null;recoveryRequest++;}
        });preview.append(btn);
-     }).catch(err=>row(preview,'Copia no válida: '+String(err.message||err)));
-     fileInput.value='';
+     }).catch(err=>{if(deps.isCurrent())row(preview,'Copia no válida o revisión caducada: '+String(err.message||err));});
    }
    function attach(){
      if(wrapper?.isConnected)return true;
