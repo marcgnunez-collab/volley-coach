@@ -162,8 +162,13 @@
   const at=clamp(value,seg.start,seg.end),candidate=key==='start'?Math.min(at,end-.15):Math.max(at,start+.15);
   // Round towards the retained interval, not beyond the minimum valid clip length.
   const rounded=key==='start'?Math.floor(candidate*1000)/1000:Math.ceil(candidate*1000)/1000;
-  const next=clamp(rounded,seg.start,seg.end);
-  return trimInterval(seg,key==='start'?next:start,key==='end'?next:end,rate)||trimInterval(seg,start,end,rate);
+  const interval=next=>trimInterval(seg,key==='start'?next:start,key==='end'?next:end,rate);
+  const next=clamp(rounded,seg.start,seg.end),cut=interval(next);
+  if(cut)return cut;
+  // Binary floating point can represent a nominal 150 ms cut just below
+  // the strict minimum. Expand by one range step before falling back.
+  const corrected=clamp(key==='start'?(Math.round(next*1000)-1)/1000:(Math.round(next*1000)+1)/1000,seg.start,seg.end);
+  return interval(corrected)||trimInterval(seg,start,end,rate);
  }
  function editKey(plan,seg){return seg?JSON.stringify([plan.id,seg.id,seg.start,seg.end,seg.rate,seg.sourceKey,seg.sourceMatchId]):'';}
  function editFields(s,plan,seg,reset=false){const key=editKey(plan,seg);for(const k of ['start','end','rate']){const el=s.root.querySelector(`[data-vc19317-input="${k}"]`);if(el){if(reset||s.editKey!==key)el.value=seg?.[k]??'';el.disabled=!seg||!!(s.busy||s.exporting||s.multi);}}s.editKey=key;}
