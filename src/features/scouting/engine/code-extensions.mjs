@@ -18,7 +18,9 @@ export function readExtensionDraft(raw){
  const skill=m[3].toUpperCase(),type=m[4].toUpperCase(),grade=m[5],tail=m[6].toUpperCase();
  if(['S','R'].includes(skill)&&!['H','M','Q','~'].includes(type))return null;
  const data={head:(m[1].toLowerCase()==='a'?'a':'*')+m[2].padStart(2,'0')+skill+type+grade,skill,grade,...Object.fromEntries(fields.map(k=>[k,'']))};
- const fixed=tail.match(/^([A-Z][A-Z0-9]|~~)([FCBPS~])([1-9~])([1-9~])([A-D~])([A-Z1-5~])([0-9~])([A-Z~])([A-Z0-9]{0,5})$/);
+ // Interpret omitted trailing optional positions without inventing fields.
+ const fixedTail=tail.length>=3&&tail.length<9&&(tail.includes('~')||skill==='E'&&/^[A-Z][A-Z0-9][FCBPS]/.test(tail))?tail.padEnd(9,'~'):tail;
+ const fixed=fixedTail.match(/^([A-Z][A-Z0-9]|~~)([FCBPS~])([1-9~])([1-9~])([A-D~])([A-Z1-5~])([0-9~])([A-Z~])([A-Z0-9]{0,5})$/);
  if(fixed)fields.forEach((k,i)=>data[k]=fixed[i+1].replace(/~/g,''));
  else if(tail){const pair=tail.match(/^([1-9])([1-9])([A-D]?)$/),contact=tail.match(/^([1-9])([A-D]?)$/);if(pair&&['S','A','R','D'].includes(skill)){[,data.origin,data.dest,data.subzone]=pair;}else if(contact&&['R','E','B','D','F'].includes(skill)){[,data.dest,data.subzone]=contact;}else return null;}
  const options=extensionOptions(skill,grade);
