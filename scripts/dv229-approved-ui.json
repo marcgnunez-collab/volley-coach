@@ -17,6 +17,16 @@
   ],
   "replacements": [
     {
+      "active": "070-v120-native-management-script.js?v=16.0.2.8&amp;rev=21.23.6",
+      "original": "070-v120-native-management-script.js?v=16.0.2.8",
+      "count": 1
+    },
+    {
+      "active": "inline-v20746-36-v119-autonomous-pro-script.js?v=20.7.46&amp;rev=21.23.5",
+      "original": "inline-v20746-36-v119-autonomous-pro-script.js?v=20.7.46",
+      "count": 1
+    },
+    {
       "active": "      <label><span>Base de rotación</span><select id=\"scout-v670-basis\" onchange=\"scoutV670RivalChanged()\"><option value=\"recorded\">Rotación registrada</option><option value=\"setter\">Posición de ambos colocadores (DV4)</option></select></label>\n",
       "original": "",
       "count": 1

@@ -118,6 +118,25 @@ window.v16027Validate=function(ids,primaryId){
   }
   return {mode,secondLiberoId:second,firstCentralId:a,secondCentralId:b};
 };
+// VC21305: the original form is the only source of lineup draft fields.
+let lineupContext=null;
+function lineupSignature(m){return JSON.stringify([m.currentSet,m.status,m.rotationNo,m.opponentRotationNo,m.servingTeam,m.baseLineup,m.lineup,m.lineupRoles,m.libero,m.sets?.find(s=>Number(s.number)===Number(m.currentSet)),m.liveRally,players().map(p=>[p.id,p.number,p.name,p.role,p.position,p.positions])]);}
+function lineupCurrent(){const m=active(),bridge=window.VC_SCOUT_VIDEO_BRIDGE;return !!(lineupContext&&m===lineupContext.match&&bridge?.getTeamId?.()===lineupContext.team&&lineupSignature(m)===lineupContext.signature);}
+function mountLineupWorkspace(m,pl){
+ const modal=$('v119-lineup-modal'),own=$('v119-lineup-own'),grid=own.closest('.v119-lineup-grid');
+ modal.dataset.vcLineupMode='court';
+ for(const id of ['vc21305-lineup-tools','vc21305-lineup-roster'])$(id)?.remove();
+ const make=(tag,text='',attrs={})=>{const n=document.createElement(tag);n.textContent=text;for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
+ const tools=make('div','',{id:'vc21305-lineup-tools'}),mode=make('button','Modo clásico',{id:'vc21305-lineup-mode',type:'button','aria-pressed':'false'}),help=make('span','Selecciona un jugador para ocupar la primera posición libre (P1–P6). Alt + ← / →: cambiar de posición.');
+ mode.addEventListener('click',()=>{const classic=modal.dataset.vcLineupMode!=='classic';modal.dataset.vcLineupMode=classic?'classic':'court';mode.textContent=classic?'Modo pista':'Modo clásico';mode.setAttribute('aria-pressed',String(classic));});tools.append(mode,help);grid.before(tools);
+ const roster=make('section','',{id:'vc21305-lineup-roster','aria-label':'Plantilla propia'}),heading=make('h3','Plantilla propia · asignación rápida'),rows=make('div','',{class:'vc-lineup-roster-list'}),feedback=make('p','',{role:'status'});roster.append(heading,rows,feedback);grid.before(roster);
+ const inputs=POS.map(pos=>$('v119-own-'+pos));
+ const isLib=p=>/l[ií]bero|\blib\b/i.test([p.role,p.position,...(Array.isArray(p.positions)?p.positions:[])].join(' '))||(window.VC_TEAM_PROFILE?.get?.()?.liberoIds||[]).map(Number).includes(Number(p.id));
+ function refresh(){const chosen=inputs.map(e=>e.value),lib=$('v119-lineup-libero')?.value,second=$('v16027-libero-mode')?.value!=='single'?$('v16027-second-libero')?.value:'';for(const b of rows.children){const p=pl.find(p=>String(p.id)===b.dataset.vcLineupPlayer),pos=chosen.indexOf(b.dataset.vcLineupPlayer);if(!p)continue;const reserved=isLib(p)||String(p.id)===lib||String(p.id)===second;b.disabled=reserved||pos>=0||chosen.every(Boolean);b.querySelector('small').textContent=pos>=0?'P'+(pos+1):reserved?'L':'—';b.setAttribute('aria-pressed',String(pos>=0));}inputs.forEach(e=>{const cell=e.closest('.v119-lineup-cell'),label=cell.querySelector('small');if(label)label.textContent=roleFor(e.value)||'';cell.dataset.vcSetter=String(/colocador|setter/i.test(roleFor(e.value)));});feedback.textContent=chosen.filter(Boolean).length+'/6 posiciones propias asignadas. Los líberos se eligen en el apartado inferior.';}
+ for(const p of pl){const b=make('button','',{type:'button','data-vc-lineup-player':String(p.id)});b.append(make('strong',playerLabel(p)),make('small','—'));b.addEventListener('click',()=>{if(!lineupCurrent()){feedback.textContent='El contexto ha cambiado. Cierra y abre de nuevo.';return;}if(b.disabled)return;const next=inputs.find(e=>!e.value);if(!next)return;next.value=String(p.id);next.dispatchEvent(new Event('change',{bubbles:true}));});rows.append(b);}
+ for(const [side,prefix] of [[own,'v119-own-'],[$('v119-lineup-rival'),'v119-rival-']])side.onkeydown=e=>{if(!e.altKey||!['ArrowLeft','ArrowRight'].includes(e.key))return;const fields=POS.map(pos=>$(prefix+pos)),i=fields.indexOf(e.target);if(i<0)return;e.preventDefault();e.stopPropagation();fields[(i+(e.key==='ArrowRight'?1:5))%6].focus();};
+ modal.onchange=refresh;refresh();
+}
 window.v119OpenLineup=function(){
   const m=active();if(!m)return alert('Crea primero un scouting.');
   try{window.VC_SCOUT_VIDEO_BRIDGE?.prepareProMatch?.(m)}catch(_){}
@@ -140,12 +159,16 @@ window.v119OpenLineup=function(){
   window.v119RefreshCentrals?.(false);
   window.v16027RefreshLiberoMode?.(true);
   const s=(m.sets||[]).find(x=>Number(x.number)===Number(m.currentSet));$('v119-lineup-info').innerHTML=`<span class="ok">Set ${Number(m.currentSet)||1}</span><span>${Number(s?.scoreUs)||0}–${Number(s?.scoreOpponent)||0}</span><span>R${Number(m.rotationNo)||1} vs R${Number(m.opponentRotationNo)||1}</span><span>${m.servingTeam==='ours'?'Saque nuestro':'Saque rival'}</span>`;
+  lineupContext={match:m,team:window.VC_SCOUT_VIDEO_BRIDGE?.getTeamId?.(),signature:lineupSignature(m)};
+  mountLineupWorkspace(m,pl);
   $('v119-lineup-modal')?.classList.add('open');
 };
-window.v119CloseLineup=()=>$('v119-lineup-modal')?.classList.remove('open');
+window.v119CloseLineup=()=>{lineupContext=null;$('v119-lineup-modal')?.classList.remove('open');};
 window.v119SaveLineup=function(){
   const m=active();if(!m)return alert('No hay un scouting activo.');
+  if(!lineupCurrent())return alert('El equipo o contexto del partido ha cambiado. Vuelve a abrir la alineación.');
   if((m.liveRally?.actions||[]).length&&!confirm('Hay acciones en el rally actual. ¿Quieres cambiar la alineación igualmente?'))return;
+  if(!lineupCurrent())return alert('El contexto del partido ha cambiado. Vuelve a abrir la alineación.');
   const ids=POS.map(pos=>Number($(`v119-own-${pos}`)?.value)||null);
   if(ids.filter(Boolean).length!==6)return alert('Debes asignar exactamente seis jugadores rotacionales.');
   if(new Set(ids).size!==6)return alert('Un mismo jugador no puede ocupar dos posiciones.');
