@@ -22,7 +22,7 @@
   const shapes=arr(raw?.annotations).slice(0,50).map(validateShape).filter(Boolean);
   return {id:val(raw.id).slice(0,60)||uniq(),kind:['clip','rally','action'].includes(raw?.kind)?raw.kind:'clip',
    ref:val(raw?.ref).slice(0,250),label:val(raw?.label).slice(0,120)||'Jugada',start,end,rate,
-   caption:val(raw?.caption).slice(0,180),annotations:shapes};
+   caption:val(raw?.caption).slice(0,180),annotations:shapes,...(val(raw?.sourceKey)?{sourceKey:val(raw.sourceKey)}:{})};
  }
  function validateShape(shape){
   if(!shape||!['line','arrow','rectangle','circle','pen','text'].includes(shape.kind))return null;
@@ -53,6 +53,32 @@
   return validateSegment({id:uniq(),kind:'rally',ref,label:`Set ${r.set} · Rally ${r.index}`,start:range.start,end:range.end,rate:1,caption:'',annotations:[]});
  }
  function sourceForClip(c){return validateSegment({id:uniq(),kind:c.kind,ref:c.ref,label:c.label,start:c.start,end:c.end,rate:1,caption:'',annotations:[]});}
+ // A search is staged without modifying the match. Resolve exact original actions
+ // against the current local source only when the user explicitly imports it.
+ function stageSearch(win,match,plan){
+  const capture=win.liveDelayDiagnostics?.()||{},rec=win.vcRecordingDiagnostics?.()||{},s=getState(win);
+  if(s.busy||s.exporting||capture.running||capture.starting||rec.active||rec.stopping||!plan?.rows?.length||val(match?.id)!==plan.matchId||!/^(file|recording):/.test(val(plan.sourceKey))||val(match?.video?.sourceKey)!==plan.sourceKey)return false;
+  if(plan.rows.some(r=>!r||typeof r.key!=='string'||!r.key.startsWith('a:')||r.key.length>250)||new Set(plan.rows.map(r=>r.key)).size!==plan.rows.length)return false;
+  s.pendingSearch=copy(plan);return true;
+ }
+ function resolveSearchSegments(win,match,plan,existing=[]){
+  const fail=error=>({ok:false,error,segments:[]}),api=win.VC_VIDEO_REVIEW_API,diag=win.v780Diagnostics?.()||{};
+  const capture=win.liveDelayDiagnostics?.()||{},rec=win.vcRecordingDiagnostics?.()||{};
+  if(!plan?.rows?.length||val(match?.id)!==plan.matchId||val(match?.video?.sourceKey)!==plan.sourceKey)return fail('El partido o la fuente ha cambiado. Prepara otra búsqueda.');
+  if(capture.running||capture.starting||rec.active||rec.stopping||!/^(file|recording):/.test(val(plan.sourceKey))||diag.mediaType!=='local'||val(diag.match)!==plan.matchId||diag.sourceKey!==plan.sourceKey||!api?.loaded?.()||!api?.syncContext?.()||!(diag.duration>0)||!Number.isFinite(diag.duration))return fail('Carga y sincroniza la grabación local registrada, sin captura activa.');
+  const byKey=new Map();for(const row of arr(api.timeline?.()))byKey.set(row.key,byKey.has(row.key)?null:row);
+  const seen=new Set(),already=new Set(arr(existing).filter(seg=>seg.sourceKey===plan.sourceKey||!seg.sourceKey).map(seg=>seg.kind==='action'&&val(seg.ref).startsWith('a:a:')?seg.ref.slice(2):seg.ref)),segments=[];let duplicates=0;
+  for(const a of plan.rows){
+   const row=byKey.get(a.key);if(seen.has(a.key)||!row||row.type!=='action'||row.live||row.team!==a.team||val(row.skill)!==a.skill||val(row.evaluation)!==a.evaluation||val(row.a?.code)!==a.code||val(row.a?.scoutMs)!==a.scoutStamp)return fail('Algún contacto ha cambiado o no es único. Actualiza la búsqueda.');
+   seen.add(a.key);
+   const ref=a.key;if(already.has(ref)){duplicates++;continue;}
+   const range=api.rangeForRow?.(row);if(!range||finite(range.start)===null||finite(range.end)===null||finite(range.center)===null||range.center<0||range.center>diag.duration||range.start<0||range.start>=diag.duration)return fail('Algún contacto no tiene intervalo de vídeo válido. Revisa la sincronización.');
+   const seg=validateSegment({id:uniq(),kind:'action',ref,label:val(row.label)||val(a.code)||'Contacto',start:range.start,end:Math.min(range.end,diag.duration),rate:1,sourceKey:plan.sourceKey});
+   if(!seg)return fail('Algún intervalo no es reproducible. Revisa la sincronización.');segments.push(seg);
+  }
+  if(arr(existing).length+segments.length>MAX_SEGMENTS)return fail('La selección supera el límite de 120 clips. Reduce la búsqueda o crea otro montaje.');
+  return {ok:true,segments,duplicates};
+ }
  function resolvePlaylist(ref,catalog){return catalog.find(c=>ref?.kind==='action'?c.ref==='a:'+String(ref.key):ref?.kind==='clip'?c.ref==='c:'+String(ref.id):false)||null}
  function csvCell(x){let s=val(x);if(/^[\s\x00-\x1f]*[=+@\-]/.test(s)&&!/^[-+]?\d+(?:[.,]\d+)?$/.test(s.trim()))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
  function edlCSV(plan){const head=['Orden','Nombre','Tipo','Referencia','Inicio segundos','Final segundos','Velocidad','Texto','Dibujos'],rows=arr(plan?.segments).map((s,i)=>[i+1,s.label,s.kind,s.ref,s.start,s.end,s.rate,s.caption,arr(s.annotations).length]);return '\ufeff'+[head,...rows].map(r=>r.map(csvCell).join(';')).join('\r\n')}
@@ -81,7 +107,7 @@
   <section class="vc19317-panel"><div class="vc19317-head"><b>HERRAMIENTAS DE ANOTACIÓN</b><span>Por clip · coordenadas relativas</span></div><div class="vc19317-annotate"><label>Herramienta<select data-vc19317-input="tool"><option value="off">Solo reproducir</option><option value="arrow">Flecha</option><option value="line">Línea</option><option value="circle">Círculo</option><option value="rectangle">Rectángulo</option><option value="pen">Mano alzada</option><option value="text">Texto en pista</option></select></label><label>Color<input type="color" data-vc19317-input="color" value="#ffae46"/></label><label>Texto de dibujo<input maxlength="100" data-vc19317-input="draw-text" placeholder="Ej. Atención al bloqueo"/></label><button data-vc19317-act="undo">Deshacer trazo</button><button data-vc19317-act="clear-annotations">Limpiar dibujos</button></div><label class="vc19317-wide">Título / nota del clip<input maxlength="180" data-vc19317-input="caption" placeholder="Aparecerá sobre el vídeo exportado"/></label><p class="vc19317-note">Selecciona un clip y una herramienta para dibujar. Con “Solo reproducir”, la pista vuelve a responder al reproductor normal.</p></section>
   <section class="vc19317-panel"><div class="vc19317-head"><b>LÍNEA DE TIEMPO</b><span id="vc19317-total">0 clips</span></div><div id="vc19317-sequence" class="vc19317-sequence"></div><div class="vc19317-export"><button class="vc19317-primary" data-vc19317-act="export">Exportar montaje WebM</button><button data-vc19317-act="export-clip">Exportar clip seleccionado</button><button data-vc19317-act="export-json">Exportar montaje JSON</button><button data-vc19317-act="export-csv">Exportar EDL CSV</button><button data-vc19317-act="cancel-export">Cancelar exportación</button></div><p class="vc19317-note">WebM se genera en tiempo real desde un archivo o grabación local. Se respetan orden, cortes, velocidad, textos y dibujos; el sonido depende del soporte del navegador.</p></section></div>
   <aside class="vc19317-side"><section class="vc19317-panel"><div class="vc19317-head"><b>MIS MONTAJES</b><span id="vc19317-count">0 guardados</span></div><label>Nombre de nuevo montaje<input id="vc19317-new-name" maxlength="100" placeholder="Ej. Análisis rival · Set 3"/></label><button class="vc19317-primary" data-vc19317-act="create">＋ Nuevo montaje</button><div id="vc19317-library" class="vc19317-library"></div><div class="vc19317-nameedit"><label>Renombrar seleccionado<input id="vc19317-name" maxlength="100"/></label><button data-vc19317-act="rename">Guardar nombre</button><button data-vc19317-act="delete">Eliminar montaje</button></div></section>
-  <section class="vc19317-panel"><div class="vc19317-head"><b>AÑADIR JUGADAS</b><span>Sin duplicar vídeo</span></div><div id="vc19317-sources"></div><button data-vc19317-act="add-rallies">Añadir rallies del filtro</button><label>Playlist existente<select id="vc19317-playlist"><option value="">Elegir playlist</option></select></label><button data-vc19317-act="import-playlist">Incorporar playlist</button><p class="vc19317-note">Se conservan las referencias originales a acciones y recortes. Los clips sin tiempo válido no se añaden.</p></section><section class="vc19317-panel"><div class="vc19317-head"><b>EDICIÓN DEL SEGMENTO</b></div><label>Inicio (s)<input type="number" min="0" step="0.1" data-vc19317-input="start"/></label><label>Final (s)<input type="number" min="0" step="0.1" data-vc19317-input="end"/></label><label>Velocidad<select data-vc19317-input="rate"><option value="0.5">0,5× lenta</option><option value="1">1× normal</option><option value="1.5">1,5× rápida</option></select></label><button data-vc19317-act="save-segment">Guardar intervalo y velocidad</button></section></aside></div><div class="vc19317-status" id="vc19317-status" role="status" aria-live="polite">Selecciona un partido, crea un montaje y carga el vídeo correspondiente.</div></div>`}
+  <section class="vc19317-panel"><div class="vc19317-head"><b>AÑADIR JUGADAS</b><span>Sin duplicar vídeo</span></div><div id="vc19317-sources"></div><div id="vc19317-search-selection" hidden></div><button data-vc19317-act="add-rallies">Añadir rallies del filtro</button><label>Playlist existente<select id="vc19317-playlist"><option value="">Elegir playlist</option></select></label><button data-vc19317-act="import-playlist">Incorporar playlist</button><p class="vc19317-note">Se conservan las referencias originales a acciones y recortes. Los clips sin tiempo válido no se añaden.</p></section><section class="vc19317-panel"><div class="vc19317-head"><b>EDICIÓN DEL SEGMENTO</b></div><label>Inicio (s)<input type="number" min="0" step="0.1" data-vc19317-input="start"/></label><label>Final (s)<input type="number" min="0" step="0.1" data-vc19317-input="end"/></label><label>Velocidad<select data-vc19317-input="rate"><option value="0.5">0,5× lenta</option><option value="1">1× normal</option><option value="1.5">1,5× rápida</option></select></label><button data-vc19317-act="save-segment">Guardar intervalo y velocidad</button></section></aside></div><div class="vc19317-status" id="vc19317-status" role="status" aria-live="polite">Selecciona un partido, crea un montaje y carga el vídeo correspondiente.</div></div>`}
  const sessions=new WeakMap();
  function getState(win){let s=sessions.get(win);if(!s){s={id:'',matchId:'',segmentIndex:0,tool:'off',color:'#ffae46',drawText:'',pen:null,previewing:false,previewAll:false,exporting:false,exportAbort:false,exportRecorder:null,exportStream:null,frameId:0,mask:null,root:null,source:null,busy:false,selectedSource:'',saveFailed:false};sessions.set(win,s)}return s}
  const media=win=>win?.document?.getElementById('v780-player-video');
@@ -148,6 +174,7 @@
   const name=root.querySelector('#vc19317-name');if(name&&win.document.activeElement!==name)name.value=plan?.name||'';
   const counter=root.querySelector('#vc19317-count');if(counter)counter.textContent=`${list.length} guardados`;
   const sources=root.querySelector('#vc19317-sources');if(sources)sources.innerHTML=`<label>Rally de este análisis<select id="vc19317-source-rally"><option value="">Seleccionar rally</option>${rallies.slice(-150).reverse().filter(r=>r.nativeId!=null).map(r=>`<option value="${esc(r.key)}">Set ${r.set} · Rally ${r.index} (${r.contacts.length} contactos)</option>`).join('')}</select></label><button data-vc19317-act="add-rally">Añadir rally seleccionado</button><label>Clip del catálogo<select id="vc19317-source-clip"><option value="">Seleccionar clip</option>${catalog.map((c,i)=>`<option value="${i}">${esc(c.label)} · ${mm(c.start)}–${mm(c.end)}</option>`).join('')}</select></label><button data-vc19317-act="add-clip">Añadir clip seleccionado</button>`;
+  const pending=root.querySelector('#vc19317-search-selection');if(pending){const p=s.pendingSearch;pending.hidden=!p;pending.innerHTML=p?`<p class="vc19317-note">Búsqueda preparada: ${p.rows.length} contactos · ${p.excluded} excluidos. Carga la fuente registrada y selecciona un montaje.</p><button type="button" data-vc19317-act="import-search"${plan?'':' disabled'}>Incorporar búsqueda</button><button type="button" data-vc19317-act="discard-search">Descartar selección</button>`:'';}
   const playlist=root.querySelector('#vc19317-playlist');if(playlist){const current=playlist.value;playlist.innerHTML='<option value="">Elegir playlist</option>'+arr(match.clipPlaylists).map(p=>`<option value="${esc(p.id)}">${esc(p.name)} (${arr(p.entries).length})</option>`).join('');playlist.value=[...playlist.options].some(o=>o.value===current)?current:'';}
   const sequence=root.querySelector('#vc19317-sequence');if(sequence){sequence.innerHTML=arr(plan?.segments).map((seg,i)=>`<div class="vc19317-clip ${s.segmentIndex===i?'active':''}" data-index="${i}"><button data-vc19317-act="select" data-index="${i}" class="vc19317-seg-name"><strong>${i+1}. ${esc(seg.label)}</strong><small>${mm(seg.start)}–${mm(seg.end)} · ${seg.rate.toFixed(1)}× · ${mm((seg.end-seg.start)/seg.rate)} · ${seg.annotations.length} dibujos</small></button><div class="vc19317-clip-buttons"><button title="Subir" data-vc19317-act="up" data-index="${i}" ${i===0?'disabled':''}>↑</button><button title="Bajar" data-vc19317-act="down" data-index="${i}" ${i===plan.segments.length-1?'disabled':''}>↓</button><button title="Duplicar" data-vc19317-act="duplicate" data-index="${i}">Duplicar</button><button title="Eliminar" data-vc19317-act="remove" data-index="${i}">Quitar</button></div></div>`).join('')||'<p class="vc19317-note">Todavía no hay clips. Añade rallies, clips o una playlist.</p>';}
   const total=root.querySelector('#vc19317-total');if(total)total.textContent=`${plan?.segments.length||0} clips · ${mm(totalDuration(plan?.segments))}`;
@@ -162,6 +189,7 @@
  function seek(win,s,segment,{autoplay=false}={}){const video=media(win),diag=win.v780Diagnostics?.()||{};
   if(!video||!contextOk(win,s)||!win.VC_VIDEO_REVIEW_API?.loaded?.()||diag.mediaType==='youtube'||!Number.isFinite(video.duration)){
    status(s,'Carga un archivo o una grabación local de este mismo partido.',true);return false;}
+  if(segment.sourceKey&&diag.sourceKey!==segment.sourceKey){status(s,'Carga la fuente original de este clip.',true);return false;}
   if(segment.end>video.duration+.2){status(s,'El intervalo del clip supera la duración de la grabación cargada.',true);return false;}
   if(!s.exporting)win.v780StopPlaylist?.();video.pause();video.currentTime=segment.start;video.playbackRate=segment.rate;
   if(autoplay){video.play().catch(()=>status(s,'El navegador bloqueó la reproducción automática.',true))}return true;
@@ -169,12 +197,14 @@
  function tick(win,s){if(!contextOk(win,s)){cancel(win,s);return;}
   previewOverlay(win,s);if(s.exporting)return;
   if(!s.previewing)return;const seg=selected(s,s.source.match)?.segments?.[s.segmentIndex],v=media(win);if(!seg||!v){stopPreview(win,s);return}
-  if(v.currentTime>=seg.end-.07){if(s.previewAll){const plan=selected(s,s.source.match);if(s.segmentIndex+1<plan.segments.length){s.segmentIndex++;seek(win,s,plan.segments[s.segmentIndex],{autoplay:true});refresh(win,s);return;}}stopPreview(win,s);status(s,'Previsualización terminada.');}
+  if(seg.sourceKey&&win.v780Diagnostics?.()?.sourceKey!==seg.sourceKey){stopPreview(win,s);status(s,'La fuente de vídeo cambió.',true);return;}
+  if(v.currentTime>=seg.end-.07){if(s.previewAll){const plan=selected(s,s.source.match);if(s.segmentIndex+1<plan.segments.length){s.segmentIndex++;if(!seek(win,s,plan.segments[s.segmentIndex],{autoplay:true}))stopPreview(win,s);refresh(win,s);return;}}stopPreview(win,s);status(s,'Previsualización terminada.');}
  }
  function stopPreview(win,s){s.previewing=false;s.previewAll=false;media(win)?.pause()}
  function cancel(win,s){s.exportAbort=true;if(s.previewing)stopPreview(win,s);try{if(s.exportRecorder?.state==='recording')s.exportRecorder.stop()}catch(_){};s.exportStream?.getTracks().forEach(t=>t.stop());}
  function cleanup(win){const s=getState(win);cancel(win,s);s.mask?.remove();s.mask=null;s.root=null;s.source=null;s.matchId='';s.pen=null;}
  function mount(win,root,ctx,projection){const s=getState(win);s.root=root;s.source={match:ctx.match,projection};s.matchId=String(ctx.match.id);
+  if(s.pendingSearch&&(s.pendingSearch.matchId!==s.matchId||s.pendingSearch.sourceKey!==val(ctx.match.video?.sourceKey)))s.pendingSearch=null;
   if(!getList(ctx.match).some(m=>m.id===s.id)){s.id=getList(ctx.match)[0]?.id||'';s.segmentIndex=0;}
   overlay(win,s);const v=media(win);v?.addEventListener('timeupdate',s.onTick||(s.onTick=()=>tick(win,s)));
   const observer=typeof win.ResizeObserver==='function'?new win.ResizeObserver(()=>previewOverlay(win,s)):null;
@@ -195,7 +225,7 @@
   if(!v||!win.VC_VIDEO_REVIEW_API?.loaded?.()||diag.mediaType==='youtube'||!v.currentSrc||!v.videoWidth||!v.videoHeight||!Number.isFinite(v.duration)||!contextOk(win,s))throw Error('Exportación solo disponible con archivo o grabación local del partido seleccionado.');
   if(!arr(plan.segments).length)throw Error('El montaje no contiene clips.');
   if(totalDuration(plan.segments)>MAX_DURATION)throw Error('La exportación admite un máximo de 10 minutos.');
-  for(const seg of plan.segments){if(!validateSegment(seg)||seg.end>v.duration+.2)throw Error(`Intervalo no válido: ${seg.label}`)}
+  for(const seg of plan.segments){if(!validateSegment(seg)||seg.end>v.duration+.2||(seg.sourceKey&&seg.sourceKey!==diag.sourceKey))throw Error(`Intervalo no válido: ${seg.label}`)}
   if(typeof win.MediaRecorder!=='function'||typeof win.HTMLCanvasElement?.prototype?.captureStream!=='function')throw Error('El navegador no permite exportar vídeo WebM con anotaciones.');
   const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(x=>win.MediaRecorder.isTypeSupported?.(x));
   if(!mime)throw Error('El navegador no ofrece un codificador WebM compatible.');
@@ -281,6 +311,14 @@
    case 'add-rally':{const key=root.querySelector('#vc19317-source-rally')?.value;await addSegment(win,s,sourceForRally(win,rallies.find(r=>r.key===key)));break;}
    case 'add-rallies':{const refs=rallies.slice(-150).map(r=>sourceForRally(win,r)).filter(Boolean).slice(0,80);if(!refs.length)status(s,'No hay rallies con tiempos verificados en este filtro.',true);else if(!await importSegments(win,s,refs))status(s,'No se pudieron añadir los rallies (límite de 120).',true);break;}
    case 'add-clip':{const raw=root.querySelector('#vc19317-source-clip')?.value;const chosen=raw===''?null:catalog[Number(raw)];await addSegment(win,s,chosen?sourceForClip(chosen):null);break;}
+   case 'discard-search':s.pendingSearch=null;refresh(win,s);break;
+   case 'import-search':{
+    if(!plan||!s.pendingSearch||!contextOk(win,s)){status(s,'Selecciona un montaje y una búsqueda del partido actual.',true);break;}
+    const pending=s.pendingSearch,result=resolveSearchSegments(win,match,pending,plan.segments);
+    if(!result.ok){status(s,result.error,true);break;}
+    if(!result.segments.length){status(s,'Todos los contactos ya están en el montaje.');break;}
+    if(await importSegments(win,s,result.segments)){if(s.pendingSearch===pending)s.pendingSearch=null;refresh(win,s);status(s,`${result.segments.length} contactos añadidos · ${result.duplicates} repetidos omitidos.`);}else if(!s.saveFailed)status(s,'No se pudo incorporar la búsqueda.',true);break;
+   }
    case 'import-playlist':{const id=root.querySelector('#vc19317-playlist')?.value,p=arr(match.clipPlaylists).find(x=>val(x.id)===id);if(!p){status(s,'Selecciona una playlist existente.',true);break;}
     const segments=arr(p.entries).map(x=>resolvePlaylist(x,catalog)).filter(Boolean).map(sourceForClip);if(!segments.length)status(s,'La playlist no tiene clips con intervalos válidos en este vídeo.',true);else if(!await importSegments(win,s,segments))status(s,'No se pudo importar la playlist.',true);break;}
    case 'select':if(plan?.segments[index]){s.segmentIndex=index;stopPreview(win,s);refresh(win,s);seek(win,s,plan.segments[index]);}break;
@@ -311,5 +349,5 @@
   return true;
  }
  function render(){return {html:makeScreen(),rallies:null};}
- return Object.freeze({VERSION,MAX_SEGMENTS,MAX_MONTAGES,validateSegment,validateShape,validateMontage,totalDuration,rallyRef,sourceForRally,sourceForClip,resolvePlaylist,groupCatalog,drawShapes,edlCSV,render,mount,unmount,click,change,getState,prepExport});
+ return Object.freeze({VERSION,MAX_SEGMENTS,MAX_MONTAGES,stageSearch,resolveSearchSegments,validateSegment,validateShape,validateMontage,totalDuration,rallyRef,sourceForRally,sourceForClip,resolvePlaylist,groupCatalog,drawShapes,edlCSV,render,mount,unmount,click,change,getState,prepExport});
 });

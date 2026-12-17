@@ -362,7 +362,7 @@
   if(hits.length!==1||hits[0].type!=='action'||hits[0].live||hits[0].team!==row.team||val(hits[0].skill)!==row.skill||val(hits[0].evaluation)!==row.evaluation||val(hits[0].a?.code)!==row.code||val(hits[0].a?.scoutMs)!==row.scoutStamp)return false;
   return score.selectEvidence(win,match,{key:row.key},{play:false}).ok===true;
  }
- function statisticsContactMarkup(model,videoPlan){const playable=new Set(videoPlan.rows.map(r=>r.contactKey));return `<h3>Códigos de la selección</h3>${tableHtml(['Set','Rally','Código','Jugador','Eval.','Marca de vídeo','Vídeo'],model.selected.slice(0,200).map(c=>`<tr><td>${esc(c.set)}</td><td><button type="button" data-vc19310-select="${esc(c.rallyKey)}">#${esc(c.rallyIndex)}</button></td><td>${esc(c.code||c.skill||'—')}</td><td>${esc(c.player||'—')}</td><td>${esc(c.evaluation||'—')}</td><td>${c.video?'Sí':'—'}</td><td><button type="button" data-vc21215-contact="${esc(c.key)}"${playable.has(c.key)?'':' disabled'}>Abrir contacto</button></td></tr>`))}<p class="vc19310-note">Se muestran hasta 200 códigos de ${model.selected.length}. Abre el contacto original en Video Review; verifica la fuente y sincronización antes de reproducir.</p><button type="button" data-vc21215-queue="prepare"${videoPlan.rows.length?'':' disabled'}>Preparar cola de contactos (${videoPlan.rows.length})</button><p class="vc19310-note">${videoPlan.excluded} referencias no verificables excluidas. La cola incluye toda la selección, no solo las filas visibles.</p>`;}
+ function statisticsContactMarkup(model,videoPlan){const playable=new Set(videoPlan.rows.map(r=>r.contactKey));return `<h3>Códigos de la selección</h3>${tableHtml(['Set','Rally','Código','Jugador','Eval.','Marca de vídeo','Vídeo'],model.selected.slice(0,200).map(c=>`<tr><td>${esc(c.set)}</td><td><button type="button" data-vc19310-select="${esc(c.rallyKey)}">#${esc(c.rallyIndex)}</button></td><td>${esc(c.code||c.skill||'—')}</td><td>${esc(c.player||'—')}</td><td>${esc(c.evaluation||'—')}</td><td>${c.video?'Sí':'—'}</td><td><button type="button" data-vc21215-contact="${esc(c.key)}"${playable.has(c.key)?'':' disabled'}>Abrir contacto</button></td></tr>`))}<p class="vc19310-note">Se muestran hasta 200 códigos de ${model.selected.length}. Abre el contacto original en Video Review; verifica la fuente y sincronización antes de reproducir.</p><button type="button" data-vc21215-queue="prepare"${videoPlan.rows.length?'':' disabled'}>Preparar cola de contactos (${videoPlan.rows.length})</button><button type="button" data-vc21216-montage="prepare"${videoPlan.rows.length&&videoPlan.sourceKey?'':' disabled'}>Enviar selección a montaje (${videoPlan.rows.length})</button><p class="vc19310-note">${videoPlan.excluded} referencias no verificables excluidas. La cola incluye toda la selección, no solo las filas visibles.</p>`;}
  // Rotation Search groups the exact rallies from the shared query; never infer missing rotations or serve.
  function rotationSearch(ctx,list,selection){
   const columns=['all','soWon','soLost','bpWon','bpLost','unknown'];
@@ -906,12 +906,16 @@
    if(b.dataset.vc19310Zone){const n=Number(b.dataset.vc19310Zone);state.zone=state.zone===n?null:n;paint();return;}
    if(b.dataset.vc19310Rally){selectRally(b.dataset.vc19310Rally,{play:state.space==='video'});return;}
    if(b.dataset.vc19310Select){selectRally(b.dataset.vc19310Select,{play:state.space==='video'});return;}
-   if(state.space==='search'&&(b.dataset.vc21215Contact!==undefined||b.dataset.vc21215Queue==='prepare')){
+   if(state.space==='search'&&(b.dataset.vc21215Contact!==undefined||b.dataset.vc21215Queue==='prepare'||b.dataset.vc21216Montage==='prepare')){
     try{
      const fresh=findContext();if(!fresh?.match||JSON.stringify([fresh.match.id,fresh.team,fresh.set,fresh.rotation,fresh.phase])!==state.analysisIdentity)throw Error('El contexto ha cambiado. Actualiza la búsqueda.');
      const next=baseProjection(win.VC_DATA_ENGINE_1938,fresh.match,fresh);if(!next)throw Error('No se pudo actualizar la búsqueda.');
      const current=searchView(fresh,next,state,win.VC_RALLY_SEARCH_1939,win.VC_VIDEO_SCORE_19312).videoPlan;
      if(JSON.stringify(current)!==JSON.stringify(node._vc21215VideoPlan))throw Error('Los contactos originales han cambiado. Actualiza la búsqueda.');
+     if(b.dataset.vc21216Montage==='prepare'){
+      if(!win.VC_VIDEO_MONTAGE_19317?.stageSearch?.(win,fresh.match,current))throw Error('No se pudo preparar el montaje. Registra una fuente local y comprueba la captura.');
+      switchSpace('montage');return;
+     }
      if(!searchVideoAction(win,fresh.match,current,b.dataset.vc21215Contact??null))throw Error('No se pudo abrir la selección. Comprueba el partido, el vídeo y que no haya captura activa.');
     }catch(error){const message=error.message||'No se pudo abrir el vídeo.';setStatus(message);if(!view.classList.contains('active'))win.alert?.(message);}return;
    }
