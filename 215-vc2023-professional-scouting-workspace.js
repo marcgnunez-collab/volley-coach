@@ -533,6 +533,7 @@
   if(e.key==='Escape'&&!e.altKey&&!e.ctrlKey&&!e.shiftKey&&!doc().fullscreenElement&&e.target?.closest?.('.vc212-code-filters,#vc2171-match-control')){
    byId('v113-video-code')?.focus();e.preventDefault();e.stopImmediatePropagation();return;
   }
+  if(e.ctrlKey&&!e.altKey&&!e.shiftKey&&e.code==='KeyV'&&(['v800-code','v113-video-code'].includes(e.target?.id)||e.target?.closest?.('#vc212-code-list'))){if(openAudit()){e.preventDefault();e.stopImmediatePropagation();}return;}
   if(!['v800-code','v113-video-code'].includes(e.target?.id))return;
   if(e.key==='Escape'&&!e.altKey&&!e.ctrlKey&&!e.shiftKey&&!doc().fullscreenElement&&activeMenu===''&&openKeyboard()){
    e.preventDefault();e.stopImmediatePropagation();return;
@@ -584,10 +585,51 @@
   return {id:text(m?.id),profileUnavailable:!!rules&&!rules.profileAvailable,mode:full?'both':'partial',rallies,contacts,openContacts,issues,errors:issues.filter(x=>x.level==='error').length,warnings:issues.filter(x=>x.level==='warning').length};
  }
  function auditFingerprint(m,row){const r=m?.sets?.[row.si]?.rallies?.[row.ri];return r&&row.ai!==null&&r.actions?.[row.ai]?JSON.stringify([text(m.id),r]):null;}
- let auditReport=null,auditKeys=[];
- function auditMarkup(report,filter='all'){const esc=escapeHtml;const items=report.issues.map((x,i)=>({...x,i})).filter(x=>filter==='all'||x.level===filter||x.kind===filter);return `<header><div><h2>Verificación profesional de rallies</h2><p>Solo lectura · revisa los avisos antes de corregir.</p></div><button type="button" data-vc220="close">Cerrar</button></header><div class="vc220-tools"><label>Cobertura <select id="vc220-mode"><option value="partial"${report.mode==='partial'?' selected':''}>Scouting parcial / un equipo</option><option value="both"${report.mode==='both'?' selected':''}>Ambos equipos · completo</option></select></label><label>Mostrar <select id="vc220-filter">${[['all','Todos'],['error','Errores'],['warning','Avisos'],['score','Marcador'],['rotation','Rotaciones'],['lineup','Alineación'],['sequence','Secuencias'],['linked','Valoraciones DV'],['result','Resultado'],['zone','Zonas'],['code','Códigos']].map(([v,l])=>`<option value="${v}"${filter===v?' selected':''}>${l}</option>`).join('')}</select></label><button type="button" data-vc220="refresh">Volver a verificar</button></div><div class="vc220-summary"><b>${report.rallies} rallies cerrados</b><b>${report.contacts} contactos (${report.openContacts} en curso)</b><b>${report.errors} errores · ${report.warnings} avisos</b></div>${report.profileUnavailable?'<p>Perfil de correlaciones no disponible: no se comprueban valoraciones relacionadas.</p>':''}<p>Los avisos no prueban una infracción: pueden deberse a scouting parcial, sanciones o correcciones. No se asignan puntos.</p><div class="vc220-list">${items.length?items.map(x=>`<article tabindex="0" class="vc220-${x.level}"><small>${x.level==='error'?'ERROR':'REVISAR'} · Set ${esc(x.set)} · Rally ${esc(x.rally)}${x.ai===null?'':' · Contacto '+(x.ai+1)}</small><b>${esc(x.message)}</b><span>${esc(x.code)}</span>${x.ri>=0&&x.ai!==null?`<button type="button" data-vc220-edit="${x.i}">Abrir contacto</button>`:''}</article>`).join(''):'<p>'+(!report.id?'No hay partido activo.':report.contacts||report.rallies?'No hay incidencias en este filtro.':'Todavía no hay contactos para verificar.')+'</p>'}</div><p id="vc220-status" role="status" aria-live="polite"></p>`;}
- function renderAudit(){const d=byId('vc220-audit'),m=match();if(!d)return false;const mode=byId('vc220-mode')?.value||'partial',filter=byId('vc220-filter')?.value||'all';auditReport=rallyAudit(m,mode,root.VC_COMPOUND_PROFILE_2174?.verification?.(m)||null);auditKeys=auditReport.issues.map(row=>auditFingerprint(m,row));d.innerHTML=auditMarkup(auditReport,filter);return true;}
- function openAudit(){if(!visible()||!doc()?.body)return false;let d=byId('vc220-audit');if(!d){d=doc().createElement('dialog');d.id='vc220-audit';d.setAttribute('aria-label','Verificación profesional de rallies');doc().body.appendChild(d);d.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();d.close();}});d.addEventListener('change',e=>{if(['vc220-mode','vc220-filter'].includes(e.target.id))renderAudit();});d.addEventListener('click',e=>{const b=e.target.closest?.('[data-vc220],[data-vc220-edit]');if(!b)return;if(b.dataset.vc220==='close'){d.close();return;}if(b.dataset.vc220==='refresh'){renderAudit();return;}if(b.dataset.vc220Edit!==undefined){const i=Number(b.dataset.vc220Edit),row=auditReport?.issues[i],m=match();if(!row||!auditKeys[i]||auditKeys[i]!==auditFingerprint(m,row)){renderAudit();byId('vc220-status').textContent='El rally ha cambiado. Revisa el informe actualizado.';return;}d.close();openAdvanced(row.si,row.ri,row.ai);}});}renderAudit();if(!d.open)d.showModal();return true;}
+ // V21.23.9: sequential verification. The existing editor owns all writes.
+ function auditGradeProposal(m,row,rules){
+  if(row?.kind!=='linked'||row.ri<0||!Number.isInteger(row.ai)||row.ai<1||!rules?.profileAvailable)return null;
+  const r=m?.sets?.[row.si]?.rallies?.[row.ri],a=r?.actions?.[row.ai],prev=r?.actions?.[row.ai-1];
+  if(a?.skill!=='R'||prev?.skill!=='S'||!auditSide(a.team)||!auditSide(prev.team)||a.team===prev.team||!auditGrades.has(prev.evaluation)||!auditGrades.has(a.evaluation)||a.evaluation==='='||prev.evaluation==='#'||prev.evaluation==='=')return null;
+  if(rules.complement('R',a.evaluation)===prev.evaluation||!rules.complement('R',a.evaluation))return null;
+  const grades=[...auditGrades].filter(g=>g!=='='&&rules.complement('R',g)===prev.evaluation);
+  if(grades.length!==1||a.id==null||r.id==null||m.status==='finished'||r.actions.filter(x=>String(x.id)===String(a.id)).length!==1)return null;
+  const code=text(a.code),raw=text(a.dvInputCode||a.code),pattern=/^((?:[aR*])?(?:\d+|P)R[HMQTUNO~]?)([#+!\-/=])(.*)$/i;
+  const c=code.match(pattern),d=raw.match(pattern);
+  if(!c||!d||c[2]!==a.evaluation||d[2]!==a.evaluation)return null;
+  return {before:raw,after:d[1]+grades[0]+d[3],native:c[1]+grades[0]+c[3],grade:grades[0]};
+ }
+ let auditReport=null,auditKeys=[],auditIndex=0,auditMode='partial',auditOwner=null,auditTeam=null,auditConfirm=false,auditRules=null;
+ function auditStep(report,index,step){const n=report?.issues?.length||0;return Math.max(0,Math.min(n,index+step));}
+ function auditMarkup(report,filter='all',index=0,proposal=null,confirm=false){
+  const esc=escapeHtml,items=report.issues.map((x,i)=>({...x,i})).filter(x=>filter==='all'||x.level===filter||x.kind===filter),row=items[index],n=items.length;
+  return '<header><h2>'+ (confirm?'Mensaje de control':'Verificación de datos')+'</h2><button type="button" aria-label="Cerrar" data-vc220="close">×</button></header>'+
+   (confirm&&row&&proposal?'<div class="vc220-body"><p><b>'+esc(row.message)+'</b></p><p>¿Quieres preparar la corrección sugerida?</p><p class="vc220-code">'+esc(proposal.before)+' → '+esc(proposal.after)+'</p><p>Se abrirá el editor original para guardar y recalcular.</p><div class="vc220-confirm"><button type="button" data-vc220="yes">Sí</button><button type="button" data-vc220="no">No</button></div></div>':
+   '<div class="vc220-body"><div class="vc220-position">'+(row?(index+1)+' / '+n:n+' incidencias · comprobación finalizada')+'</div>'+
+   (row?'<article class="vc220-'+row.level+'"><small>'+ (row.level==='error'?'ERROR':'REVISAR')+' · Set '+esc(row.set)+' · Rally '+esc(row.rally)+(row.ai===null?'':' · Contacto '+(row.ai+1))+'</small><b>'+esc(row.message)+'</b><span class="vc220-code">'+esc(row.code)+'</span></article>':'<p>'+(!report.id?'No hay partido activo.':n?'Fin de la comprobación.':report.contacts||report.rallies?'No hay incidencias detectadas.':'Todavía no hay contactos para verificar.')+'</p>')+
+   '<div class="vc220-keys"><button type="button" data-vc220="next" '+(!row?'disabled':'')+'>Av Pág = Continuar</button><button type="button" data-vc220="restart">Re Pág = Reiniciar</button><button type="button" data-vc220="close">Esc = Finalizar comprobación</button></div><label class="vc220-mode"><input type="checkbox" id="vc220-both" '+(report.mode==='both'?'checked':'')+'> Comprobar scouting de ambos equipos</label>'+
+   (row&&row.ri>=0&&row.ai!==null?'<button type="button" data-vc220-edit="'+row.i+'">Editar código</button>':'')+(proposal&&row?'<button type="button" data-vc220="suggest">Corrección sugerida</button>':'')+
+   (report.profileUnavailable?'<p>Perfil de correlaciones no disponible: no se comprueban valoraciones relacionadas.</p>':'')+'<small>'+report.errors+' errores · '+report.warnings+' avisos · '+report.contacts+' contactos. Los avisos no modifican el partido.</small></div>')+
+   '<p id="vc220-status" role="status" aria-live="polite"></p>';
+ }
+ function auditCurrent(){const m=match();return m&&m===auditOwner&&root.VC_SCOUT_VIDEO_BRIDGE?.getTeamId?.()===auditTeam&&visible();}
+ function showAudit(){const d=byId('vc220-audit');if(!d||!auditReport)return false;
+  const row=auditReport.issues[auditIndex],proposal=auditCurrent()&&row&&auditKeys[auditIndex]===auditFingerprint(match(),row)?auditGradeProposal(match(),row,auditRules):null;
+  d.innerHTML=auditMarkup(auditReport,'all',auditIndex,proposal,auditConfirm&&!!proposal);
+  if(row&&auditCurrent()&&row.ai!==null&&auditKeys[auditIndex]&&auditKeys[auditIndex]===auditFingerprint(match(),row))doc().dispatchEvent(new root.CustomEvent('vc:verification-contact',{detail:{matchId:auditReport.id,si:row.si,ri:row.ri,ai:row.ai}}));
+  d.focus({preventScroll:true});return true;
+ }
+ function renderAudit(){const m=match();auditOwner=m;auditTeam=root.VC_SCOUT_VIDEO_BRIDGE?.getTeamId?.();auditRules=root.VC_COMPOUND_PROFILE_2174?.verification?.(m)||null;auditReport=rallyAudit(m,auditMode,auditRules);auditKeys=auditReport.issues.map(row=>auditFingerprint(m,row));auditIndex=0;auditConfirm=false;return showAudit();}
+ function auditEdit(d,correct=false){const row=auditReport?.issues[auditIndex],m=match();if(!auditCurrent()||!row||!auditKeys[auditIndex]||auditKeys[auditIndex]!==auditFingerprint(m,row)){renderAudit();byId('vc220-status').textContent='El contexto ha cambiado. Revisa la comprobación actualizada.';return;}
+  const proposal=correct?auditGradeProposal(m,row,root.VC_COMPOUND_PROFILE_2174?.verification?.(m)||null):null;
+  if(correct&&(!proposal||!auditConfirm)){auditConfirm=false;showAudit();byId('vc220-status').textContent='La sugerencia ya no es verificable.';return;}
+  d.close();if(!openAdvanced(row.si,row.ri,row.ai)){d.showModal();showAudit();byId('vc220-status').textContent='No se pudo abrir el editor original.';return;}
+  if(proposal){const result=root.VC_SCOUTING_EDITOR_19315?.stageVerificationGrade?.(proposal.native);if(!result?.ok){const note=byId('vc19315-modal')?.querySelector('[data-vc19315-note]');if(note)note.textContent=result?.error||'No se pudo preparar la corrección.';}}
+ }
+ function openAudit(){if(!visible()||!doc()?.body)return false;let d=byId('vc220-audit');if(!d){d=doc().createElement('dialog');d.id='vc220-audit';d.tabIndex=-1;d.setAttribute('aria-label','Verificación de datos');doc().body.appendChild(d);
+  d.addEventListener('keydown',e=>{e.stopPropagation();if(e.isComposing)return;if(e.key==='Escape'){e.preventDefault();if(auditConfirm){auditConfirm=false;showAudit();}else d.close();}else if(!auditConfirm&&['PageUp','PageDown'].includes(e.key)){e.preventDefault();if(e.key==='PageUp')renderAudit();else{auditIndex=auditStep(auditReport,auditIndex,1);showAudit();}}});
+  d.addEventListener('change',e=>{if(e.target.id==='vc220-both'){auditMode=e.target.checked?'both':'partial';renderAudit();}});
+  d.addEventListener('click',e=>{const b=e.target.closest?.('[data-vc220],[data-vc220-edit]');if(!b)return;const cmd=b.dataset.vc220;if(cmd==='close'){d.close();return;}if(cmd==='restart'){renderAudit();return;}if(cmd==='next'){auditIndex=auditStep(auditReport,auditIndex,1);showAudit();return;}if(cmd==='suggest'){auditConfirm=true;showAudit();return;}if(cmd==='no'){auditConfirm=false;showAudit();return;}if(cmd==='yes'){auditEdit(d,true);return;}if(b.dataset.vc220Edit!==undefined&&Number(b.dataset.vc220Edit)===auditIndex)auditEdit(d);});
+  }if(!d.open)d.showModal();renderAudit();return true;}
  // V21.2.21: source-bound review panel. Canonical review and editor own all writes.
  function syncNumber(value){return value==null||value===''||typeof value==='boolean'?null:Number.isFinite(Number(value))?Number(value):null;}
  function syncContext(m,d,mediaIdentity,stream=false){
@@ -765,5 +807,5 @@
   refresh();return true;
  }
  function diagnostics(){return {version:VERSION,mounted,active:visible(),mode:byId('v800-shell')?.dataset?.vc52Mode||null,windows:[...windows.keys()],menu:activeMenu,video:!!byId('v800-live-video'),code:!!byId('v113-video-code'),zoneBoard:!!byId('vc1613-board'),score:!!byId('v800-score-us'),deviceCount:!!byId('vc52-peer-count'),timer:!!clock};}
- return {VERSION,MENUS,ALLOWED_WINDOWS,collectHistory,historyFingerprint,setupSnapshot,setupMarkup,controlSnapshot,controlMarkup,canOpenChange,normalizeKeyboard,completeDraft,parseMatchCommand,substitutionTarget,commandPreview,commandOptions,returnChange,initialPositions,keyboardMarkup,rallyAudit,auditMarkup,auditFingerprint,syncContext,syncRows,syncCapture,syncProposal,profileEligible,validateProfile,profileSnapshot,loadProfiles,saveProfile,applyProfile,profilesMarkup,markup,boot,refresh,openWindow,closeWindow,closeAll,runAction,ensureHome,diagnostics};
+ return {VERSION,MENUS,ALLOWED_WINDOWS,collectHistory,historyFingerprint,setupSnapshot,setupMarkup,controlSnapshot,controlMarkup,canOpenChange,normalizeKeyboard,completeDraft,parseMatchCommand,substitutionTarget,commandPreview,commandOptions,returnChange,initialPositions,keyboardMarkup,rallyAudit,auditMarkup,auditFingerprint,auditStep,auditGradeProposal,syncContext,syncRows,syncCapture,syncProposal,profileEligible,validateProfile,profileSnapshot,loadProfiles,saveProfile,applyProfile,profilesMarkup,markup,boot,refresh,openWindow,closeWindow,closeAll,runAction,ensureHome,diagnostics};
 });

@@ -55,3 +55,10 @@ La V21.23.6 disponía de VER, LIST, aLIST, LINEUP, T, aT, C y aC. El resto del c
 * Páginas 59–65. Se han modificado el alta V119, la convocatoria de partido y la pista de Scouting DV4. Falta reproducir el selector de ambos clubes, el detalle de parciales intermedios, la presentación exterior del líbero y cada atajo del original.
 * Páginas 65–71. Se han añadido columnas, filas automáticas de apertura y tanteo, rotación del rally y un asistente en el editor original. Faltan las demás filas administrativas, la comprobación completa de transiciones, el filtro posicional del manual, las llamadas abreviadas del colocador y la navegación de errores de §4.5.3.
 * Páginas 73–74. Se han integrado el menú de extensiones, la barra acoplable y la escritura por secuencias. Las suites vc21238-scouting y published-app comprueban entre otros casos una edición histórica y la recuperación local de la ficha y sus contactos. Pendientes las pruebas en pista, sincronización entre dos equipos y comparación visual final.
+
+## V21.23.9 · Candidato de verificación secuencial (p. 71)
+
+- Se sustituye el informe amplio por una ventana compacta, con Av Pág, Re Pág y Esc, botón Verificar y comando VER. Ctrl+V se reserva al código rápido/lista cuando el scouting está activo; fuera de ese contexto conserva su comportamiento.
+- Selección del contacto histórico en la lista, cuando está visible. La navegación no escribe datos.
+- Mensaje de control para sugerencia de recepción no terminal solo cuando la tabla activa determina una alternativa única; Sí prepara el borrador en el editor original. No aplica cambios silenciosos. Guardar y recalcular sigue siendo explícito.
+- Pendientes: verificación E2E, comprobación visual en Chromium, contraste DV4 real y reglas no ambiguas de corrección. No se acredita equivalencia completa.

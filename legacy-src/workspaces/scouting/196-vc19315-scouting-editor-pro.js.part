@@ -339,6 +339,7 @@
   return result;
  }
  function close(){if(busy)return;const modal=getModal();if(modal){modal.hidden=true;modal.setAttribute('aria-hidden','true')}work=null;}
+ function stageVerificationGrade(code){if(busy||!work)return {ok:false,error:'Sin borrador activo.'};const cur=getCurrent();if(cur.error)return {ok:false,error:cur.error};const item=work.draft[work.selected],old=work.original[item?.originIndex];if(!item||!old||item.code!==old.code||Object.keys(item.advanced||{}).length)return {ok:false,error:'El contacto ha cambiado.'};const parsed=parseCode(winRef,code,old,cur.match);if(parsed.error||!gradeOnly(old,code,parsed.action))return {ok:false,error:'La corrección no supera la validación del código original.'};const before=item.code;item.code=code;const checked=validateDraft(winRef,cur.match,work.original,work.draft);if(checked.error){item.code=before;return {ok:false,error:checked.error};}renderRows();note('Corrección preparada. Guarda y recalcula para confirmar.');return {ok:true};}
  async function commit(){if(busy||!work)return {ok:false,error:'No hay una edición disponible.'};const cur=getCurrent();if(cur.error)return {ok:false,error:cur.error};
   const validated=validateDraft(winRef,cur.match,work.original,work.draft);if(validated.error)return {ok:false,error:validated.error};
   const before=copy(cur.rally),pre=calculate(winRef,cur.match,work.team);busy=true;
@@ -408,5 +409,5 @@
   if(!result.ok){const status=node?.querySelector('#vc19314-status');if(status)status.textContent=result.error;}
   return {handled:true};
  }
- return Object.freeze({VERSION,reference,locate,signature,parseCode,applyAdvanced,withGrade,linkedPreview,stageLinked,linkedTypePreview,stageLinkedType,linkedBothTypes,stageBothTypes,bulkGradePreview,stageBulkGrades,validateDraft,draftFrom,scoreGuard,stats,calculate,exactMark,videoTime,open,openNative,close,commit,install,handleAnalysisClick});
+ return Object.freeze({VERSION,reference,locate,signature,parseCode,applyAdvanced,withGrade,linkedPreview,stageLinked,linkedTypePreview,stageLinkedType,linkedBothTypes,stageBothTypes,bulkGradePreview,stageBulkGrades,validateDraft,draftFrom,scoreGuard,stats,calculate,exactMark,videoTime,open,openNative,close,stageVerificationGrade,commit,install,handleAnalysisClick});
 });

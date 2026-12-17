@@ -505,8 +505,29 @@ body #scout-match-mode #vc2171-match-control #vc2171-roster-grid[data-horizontal
 #vc2171-roster-grid[data-horizontal] #vc2171-dual-court .vc2171-net{height:100%!important;width:4px;border:0 solid white;border-inline-width:1px;font-size:0}
 
 
-/* VC220: read-only verification report. */
-#vc220-audit{width:min(900px,94vw);max-height:90dvh;overflow:auto;box-sizing:border-box;background:#10263b;color:#e8f2fc;border:1px solid #55738b;border-radius:10px;padding:18px;font:inherit;color-scheme:dark}#vc220-audit::backdrop{background:#040d18bf}#vc220-audit header,#vc220-audit .vc220-tools,#vc220-audit .vc220-summary{display:flex;align-items:center;gap:12px;flex-wrap:wrap}#vc220-audit header{justify-content:space-between}#vc220-audit h2{color:#e8f2fc;margin:0}#vc220-audit p,#vc220-audit small{color:#bfd2e3;font-size:12px}#vc220-audit button,#vc220-audit select{border:1px solid #527b9c;background:#1a3e5b;color:#f0f7ff;border-radius:5px;padding:7px;font:inherit;font-size:13px}#vc220-audit button{cursor:pointer}#vc220-audit :focus-visible{outline:2px solid #ffca75;outline-offset:2px}#vc220-audit .vc220-summary{background:#193952;padding:10px;border-radius:6px;margin:12px 0;font-size:13px}#vc220-audit .vc220-list{display:grid;gap:6px}#vc220-audit article{display:grid;grid-template-columns:1fr auto;gap:5px 12px;align-items:center;background:#17334b;border-left:4px solid #d6aa59;border-radius:5px;padding:9px;font-size:13px}#vc220-audit article.vc220-error{border-left-color:#e48080}#vc220-audit article small,#vc220-audit article b{grid-column:1/-1}#vc220-audit article span{font-family:monospace;overflow-wrap:anywhere}#vc220-audit article button{justify-self:end}
+/* VC1 §4.5.3: compact verification window, replaces VC220 report presentation. */
+#vc220-audit{position:fixed;inset:12vh auto auto max(12px,calc(50vw - 340px));margin:0;width:min(350px,calc(100vw - 24px));max-height:80dvh;overflow:auto;box-sizing:border-box;background:#34485d;color:#f5f8fc;border:1px solid #aeb9c4;border-radius:4px;padding:0;box-shadow:0 6px 20px #0006;font:inherit;color-scheme:dark}
+#vc220-audit::backdrop{background:#0002}
+#vc220-audit header{display:flex;align-items:center;justify-content:space-between;background:#13243a;padding:4px 8px;gap:8px}
+#vc220-audit h2{color:#fff;font-size:14px;margin:0;font-weight:650;flex:1;text-align:center}
+#vc220-audit header button{border:1px solid #d5a5a9;background:#a82c35;border-radius:50%;padding:0;width:22px;height:22px;color:#fff}
+#vc220-audit .vc220-body{padding:10px;display:grid;gap:8px}
+#vc220-audit p,#vc220-audit small{color:#e1e9f2;font-size:12px;margin:0}
+#vc220-audit button{border:1px solid #a9bacb;background:#4b6178;color:#fff;border-radius:2px;padding:5px 8px;font:inherit;font-size:12px;cursor:pointer}
+#vc220-audit button:disabled{opacity:.55;cursor:default}
+#vc220-audit :focus-visible{outline:2px solid #ffca75;outline-offset:2px}
+#vc220-audit article{display:grid;gap:5px;background:#283d52;border-left:3px solid #d6aa59;padding:7px;font-size:12px}
+#vc220-audit article.vc220-error{border-left-color:#e48080}
+#vc220-audit .vc220-code{font-family:monospace;overflow-wrap:anywhere}
+#vc220-audit .vc220-position{font-size:11px;text-align:right}
+#vc220-audit .vc220-keys{display:grid;gap:3px}
+#vc220-audit .vc220-keys button{text-align:left}
+#vc220-audit .vc220-mode{display:flex;gap:5px;align-items:center;font-size:11px}
+#vc220-audit .vc220-confirm{display:flex;gap:8px;justify-content:flex-end}
+#vc220-audit [data-vc220=yes]{background:#287b37}
+#vc220-audit [data-vc220=no]{background:#a82c35}
+#vc220-status:not(:empty){padding:8px}
+
 
 /* V21.3.4 – optional floor grid in the existing video frame. */
 #scout-match-mode #vc2134-court-layer{position:absolute;z-index:5;pointer-events:none;overflow:hidden;touch-action:manipulation;cursor:crosshair;max-width:none!important;max-height:none!important}
