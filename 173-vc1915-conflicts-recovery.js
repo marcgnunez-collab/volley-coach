@@ -354,34 +354,71 @@
    // V21.21.16: old receipts without active decisions can be reconciled in a
    // single authenticated read, never by starting a new upload or applying a pull.
    let readOnlyInFlight=false;
-   async function confirmPendingReadOnly(){
+   const cleanReceiptState=d=>d?.connected===true&&d.dirty===false&&d.syncing===false&&!d.lastSyncError&&!d.blockedReason&&!d.pendingAccountMismatch&&Number.isSafeInteger(d.localRevision);
+   function noActiveReceiptChoices(account){
+     const raw=store.getItem(decisionsKey(account)),choices=raw===null?{}:JSON.parse(raw);
+     return !!choices&&typeof choices==='object'&&!Array.isArray(choices)&&Object.keys(choices).length===0&&!context.lastConflicts.length&&!context.lastDeletionConflicts.length;
+   }
+   // estadoLocal() flushes the active team into the canonical object. A passive
+   // proof must instead read the same live collections without changing them.
+   function receiptLocalSnapshot(){
+     if(typeof equiposData!=='object'||!equiposData||typeof equipoActivo!=='string'||!own(equiposData,equipoActivo)||
+       typeof historial==='undefined'||typeof planificacion==='undefined'||typeof plantillas==='undefined'||typeof jugadoresEquipo==='undefined'||
+       ![historial,planificacion,plantillas,jugadoresEquipo].every(Array.isArray))throw Error('No se puede leer el estado local sin modificarlo.');
+     return {equiposData:{...equiposData,[equipoActivo]:{...equiposData[equipoActivo],historial,planificacion,plantillas,jugadores:jugadoresEquipo}}};
+   }
+   function autoReviewAvailable(){
+     const review=doc.getElementById?.('vc1919-cloud-conflicts');
+     return doc.hidden!==true&&win.navigator?.onLine!==false&&(!review||review.hidden||review.getClientRects?.().length===0);
+   }
+   async function confirmPendingReadOnly({automatic=false}={}){
      if(readOnlyInFlight)throw Error('Ya se están comprobando las elecciones pendientes.');
      const account=user(),cloud=win.VC_V962_CLOUD_EFFICIENT;
-     if(!account||typeof cloud?.readOnlyRemoteSnapshot!=='function'||typeof cloud?.diagnostics!=='function'||typeof win.estadoLocal!=='function')throw Error('No se puede comprobar la nube autenticada.');
-     const noActive=()=>{
-       const raw=store.getItem(decisionsKey(account)),choices=raw===null?{}:JSON.parse(raw);
-       return !!choices&&typeof choices==='object'&&!Array.isArray(choices)&&Object.keys(choices).length===0&&!context.lastConflicts.length&&!context.lastDeletionConflicts.length;
-     };
-     const clean=d=>d?.connected===true&&d.dirty===false&&d.syncing===false&&!d.lastSyncError&&!d.blockedReason&&!d.pendingAccountMismatch&&Number.isSafeInteger(d.localRevision);
+     if(!account||typeof cloud?.readOnlyRemoteSnapshot!=='function'||typeof cloud?.diagnostics!=='function')throw Error('No se puede comprobar la nube autenticada.');
      const before=cloud.diagnostics();
-     if(!noActive()||!clean(before))throw Error('Hay cambios o conflictos activos. No se cerrará ningún aviso antiguo.');
+     if(!noActiveReceiptChoices(account)||!cleanReceiptState(before))throw Error('Hay cambios o conflictos activos. No se cerrará ningún aviso antiguo.');
      const rawPending=store.getItem(pendingKey(account));
      const original=rawPending===null?[]:JSON.parse(rawPending);
      const pending=getPending();
      if(!Array.isArray(original)||original.length!==pending.length)throw Error('El registro de confirmaciones requiere revisión. No se ha eliminado ninguna elección.');
      if(!pending.length)return {confirmed:0,remaining:[]};
+     receiptLocalSnapshot(); // Fail before requesting the cloud if live data is unavailable.
      readOnlyInFlight=true;
      try{
        const remote=await cloud.readOnlyRemoteSnapshot();
        if(user()!==account||!remote?.state?.equiposData||!remote.stamp)throw Error('La lectura de nube no corresponde a una versión autenticada.');
-       const local=win.estadoLocal(),after=cloud.diagnostics();
-       if(!local?.equiposData||!clean(after)||after.localRevision!==before.localRevision||!noActive()||store.getItem(pendingKey(account))!==rawPending)
+       const local=receiptLocalSnapshot(),after=cloud.diagnostics();
+       if((automatic&&!autoReviewAvailable())||!local?.equiposData||!cleanReceiptState(after)||after.localRevision!==before.localRevision||!noActiveReceiptChoices(account)||store.getItem(pendingKey(account))!==rawPending)
          throw Error('El estado cambió durante la comprobación. No se ha cerrado ningún aviso.');
        const remaining=pending.filter(p=>!pendingProof(local,remote.state,p));
        const confirmed=pending.length-remaining.length;
        if(confirmed){savePending(remaining);context.pendingResolutions=remaining;if(!remaining.length)context.remoteState=null;notify();}
        return {confirmed,remaining};
      }finally{readOnlyInFlight=false;}
+   }
+   // Only react to an authenticated, settled sync event. No polling, uploads,
+   // automatic conflict choices or dismissal of unproven receipts.
+   let autoReceiptTimer=null,lastAutoReceiptAt=-Infinity;
+   function eligibleAutoReceipts(account){
+     try{
+       const cloud=win.VC_V962_CLOUD_EFFICIENT;
+       return !!account&&context.account===account&&user()===account&&autoReviewAvailable()&&
+         !readOnlyInFlight&&typeof cloud?.readOnlyRemoteSnapshot==='function'&&
+         cleanReceiptState(cloud.diagnostics?.())&&noActiveReceiptChoices(account)&&getPending().length>0;
+     }catch(_){return false;}
+   }
+   function scheduleAutoReceipts(){
+     const account=user();
+     if(autoReceiptTimer!==null||Date.now()-lastAutoReceiptAt<60000||
+       typeof win.setTimeout!=='function'||!eligibleAutoReceipts(account))return;
+     autoReceiptTimer=win.setTimeout(()=>{
+       autoReceiptTimer=null;
+       if(!eligibleAutoReceipts(account)||Date.now()-lastAutoReceiptAt<60000)return;
+       lastAutoReceiptAt=Date.now();
+       // The manual verifier rechecks the account, revision and complete receipt
+       // store after the remote read. Failure deliberately leaves the warning.
+       void confirmPendingReadOnly({automatic:true}).catch(()=>{});
+     },1000);
    }
    function notify(){try{win.dispatchEvent(new win.CustomEvent('vc1915:change'))}catch(_){} }
    function prepare(local,remote,remoteStamp=''){
@@ -842,8 +879,9 @@
        context.account=user();context.lastConflicts=[];context.lastDeletionConflicts=[];
        context.pendingResolutions=getPending();context.remoteState=null;
      }
-     render();
+     render();scheduleAutoReceipts();
    });
+   doc.addEventListener('visibilitychange',()=>{if(doc.hidden!==true)scheduleAutoReceipts();});
    if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',()=>{
      if(!attach()){const timer=win.setInterval(()=>{if(attach())win.clearInterval(timer)},2000)}
    },{once:true});else if(!attach()){const timer=win.setInterval(()=>{if(attach())win.clearInterval(timer)},2000)}
