@@ -40,6 +40,20 @@
    createdAt:val(m.createdAt),updatedAt:val(m.updatedAt),segments};
  }
  function totalDuration(segments){return arr(segments).reduce((n,s)=>n+(s.end-s.start)/s.rate,0)}
+ // Montage time is cumulative output time, not the timestamp in the source.
+ function timelineLayout(segments){let at=0;return arr(segments).map((seg,index)=>{const duration=(seg.end-seg.start)/seg.rate,start=at;at+=duration;return {index,start,end:at,duration};});}
+ function timelineTarget(segments,value){const time=finite(value),layout=timelineLayout(segments),total=layout.at(-1)?.end||0;if(time===null||time<0||time>total||!layout.length)return null;
+  const row=layout.find(r=>time<r.end)||layout.at(-1),seg=segments[row.index];return {index:row.index,time:Math.min(seg.end,seg.start+(time-row.start)*seg.rate)};
+ }
+ function timelineHTML(plan,s){const rows=timelineLayout(plan?.segments),total=rows.at(-1)?.end||0;if(!total)return '<p class="vc19317-note">Añade clips para construir la línea temporal.</p>';
+  const zoom=[1,2,4].includes(s.timelineZoom)?s.timelineZoom:1;
+  return `<div class="vc19317-timeline-scroll"><div class="vc19317-timeline-track" style="width:${zoom*100}%">${rows.map(r=>{const seg=plan.segments[r.index],label=`${r.index+1}. ${seg.label} · ${mm(r.start)}–${mm(r.end)} · ${seg.rate}×`;return `<button type="button" class="vc19317-timeline-block" data-vc19317-act="timeline-select" data-index="${r.index}" aria-pressed="${s.segmentIndex===r.index}" aria-label="${esc(label)}" title="${esc(label)}" style="flex:${r.duration} 1 0px"${s.exporting?' disabled':''}><span>${r.index+1}. ${esc(seg.label)}</span><small>${mm(r.duration)}</small></button>`;}).join('')}</div></div><div class="vc19317-timeline-scale"><span>00:00.0</span><span>${mm(total)}</span></div>`;
+ }
+ function timelinePosition(win,s){const plan=selected(s,s.source?.match),row=timelineLayout(plan?.segments)[s.segmentIndex],seg=plan?.segments?.[s.segmentIndex],v=media(win),diag=win.v780Diagnostics?.()||{};
+  if(!row||!seg||!v||!contextOk(win,s)||!win.VC_VIDEO_REVIEW_API?.loaded?.()||diag.mediaType!=='local'||val(diag.match)!==s.matchId||!diag.sourceKey||(seg.sourceKey&&diag.sourceKey!==seg.sourceKey)||!Number.isFinite(v.currentTime)||v.currentTime<seg.start-.01||v.currentTime>seg.end+.01)return null;
+  return row.start+clamp((v.currentTime-seg.start)/seg.rate,0,row.duration);
+ }
+ function updateTimelinePosition(win,s){const el=s.root?.querySelector('#vc19317-timeline-position');if(!el)return;const pos=timelinePosition(win,s);el.textContent=pos===null?'Posición no disponible':`Posición del montaje: ${mm(pos)}`;}
  function rallyRef(r){return r?.nativeId==null?'':`r:${r.set}:${r.nativeId}`}
  function groupCatalog(win,match){
   const diag=win?.VC_SCOUT_CLIPS_PRO?.diagnostics?.()||{};
@@ -103,7 +117,7 @@
   ctx.textAlign='center';ctx.fillStyle='#fff';ctx.textBaseline='middle';ctx.fillText(caption,w/2,h-bottom-w*.022,w*.90);ctx.restore();
  }
  function makeScreen(win,plan){return `<div class="vc19317-shell"><header class="vc19317-hero"><div><small>V${VERSION} · VIDEO MONTAGE PRO</small><h3>Montaje táctico y análisis en vídeo</h3><p>Organiza jugadas, anota el vídeo y exporta una composición real en WebM.</p></div><div class="vc19317-hero-actions"><button type="button" data-vc19317-act="load-file">Abrir archivo</button><button type="button" data-vc19317-act="recording">Abrir REC</button><button type="button" data-vc19317-act="video">Video Analysis</button></div></header>
-  <div class="vc19317-columns"><div class="vc19317-main"><section class="vc19317-panel"><div class="vc19317-head"><b>REPRODUCTOR ORIGINAL · VIDEO REVIEW</b><span>Una sola fuente de vídeo</span></div><div id="vc19314-player-host" class="vc19314-player-host"></div><div id="vc19314-transport-host" class="vc19314-transport-host"></div><div class="vc19317-transport"><button data-vc19317-act="prev">◀ Clip anterior</button><button data-vc19317-act="preview">▶ Reproducir selección</button><button data-vc19317-act="play-all">▶ Montaje completo</button><button data-vc19317-act="stop">■ Detener</button><button data-vc19317-act="next">Siguiente ▶</button></div><p class="vc19317-note">Los dibujos se editan sobre este vídeo y se incrustan en la exportación WebM. Vídeos YouTube, LIVE y DELAY temporal no son exportables.</p></section>
+  <div class="vc19317-columns"><div class="vc19317-main"><section class="vc19317-panel"><div class="vc19317-head"><b>REPRODUCTOR ORIGINAL · VIDEO REVIEW</b><span>Una sola fuente de vídeo</span></div><div id="vc19314-player-host" class="vc19314-player-host"></div><div id="vc19314-transport-host" class="vc19314-transport-host"></div><div class="vc19317-transport"><button data-vc19317-act="prev">◀ Clip anterior</button><button data-vc19317-act="preview">▶ Reproducir selección</button><button data-vc19317-act="play-all">▶ Montaje completo</button><button data-vc19317-act="stop">■ Detener</button><button data-vc19317-act="next">Siguiente ▶</button></div><div class="vc19317-timeline"><div class="vc19317-head"><b>TIEMPO DEL MONTAJE</b><span id="vc19317-timeline-position" aria-live="off">Posición no disponible</span></div><div class="vc19317-timeline-controls"><label>Zoom<select data-vc19317-input="timeline-zoom"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label><label>Ir al tiempo del montaje (s)<input type="number" min="0" step="any" data-vc19317-input="timeline-time"/></label><button type="button" data-vc19317-act="timeline-seek">Ir al tiempo</button></div><div id="vc19317-timeline-track"></div></div><p class="vc19317-note">Los dibujos se editan sobre este vídeo y se incrustan en la exportación WebM. Vídeos YouTube, LIVE y DELAY temporal no son exportables.</p></section>
   <section class="vc19317-panel"><div class="vc19317-head"><b>HERRAMIENTAS DE ANOTACIÓN</b><span>Por clip · coordenadas relativas</span></div><div class="vc19317-annotate"><label>Herramienta<select data-vc19317-input="tool"><option value="off">Solo reproducir</option><option value="arrow">Flecha</option><option value="line">Línea</option><option value="circle">Círculo</option><option value="rectangle">Rectángulo</option><option value="pen">Mano alzada</option><option value="text">Texto en pista</option></select></label><label>Color<input type="color" data-vc19317-input="color" value="#ffae46"/></label><label>Texto de dibujo<input maxlength="100" data-vc19317-input="draw-text" placeholder="Ej. Atención al bloqueo"/></label><button data-vc19317-act="undo">Deshacer trazo</button><button data-vc19317-act="clear-annotations">Limpiar dibujos</button></div><label class="vc19317-wide">Título / nota del clip<input maxlength="180" data-vc19317-input="caption" placeholder="Aparecerá sobre el vídeo exportado"/></label><p class="vc19317-note">Selecciona un clip y una herramienta para dibujar. Con “Solo reproducir”, la pista vuelve a responder al reproductor normal.</p></section>
   <section class="vc19317-panel"><div class="vc19317-head"><b>LÍNEA DE TIEMPO</b><span id="vc19317-total">0 clips</span></div><div id="vc19317-sequence" class="vc19317-sequence"></div><div class="vc19317-export"><button class="vc19317-primary" data-vc19317-act="export">Exportar montaje WebM</button><button data-vc19317-act="export-clip">Exportar clip seleccionado</button><button data-vc19317-act="export-json">Exportar montaje JSON</button><button data-vc19317-act="export-csv">Exportar EDL CSV</button><button data-vc19317-act="cancel-export">Cancelar exportación</button></div><p class="vc19317-note">WebM se genera en tiempo real desde un archivo o grabación local. Se respetan orden, cortes, velocidad, textos y dibujos; el sonido depende del soporte del navegador.</p></section></div>
   <aside class="vc19317-side"><section class="vc19317-panel"><div class="vc19317-head"><b>MIS MONTAJES</b><span id="vc19317-count">0 guardados</span></div><label>Nombre de nuevo montaje<input id="vc19317-new-name" maxlength="100" placeholder="Ej. Análisis rival · Set 3"/></label><button class="vc19317-primary" data-vc19317-act="create">＋ Nuevo montaje</button><div id="vc19317-library" class="vc19317-library"></div><div class="vc19317-nameedit"><label>Renombrar seleccionado<input id="vc19317-name" maxlength="100"/></label><button data-vc19317-act="rename">Guardar nombre</button><button data-vc19317-act="delete">Eliminar montaje</button></div></section>
@@ -177,6 +191,11 @@
   const pending=root.querySelector('#vc19317-search-selection');if(pending){const p=s.pendingSearch;pending.hidden=!p;pending.innerHTML=p?`<p class="vc19317-note">Búsqueda preparada: ${p.rows.length} contactos · ${p.excluded} excluidos. Carga la fuente registrada y selecciona un montaje.</p><button type="button" data-vc19317-act="import-search"${plan?'':' disabled'}>Incorporar búsqueda</button><button type="button" data-vc19317-act="discard-search">Descartar selección</button>`:'';}
   const playlist=root.querySelector('#vc19317-playlist');if(playlist){const current=playlist.value;playlist.innerHTML='<option value="">Elegir playlist</option>'+arr(match.clipPlaylists).map(p=>`<option value="${esc(p.id)}">${esc(p.name)} (${arr(p.entries).length})</option>`).join('');playlist.value=[...playlist.options].some(o=>o.value===current)?current:'';}
   const sequence=root.querySelector('#vc19317-sequence');if(sequence){sequence.innerHTML=arr(plan?.segments).map((seg,i)=>`<div class="vc19317-clip ${s.segmentIndex===i?'active':''}" data-index="${i}"><button data-vc19317-act="select" data-index="${i}" class="vc19317-seg-name"><strong>${i+1}. ${esc(seg.label)}</strong><small>${mm(seg.start)}–${mm(seg.end)} · ${seg.rate.toFixed(1)}× · ${mm((seg.end-seg.start)/seg.rate)} · ${seg.annotations.length} dibujos</small></button><div class="vc19317-clip-buttons"><button title="Subir" data-vc19317-act="up" data-index="${i}" ${i===0?'disabled':''}>↑</button><button title="Bajar" data-vc19317-act="down" data-index="${i}" ${i===plan.segments.length-1?'disabled':''}>↓</button><button title="Duplicar" data-vc19317-act="duplicate" data-index="${i}">Duplicar</button><button title="Eliminar" data-vc19317-act="remove" data-index="${i}">Quitar</button></div></div>`).join('')||'<p class="vc19317-note">Todavía no hay clips. Añade rallies, clips o una playlist.</p>';}
+  const track=root.querySelector('#vc19317-timeline-track');if(track){const scroll=track.querySelector('.vc19317-timeline-scroll')?.scrollLeft||0;track.innerHTML=timelineHTML(plan,s);const box=track.querySelector('.vc19317-timeline-scroll');if(box)box.scrollLeft=scroll;}
+  const zoom=root.querySelector('[data-vc19317-input="timeline-zoom"]');if(zoom){zoom.value=String(s.timelineZoom||1);zoom.disabled=s.exporting;}
+  const time=root.querySelector('[data-vc19317-input="timeline-time"]');if(time){time.max=String(totalDuration(plan?.segments));time.disabled=s.exporting||!plan?.segments.length;if(win.document.activeElement!==time)time.value=String(Math.round((timelineLayout(plan?.segments)[s.segmentIndex]?.start||0)*100)/100);}
+  const jump=root.querySelector('[data-vc19317-act="timeline-seek"]');if(jump)jump.disabled=s.exporting||!plan?.segments.length;
+  updateTimelinePosition(win,s);
   const total=root.querySelector('#vc19317-total');if(total)total.textContent=`${plan?.segments.length||0} clips · ${mm(totalDuration(plan?.segments))}`;
   const seg=plan?.segments?.[s.segmentIndex];
   for(const k of ['start','end','rate','caption']){const input=root.querySelector(`[data-vc19317-input="${k}"]`);if(input&&win.document.activeElement!==input)input.value=seg?.[k]??'';}
@@ -186,16 +205,16 @@
   root.querySelectorAll('.vc19317-clip-buttons button').forEach(b=>b.disabled=b.disabled||s.exporting);
   previewOverlay(win,s);
  }
- function seek(win,s,segment,{autoplay=false}={}){const video=media(win),diag=win.v780Diagnostics?.()||{};
+ function seek(win,s,segment,{autoplay=false,at=segment.start}={}){const video=media(win),diag=win.v780Diagnostics?.()||{};
   if(!video||!contextOk(win,s)||!win.VC_VIDEO_REVIEW_API?.loaded?.()||diag.mediaType==='youtube'||!Number.isFinite(video.duration)){
    status(s,'Carga un archivo o una grabación local de este mismo partido.',true);return false;}
   if(segment.sourceKey&&diag.sourceKey!==segment.sourceKey){status(s,'Carga la fuente original de este clip.',true);return false;}
   if(segment.end>video.duration+.2){status(s,'El intervalo del clip supera la duración de la grabación cargada.',true);return false;}
-  if(!s.exporting)win.v780StopPlaylist?.();video.pause();video.currentTime=segment.start;video.playbackRate=segment.rate;
+  if(!s.exporting)win.v780StopPlaylist?.();video.pause();video.currentTime=clamp(at,segment.start,Math.min(segment.end,video.duration));video.playbackRate=segment.rate;
   if(autoplay){video.play().catch(()=>status(s,'El navegador bloqueó la reproducción automática.',true))}return true;
  }
  function tick(win,s){if(!contextOk(win,s)){cancel(win,s);return;}
-  previewOverlay(win,s);if(s.exporting)return;
+  previewOverlay(win,s);if(s.exporting)return;updateTimelinePosition(win,s);
   if(!s.previewing)return;const seg=selected(s,s.source.match)?.segments?.[s.segmentIndex],v=media(win);if(!seg||!v){stopPreview(win,s);return}
   if(seg.sourceKey&&win.v780Diagnostics?.()?.sourceKey!==seg.sourceKey){stopPreview(win,s);status(s,'La fuente de vídeo cambió.',true);return;}
   if(v.currentTime>=seg.end-.07){if(s.previewAll){const plan=selected(s,s.source.match);if(s.segmentIndex+1<plan.segments.length){s.segmentIndex++;if(!seek(win,s,plan.segments[s.segmentIndex],{autoplay:true}))stopPreview(win,s);refresh(win,s);return;}}stopPreview(win,s);status(s,'Previsualización terminada.');}
@@ -321,6 +340,18 @@
    }
    case 'import-playlist':{const id=root.querySelector('#vc19317-playlist')?.value,p=arr(match.clipPlaylists).find(x=>val(x.id)===id);if(!p){status(s,'Selecciona una playlist existente.',true);break;}
     const segments=arr(p.entries).map(x=>resolvePlaylist(x,catalog)).filter(Boolean).map(sourceForClip);if(!segments.length)status(s,'La playlist no tiene clips con intervalos válidos en este vídeo.',true);else if(!await importSegments(win,s,segments))status(s,'No se pudo importar la playlist.',true);break;}
+   case 'timeline-select':case 'timeline-seek':{
+    const selectedRow=timelineLayout(plan?.segments)[index],requested=action==='timeline-select'?selectedRow?.start:root.querySelector('[data-vc19317-input="timeline-time"]')?.value;
+    const target=timelineTarget(plan?.segments,requested),diag=win.v780Diagnostics?.()||{},capture=win.liveDelayDiagnostics?.()||{},rec=win.vcRecordingDiagnostics?.()||{};
+    if(!target){status(s,'Introduce un tiempo válido del montaje.',true);break;}
+    if(s.busy||!contextOk(win,s)||capture.running||capture.starting||rec.active||rec.stopping){status(s,'Detén la captura o espera a que termine el guardado.',true);break;}
+    if(diag.mediaType!=='local'||val(diag.match)!==s.matchId||!diag.sourceKey||diag.sourceKey!==val(match?.video?.sourceKey)||!win.VC_VIDEO_REVIEW_API?.loaded?.()){
+     if(action==='timeline-select'&&!s.previewing){s.segmentIndex=target.index;refresh(win,s);}
+     status(s,'Carga el vídeo local registrado antes de navegar.',true);break;
+    }
+    if(!seek(win,s,plan.segments[target.index],{at:target.time}))break;
+    stopPreview(win,s);s.segmentIndex=target.index;refresh(win,s);const input=root.querySelector('[data-vc19317-input="timeline-time"]');if(input)input.value=String(Number(requested));status(s,'Posición del montaje seleccionada.');break;
+   }
    case 'select':if(plan?.segments[index]){s.segmentIndex=index;stopPreview(win,s);refresh(win,s);seek(win,s,plan.segments[index]);}break;
    case 'up':case 'down':{const delta=action==='up'?-1:1;if(plan?.segments[index+delta]){if(await persist(list=>{const segments=list.find(x=>x.id===s.id)?.segments;if(!segments||!segments[index+delta])return false;[segments[index],segments[index+delta]]=[segments[index+delta],segments[index]];})){s.segmentIndex=index+delta;refresh(win,s)}}break;}
    case 'duplicate':if(plan?.segments[index]){const seg=copy(plan.segments[index]);seg.id=uniq();if(await persist(list=>{const segments=list.find(x=>x.id===s.id)?.segments;if(!segments||segments.length>=MAX_SEGMENTS)return false;segments.splice(index+1,0,seg);}))s.segmentIndex=index+1;refresh(win,s)}break;
@@ -342,12 +373,13 @@
   }return true;
  }
  async function change(win,target){const s=getState(win),key=target?.dataset?.vc19317Input;if(!s.root||key===undefined)return false;
-  if(key==='tool'){s.tool=target.value;syncPointer(s);}
+  if(key==='timeline-zoom'){const zoom=Number(target.value);if(!s.exporting&&[1,2,4].includes(zoom)){s.timelineZoom=zoom;refresh(win,s);}}
+  else if(key==='tool'){s.tool=target.value;syncPointer(s);}
   else if(key==='color')s.color=/^#[a-f0-9]{6}$/i.test(target.value)?target.value:'#ffae46';
   else if(key==='draw-text')s.drawText=val(target.value).slice(0,100);
   else if(key==='caption'){const value=val(target.value).slice(0,180);await modifySegment(win,s,seg=>{seg.caption=value;});}
   return true;
  }
  function render(){return {html:makeScreen(),rallies:null};}
- return Object.freeze({VERSION,MAX_SEGMENTS,MAX_MONTAGES,stageSearch,resolveSearchSegments,validateSegment,validateShape,validateMontage,totalDuration,rallyRef,sourceForRally,sourceForClip,resolvePlaylist,groupCatalog,drawShapes,edlCSV,render,mount,unmount,click,change,getState,prepExport});
+ return Object.freeze({VERSION,MAX_SEGMENTS,MAX_MONTAGES,stageSearch,resolveSearchSegments,validateSegment,validateShape,validateMontage,totalDuration,timelineLayout,timelineTarget,rallyRef,sourceForRally,sourceForClip,resolvePlaylist,groupCatalog,drawShapes,edlCSV,render,mount,unmount,click,change,getState,prepExport});
 });

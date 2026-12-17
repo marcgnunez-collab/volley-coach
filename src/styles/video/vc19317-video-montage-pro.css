@@ -50,3 +50,14 @@
 @media(max-width:1300px){#scout-analysis.vc19310-active .vc19317-columns{grid-template-columns:minmax(0,1fr) 300px}#scout-analysis.vc19310-active .vc19317-annotate{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:1050px){#scout-analysis.vc19310-active .vc19317-columns{grid-template-columns:minmax(0,1fr)}#scout-analysis.vc19310-active .vc19317-side{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){#scout-analysis.vc19310-active .vc19317-hero{flex-direction:column;align-items:stretch}#scout-analysis.vc19310-active .vc19317-side{grid-template-columns:1fr}#scout-analysis.vc19310-active .vc19317-annotate{grid-template-columns:repeat(2,minmax(0,1fr))}#scout-analysis.vc19310-active .vc19317-clip{grid-template-columns:1fr}}
+
+/* VC21217_MONTAGE_TIMELINE_BEGIN */
+#scout-analysis.vc19310-active .vc19317-timeline{min-width:0;margin:10px 0;padding:10px;border:1px solid #d5e1ed;border-radius:6px;background:#f3f7fb}
+#scout-analysis.vc19310-active .vc19317-timeline-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-bottom:8px}
+#scout-analysis.vc19310-active .vc19317-timeline-controls label{flex:1 1 130px;min-width:0}
+#scout-analysis.vc19310-active .vc19317-timeline-scroll{overflow-x:auto;max-width:100%;padding:3px 0}
+#scout-analysis.vc19310-active .vc19317-timeline-track{display:flex;min-width:100%;height:64px;box-sizing:border-box}
+#scout-analysis.vc19310-active .vc19317-shell button.vc19317-timeline-block{min-width:0!important;max-width:none!important;overflow:hidden;padding:4px 2px!important;border-radius:2px!important;border:1px solid #fff!important;background:#d9e8f6!important;color:#163c60!important;text-align:left;white-space:nowrap;box-sizing:border-box}
+#scout-analysis.vc19310-active .vc19317-timeline-block span,#scout-analysis.vc19310-active .vc19317-timeline-block small{display:block;overflow:hidden;text-overflow:ellipsis}
+#scout-analysis.vc19310-active .vc19317-shell button.vc19317-timeline-block[aria-pressed="true"]{background:#1e6099!important;color:#fff!important}
+#scout-analysis.vc19310-active .vc19317-timeline-scale{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums;color:#385976}

@@ -51,6 +51,7 @@ test('all 35 canonical stylesheets retain their historical cascade and stable pu
   if(['vc17-workspace.css','inline-styles-03.css','inline-styles-04.css','vc2071-global-reliability-unified.css'].includes(name))original=Buffer.from(require('../../test-audit/fixtures/dv229-historical.cjs').retiredPresentation(name,original.toString('utf8')));
   if(name==='inline-styles-05.css')original=Buffer.from(require('../../test-audit/fixtures/dv229-historical.cjs').activeSearchStyle(original.toString('utf8')));
   if(name==='vc2071-professional-workspaces-unified.css')original=Buffer.from(require('../../test-audit/fixtures/dv229-historical.cjs').designStyle(original.toString('utf8')));
+  if(name==='vc19317-video-montage-pro.css'){const at=original.indexOf(Buffer.from('\n/* VC21217_MONTAGE_TIMELINE_BEGIN */'));assert.ok(at>0);assert.equal(crypto.createHash('sha256').update(original.subarray(at)).digest('hex'),'753e9eec1929518c0de25f20d694a6f4936ea9ce0978320b5f524fc5efd8a058','approved montage timeline CSS');original=original.subarray(0,at);}
   if(name==='vc193161-distribution-intelligence.css'){
    const at=original.indexOf(Buffer.from('\n/* VC2130_ROTATION_ATLAS_BEGIN */'));assert.ok(at>0);
    assert.equal(crypto.createHash('sha256').update(original.subarray(at)).digest('hex'),'6b05f5fdaa191acc9e3541347c36701ed5b4b1ae4b91fea6bf0dd1f7fcf8d877','approved rotation atlas CSS');original=original.subarray(0,at);
@@ -93,5 +94,5 @@ test('root cleanup does not hide stylesheet bytes or omit initial assets',async(
  const videoDelta=video.length-Buffer.byteLength(require('../../test-audit/fixtures/video-workspace-visual.cjs')(video.toString('utf8')));
  const search=read(STYLE_SOURCES['inline-styles-05.css']);
  const searchDelta=search.length-Buffer.byteLength(require('../../test-audit/fixtures/dv229-historical.cjs').activeSearchStyle(search.toString('utf8')));
- assert.equal(metrics.totalStylesheetBytes,1335059+added+setup.length-setupAt+2489+delta+retiredDelta+videoDelta+searchDelta);
+ assert.equal(metrics.totalStylesheetBytes,1335059+added+setup.length-setupAt+2489+delta+retiredDelta+videoDelta+searchDelta+1436);
 });
