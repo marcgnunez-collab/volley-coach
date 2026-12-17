@@ -91,7 +91,7 @@ function device(server,{local=state(0),stamp='',noApplier=false,throwsOnApply=fa
  return {api:win.VC_V962_CLOUD_EFFICIENT,journal:j,win,read:()=>clone(current),
   edit:v=>{current=state(v);win.VC_V962_CLOUD_EFFICIENT.markDirty('edit')},
   replaceState:s=>{current=clone(s);win.VC_V962_CLOUD_EFFICIENT.markDirty('scouting-test')},
-  getBaseline:()=>clone(baseline)};
+  getBaseline:()=>clone(baseline),switchAccount:id=>{env.cloudUser=id?{id}:null;}};
 }
 
 test('successful and failed reads produce distinct telemetry; errors do not claim a delivered version',async()=>{
@@ -286,4 +286,56 @@ test('V20.5.21 keeps the historical read-only module for parity, while Vite owns
  assert.doesNotMatch(sw,/\.\/211-vc2012-multi-device-validation\.js/);
  assert.equal((html.match(/id="v962-cloud-efficient-runtime"/g)||[]).length,1);
  assert.doesNotMatch(fs.readFileSync(path.join(root,'test-audit/fixtures/v2012-legacy-device-validator.js'),'utf8'),/\.from\s*\(\s*['"]volley_state/);
+});
+
+
+test('V21.21.19: a recent read is required after CAS; account switch and failed read invalidate evidence',async()=>{
+ const stamp='2026-11-16T10:00:00.000Z',server=new CasServer({state:state(0),updated_at:stamp});
+ const a=device(server,{stamp}),b=device(server,{stamp});
+ a.edit(8);assert.equal(await a.api.sync({reason:'manual'}),true);
+ assert.equal(a.api.diagnostics().validationReady,false,'CAS ACK alone is not a recent read-back');
+ await b.api.sync({reason:'manual',pullOnly:true,allowWrite:false});
+ assert.equal(b.api.diagnostics().validationReady,true);
+ await a.api.sync({reason:'passive',pullOnly:true,allowWrite:false});
+ assert.equal(a.api.diagnostics().validationReady,true);
+ assert.equal(server.writes,1);
+ const {reportDeviceValidation:report,compareDeviceValidation:compare}=await import('../dist-domain/vc2055-domain-core.mjs');
+ const reports=async()=>compare(report({cloud:a.api.diagnostics(),journal:await a.journal.inspect('same-user')}),report({cloud:b.api.diagnostics(),journal:await b.journal.inspect('same-user')}));
+ assert.equal((await reports()).status,'matched');
+ b.edit(13);assert.equal(await b.api.sync({reason:'manual'}),true);
+ await a.api.sync({reason:'passive',pullOnly:true,allowWrite:false});
+ assert.equal(a.read().equiposData.cadete.jugadores[0].value,13);
+ assert.equal((await reports()).status,'unproven');
+ await b.api.sync({reason:'passive',pullOnly:true,allowWrite:false});
+ assert.equal((await reports()).status,'matched');
+ assert.equal(server.writes,2);
+ server.failRead={code:'NETWORK',message:'offline'};
+ await b.api.sync({reason:'manual',pullOnly:true,allowWrite:false,bypassBackoff:true});
+ assert.equal(b.api.diagnostics().validationReady,false);
+ a.switchAccount('other-user');const after=a.api.diagnostics();
+ assert.equal(after.validationReady,false);
+ for(const field of ['lastObservedRemoteStamp','lastAppliedRemoteStamp','lastConfirmedWriteStamp','lastAppliedAccountId'])assert.equal(after[field],'');
+});
+
+test('V21.21.19: changing account during protected backup prevents remote application and upload',async()=>{
+ const stamp='2026-11-16T10:00:00.000Z',server=new CasServer({state:state(9),updated_at:stamp});
+ const d=device(server,{local:state(0)});
+ d.win.VC_V191_RELIABILITY.assessRemote=()=>({requiresSnapshot:true,catastrophic:false});
+ d.win.VC_V179_SYNC_SAFETY.beforeRemoteApply=async()=>{d.switchAccount('other-user');};
+ assert.equal(await d.api.sync({reason:'manual',pullOnly:true,allowWrite:false}),false);
+ assert.equal(d.read().equiposData.cadete.jugadores[0].value,0);
+ assert.equal(server.writes,0);
+ assert.equal(d.api.diagnostics().validationReady,false);
+});
+
+test('V21.21.19: changing account during journal ACK does not clear pending dirty marker',async()=>{
+ const stamp='2026-11-16T10:00:00.000Z',server=new CasServer({state:state(0),updated_at:stamp});
+ const d=device(server,{stamp});d.edit(12);
+ const real=d.journal;
+ d.win.VC_SYNC_2011_JOURNAL={...real,async acknowledge(args){const result=await real.acknowledge(args);d.switchAccount('other-user');return result;}};
+ assert.equal(await d.api.sync({reason:'manual'}),false);
+ assert.equal(server.writes,1);
+ assert.equal(d.api.diagnostics().dirty,true);
+ assert.equal(d.api.diagnostics().pendingAccountMismatch,true);
+ assert.equal(d.api.diagnostics().lastConfirmedWriteStamp,'');
 });

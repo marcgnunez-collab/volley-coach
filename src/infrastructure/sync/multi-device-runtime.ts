@@ -53,16 +53,25 @@ export function mountMultiDevicePanel(win:DeviceWindow):Readonly<DevicePanelMoun
  };
  let panel:HTMLElement|null=null,owned=false,disposed=false,busy=false,peer:unknown=null,feedback='';
  let observer:MutationObserver|null=null;
+ let refreshPending=false,fileSequence=0;
+ const record=(value:unknown):Record<string,unknown>=>value&&typeof value==='object'?value as Record<string,unknown>:{};
  const getCurrent=async()=>{
-  const cloud=win.VC_V962_CLOUD_EFFICIENT?.diagnostics?.()||{};
+  const port=win.VC_V962_CLOUD_EFFICIENT;
+  const cloud=record(port?.diagnostics?.());
   const device=win.VC_DEVICE_SYNC?.diagnostics?.()||{};
-  const account=win.VC_V962_CLOUD_EFFICIENT?.getAccountId?.()||'';
+  const account=port?.getAccountId?.()||'';
   const journal=await win.VC_SYNC_2011_JOURNAL?.inspect?.(account)||
    {pendingCount:null,lastError:'Diario sin comprobar'};
-  return reportDeviceValidation({cloud,device,journal});
+  const after=record(port?.diagnostics?.());
+  const stable=!!account&&port===win.VC_V962_CLOUD_EFFICIENT&&account===port?.getAccountId?.()&&
+   ['localRevision','dirty','syncing','connected','blockedReason','lastObservedRemoteStamp','lastAppliedRemoteStamp','lastConfirmedWriteStamp','lastReadAt','validationReady'].every(key=>cloud[key]===after[key]);
+  return reportDeviceValidation({cloud:{...after,validationReady:stable&&after.validationReady===true},device,
+   journal:stable?journal:{pendingCount:null,lastError:'Estado cambiado durante la lectura'}});
  };
  const render=async()=>{
-  if(disposed||busy||!ensure())return;
+  if(disposed)return;
+  if(busy){refreshPending=true;return;}
+  if(!ensure())return;
   busy=true;
   try{
    const current=await getCurrent();
@@ -73,6 +82,7 @@ export function mountMultiDevicePanel(win:DeviceWindow):Readonly<DevicePanelMoun
    put('vc2012-observed',current.lastObservedRemoteStamp||'Sin lectura confirmada');
    put('vc2012-applied',current.lastAppliedRemoteStamp||'Sin recepción procesada');
    put('vc2012-uploaded',current.lastConfirmedWriteStamp||'Sin subida confirmada');
+   put('vc2012-evidence',current.validationReady&&current.pendingJournal===0&&!current.journalError?'Lectura reciente · pendiente de comparar':'Sin evidencia suficiente');
    put('vc2012-pending',current.pendingJournal===null?'Sin comprobar':String(current.pendingJournal));
    const result=peer?compareDeviceValidation(current,peer):null;
    const status=$('vc2012-feedback');
@@ -81,7 +91,7 @@ export function mountMultiDevicePanel(win:DeviceWindow):Readonly<DevicePanelMoun
   }catch(_){
    if(!disposed){const status=$('vc2012-feedback');
     if(status)status.textContent='No se pudo leer el estado de validación. Comprueba la conexión y el diario.';}
-  }finally{busy=false;}
+  }finally{busy=false;if(refreshPending){refreshPending=false;void render();}}
  };
  const onRefresh=()=>void render();
  const onExport=async()=>{
@@ -91,7 +101,7 @@ export function mountMultiDevicePanel(win:DeviceWindow):Readonly<DevicePanelMoun
    if(disposed)return;
    const url=URL.createObjectURL(new Blob([content],{type:'application/json'}));
    const link=doc.createElement('a');link.href=url;
-   link.download='volley-coach-validacion-dispositivo-v20.1.2.json';
+   link.download='volley-coach-validacion-dispositivo-v21.21.19.json';
    doc.body.append(link);link.click();link.remove();
    win.setTimeout(()=>URL.revokeObjectURL(url),5000);
    feedback='Informe descargado. Conserva una copia en cada dispositivo.';
@@ -103,9 +113,11 @@ export function mountMultiDevicePanel(win:DeviceWindow):Readonly<DevicePanelMoun
   if(disposed)return;
   const file=(event.target as HTMLInputElement|null)?.files?.[0];
   if(!file)return;
+  const sequence=++fileSequence;peer=null;
   if(file.size>65536){feedback='Archivo demasiado grande para un informe de validación.';void render();return;}
-  try{peer=parseDeviceValidation(await file.text());feedback='Informe del segundo dispositivo cargado para comparar.';}
-  catch(_){peer=null;feedback='El archivo no es un informe V20.1.2 válido.';}
+  feedback='Leyendo informe del otro dispositivo…';void render();
+  try{const parsed=parseDeviceValidation(await file.text());if(disposed||sequence!==fileSequence)return;peer=parsed;feedback='Informe del segundo dispositivo cargado para comparar.';}
+  catch(_){if(disposed||sequence!==fileSequence)return;peer=null;feedback='El archivo no es un informe de validación compatible.';}
   void render();
  };
  function ensure():boolean{
@@ -117,13 +129,14 @@ export function mountMultiDevicePanel(win:DeviceWindow):Readonly<DevicePanelMoun
   if(!container)return false;
   panel=node('section');panel.id='vc2012-multi-validation';
   panel.className='vc2012-validation';
-  panel.innerHTML=`<div class="vc2012-heading"><div><small>V20.1.2 · VALIDACIÓN PC + MÓVIL</small><h3>Comprobar la entrega entre dispositivos</h3></div><span>Solo lectura</span></div>
-    <p>Supabase debe confirmar el envío y el otro dispositivo debe aplicar la misma versión. Realtime conectado no demuestra la recepción.</p>
+  panel.innerHTML=`<div class="vc2012-heading"><div><small>V21.21.19 · VALIDACIÓN PC + MÓVIL</small><h3>Comprobar la entrega entre dispositivos</h3></div><span>Solo lectura</span></div>
+    <p>Supabase debe confirmar el envío y el otro dispositivo debe aplicar la misma versión. Realtime conectado no demuestra la recepción. La lectura debe ser reciente y corresponder a la cuenta activa.</p>
     <div class="vc2012-versions"><div><span>Última versión vista en la nube</span><b id="vc2012-observed">—</b></div><div><span>Última versión procesada aquí</span><b id="vc2012-applied">—</b></div><div><span>Última versión subida aquí</span><b id="vc2012-uploaded">—</b></div><div><span>Diario local pendiente</span><b id="vc2012-pending">—</b></div></div>
-    <p class="vc2012-instructions">1. Usa un scouting de prueba. 2. Edita y sincroniza en PC. 3. Abre el mismo partido en móvil y comprueba la edición. 4. Descarga un informe en cada dispositivo. 5. Importa aquí el del otro dispositivo para comparar las versiones.</p>
+    <p>Estado de evidencia: <b id="vc2012-evidence">—</b></p>
+    <p class="vc2012-instructions">1. Usa un scouting de prueba. 2. Edita y sincroniza en PC. 3. Abre el mismo partido en móvil y comprueba la edición. 4. Espera una lectura confirmada (o sincroniza de nuevo) y descarga un informe en cada dispositivo en menos de dos minutos. 5. Importa aquí el del otro dispositivo para comparar las versiones.</p>
     <div class="vc2012-actions"><button id="vc2012-export" type="button">Descargar informe local</button><label class="vc2012-import">Comparar con informe del otro dispositivo<input id="vc2012-file" type="file" accept=".json,application/json"/></label><button id="vc2012-refresh" type="button">Actualizar estado</button></div>
     <p id="vc2012-feedback" class="vc2012-result" role="status">Sin comparación. No se han modificado datos.</p>
-    <p class="vc2012-privacy">No incluye nombres, scoutings, IDs, claves ni vídeos. Comprueba que ambos dispositivos usan la misma cuenta. Un informe no reemplaza la prueba con dos dispositivos físicos.</p>`;
+    <p class="vc2012-privacy">No incluye nombres, scoutings, IDs, claves ni vídeos. Los informes antiguos no acreditan una entrega actual. Comprueba que ambos dispositivos usan la misma cuenta. Un informe no reemplaza la prueba con dos dispositivos físicos.</p>`;
   owned=true;
   const anchor=$('vc2011-journal-panel')||$('vc200-sync-reliability');
   if(anchor?.parentNode)anchor.insertAdjacentElement('afterend',panel);

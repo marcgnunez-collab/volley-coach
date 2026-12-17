@@ -6,11 +6,11 @@ const crypto=require('node:crypto');
 const path=require('node:path');
 const read=name=>fs.readFileSync(path.join(require('node:path').resolve(__dirname,'../..'),name),'utf8');
 
-test('extracted cloud runtime retains frozen source bytes and a synchronous execution slot',()=>{
+test('extracted cloud runtime retains pinned V21.21.19 source bytes and a synchronous execution slot',()=>{
  const name='inline-v962-cloud-efficient-runtime.js';
  const js=read(name),html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..')),sw=read('service-worker.js');
  assert.equal(crypto.createHash('sha256').update(js).digest('hex'),
-  '0abd546c0066fd0f5c6b743e53915d6276267d71a85d156ffe6272ea9f657ccf');
+  '67ef9253f94c87f0720bcd12bf580aabe42d5da4a4a24061189f8a23d516363e');
  const tags=[...html.matchAll(/<script\b[^>]*>/g)].map(m=>m[0]);
  const index=tags.findIndex(tag=>tag.includes('id="v962-cloud-efficient-runtime"'));
  assert.ok(index>0);

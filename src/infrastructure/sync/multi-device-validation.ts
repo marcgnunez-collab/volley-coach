@@ -1,11 +1,12 @@
 /* V20.5.21 · Native TypeScript replacement for read-only V20.1.2 diagnostics.
- * Exact report format and comparison semantics preserved from legacy module
- * 211; no CAS writes, point commands, IDs, tokens, player details or DOM.
+ * V21.21.19 extends the legacy report with optional, recent delivery evidence.
+ * No CAS writes, point commands, IDs, tokens, player details or DOM.
  */
 import {asRecord} from '../../domain/model';
 
 export const MULTI_DEVICE_VERSION='20.1.2' as const;
 export const MULTI_DEVICE_SCHEMA='vc-multi-device-validation' as const;
+const MAX_EVIDENCE_AGE_MS=120_000;
 const asText=(value:unknown)=>String(value??'').trim();
 const posInt=(value:unknown)=>{
  const number=Number(value);return Number.isSafeInteger(number)&&number>=0?number:0;
@@ -32,6 +33,8 @@ export interface MultiDeviceReport{
  lastConfirmedWriteStamp:string;
  pendingJournal:number|null;
  journalError:boolean;
+ /** Optional for historical V20.1.2 reports; absent evidence never proves delivery. */
+ validationReady?:boolean;
  warning:string;
 }
 export interface DeviceReportInput{
@@ -51,8 +54,11 @@ export function reportDeviceValidation({cloud={},device={},journal={},now=Date.n
   lastObservedRemoteStamp:validStamp(c.lastObservedRemoteStamp),
   lastAppliedRemoteStamp:validStamp(c.lastAppliedRemoteStamp),
   lastConfirmedWriteStamp:validStamp(c.lastConfirmedWriteStamp),
-  pendingJournal:typeof j.pendingCount==='number'?posInt(j.pendingCount):null,
-  journalError:!!j.lastError,
+  pendingJournal:typeof j.pendingCount==='number'?(typeof c.validationReady==='boolean'&&(!Number.isSafeInteger(j.pendingCount)||j.pendingCount<0)?null:posInt(j.pendingCount)):null,
+  journalError:!!j.lastError||j.hasOtherAccounts===true,
+  ...(typeof c.validationReady==='boolean'?{validationReady:c.validationReady===true&&
+   !!c.connected&&!c.dirty&&!c.blockedReason&&!c.syncing&&!c.pendingAccountMismatch&&
+   posInt(c.lastReadAt)>0&&now>=posInt(c.lastReadAt)&&now-posInt(c.lastReadAt)<=MAX_EVIDENCE_AGE_MS}:{}),
   warning:'Mismo origen y cuenta deben comprobarse manualmente. La igualdad de marcas CAS no verifica contenido ni entrega de vídeo.'};
 }
 
@@ -63,9 +69,10 @@ export function parseDeviceValidation(input:unknown):MultiDeviceReport{
  if(!Number.isFinite(Date.parse(String(raw.createdAt))))throw Error('Informe sin fecha válida.');
  for(const key of ['connected','dirty','blocked','realtimeSubscribed'])
   if(typeof raw[key]!=='boolean')throw Error('Campo inválido: '+key);
- if(raw.pendingJournal!==null&&(!Number.isInteger(raw.pendingJournal)||Number(raw.pendingJournal)<0))
+ if(raw.validationReady!==undefined&&(typeof raw.validationReady!=='boolean'||typeof raw.journalError!=='boolean'))throw Error('Evidencia inválida.');
+ if(raw.pendingJournal!==null&&(!Number.isSafeInteger(raw.pendingJournal)||Number(raw.pendingJournal)<0))
   throw Error('Diario inválido.');
- return reportDeviceValidation({cloud:raw,device:{realtimeState:raw.realtimeSubscribed?'SUBSCRIBED':''},
+ return reportDeviceValidation({cloud:{...raw,blockedReason:raw.blocked?'review':''},device:{realtimeState:raw.realtimeSubscribed?'SUBSCRIBED':''},
   journal:{pendingCount:raw.pendingJournal,lastError:raw.journalError},now:Date.parse(String(raw.createdAt))});
 }
 
@@ -79,10 +86,16 @@ export function compareDeviceValidation(left:unknown,right:unknown):DeviceCompar
   value.connected&&!value.dirty&&!value.blocked&&!value.journalError&&value.pendingJournal===0;
  if(!ready(lhs)||!ready(rhs))return {status:'review',
   message:'Alguno de los dispositivos tiene cambios pendientes, está bloqueado o no puede comprobar su diario. No se confirma una entrega.'};
+ const newest=Math.max(Date.parse(lhs.createdAt),Date.parse(rhs.createdAt));
+ const current=(value:MultiDeviceReport)=>value.validationReady===true&&
+  !!value.lastObservedRemoteStamp&&newest-value.lastReadAt<=MAX_EVIDENCE_AGE_MS&&
+  (value.lastObservedRemoteStamp===value.lastAppliedRemoteStamp||value.lastObservedRemoteStamp===value.lastConfirmedWriteStamp);
+ if(!current(lhs)||!current(rhs)||lhs.lastObservedRemoteStamp!==rhs.lastObservedRemoteStamp)return {status:'unproven',
+  message:'No hay evidencia reciente de la misma versión en ambos dispositivos. Comprueba la cuenta, sincroniza, espera una lectura confirmada y descarga dos informes nuevos.'};
  const hits:string[]=[];
- if(lhs.lastConfirmedWriteStamp&&lhs.lastConfirmedWriteStamp===rhs.lastAppliedRemoteStamp)
+ if(lhs.lastConfirmedWriteStamp===lhs.lastObservedRemoteStamp&&lhs.lastConfirmedWriteStamp===rhs.lastAppliedRemoteStamp)
   hits.push('La versión subida por el primer dispositivo figura como procesada en el segundo.');
- if(rhs.lastConfirmedWriteStamp&&rhs.lastConfirmedWriteStamp===lhs.lastAppliedRemoteStamp)
+ if(rhs.lastConfirmedWriteStamp===rhs.lastObservedRemoteStamp&&rhs.lastConfirmedWriteStamp===lhs.lastAppliedRemoteStamp)
   hits.push('La versión subida por el segundo dispositivo figura como procesada en el primero.');
  if(hits.length)return {status:'matched',message:hits.join(' ')+
   ' Comparación de marcas, no del contenido ni prueba de la versión más reciente.'};

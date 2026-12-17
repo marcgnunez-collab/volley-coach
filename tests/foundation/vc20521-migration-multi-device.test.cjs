@@ -27,11 +27,11 @@ test('real legacy V20.1.2 report is byte-for-byte equivalent to the new TypeScri
   const input={...sample,now:10000000};
   assert.deepEqual(mod.reportDeviceValidation(input),legacy.report(input),JSON.stringify(sample));
   const raw=legacy.report(input);
-  assert.deepEqual(mod.parseDeviceValidation(JSON.stringify(raw)),legacy.parseReport(JSON.stringify(raw)));
+  assert.deepEqual(mod.parseDeviceValidation(JSON.stringify(raw)),{...legacy.parseReport(JSON.stringify(raw)),blocked:raw.blocked});
  }
 });
 
-test('deterministic permutations of CAS markers and offline flags preserve original comparison decisions',async()=>{
+test('legacy permutations preserve safety and cannot certify recent delivery',async()=>{
  const mod=await compiled();
  const examples=[
   {connected:true,dirty:false,blockedReason:'',pendingCount:0,write:stamp,applied:stamp},
@@ -46,7 +46,8 @@ test('deterministic permutations of CAS markers and offline flags preserve origi
    blockedReason:value.blockedReason,lastConfirmedWriteStamp:value.write,
    lastAppliedRemoteStamp:value.applied},journal:{pendingCount:value.pendingCount},now:10000000});
   const l=legacy.report(asInput(left)),r=legacy.report(asInput(right));
-  assert.deepEqual(mod.compareDeviceValidation(l,r),legacy.compareReports(l,r));
+  const expected=legacy.compareReports(l,r);
+  assert.equal(mod.compareDeviceValidation(l,r).status,l.blocked||r.blocked||expected.status==='review'?'review':'unproven');
  }
 });
 
@@ -115,6 +116,13 @@ test('migrated panel renders in the existing cloud modal, remains idempotent and
  assert.equal(doc.getElementById('vc2012-uploaded').textContent,stamp);
  assert.strictEqual(mountMultiDevicePanel(win),panel);
  assert.ok(reads>=1);
+ // A journal read that spans an account change must not produce a combined report.
+ let currentAccount='account-A',resolveJournal;const readAt=Date.now();
+ win.VC_V962_CLOUD_EFFICIENT={getAccountId:()=>currentAccount,diagnostics:()=>({connected:true,validationReady:true,lastReadAt:readAt,lastObservedRemoteStamp:stamp,lastAppliedRemoteStamp:stamp,localRevision:0})};
+ win.VC_SYNC_2011_JOURNAL={inspect:()=>new Promise(resolve=>{resolveJournal=resolve;})};
+ const pending=panel.refresh();currentAccount='account-B';resolveJournal({pendingCount:0});await pending;
+ assert.equal(doc.getElementById('vc2012-pending').textContent,'Sin comprobar');
+ assert.equal(doc.getElementById('vc2012-evidence').textContent,'Sin evidencia suficiente');
  const container=doc.getElementById('vc2012-multi-validation');
  assert.equal(container.parentNode,card);
  panel.dispose();
@@ -134,4 +142,29 @@ test('legacy V20.1.2 script stays for regression, but exactly one active UI is l
  const sha=file=>crypto.createHash('sha256').update(read(file).trimEnd()).digest('hex');
  assert.equal(sha('233-vc20512-match-state-core.js'),'a718483a44036e299869bfc46b4bddd02719b40d981245056768c1153bb46afe');
  assert.equal(sha('234-vc20512-match-state-adapters.js'),'683e6387048a402526a4ceabe27f75c09599744e42bd37ccbfee11ace231a4a8');
+});
+
+
+test('current reports require a recent matching read, settled journal and directional CAS evidence',async()=>{
+ const {reportDeviceValidation:report,compareDeviceValidation:compare,parseDeviceValidation:parse}=await compiled();
+ const now=Date.parse('2026-11-19T10:31:00Z');
+ const make=(cloud={},journal={pendingCount:0},at=now)=>report({now:at,cloud:{connected:true,validationReady:true,lastReadAt:now-1000,lastObservedRemoteStamp:stamp,...cloud},journal});
+ const a=make({lastConfirmedWriteStamp:stamp}),b=make({lastAppliedRemoteStamp:stamp});
+ assert.equal(compare(a,b).status,'matched');
+ assert.equal(compare(b,a).status,'matched');
+ assert.equal(parse(JSON.stringify(a)).validationReady,true);
+ assert.equal(compare(a,make({lastAppliedRemoteStamp:stamp,validationReady:false})).status,'unproven');
+ assert.equal(compare(a,make({lastAppliedRemoteStamp:stamp,lastObservedRemoteStamp:'2026-11-19T10:30:01Z'})).status,'unproven');
+ assert.equal(compare(a,make({lastAppliedRemoteStamp:stamp,lastReadAt:now-120001})).status,'unproven');
+ assert.equal(compare(a,make({lastAppliedRemoteStamp:stamp,lastReadAt:now+120001},{pendingCount:0},now+120002)).status,'unproven');
+ assert.equal(compare(a,make({lastAppliedRemoteStamp:stamp,syncing:true})).status,'unproven');
+ assert.equal(compare(a,make({lastAppliedRemoteStamp:stamp,pendingAccountMismatch:true})).status,'unproven');
+ assert.equal(compare(a,make({lastAppliedRemoteStamp:stamp,blockedReason:'conflict'})).status,'review');
+ assert.equal(compare(a,make({lastAppliedRemoteStamp:stamp},{pendingCount:0,hasOtherAccounts:true})).status,'review');
+ assert.equal(compare(a,make({lastAppliedRemoteStamp:stamp},{pendingCount:-1})).status,'review');
+ assert.equal(compare(a,make({lastAppliedRemoteStamp:stamp},{pendingCount:1})).status,'review');
+ assert.equal(compare(a,legacy.report({cloud:{connected:true,lastAppliedRemoteStamp:stamp},journal:{pendingCount:0},now})).status,'unproven');
+ assert.throws(()=>parse({...a,validationReady:'true'}));
+ assert.throws(()=>parse({...a,journalError:'false'}));
+ assert.ok(!JSON.stringify(make({accountId:'private-id',token:'secret'})).includes('private-id'));
 });
