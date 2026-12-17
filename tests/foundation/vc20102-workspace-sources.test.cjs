@@ -119,6 +119,21 @@ test('V20.14.0 emits 23 byte-exact workspace assets without tracked duplicates',
    historical=require('../../test-audit/fixtures/dv229-historical.cjs').videoPresentation(historical);
   }
   if(name==='198-vc193161-distribution-intelligence.js')historical=require('../../test-audit/fixtures/dv229-historical.cjs').linkedEdit(historical);
+  if(name==='vc20722-sync-bridge-unified.js'){
+   // V21.21.20 intentionally excludes team navigation from dirty events.
+   // Verify the exact current bundle AND reconstruct the frozen migration bytes.
+   assert.equal(createHash('sha256').update(historical).digest('hex'),
+    '249c35359b25e2caf6346fa186456ebc6dc9fd07a92f51b2fac4c368c2416d87',name+' current canonical parity');
+   const segment='083-v138-realtime-mobile-runtime.js';
+   const begin='/* VC20722_SOURCE_BEGIN:'+segment+' */\n';
+   const a=historical.indexOf(begin)+begin.length;
+   const b=historical.indexOf('\n/* VC20722_SOURCE_END:'+segment+' */',a);
+   assert.ok(a>=begin.length&&b>a,'complete realtime component');
+   const body=historical.slice(a,b);
+   const guard="d?.reason!=='team:changed'&&";
+   assert.equal(body.split(guard).length,2,'one approved navigation guard');
+   historical=historical.slice(0,a)+body.replace(guard,'')+historical.slice(b);
+  }
   assert.equal(createHash('sha256').update(historical).digest('hex'),expected[name],name+' migration parity');
   assert.equal([...html.matchAll(/<script\b[^>]*\bsrc="\.\/([^"?]+)(?:\?[^"]*)?"[^>]*><\/script>/gi)].filter(m=>m[1]===name).length,1,name+' loaded once');
   assert.ok(sw.includes("'./"+name+"'"),name+' remains precached');
