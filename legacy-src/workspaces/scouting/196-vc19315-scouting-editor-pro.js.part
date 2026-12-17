@@ -276,6 +276,7 @@
  }
  const TABS={principal:'Principal',zonas:'Zonas',tactica:'Táctica',vinculos:'Vínculos DV',video:'Vídeo'};
  function renderAdvanced(){const panel=getModal()?.querySelector('[data-vc19315-advanced]');if(!panel||!work)return;
+  winRef?.VC_PRECISE_COURT_21718?.assistant?.(winRef,getModal(),work);
   const item=work.draft[work.selected];if(!item){panel.innerHTML='<span>Selecciona un contacto para editar los detalles técnicos.</span>';return;}
   const parsed=parseCode(winRef,item.code,arr(work.original)[item.originIndex]||null,active(winRef));
   if(parsed.error){panel.textContent='Corrige el código para activar los campos técnicos: '+parsed.error;return;}

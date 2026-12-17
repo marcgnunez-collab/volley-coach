@@ -20,7 +20,7 @@ test('migrated classic script bodies retain byte-for-byte source, order and IDs'
   assert.equal(scripts.filter(id=>id===row.id).length,1,row.id);
   if(row.status==='extracted'){
    assert.ok(fs.statSync(path.join(root,row.path)).size>0,row.path);
-   const rev=row.id==='v119-autonomous-pro-script'?'&amp;rev=21.23.5':'';
+   const rev=row.id==='v119-autonomous-pro-script'?'&amp;rev=21.23.8':'';
    assert.ok(html.includes(`src="./${row.path}?v=${row.release||'20.7.43'}${rev}"`),row.id);
   }
  }

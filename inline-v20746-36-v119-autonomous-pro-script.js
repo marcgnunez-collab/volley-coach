@@ -37,6 +37,7 @@ window.v119OpenNewMatch=function(){
   const modal=$('v119-new-match-modal');if(!modal)return;
   $('v119-new-date').value=typeof fechaLocalISO==='function'?fechaLocalISO():new Date().toISOString().slice(0,10);$('v119-new-opponent').value='';$('v119-new-competition').value='';$('v119-new-serving').value='ours';$('v119-new-rotation').value='1';
   const linked=$('v119-new-linked');if(linked){let list=[];try{list=(window.VC_SCOUT_VIDEO_BRIDGE?.getPlannedMatches?.()||[]).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))}catch(_){}linked.innerHTML='<option value="">Sin vincular</option>'+list.map(p=>`<option value="${Number(p.id)||''}">${esc((p.date||'')+' · '+(p.opponent||'Rival')+(p.competition?' · '+p.competition:''))}</option>`).join('')}
+  modal.vcNew?.();
   modal.classList.add('open');setTimeout(()=>$('v119-new-opponent')?.focus(),30);
 };
 window.v119CloseNewMatch=()=>$('v119-new-match-modal')?.classList.remove('open');
@@ -46,6 +47,8 @@ window.v119CreateMatch=function(){
   try{
     const engine=window.VC_SCOUT_VIDEO_BRIDGE;
     if(typeof engine?.createProMatch!=='function')throw new Error('El motor de scouting no está cargado.');
+    const sheet=$('v119-new-match-modal');
+    if(sheet?.vcBeforeCreate&&!sheet.vcBeforeCreate())return;
     const m=engine.createProMatch({
       linkedMatchId:Number($('v119-new-linked')?.value)||null,
       date:$('v119-new-date')?.value||'',opponent,
@@ -56,7 +59,7 @@ window.v119CreateMatch=function(){
     v119CloseNewMatch();
     window.showView?.('scout-workspace-v900',window.botonVista?.('scout-workspace-v900'));
     window.v900SetPhase?.('prepare');renderPicker();
-    setTimeout(()=>window.v119OpenLineup?.(),40);
+    if(sheet?.vcCreated)sheet.vcCreated(m);else setTimeout(()=>window.v119OpenLineup?.(),40);
     return m;
   }catch(err){console.error('V16.0.2.4 create match',err);alert('No se ha podido crear el scouting: '+String(err?.message||err))}
 };
@@ -161,6 +164,7 @@ window.v119OpenLineup=function(){
   const s=(m.sets||[]).find(x=>Number(x.number)===Number(m.currentSet));$('v119-lineup-info').innerHTML=`<span class="ok">Set ${Number(m.currentSet)||1}</span><span>${Number(s?.scoreUs)||0}–${Number(s?.scoreOpponent)||0}</span><span>R${Number(m.rotationNo)||1} vs R${Number(m.opponentRotationNo)||1}</span><span>${m.servingTeam==='ours'?'Saque nuestro':'Saque rival'}</span>`;
   lineupContext={match:m,team:window.VC_SCOUT_VIDEO_BRIDGE?.getTeamId?.(),signature:lineupSignature(m)};
   mountLineupWorkspace(m,pl);
+  $('v119-lineup-modal')?.vcCourt?.(m,pl);
   $('v119-lineup-modal')?.classList.add('open');
 };
 window.v119CloseLineup=()=>{lineupContext=null;$('v119-lineup-modal')?.classList.remove('open');};
@@ -169,6 +173,7 @@ window.v119SaveLineup=function(){
   if(!lineupCurrent())return alert('El equipo o contexto del partido ha cambiado. Vuelve a abrir la alineación.');
   if((m.liveRally?.actions||[]).length&&!confirm('Hay acciones en el rally actual. ¿Quieres cambiar la alineación igualmente?'))return;
   if(!lineupCurrent())return alert('El contexto del partido ha cambiado. Vuelve a abrir la alineación.');
+  if($('v119-lineup-modal')?.vcCheck&&!$('v119-lineup-modal').vcCheck())return;
   const ids=POS.map(pos=>Number($(`v119-own-${pos}`)?.value)||null);
   if(ids.filter(Boolean).length!==6)return alert('Debes asignar exactamente seis jugadores rotacionales.');
   if(new Set(ids).size!==6)return alert('Un mismo jugador no puede ocupar dos posiciones.');

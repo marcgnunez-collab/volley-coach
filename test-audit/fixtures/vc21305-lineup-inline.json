@@ -1,5 +1,25 @@
 [
   {
+    "active": "  modal.vcNew?.();\n  modal.classList.add('open');setTimeout",
+    "original": "  modal.classList.add('open');setTimeout"
+  },
+  {
+    "active": "    const sheet=$('v119-new-match-modal');\n    if(sheet?.vcBeforeCreate&&!sheet.vcBeforeCreate())return;\n    const m=engine.createProMatch({",
+    "original": "    const m=engine.createProMatch({"
+  },
+  {
+    "active": "    if(sheet?.vcCreated)sheet.vcCreated(m);else setTimeout(()=>window.v119OpenLineup?.(),40);",
+    "original": "    setTimeout(()=>window.v119OpenLineup?.(),40);"
+  },
+  {
+    "active": "  mountLineupWorkspace(m,pl);\n  $('v119-lineup-modal')?.vcCourt?.(m,pl);",
+    "original": "  mountLineupWorkspace(m,pl);"
+  },
+  {
+    "active": "  if($('v119-lineup-modal')?.vcCheck&&!$('v119-lineup-modal').vcCheck())return;\n  const ids=POS.map(pos=>Number($(`v119-own-${pos}`)?.value)||null);",
+    "original": "  const ids=POS.map(pos=>Number($(`v119-own-${pos}`)?.value)||null);"
+  },
+  {
     "active": "  if(!lineupCurrent())return alert('El equipo o contexto del partido ha cambiado. Vuelve a abrir la alineación.');\n  if((m.liveRally?.actions||[]).length&&!confirm('Hay acciones en el rally actual. ¿Quieres cambiar la alineación igualmente?'))return;\n  if(!lineupCurrent())return alert('El contexto del partido ha cambiado. Vuelve a abrir la alineación.');",
     "original": "  if((m.liveRally?.actions||[]).length&&!confirm('Hay acciones en el rally actual. ¿Quieres cambiar la alineación igualmente?'))return;"
   },

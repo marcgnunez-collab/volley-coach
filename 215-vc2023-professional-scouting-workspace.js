@@ -276,6 +276,7 @@
  function parseMatchCommand(raw){
   const q=text(raw).toUpperCase(),side=q.startsWith('A')?'opponent':'ours';
   const simple={NOTES:'notes',LINEUP:'lineup',INV:'invert',ROT:'rotate',UPDATE:'update',VER:'verify',STOP:'clock',END:'exit'};
+  if(q==='FORM')return {kind:'lineup'};
   if(Object.hasOwn(simple,q))return {kind:simple[q]};
   if(/^A?LIST$/.test(q))return {kind:'control',side};
   if(/^A?[TS]$/.test(q))return {kind:q.endsWith('S')?'serve':'timeout',side};
@@ -333,6 +334,7 @@
    return {...plan('Colocador '+team+' · #'+c.number+' en '+r.pos.toUpperCase()),target:r};
   }
   if(c.kind==='serve'&&!s.initial)return {error:'Solo puedes asignar el saque antes del primer rally del set.'};
+  if(c.kind==='lineup')return plan('Alineación inicial');
   if(c.kind==='timeout')return plan('Preparar tiempo muerto '+team);
   if(c.kind!=='sub')return plan(KEYBOARD_COMMANDS[q]);
   const target=substitutionTarget(s,c);
@@ -389,6 +391,8 @@
    d.close();status(snapshot.running?'Reloj en pausa · STOP para reanudar':'Reloj reanudado');return true;
   }
   d.close();
+  if(kind==='notes'&&byId('v119-new-match-modal')?.vcNotes)return byId('v119-new-match-modal').vcNotes(m);
+  if(kind==='control'&&byId('v119-new-match-modal')?.vcRoster)return byId('v119-new-match-modal').vcRoster(m,c.side);
   if(kind==='exit')return safeFunction('scoutV6102SaveAndExit');
   if(kind==='report'){
    if(!safeFunction('scoutOpenMatchReport',m.id))return false;

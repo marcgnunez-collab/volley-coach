@@ -1,3 +1,6 @@
+import {installQuickExtensions} from './quick-extensions.mjs';
+import {registerSequence} from '../engine/scout-sequence.mjs';
+import {installMatchSheets} from './match-sheets.mjs';
 import {mountSmartTime} from '../../video/runtime/smart-time-panel.mjs';
 import {verificationRules} from '../engine/rally-verification.mjs';
 import {installSubstitutionSuggestions} from './substitution-suggestion-controller.mjs';
@@ -20,7 +23,15 @@ export function installProConsole(win){
  const match=()=>win.VC_SCOUT_VIDEO_BRIDGE?.getActive?.()||null;
  const teamId=()=>win.VC_SCOUT_VIDEO_BRIDGE?.getTeamId?.()??null;
  const settingsStore=createScoutingSettings(()=>win.localStorage,createSharedScoutingSettings(win));
- win.VC_COMPOUND_PROFILE_2174=Object.freeze({resolve:(m,related,grade)=>{if(m!==match()||!teamId())return undefined;const saved=settingsStore.read(teamId());return saved.error?null:saved.profile.compound[related]?.[grade];},prepareSet:(raw,m,set,parse,rivalRole)=>{if(m!==match()||!teamId())return null;const saved=settingsStore.read(teamId());return prepareAutomaticSet(raw,m,set,{enabled:!saved.error&&saved.profile.automaticSet,players:win.VC_SCOUT_VIDEO_BRIDGE?.getPlayers?.()||[],parse,rivalRole});},registerSet:registerAutomaticSet,linkedGrades:(m,skill)=>{if(m!==match()||!teamId())return null;const saved=settingsStore.read(teamId());return saved.error?null:linkedGradeMap(saved.profile.compound,skill);},verification:(m)=>{if(m!==match()||!teamId())return verificationRules(null);const saved=settingsStore.read(teamId());return verificationRules(saved.error?null:saved.profile.compound);},preserveServeTypeEdit,linkedTypeProposal,replaceServeType});
+ win.VC_COMPOUND_PROFILE_2174=Object.freeze({
+  registerSequence:(raw,m,register,stamp)=>registerSequence(raw,m,{
+   bridge:win.VC_SCOUT_VIDEO_BRIDGE,core:win.VC_SCOUT_CORE,register,stamp,
+   normalize:token=>{
+    const saved=settingsStore.read(teamId());
+    return saved.error?{error:saved.error}:normalizeConfiguredDraft(token,saved.profile.draft,saved.profile.normalization,shorthandActive());
+   }
+  }),
+  resolve:(m,related,grade)=>{if(m!==match()||!teamId())return undefined;const saved=settingsStore.read(teamId());return saved.error?null:saved.profile.compound[related]?.[grade];},prepareSet:(raw,m,set,parse,rivalRole)=>{if(m!==match()||!teamId())return null;const saved=settingsStore.read(teamId());return prepareAutomaticSet(raw,m,set,{enabled:!saved.error&&saved.profile.automaticSet,players:win.VC_SCOUT_VIDEO_BRIDGE?.getPlayers?.()||[],parse,rivalRole});},registerSet:registerAutomaticSet,linkedGrades:(m,skill)=>{if(m!==match()||!teamId())return null;const saved=settingsStore.read(teamId());return saved.error?null:linkedGradeMap(saved.profile.compound,skill);},verification:(m)=>{if(m!==match()||!teamId())return verificationRules(null);const saved=settingsStore.read(teamId());return verificationRules(saved.error?null:saved.profile.compound);},preserveServeTypeEdit,linkedTypeProposal,replaceServeType});
  const shorthandActive=()=>shorthandEnabled&&shorthandTeam===teamId();
  const el=(tag,text='',attrs={})=>{const n=doc.createElement(tag);n.textContent=text;for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
  const button=(text,action,cls='ghost')=>{const b=el('button',text,{type:'button',class:cls});b.addEventListener('click',action);return b;};
@@ -139,11 +150,13 @@ export function installProConsole(win){
   add(doc.querySelector('#scout-match-mode .v112-code-label'),'vc21711-direct-extensions','Extensiones',()=>extensions('v800-code'));
   add(doc.querySelector('#scout-match-mode .v112-code-label'),'vc217-direct-codes','Códigos Pro+',()=>openCodes('v800-code'));
  }
+ installMatchSheets(win);
+ installQuickExtensions(win,extensions);
  installAutomaticServe(win,settingsStore);
  installSubstitutionSuggestions(win,settingsStore);
  // Opt-in normalization happens before the existing handler, never submits itself.
  function expandBeforeNative(input,e){
-  if(!input||!input.value.trim()||e.isComposing)return;
+  if(!input||!input.value.trim()||e.isComposing||/\s/.test(input.value.trim()))return;
   const m=match();if(!m||m.dvImport||m.status==='finished'||win.VC_SCOUT_VIDEO_BRIDGE?.getCurrentSet?.(m)?.finished)return;
   const saved=settingsStore.read(teamId());
   const result=normalizeConfiguredDraft(input.value,saved.profile.draft,saved.profile.normalization,shorthandActive());

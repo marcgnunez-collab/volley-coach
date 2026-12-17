@@ -17,9 +17,9 @@ El prefijo **a** identifica al rival. Se admiten mayúsculas y minúsculas. Intr
 
 | Entrada | Qué hace en VC1 |
 | --- | --- |
-| NOTES | Abre la nota táctica del partido en el editor de eventos. Confirma ahí para guardarla. |
-| LIST · aLIST | Abre Control de partido, enfoca al equipo elegido y muestra sus posiciones iniciales guardadas por set. Un guion indica que falta la posición. |
-| LINEUP | Abre la alineación original para revisarla y guardarla. |
+| NOTES | Abre la ficha del partido activo. En Tiempos y eventos puedes anotar una observación táctica. |
+| LIST · aLIST | Abre la convocatoria local o visitante, con las posiciones registradas por set. |
+| LINEUP · FORM | Abre la alineación original para revisarla y guardarla. |
 | INV · ROT | INV intercambia los equipos en pantalla. ROT alterna la pista horizontal y vertical. Se mantienen los dorsales, el tanteo y el equipo que saca. |
 | UPDATE | Refresca la visualización con el registro activo. Guarda antes las ediciones de contactos. |
 | VER | Abre la verificación de rallies en modo de lectura. |
@@ -39,7 +39,7 @@ Tras registrar **C6.7**, escribe **C7.**. Si la pareja sigue siendo inequívoca 
 
 ## Diferencias pendientes de validar o completar
 
-* NOTES conserva notas como eventos. Falta la ficha editable de datos generales con apertura automática al comenzar. LIST y aLIST permiten consultar posiciones. La edición de plantillas sigue en sus herramientas habituales. La plantilla rival puede ser incompleta.
+* Desde la V21.23.8, consulta la [guía del partido y la convocatoria](scouting-bar.md).
 * La orientación se mantiene durante la sesión del partido y se alterna entre sets. En el desempate usa INV al cambiar de campo. Se debe comprobar la correspondencia de las teclas de punto izquierda y derecha en el §4.8.
 * UPDATE no guarda borradores. VER no corrige automáticamente. Los cambios de colocador se conservan como eventos. Queda pendiente su representación como líneas de la lista de códigos y la solicitud de colocador tras un doble cambio.
 * Los tiempos y cambios requieren una segunda confirmación. **C6.7 3.2** se rechaza sin registrar ninguna de las dos operaciones. El §4.9 cubrirá los cambios dobles. END usa el archivo de VC1, sin el diálogo de nombre de fichero con prefijo & de DV4.

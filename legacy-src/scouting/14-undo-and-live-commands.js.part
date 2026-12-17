@@ -396,7 +396,8 @@ window.v857AddCode=function(){
     }
 
     const m=v857SelectedMatch();
-    const result=v857RegisterRaw(raw,m);
+    // §4.7. Pass the original registration and timestamp ports, including compound handling.
+    const result=window.VC_COMPOUND_PROFILE_2174?.registerSequence?.(raw,m,v857RegisterRaw,v857StampVideo)??v857RegisterRaw(raw,m);
     if(!result.ok){
       if(result.clearDraft&&input){input.value='';const video=document.getElementById('v113-video-code');if(video&&String(video.value).trim()===raw.trim())video.value='';}
       v857CodeStatus('✕ '+result.error,'bad');

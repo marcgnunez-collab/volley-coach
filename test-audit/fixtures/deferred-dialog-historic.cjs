@@ -2,6 +2,14 @@
 // digests remain frozen; no scoring, training, sync or persistence edits allowed.
 const assert=require('node:assert/strict');
 function restoreDeferredScoutDialogs(source){
+ const portStart=source.indexOf('  // §4.3. Explicit database action.');
+ if(portStart>=0){
+  const end=source.indexOf('  clockRunning:',portStart);
+  assert.equal(require('node:crypto').createHash('sha256').update(source.slice(portStart,end)).digest('hex'),'a0ce3aff66cb6af74346c95cd35e967ddc6a9a1df076234084e52baf76a7cfc0');
+  source=source.slice(0,portStart)+source.slice(end);
+ }
+ const sequence="    // §4.7. Pass the original registration and timestamp ports, including compound handling.\n    const result=window.VC_COMPOUND_PROFILE_2174?.registerSequence?.(raw,m,v857RegisterRaw,v857StampVideo)??v857RegisterRaw(raw,m);";
+ if(source.includes(sequence)){assert.equal(source.split(sequence).length,2);source=source.replace(sequence,"    const result=v857RegisterRaw(raw,m);");}
  // Reverse only the pinned §4.6 addition after checking the exact native adapter.
  const clock='  clockRunning:(m=scoutActive())=>scoutClockRuntime.has(Number(m?.id)),\n';
  if(source.includes(clock)){

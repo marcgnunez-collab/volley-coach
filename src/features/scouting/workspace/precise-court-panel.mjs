@@ -1,3 +1,4 @@
+import {mountHistoricalAssistant} from './historical-assistant.mjs';
 import {boardPoint,boardPosition,courtPoint,pointToken,preciseZones,preparePreciseEdit,validatePreciseDraft} from '../engine/precise-court.mjs';
 /** Extends the protected historical editor; only stages per-row draft fields. */
 export function installPreciseCourt(win){
@@ -51,5 +52,19 @@ export function installPreciseCourt(win){
   svg.addEventListener('click',event=>{event.stopPropagation();if(!current()){status.textContent='El contacto ha cambiado. Selecciona de nuevo la acción.';return;}const r=svg.getBoundingClientRect();if(!r.width||!r.height)return;const p=fromDisplay((event.clientX-r.left)/r.width,(event.clientY-r.top)/r.height);if(!p)return;const key=event.ctrlKey&&old.skill==='A'?'deviation':mode;points[key]=p;if(key==='start')mode='end';render();});
   details.append(label,code,help,controls,table,status,actions);court.append(top,svg,bottom);body.append(details,court);root.append(title,body);host.append(root);render();
  }
- win.VC_PRECISE_COURT_21718=Object.freeze({mount,validate:validatePreciseDraft});
+ function trace(host,a){
+  if(!a)return;
+  const other=a.team==='ours'?'opponent':'ours';
+  const points=[boardPosition(a.team,a.startCoordinate),boardPosition(a.deviationCoordinate?.team,a.deviationCoordinate),boardPosition(other,a.endCoordinate)];
+  const path=points[0]&&points[2]?points.filter(Boolean):[boardPosition(a.team,a.contactCoordinate)].filter(Boolean);
+  if(!path.length)return;
+  const ns='http://www.w3.org/2000/svg',svg=d.createElementNS(ns,'svg');
+  svg.setAttribute('viewBox','0 0 100 200');svg.setAttribute('preserveAspectRatio','none');
+  // The compact sheet shows the home team above the net.
+  const xy=path.map(({u,v})=>[(1-u)*100,(1-v)*200]);
+  const line=d.createElementNS(ns,'polyline');line.setAttribute('points',xy.join(' '));line.setAttribute('fill','none');line.setAttribute('stroke','#080810');line.setAttribute('stroke-width','3');svg.append(line);
+  for(const [x,y] of xy){const c=d.createElementNS(ns,'circle');c.setAttribute('cx',x);c.setAttribute('cy',y);c.setAttribute('r','4');c.setAttribute('fill','#ffe15c');c.setAttribute('stroke','#000');svg.append(c);}
+  host.append(svg);
+ }
+ win.VC_PRECISE_COURT_21718=Object.freeze({mount,trace,assistant:mountHistoricalAssistant,validate:validatePreciseDraft});
 }

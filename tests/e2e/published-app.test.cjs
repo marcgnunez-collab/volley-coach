@@ -211,7 +211,7 @@ test('published app: create match, register a real quick code, award and undo a 
   const action=await evaluate(state);assert.ok(action.code,'Native parser must retain the recorded code');
   await evaluate(`document.querySelector('#vc212-court-tabs button[data-studio-court="codes"]').click();true`);
   await until(`document.querySelectorAll('#vc212-code-list .vc212-code-row').length===1`);
-  assert.equal(await evaluate(`document.querySelectorAll('.vc2173-code-columns>span').length===6&&document.querySelector('.vc212-code-row')?.children.length===6`),true,'Professional code table contains six columns');
+  assert.equal(await evaluate(`[...document.querySelectorAll('.vc2173-code-columns>span')].map(x=>x.textContent).join(' ')==='Código ps rd S *z az Timecode F Tiempo'&&document.querySelector('.vc212-code-row')?.children.length===9`),true,'Professional code table contains code, context and time columns');
   assert.equal(await evaluate(`(()=>{const row=document.querySelector('#vc212-code-list .vc212-code-row');row.click();return row.getAttribute('aria-pressed')==='true'&&!!document.getElementById('vc212-code-detail').textContent;})()`),true);
   assert.equal(await evaluate(`(()=>{const input=document.getElementById('vc212-code-search');input.value='NO_SUCH_CONTACT';input.dispatchEvent(new Event('input',{bubbles:true}));const empty=document.querySelectorAll('#vc212-code-list .vc212-code-row').length===0;input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));return empty&&document.querySelectorAll('#vc212-code-list .vc212-code-row').length===1;})()`),true);
   assert.deepEqual(await evaluate(state),action,'Code list filters and selection must not modify match state');
@@ -323,10 +323,10 @@ test('VC1 §4.6 · real command dialog, service, setter, court and substitution 
   assert.equal(await ev(`B.getActive().baseLineup.ours.p6`),9006);
   assert.equal(await ev(`v120SaveChange();v120CloseChanges();prepare('C7.')`),'C7.6');
   assert.equal(await ev(`el('vc219-keyboard').close();sendCommand('aT')&&el('v120-event-type').value`),'timeout_opponent');
-  assert.equal(await ev(`v120CloseEvent();sendCommand('NOTES')&&el('v120-event-type').value`),'note');
-  assert.equal(await ev(`v120CloseEvent();sendCommand('LIST')&&document.querySelector('.vc219-starts').textContent.includes('Jugador 6')`),true);
-  assert.equal(await ev(`el('vc218-control').close();sendCommand('aLIST')&&document.querySelector('.vc219-starts').textContent.includes('#10')`),true);
-  assert.equal(await ev(`el('vc218-control').close();sendCommand('REPORT1')&&document.querySelector('[name=vc21170-scope]:checked').value`),'sets');
+  assert.equal(await ev(`v120CloseEvent();sendCommand('NOTES')&&el('v119-new-match-modal').classList.contains('open')&&!!el('v119-new-opponent').value`),true);
+  assert.equal(await ev(`v119CloseNewMatch();sendCommand('LIST')&&el('vc-match-roster').open&&document.querySelector('.vc-roster-list').textContent.includes('Jugador 6')`),true);
+  assert.equal(await ev(`el('vc-match-roster').close();sendCommand('aLIST')&&el('vc-match-roster').open&&document.querySelector('.vc-roster-list').textContent.includes('10')`),true);
+  assert.equal(await ev(`el('vc-match-roster').close();sendCommand('REPORT1')&&document.querySelector('[name=vc21170-scope]:checked').value`),'sets');
   assert.equal(await ev(`el('vc21170-match-report').close();sendCommand('VER')&&el('vc220-audit').open`),true);
   assert.equal(await ev(`el('vc220-audit').close();sendCommand('LINEUP')&&el('v119-lineup-modal').classList.contains('open')`),true);
   await ev(`v119CloseLineup();prepare('P2');B.getActive().servingTeam='ours';el('vc219-command-form').requestSubmit();true`);
@@ -346,5 +346,71 @@ test('VC1 §4.6 · real command dialog, service, setter, court and substitution 
   assert.deepEqual(await ev(`(()=>{const m=VC_SCOUT_VIDEO_BRIDGE.getMatches().find(x=>x.id===${id});
    return [m.status,m.rotationNo,m.opponentRotationNo,m.baseLineup.ours.p6,m.events.filter(e=>e.type==='note'&&e.action==='setter').map(e=>e.code),m.events.filter(e=>e.type==='substitution').length,m.sets[0].rallies.length]})()`),
    ['live',5,4,9007,['P5','aP10'],1,0]);
+ }finally{browser?.close();server?.close();}
+});
+
+test('VC1 §§4.2–4.7 · match sheet, roster, lineup, keyboard, historical edit and local recovery',{timeout:150000},async()=>{
+ let server,browser;
+ try{
+  server=await serve(site);browser=await launch();
+  const {evaluate:ev,command,until}=browser;
+  await command('Emulation.setDeviceMetricsOverride',{width:1440,height:920,deviceScaleFactor:1,mobile:false});
+  await command('Page.navigate',{url:server.url});await until(ready);
+  await ev(`(()=>{
+   window.B=VC_SCOUT_VIDEO_BRIDGE;window.el=id=>document.getElementById(id);
+   window.q=s=>document.querySelector(s);
+   jugadoresEquipo.splice(0,jugadoresEquipo.length,...Array.from({length:8},(_,i)=>({id:9001+i,number:i+1,name:'Jugador '+(i+1),position:'Receptor'})));
+   v119OpenNewMatch();el('v119-new-opponent').value='Costa Verde';q('[data-sheet=city]').value='Granollers';
+   el('v119-new-serving').value='opponent';q('#v119-new-match-modal .primary').click();return true;
+  })()`);
+  await until("el('vc-match-roster')?.open");
+  const id=await ev(`(()=>{
+   const dlg=el('vc-match-roster');
+   dlg.querySelector('footer [data-side="opponent"]').click();
+   for(const n of [10,11,12,13,14,15]){
+    dlg.querySelector('.vc-roster-tools button').click();
+    dlg.querySelector('[data-sheet=number]').value=String(n);
+    dlg.querySelector('[data-sheet=first]').value='Rival '+n;
+    dlg.querySelector('.vc-roster-fields .vc-yes').click();
+   }
+   dlg.querySelector('footer .vc-yes').click();v11Navigate('match');vc52SetMode('video');VC_DV_LAYOUT_20241.setElite(true);
+   return B.getActive().id;
+  })()`);
+  await until("el('vc-start-lineup')&&B.getActive().scoutSheet.rosters.opponent.length===6");
+  assert.equal(await ev(`(()=>{
+   el('vc-start-lineup').click();
+   for(const side of ['ours','opponent'])for(let i=1;i<=6;i++)
+    q('[data-side="'+side+'"][data-shirt="'+(side==='ours'?i:i+9)+'"]').click();
+   return v119SaveLineup();
+  })()`),true);
+  await until("el('vc2171-dual-court')?.querySelectorAll('button').length===12");
+  assert.deepEqual(await ev(`(()=>{
+   const input=el('v113-video-code');input.focus();input.value='10.5/ 2#37';input.dispatchEvent(new Event('input',{bubbles:true}));
+   input.setSelectionRange(input.value.length,input.value.length);
+   window.fire=(key,ctrlKey=false)=>document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key,ctrlKey,bubbles:true,cancelable:true}));
+   fire(' ',true);for(const k of 'H0X')fire(k);
+   return [input.value,input.hasAttribute('data-vc-coloured'),B.getActive().liveRally.actions.length];
+  })()`),['10.5/ 2#37H0X',true,0]);
+  await ev("fire('Enter');true");await until("B.getActive().liveRally.actions.length===3");
+  assert.equal(await ev("B.getCurrentSet(B.getActive()).scoreUs"),0);
+  await ev("v121AwardPoint('ours');true");
+  await until("B.getCurrentSet(B.getActive()).scoreUs===1&&q('.vc212-code-row:last-of-type')");
+  const time=await ev("B.getActive().sets[0].rallies[0].actions[2].scoutMs");
+  await ev(`q('.vc212-code-row:last-of-type').click();el('vc-code-court').click();el('vc214-edit-contact').click();true`);
+  await until("q('.vc-edit-wizards button:last-child')&&!el('vc19315-modal').hidden");
+  assert.equal(await ev(`(()=>{
+   q('.vc-edit-wizards button:last-child').click();
+   const select=q('.vc-wizard-options select:nth-child(2)');select.value='2';select.dispatchEvent(new Event('change'));
+   q('#vc-history-wizard footer button:nth-child(2)').click();
+   q('[data-vc19315-cmd="save"]').click();return q('.vc-small-court').querySelectorAll('b').length;
+  })()`),12);
+  await until("el('vc19315-modal').hidden&&!scoutV902PerformanceDiagnostics().commitBusy");
+  assert.equal(await ev("scoutV902Flush()"),true);
+  const old=await ev('performance.timeOrigin');
+  await command('Page.reload',{ignoreCache:true});await until(`performance.timeOrigin!==${old}&&(${ready})`);
+  await until(`VC_SCOUT_VIDEO_BRIDGE.getMatches().some(m=>m.id===${id})`);
+  assert.deepEqual(await ev(`(()=>{const m=VC_SCOUT_VIDEO_BRIDGE.getMatches().find(x=>x.id===${id}),set=m.sets[0],actions=set.rallies[0].actions;
+   return [m.scoutSheet.city,m.scoutSheet.rosters.opponent.length,set.scoreUs,actions.length,actions[2].dvInputCode,actions[2].scoutMs]})()`),
+   ['Granollers',6,1,3,'*02AH#~~~37~H2X',time]);
  }finally{browser?.close();server?.close();}
 });

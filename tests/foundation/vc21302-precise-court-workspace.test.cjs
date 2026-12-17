@@ -6,7 +6,9 @@ const {STYLE_SOURCES}=require('../../scripts/publication-policy.mjs');
 const styles=[...readIndexHtml(process.cwd()).matchAll(/<link\b[^>]*rel="stylesheet"[^>]*href="\.\/([^"?]+)\?[^\"]*"/g)].map(m=>fs.readFileSync(STYLE_SOURCES[m[1]],'utf8'));
 async function mount(b){
  const engine=fs.readFileSync('src/features/scouting/engine/precise-court.mjs','utf8').replace(/\bexport function /g,'function ');
- const panel=fs.readFileSync('src/features/scouting/workspace/precise-court-panel.mjs','utf8').replace(/^import[^\n]*\n/,'').replace(/\bexport function /g,'function ');
+ const panel=['engine/code-extensions','workspace/historical-assistant','workspace/precise-court-panel'].map(name=>
+  fs.readFileSync('src/features/scouting/'+name+'.mjs','utf8').replace(/^import[^\n]*\n/gm,'').replace(/\bexport function /g,'function ')
+ ).join('\n');
  await b.command('Emulation.setDeviceMetricsOverride',{width:1200,height:850,deviceScaleFactor:1,mobile:false});
  await b.evaluate(`(()=>{document.body.className='v11-shell vc-design-v1';document.body.innerHTML='<div id="vc19315-modal" class="vc19315-modal"><div class="vc19315-dialog"><header><h2>VC1 · Editor asistido</h2></header><div class="vc19315-body"><div class="vc19315-advanced" id="host"></div></div></div></div>';for(const css of ${JSON.stringify(styles)}){const s=document.createElement('style');s.textContent=css;document.head.append(s)}
  ${engine}\n${panel}\nconst old={id:21,team:'opponent',skill:'A',code:'a07AH#~~~41B',evaluation:'#',startZone:'4',endZone:'1B',videoExactTime:23};const work={original:[old,{...old,id:22}],draft:[{originIndex:0,originId:21,code:old.code,advanced:{}},{originIndex:1,originId:22,code:old.code,advanced:{}}],selected:0};installPreciseCourt(window);VC_PRECISE_COURT_21718.mount(document.getElementById('host'),work);window.fixture={old,work,click:(u,v,ctrlKey=false)=>{const s=document.querySelector('[data-vc-precise-board]'),r=s.getBoundingClientRect();s.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:r.left+u*r.width,clientY:r.top+v*r.height,ctrlKey}))},pos:(p)=>boardPosition(p.team,p)};return true})()`);

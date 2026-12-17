@@ -11,7 +11,7 @@ test('all 29 remaining classic body scripts were extracted with the original con
  const rows=manifest.scripts.filter(r=>r.release==='20.7.46');
  assert.deepEqual(rows.map(r=>r.order),[5,6,7,8,9,11,13,15,19,22,23,24,25,28,29,30,31,32,33,34,35,36,37,38,41,42,43,50,51]);
  for(const row of rows){
-  const rev=row.id==='v119-autonomous-pro-script'?'&amp;rev=21.23.5':'';
+  const rev=row.id==='v119-autonomous-pro-script'?'&amp;rev=21.23.8':'';
   const tag=`<script id="${row.id}" src="./${row.path}?v=20.7.46${rev}"></script>`;
   assert.ok(html.indexOf(tag)>html.indexOf('</head>'),row.id);
   assert.ok(sw.includes(`'./${row.path}'`),row.path);

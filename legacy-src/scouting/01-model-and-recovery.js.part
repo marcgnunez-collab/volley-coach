@@ -486,6 +486,39 @@ window.VC_SCOUT_VIDEO_BRIDGE={
   getTeamId:()=>String(equipoActivo||'equipo'),
   getPlayers:()=>scoutClone(jugadoresEquipo||[]),
   elapsedMs:(m=scoutActive())=>scoutElapsed(m),
+  // §4.3. Explicit database action. Omitted players remain in their club.
+  rivalTeams:()=>scoutClone(scoutV6100Profiles()),
+  syncRoster:(side,rows)=>{
+    const m=scoutActive();
+    if(!m||m.dvImport||m.status!=='live'||m.sets.some(s=>s.rallies?.length)||m.liveRally?.actions?.length||
+      !['ours','opponent'].includes(side)||!Array.isArray(rows)||!rows.length||
+      rows.some(p=>!/^\d{1,2}$/.test(p.number)||Number(p.number)<1||!String(p.name||'').trim())||
+      new Set(rows.map(p=>Number(p.number))).size!==rows.length)return null;
+    if(side==='ours'){
+      const db=jugadoresEquipo.slice(),saved=[];
+      let id=Date.now();
+      for(const row of rows){
+        const i=db.findIndex(p=>row.id&&String(p.id)===String(row.id));
+        if((row.id&&i<0)||db.some((p,n)=>n!==i&&Number(p.number)===Number(row.number)))return null;
+        while(db.some(p=>Number(p.id)===id))id++;
+        const old=db[i]||{},position=row.role||old.position||'Receptor';
+        const player={...old,id:i<0?id++:old.id,name:row.name,number:row.number,position,
+          positions:[position,...scoutArr(old.positions).filter(x=>x!==position&&x!==old.position)]};
+        if(i<0)db.push(player);else db[i]=player;
+        saved.push({...row,id:player.id});
+      }
+      jugadoresEquipo.splice(0,jugadoresEquipo.length,...db);ppSave();return saved;
+    }
+    const profiles=scoutV6100Profiles(),key=scoutV6100Key(m.opponent),index=profiles.findIndex(p=>p.key===key);
+    const players=scoutClone(profiles[index]?.players||[]);
+    for(const row of rows){
+      const ix=players.findIndex(p=>Number(p.number)===Number(row.number));
+      const player={...(players[ix]||{}),name:row.name,number:row.number,role:row.role};
+      if(ix>=0)players[ix]=player;else players.push(player);
+    }
+    profiles[index<0?profiles.length:index]={key,name:m.opponent,players,updatedAt:scoutNow()};
+    scoutV6100PersistTeam();return rows;
+  },
   clockRunning:(m=scoutActive())=>scoutClockRuntime.has(Number(m?.id)),
   resumeClock:(m=scoutActive())=>scoutClockResume(m),
   pauseClock:(m=scoutActive())=>scoutClockPause(m),
