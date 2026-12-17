@@ -1,5 +1,45 @@
 [
   {
+    "active": "if(cmd==='insert-before'&&!work.draft[work.selected]){note('Selecciona el contacto antes del cual quieres insertar.',true);return;}const index=cmd==='insert-before'?work.selected:work.draft.length;",
+    "original": "const index=cmd==='insert-before'&&work.draft[work.selected]?work.selected:work.draft.length;"
+  },
+  {
+    "active": "  modal.querySelector('[data-vc19315-cmd=\"save\"]')?.removeAttribute('disabled');const newCode=modal.querySelector('[data-vc19315-new]');if(newCode)newCode.value='';",
+    "original": "  modal.querySelector('[data-vc19315-cmd=\"save\"]')?.removeAttribute('disabled');"
+  },
+  {
+    "active": "  const insert=modal.querySelector('[data-vc19315-cmd=\"insert-before\"]');if(insert)insert.disabled=!work.draft[work.selected];\n  renderAdvanced();\n }\n const TABS",
+    "original": "  renderAdvanced();\n }\n const TABS"
+  },
+  {
+    "active": "work={activeTab:'principal',teamId:win?.VC_SCOUT_VIDEO_BRIDGE?.getTeamId?.(),ref,initialSignature:",
+    "original": "work={activeTab:'principal',ref,initialSignature:"
+  },
+  {
+    "active": "if(!work||!m||!same(m.id,work.ref.matchId)||winRef?.VC_SCOUT_VIDEO_BRIDGE?.getTeamId?.()!==work.teamId)return",
+    "original": "if(!work||!m||!same(m.id,work.ref.matchId))return"
+  },
+  {
+    "active": "node.querySelector(work?.insertBefore?'[data-vc19315-cmd=\"insert-before\"]':'[data-vc19315-cmd=\"add\"]')?.click();",
+    "original": "node.querySelector('[data-vc19315-cmd=\"add\"]')?.click();"
+  },
+  {
+    "active": "<button type=\"button\" data-vc19315-cmd=\"add\">Añadir al final</button><button type=\"button\" data-vc19315-cmd=\"insert-before\">Insertar antes</button>",
+    "original": "<button type=\"button\" data-vc19315-cmd=\"add\">Añadir</button>"
+  },
+  {
+    "active": "  if(cmd==='add'||cmd==='insert-before'){const cur=getCurrent();if(cur.error){note(cur.error,true);return;}const input=getModal().querySelector('[data-vc19315-new]'),code=str(input?.value);if(!code)return;const result=parseCode(winRef,code,null,cur.match);if(result.error){note(result.error,true);return;}\n   const index=cmd==='insert-before'&&work.draft[work.selected]?work.selected:work.draft.length;const id=newActionId(work.draft,Date.now()+Math.floor(Math.random()*1000));work.draft.splice(index,0,{originIndex:null,originId:null,newId:id,createdAt:new Date().toISOString(),code,advanced:{},videoMark:null});work.selected=index;work.insertBefore=false;work.vc19316Mode=null;input.value='';renderRows();note('Acción añadida al borrador, sin marca de tiempo inventada.');return;}",
+    "original": "  if(cmd==='add'){const input=getModal().querySelector('[data-vc19315-new]'),code=str(input?.value);if(!code)return;const result=parseCode(winRef,code,null,active(winRef));if(result.error){note(result.error,true);return;}\n   const id=newActionId(work.draft,Date.now()+Math.floor(Math.random()*1000));work.draft.push({originIndex:null,originId:null,newId:id,createdAt:new Date().toISOString(),code,advanced:{},videoMark:null});work.selected=work.draft.length-1;work.vc19316Mode=null;input.value='';renderRows();note('Acción añadida al borrador, sin marca de tiempo inventada.');return;}"
+  },
+  {
+    "active": "  const result=open(win,match,projected,key,action.team==='opponent'?'opponent':'ours');\n  if(result.ok&&intent==='insert'){work.insertBefore=true;getModal()?.querySelector('[data-vc19315-new]')?.focus();note('Introduce el código y pulsa Insertar antes para preparar el nuevo contacto.');}\n  if(result.ok&&intent==='delete'){getModal()?.querySelector(`[data-vc19315-cmd=\"delete\"][data-index=\"${ai}\"]`)?.focus();note('Revisa el contacto y utiliza Quitar acción; guarda para confirmar.');}\n  return result;",
+    "original": "  return open(win,match,projected,key,action.team==='opponent'?'opponent':'ours');"
+  },
+  {
+    "active": "function openNative(win,match,setIndex,rallyIndex,actionIndex=0,intent){",
+    "original": "function openNative(win,match,setIndex,rallyIndex,actionIndex=0){"
+  },
+  {
     "active": "   if(old?.deviationCoordinate&&!item.preciseCourt&&['team','skill','startZone','endZone','contactZone','endCone','locationMode'].some(k=>next[k]!==old[k]))return {error:'Acción '+(i+1)+': retira primero el desvío en Coordenadas precisas y guarda antes de cambiar las zonas o el fundamento.'};\n   if(item.preciseCourt){\n    const result=win?.VC_PRECISE_COURT_21718?.validate?.(old,item,next);\n    if(!result?.action)return {error:'Acción '+(i+1)+': '+(result?.error||'Editor de coordenadas no disponible.')};next=result.action;\n   }\n   if(ids.has(String(next.id)))",
     "original": "   if(ids.has(String(next.id)))"
   },
