@@ -273,3 +273,78 @@ test('published app: create match, register a real quick code, award and undo a 
   const alerts=browser.events.filter(e=>e.method==='Page.javascriptDialogOpening'&&e.params.type==='alert').map(e=>e.params.message);assert.deepEqual(alerts,[],'Unexpected application alert');
  }finally{browser?.close();server?.close();}
 });
+
+test('VC1 §4.6 · real command dialog, service, setter, court and substitution editor',{timeout:150000},async()=>{
+ let server,browser;
+ try{
+  server=await serve(site);browser=await launch();
+  const {evaluate:ev,command,until}=browser;
+  await command('Emulation.setDeviceMetricsOverride',{width:1440,height:920,deviceScaleFactor:1,mobile:false});
+  await command('Page.navigate',{url:server.url});await until(ready);
+  await ev(`(()=>{
+   window.B=VC_SCOUT_VIDEO_BRIDGE;window.el=id=>document.getElementById(id);
+   jugadoresEquipo.splice(0,jugadoresEquipo.length,...Array.from({length:8},(_,i)=>({id:9001+i,number:i+1,name:'Jugador '+(i+1),position:'Receptor'})));
+   B.createProMatch({opponent:'Visitante',servingTeam:'opponent',rotationNo:1});
+   const six=fn=>Object.fromEntries(Array.from({length:6},(_,i)=>['p'+(i+1),fn(i)]));
+   B.saveProLineup({ours:six(i=>9001+i),opponent:six(i=>'#'+(7+i)),rotationNo:1,opponentRotationNo:1,liberoAuto:false});
+   window.MatchState?.sync?.('fixture');B.render();v11Navigate('match');vc52SetMode('video');VC_DV_LAYOUT_20241.setElite(true);
+   window.press=(id,key)=>el(id).dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}));
+   window.prepare=code=>{
+    const bar=el('v113-video-code');bar.focus();press(bar.id,'Escape');
+    if(!el('vc219-keyboard')?.open)throw Error('Esc did not open command window');
+    const field=el('vc219-command');field.value=code;
+    field.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText'}));
+    return field.value;
+   };
+   window.sendCommand=code=>{prepare(code);el('vc219-command-form').requestSubmit();return !el('vc219-keyboard').open;};
+   return true;
+  })()`);
+  await until(`el('vc2171-dual-court')?.querySelectorAll('button').length===12`);
+  assert.equal(await ev(`el('vc212-code-search').focus();press('vc212-code-search','Escape');document.activeElement.id`),'v113-video-code');
+  assert.equal(await ev(`el('v113-video-code').value='5SH+16';prepare('L')`),'LIST');
+  assert.equal(await ev(`press('vc219-command','ArrowDown');el('vc219-suggestions').children.length`),19);
+  assert.equal(await ev(`press('vc219-command','Escape');press('vc219-command','Escape');el('v113-video-code').value`),'5SH+16');
+  await ev(`el('v113-video-code').value='';true`);
+  assert.equal(await ev(`sendCommand('S')&&B.getActive().servingTeam==='ours'&&B.clockRunning()`),true);
+  assert.equal(await ev(`sendCommand('aS')&&B.getActive().servingTeam==='opponent'`),true);
+  assert.equal(await ev(`sendCommand('P5')&&sendCommand('aP10')`),true);
+  assert.deepEqual(await ev(`[B.getActive().rotationNo,B.getActive().opponentRotationNo,B.getActive().events.at(-1).code]`),[5,4,'aP10']);
+  assert.equal(await ev(`sendCommand('STOP')&&!B.clockRunning()&&sendCommand('STOP')&&B.clockRunning()`),true);
+  assert.equal(await ev(`sendCommand('INV')&&sendCommand('ROT')&&sendCommand('UPDATE')`),true);
+  const court=await ev(`(()=>{const c=el('vc2171-dual-court'),left=c.firstElementChild,right=c.lastElementChild;
+    const rect=n=>n.getBoundingClientRect();return [rect(left).right<=rect(right).left,left.firstChild.dataset.side,right.firstChild.dataset.side,
+    [...c.querySelectorAll('button')].every(b=>rect(b).height>10&&rect(b).bottom<=rect(c).bottom+1)];})()`);
+  assert.deepEqual(court,[true,'opponent','ours',true]);
+  assert.equal(await ev(`el('vc2171-dual-court').querySelector('[data-side=opponent][data-position=p3]').click();el('v120-change-team').value+' '+el('v120-change-position').value`),'opponent p3');
+  await ev('v120CloseChanges();true');
+  assert.equal(await ev(`sendCommand('C6.7 3.2')`),false);
+  assert.equal(await ev(`el('vc219-keyboard').close();sendCommand('C6.7')`),true);
+  assert.match(await ev(`document.querySelector('[data-vc-sub-proposal]').textContent`),/Jugador 6.*Jugador 7/);
+  assert.equal(await ev(`B.getActive().baseLineup.ours.p6`),9006);
+  assert.equal(await ev(`v120SaveChange();v120CloseChanges();prepare('C7.')`),'C7.6');
+  assert.equal(await ev(`el('vc219-keyboard').close();sendCommand('aT')&&el('v120-event-type').value`),'timeout_opponent');
+  assert.equal(await ev(`v120CloseEvent();sendCommand('NOTES')&&el('v120-event-type').value`),'note');
+  assert.equal(await ev(`v120CloseEvent();sendCommand('LIST')&&document.querySelector('.vc219-starts').textContent.includes('Jugador 6')`),true);
+  assert.equal(await ev(`el('vc218-control').close();sendCommand('aLIST')&&document.querySelector('.vc219-starts').textContent.includes('#10')`),true);
+  assert.equal(await ev(`el('vc218-control').close();sendCommand('REPORT1')&&document.querySelector('[name=vc21170-scope]:checked').value`),'sets');
+  assert.equal(await ev(`el('vc21170-match-report').close();sendCommand('VER')&&el('vc220-audit').open`),true);
+  assert.equal(await ev(`el('vc220-audit').close();sendCommand('LINEUP')&&el('v119-lineup-modal').classList.contains('open')`),true);
+  await ev(`v119CloseLineup();prepare('P2');B.getActive().servingTeam='ours';el('vc219-command-form').requestSubmit();true`);
+  assert.match(await ev(`el('vc219-message').textContent`),/cambiado/);
+  assert.deepEqual(await ev(`[B.getActive().rotationNo,B.getActive().events.filter(e=>e.type==='substitution').length,B.getActive().sets[0].rallies.length]`),[5,1,0]);
+  await command('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:false});
+  assert.equal(await ev(`press('vc219-command','ArrowDown');el('vc219-keyboard').scrollWidth<=el('vc219-keyboard').clientWidth+1`),true);
+  assert.equal(await ev(`el('vc219-keyboard').close();window.confirm=()=>false;!sendCommand('END')&&!!B.getActive()`),true);
+  const id=await ev('B.getActive().id');
+  await ev(`el('vc219-keyboard').close();window.confirm=()=>true;sendCommand('END')`);
+  await until('!B.getActive()');
+  await until('!window.scoutV902PerformanceDiagnostics().commitBusy');
+  assert.equal(await ev('window.scoutV902Flush()'),true);
+  const old=await ev('performance.timeOrigin');
+  await command('Page.reload',{ignoreCache:true});await until(`performance.timeOrigin!==${old}&&(${ready})`);
+  await until(`VC_SCOUT_VIDEO_BRIDGE.getMatches().some(m=>m.id===${id})`);
+  assert.deepEqual(await ev(`(()=>{const m=VC_SCOUT_VIDEO_BRIDGE.getMatches().find(x=>x.id===${id});
+   return [m.status,m.rotationNo,m.opponentRotationNo,m.baseLineup.ours.p6,m.events.filter(e=>e.type==='note'&&e.action==='setter').map(e=>e.code),m.events.filter(e=>e.type==='substitution').length,m.sets[0].rallies.length]})()`),
+   ['live',5,4,9007,['P5','aP10'],1,0]);
+ }finally{browser?.close();server?.close();}
+});

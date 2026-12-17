@@ -486,6 +486,7 @@ window.VC_SCOUT_VIDEO_BRIDGE={
   getTeamId:()=>String(equipoActivo||'equipo'),
   getPlayers:()=>scoutClone(jugadoresEquipo||[]),
   elapsedMs:(m=scoutActive())=>scoutElapsed(m),
+  clockRunning:(m=scoutActive())=>scoutClockRuntime.has(Number(m?.id)),
   resumeClock:(m=scoutActive())=>scoutClockResume(m),
   pauseClock:(m=scoutActive())=>scoutClockPause(m),
   replaceMatches:(list,activeId=scoutSession.scoutingActiveId)=>{

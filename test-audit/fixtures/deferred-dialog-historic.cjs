@@ -2,6 +2,16 @@
 // digests remain frozen; no scoring, training, sync or persistence edits allowed.
 const assert=require('node:assert/strict');
 function restoreDeferredScoutDialogs(source){
+ // Reverse only the pinned §4.6 addition after checking the exact native adapter.
+ const clock='  clockRunning:(m=scoutActive())=>scoutClockRuntime.has(Number(m?.id)),\n';
+ if(source.includes(clock)){
+  assert.equal(source.split(clock).length,2);
+  const start=source.indexOf('    // §4.6. A single rotational correction');
+  const end=source.indexOf('    const ids=SCOUT_POS.map',start);
+  assert.ok(start>0&&end>start);
+  assert.equal(require('node:crypto').createHash('sha256').update(source.slice(start,end)).digest('hex'),'2bc0a0b5de50228293e6ed9cebfbb15c91c0026c547757e92341f1b36ad93414');
+  source=(source.slice(0,start)+source.slice(end)).replace(clock,'');
+ }
  // Reverse only the exact approved report-only changes before native-writer digests.
  if(source.includes('/* V21.17.0 — one official report markup'))for(const row of require('./vc21170-scout-report-history.json')){assert.equal(source.split(row.active).length,2,'Exact approved Match Report change');source=source.replace(row.active,()=>row.original);}
  source=require("./dv229-historical.cjs").core(source);

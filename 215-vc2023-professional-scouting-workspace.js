@@ -218,7 +218,7 @@
     role:isLib?'Líbero':side==='ours'&&id===base?text(m?.lineupRoles?.ours?.[pos]):'',isLib,observed:!!actual};
   });
   const ours=rows('ours'),opponent=rows('opponent'),occupied=new Set(ours.flatMap(r=>[r.base,r.id]).filter(Boolean)),libIds=new Set([lib.playerId,lib.secondPlayerId,lib.activePlayerId].map(text).filter(Boolean));
-  const bench=roster.filter(p=>text(p?.id)&&!occupied.has(text(p.id))).map(p=>({id:text(p.id),number:text(p.number),name:text(p.name),libero:libIds.has(text(p.id))}));
+  const bench=roster.filter(p=>text(p?.id)&&!occupied.has(text(p.id))).map(p=>({id:text(p.id),number:text(p.number),name:text(p.name),libero:libIds.has(text(p.id))||/l[ií]bero|\blib\b/i.test([p.role,p.position,...arr(p.positions)].join(" "))}));
   const events=arr(m?.events).filter(e=>text(e?.setNumber)===text(set?.number)&&['substitution','libero','libero_auto'].includes(e?.type));
   const counts=Object.fromEntries(['ours','opponent'].map(side=>[side,events.filter(e=>e.team===side&&e.type==='substitution').length]));
   const pending=arr(m?.liveRally?.actions).length;
@@ -230,7 +230,7 @@
   }
   if(lib.activePosition&&!ours.some(r=>r.pos===lib.activePosition&&r.isLib))warnings.push('Revisa la posición registrada del líbero activo.');
   if(pending)warnings.push('Rally en curso: cierra el rally antes de registrar un cambio desde este panel.');
-  const closed=m?.status==='finished'||!!set?.finished;
+  const closed=m?.status==='finished'||!!set?.finished||!!m?.dvImport;
   const rotation=n=>/^[1-6]$/.test(text(n))?text(n):'—';
   return {id:text(m?.id),set:text(set?.number),score:set?`${set.scoreUs??'—'} – ${set.scoreOpponent??'—'}`:'—',ours,opponent,bench,counts,pending,closed,rotation:rotation(m?.rotationNo),opponentRotation:rotation(m?.opponentRotationNo),serving:m?.servingTeam==='ours'?'Propio':m?.servingTeam==='opponent'?'Rival':'Sin confirmar',liberoPosition:text(lib.activePosition),autoLibero:lib.auto===true,events:events.slice(-12).reverse().map(e=>({team:e.team==='ours'?'Propio':e.team==='opponent'?'Rival':'—',type:e.type==='substitution'?'Cambio':e.type==='libero_auto'?'Líbero auto':'Líbero',pos:text(e.position).toUpperCase(),out:text(e.outLabel),in:text(e.inLabel),score:`${e.scoreUs??'—'}–${e.scoreOpponent??'—'}`})),warnings,canChange:!!m?.id&&!!set&&!closed&&!pending};
  }
@@ -262,29 +262,278 @@
  // VC219: explicit draft completion and a separate command window. All
  // sports writes remain in the native, user-confirmed editors.
  const KEYBOARD_KEY='vc219-keyboard-v1',KEYBOARD_SKILLS='SREABDF',KEYBOARD_TYPES='HMQTUNO',KEYBOARD_GRADES='#+!-/=';
- const KEYBOARD_COMMANDS=Object.freeze({VER:'Verificar códigos y rallies',LINEUP:'Alineación inicial',LIST:'Consultar jugadores de ambos equipos',ALIST:'Consultar jugadores del rival (panel de ambos equipos)',T:'Preparar tiempo muerto propio',AT:'Preparar tiempo muerto rival',C:'Preparar sustitución propia (C6.7)',AC:'Preparar sustitución rival (aC6.7)'});
+ const KEYBOARD_COMMANDS=Object.freeze({
+  NOTES:'Notas del partido',LIST:'Jugadores propios',ALIST:'Jugadores rivales',LINEUP:'Alineación inicial',
+  INV:'Intercambiar campos',ROT:'Girar la pista',UPDATE:'Actualizar estadísticas',VER:'Verificar códigos y rallies (solo lectura)',
+  REPORT:'Informe del partido o de un set · REPORT2',STOP:'Pausar o reanudar el reloj',END:'Guardar y salir del scouting',
+  P:'Colocador propio · P5',AP:'Colocador rival · aP5',S:'Primer saque propio',AS:'Primer saque rival',
+  T:'Tiempo muerto propio',AT:'Tiempo muerto rival',C:'Cambio propio · C6.7',AC:'Cambio rival · aC6.7'
+ });
+ const commandName=key=>key.replace(/^A/,'a');
  function normalizeKeyboard(raw){const rules={};for(const skill of KEYBOARD_SKILLS){const row=raw?.rules?.[skill];const type=text(row?.type),grade=text(row?.grade);rules[skill]={type:type.length===1&&KEYBOARD_TYPES.includes(type)?type:'',grade:grade.length===1&&KEYBOARD_GRADES.includes(grade)?grade:''};}return {shortcut:raw?.shortcut==='alt-v'?'alt-v':'ctrl-space',rules};}
  function readKeyboard(){try{return normalizeKeyboard(JSON.parse(root?.localStorage?.getItem(KEYBOARD_KEY)||'null'));}catch(_){return normalizeKeyboard();}}
  function completeDraft(raw,preferences){const m=String(raw??'').match(/^([aA*]?)(\d{1,2})([SREABDF])([HMQTUNO])?$/i);if(!m||Number(m[2])<1)return null;const skill=m[3].toUpperCase(),row=normalizeKeyboard(preferences).rules[skill];if(!row.grade)return null;return (m[1].toLowerCase())+m[2]+skill+(m[4]?.toUpperCase()||row.type)+row.grade;}
- function parseMatchCommand(raw){const input=text(raw).toUpperCase();if(input==='VER')return {kind:'verify'};if(['LINEUP','LIST','ALIST'].includes(input))return {kind:input==='LINEUP'?'lineup':'control'};if(input==='T'||input==='AT')return {kind:'timeout',side:input==='AT'?'opponent':'ours'};
-  const m=input.match(/^(A?)C(\d{1,2})\.(\d{1,2})$/);if(m){const out=Number(m[2]),incoming=Number(m[3]);if(out>0&&incoming>0&&out!==incoming)return {kind:'sub',side:m[1]?'opponent':'ours',out,incoming};}return null;}
+ function parseMatchCommand(raw){
+  const q=text(raw).toUpperCase(),side=q.startsWith('A')?'opponent':'ours';
+  const simple={NOTES:'notes',LINEUP:'lineup',INV:'invert',ROT:'rotate',UPDATE:'update',VER:'verify',STOP:'clock',END:'exit'};
+  if(Object.hasOwn(simple,q))return {kind:simple[q]};
+  if(/^A?LIST$/.test(q))return {kind:'control',side};
+  if(/^A?[TS]$/.test(q))return {kind:q.endsWith('S')?'serve':'timeout',side};
+  if(/^REPORT[1-5]?$/.test(q))return {kind:'report',set:Number(q.slice(6))||null};
+  const setter=q.match(/^A?P(\d{1,2})$/);
+  if(setter&&+setter[1])return {kind:'setter',side,number:+setter[1]};
+  const change=q.match(/^A?C(\d{1,2})\.(\d{1,2})$/);
+  if(change&&+change[1]&&+change[2]&&+change[1]!==+change[2])return {kind:'sub',side,out:+change[1],incoming:+change[2]};
+  return null;
+ }
  function substitutionTarget(snapshot,command){if(!snapshot?.canChange||command?.kind!=='sub'||!['ours','opponent'].includes(command.side))return null;const list=snapshot[command.side]||[],matches=list.filter(r=>Number(r.number)===command.out);if(matches.length!==1||list.some(r=>Number(r.number)===command.incoming))return null;const out=matches[0];if(!out.id||!out.observed||out.isLib||out.base!==out.id)return null;let incomingId='';if(command.side==='ours'){const candidates=(snapshot.bench||[]).filter(p=>Number(p.number)===command.incoming&&!p.libero);if(candidates.length!==1)return null;incomingId=candidates[0].id;if(!incomingId)return null;}return {side:command.side,pos:out.pos,incomingId,incoming:command.incoming};}
- function commandPreview(raw,snapshot){const c=parseMatchCommand(raw);if(!c)return {error:'Comando no disponible. Usa VER, LINEUP, LIST, aLIST, T, aT, C6.7 o aC6.7.'};if(c.kind==='control')return {command:c,label:'Consultar jugadores y cambios'};if(c.kind==='verify')return {command:c,label:'Verificar códigos y rallies (solo lectura)'};if(!snapshot?.canChange)return {error:'Necesitas un set activo sin rally abierto.'};if(c.kind==='lineup')return {command:c,label:'Abrir editor de alineación'};if(c.kind==='timeout')return {command:c,label:'Preparar tiempo muerto '+(c.side==='ours'?'propio':'rival')};const target=substitutionTarget(snapshot,c);return target?{command:c,target,label:`Preparar cambio ${c.side==='ours'?'propio':'rival'}: #${c.out} → #${c.incoming} (${target.pos.toUpperCase()})`}:{error:'No se puede identificar un cambio seguro. Revisa dorsales, líbero y banquillo.'};}
- function commandOptions(raw){const q=text(raw).toUpperCase();return Object.entries(KEYBOARD_COMMANDS).filter(([key])=>!q||key.startsWith(q)||q.startsWith(key)&&['C','AC'].includes(key));}
+ function commandOptions(raw){
+  const q=text(raw).toUpperCase();
+  return Object.entries(KEYBOARD_COMMANDS).filter(([key])=>key.startsWith(q)||
+   (q.startsWith(key)&&/^(A?[CP]|REPORT)$/.test(key)&&/^\d/.test(q.slice(key.length))));
+ }
+ function returnChange(raw,s){
+  const m=text(raw).match(/^(a?)C(\d{1,2})\.$/i);
+  if(!m||!s?.canChange)return '';
+  const side=m[1]?'opponent':'ours',out=Number(m[2]),own=side==='ours';
+  const row=s[side].find(r=>+r.number===out);
+  if(!row||!out)return '';
+  const dorsal=value=>Number(text(value).match(/^#?\s*(\d{1,2})(?:\D|$)/)?.[1]);
+  const events=(s.changes||[]).filter(e=>e.team===side);
+  const involves=(e,r)=>own?[e.inPlayerId,e.outPlayerId].map(text).includes(r.id):[e.inLabel,e.outLabel].map(dorsal).includes(+r.number);
+  const pair=events.filter(e=>involves(e,row));
+  if(pair.length!==1)return '';
+  const e=pair[0];
+  if(own?text(e.inPlayerId)!==row.id:dorsal(e.inLabel)!==out)return '';
+  const back=own?s.bench.find(p=>p.id===text(e.outPlayerId)):{number:dorsal(e.outLabel)};
+  if(!back||!Number(back.number)||events.some(other=>other!==e&&involves(other,back)))return '';
+  const suggestion=(own?'':'a')+'C'+m[2]+'.'+Number(back.number);
+  return substitutionTarget(s,parseMatchCommand(suggestion))?suggestion:'';
+ }
+ function commandPreview(raw,s){
+  const c=parseMatchCommand(raw),q=text(raw).toUpperCase();
+  if(!c){
+   if(/^A?C\d+\.\d+\s/.test(q))return {error:'El cambio doble no está disponible. No se ha registrado ningún cambio.'};
+   const options=commandOptions(q);
+   return {error:options.length===1?options[0][1]:'Elige un comando o revisa el formato.'};
+  }
+  const team=c.side==='ours'?'propio':'rival',plan=label=>({command:c,label});
+  if(c.kind==='control')return plan('Consultar jugadores '+(c.side==='ours'?'propios':'rivales'));
+  if(c.kind==='report'){
+   if(c.set&&!s?.sets?.includes(c.set))return {error:'El set solicitado no existe.'};
+   return plan(c.set?'Informe del set '+c.set:'Informe del partido completo');
+  }
+  if(['verify','rotate','invert','update'].includes(c.kind))return plan(KEYBOARD_COMMANDS[q]);
+  if(c.kind==='clock'&&s?.id&&!s.closed&&!s.imported)return plan(s.running?'Pausar reloj de scouting':'Reanudar reloj de scouting');
+  if(!s?.canChange||s.imported)return {error:'Necesitas un set activo sin rally abierto.'};
+  if(c.kind==='setter'){
+   const candidates=s[c.side].filter(r=>Number(r.number)===c.number);
+   const r=candidates[0];
+   if(candidates.length!==1||!r.observed||!r.id||r.isLib||r.base!==r.id)return {error:'Comprueba el dorsal del colocador en pista.'};
+   return {...plan('Colocador '+team+' · #'+c.number+' en '+r.pos.toUpperCase()),target:r};
+  }
+  if(c.kind==='serve'&&!s.initial)return {error:'Solo puedes asignar el saque antes del primer rally del set.'};
+  if(c.kind==='timeout')return plan('Preparar tiempo muerto '+team);
+  if(c.kind!=='sub')return plan(KEYBOARD_COMMANDS[q]);
+  const target=substitutionTarget(s,c);
+  return target?{command:c,target,label:'Cambio '+team+' · Sale #'+c.out+' y entra #'+c.incoming+' ('+target.pos.toUpperCase()+')'}:
+   {error:'Revisa los dorsales, el líbero y el banquillo.'};
+ }
  function keyboardMessage(message){const node=byId('vc219-message');if(node)node.textContent=message;else status(message);}
- let keyboardPreviewKey='';
- function commandContextKey(s){return JSON.stringify([s.id,s.set,s.score,s.rotation,s.opponentRotation,s.serving,s.canChange,s.ours,s.opponent,s.bench,s.counts,s.events]);}
- function executeMatchCommand(raw){const snapshot=currentControl(),plan=commandPreview(raw,snapshot);if(plan.error){keyboardMessage(plan.error);return false;}if(!['control','verify'].includes(plan.command.kind)&&keyboardPreviewKey!==commandContextKey(snapshot)){renderCommandSuggestions();keyboardMessage('El contexto del partido ha cambiado. Revisa y confirma de nuevo.');return false;}const c=plan.command,d=byId('vc219-keyboard');if(d?.open)d.close();if(['control','lineup','verify'].includes(c.kind))return runAction(c.kind);
-  if(c.kind==='timeout'){if(!safeFunction('v120OpenEvent')||!byId('v120-event-modal')?.classList.contains('open'))return false;const button=byId('v120-event-types')?.querySelector(`[data-type="timeout_${c.side}"]`);if(!button){safeFunction('v120CloseEvent');status('No se pudo preparar el tiempo muerto.');return false;}button.click();return true;}
+ let keyboardPreviewKey='',keyboardMatch=null;
+ function commandSnapshot(){
+  const m=match(),s=currentControl(),bridge=root.VC_SCOUT_VIDEO_BRIDGE;
+  const set=m?.sets?.find(x=>text(x.number)===s.set);
+  return {...s,club:bridge?.getTeamId?.(),imported:!!m?.dvImport,running:bridge?.clockRunning?.(m),
+   initial:!!set&&!set.rallies?.length&&!Number(set.scoreUs)&&!Number(set.scoreOpponent),
+   sets:(m?.sets||[]).map(x=>Number(x.number)),rallies:set?.rallies?.length,
+   changes:(m?.events||[]).filter(e=>e.type==='substitution'&&text(e.setNumber)===s.set)};
+ }
+ function commandContextKey(s){return JSON.stringify(s);}
+ function initialPositions(m,side,players){
+  const starts=(m.sets||[]).map(set=>[set.number,m.workflow?.setLineups?.[String(set.number)]?.baseLineup?.[side]]);
+  const rows=new Map();
+  if(side==='ours')for(const p of players)rows.set(text(p.id),{name:[p.number?'#'+p.number:'',p.name].filter(Boolean).join(' '),sets:[]});
+  for(const [i,[,lineup]] of starts.entries()){
+   for(const pos of SETUP_POS){
+    const id=text(lineup?.[pos]);if(!id)continue;
+    if(!rows.has(id))rows.set(id,{name:side==='ours'?'Jugador sin ficha':id,sets:[]});
+    const sets=rows.get(id).sets;
+    sets[i]=sets[i]?'?':pos.toUpperCase();
+   }
+  }
+  const esc=escapeHtml;
+  if(!rows.size)return '<p>Sin alineaciones iniciales registradas.</p>';
+  return '<table><caption>Posición inicial por set</caption><thead><tr><th>Jugador</th>'+
+   starts.map(([n])=>'<th>Set '+esc(n)+'</th>').join('')+'</tr></thead><tbody>'+
+   [...rows.values()].map(row=>'<tr><th scope="row">'+esc(row.name)+'</th>'+starts.map((_,i)=>'<td>'+(row.sets[i]||'—')+'</td>').join('')+'</tr>').join('')+
+   '</tbody></table>';
+ }
+ function executeMatchCommand(raw){
+  const snapshot=commandSnapshot(),m=match(),d=byId('vc219-keyboard'),bridge=root.VC_SCOUT_VIDEO_BRIDGE;
+  if(!d?.open||!visible()||!live()||!m||m!==keyboardMatch||keyboardPreviewKey!==commandContextKey(snapshot)){
+   keyboardMessage('El partido ha cambiado. Cierra y vuelve a abrir la ventana.');return false;
+  }
+  const plan=commandPreview(raw,snapshot);
+  if(plan.error){keyboardMessage(plan.error);return false;}
+  const c=plan.command,kind=c.kind;
+  if(kind==='exit'&&!root.confirm('¿Guardar y salir del scouting sin finalizar el partido?'))return false;
+  if(kind==='setter'||kind==='serve'){
+   try{
+    if(!bridge.saveProLineup({command:{...c,matchId:snapshot.id,setNumber:snapshot.set,pos:plan.target?.pos,player:plan.target?.id}}))throw Error();
+   }catch(_){keyboardMessage('No se pudo confirmar la alineación. Revisa el partido.');return false;}
+   d.close();bridge.render?.();return true;
+  }
+  if(kind==='clock'){
+   if(!bridge[snapshot.running?'pauseClock':'resumeClock']?.(m)){keyboardMessage('Reloj no disponible.');return false;}
+   d.close();status(snapshot.running?'Reloj en pausa · STOP para reanudar':'Reloj reanudado');return true;
+  }
+  d.close();
+  if(kind==='exit')return safeFunction('scoutV6102SaveAndExit');
+  if(kind==='report'){
+   if(!safeFunction('scoutOpenMatchReport',m.id))return false;
+   const report=byId('vc21170-match-report');
+   if(!report?.open||report.dataset.reportMatch!==snapshot.id)return false;
+   if(c.set){
+    const radio=report.querySelector('[name="vc21170-scope"][value="sets"]');
+    const boxes=[...report.querySelectorAll('[data-report-set]')];
+    if(!radio||boxes.filter(b=>Number(b.dataset.reportSet)===c.set).length!==1){report.close();status('Set no disponible.');return false;}
+    for(const box of boxes)box.checked=Number(box.dataset.reportSet)===c.set;
+    radio.checked=true;radio.dispatchEvent(new root.Event('change',{bubbles:true}));
+   }
+   return true;
+  }
+  if(['control','lineup','verify'].includes(kind)){
+   if(!runAction(kind))return false;
+   if(kind==='control'){
+    const selected=byId('vc218-control')?.querySelector('[data-vc218-action^="'+c.side+':"]')?.closest('section');
+    if(selected){
+     const history=doc().createElement('div');history.className='vc219-starts';
+     history.innerHTML=initialPositions(m,c.side,m.dvImport?.nativeRoster||bridge.getPlayers?.()||[]);
+     selected.append(history);selected.tabIndex=-1;selected.focus();selected.scrollIntoView({block:'nearest'});
+    }
+   }
+   return true;
+  }
+  if(kind==='update'){bridge.render?.();refresh();return true;}
+  if(['timeout','notes','invert','rotate'].includes(kind)){
+   if(ensureHome()&&byId('vc2171-dual-court')?.dispatchEvent(new root.CustomEvent('vc:match-command',{cancelable:true,detail:{...c,id:snapshot.id}}))===false)return true;
+   status('El panel de partido no está disponible.');return false;
+  }
+  if(kind!=='sub')return false;
   const target=plan.target;if(!safeFunction('v120OpenChanges','sub')||!byId('v120-changes-modal')?.classList.contains('open'))return false;const fail=()=>{safeFunction('v120CloseChanges');status('No se pudo preparar la sustitución. No se ha registrado.');return false;};const team=byId('v120-change-team'),position=byId('v120-change-position');if(!team||!position)return fail();team.value=target.side;position.value=target.pos;if(!safeFunction('v120RefreshChangeForm'))return fail();
-  if(target.side==='ours'){const sel=byId('v120-change-in');if(!sel||![...sel.options].some(o=>o.value===target.incomingId))return fail();sel.value=target.incomingId;}else{const input=byId('v120-change-rival-in');if(!input)return fail();input.value='#'+target.incoming;}
+  if(target.side==='ours'){const sel=byId('v120-change-in');if(!sel||![...sel.options].some(o=>o.value===target.incomingId))return fail();sel.value=target.incomingId;sel.dispatchEvent(new root.Event('change',{bubbles:true}));}else{const input=byId('v120-change-rival-in');if(!input)return fail();input.value='#'+target.incoming;input.dispatchEvent(new root.Event('input',{bubbles:true}));}
   return true;
  }
- function keyboardMarkup(p){const opts=(values,selected)=>['',...values].map(v=>`<option value="${escapeHtml(v)}"${v===selected?' selected':''}>${escapeHtml(v||'Sin valor')}</option>`).join('');return `<header><div><h2>Teclado y mandos DV</h2><p>Comandos de partido separados de los códigos de contacto.</p></div><button type="button" data-vc219="close">Cerrar</button></header><form id="vc219-command-form"><label>Comando de partido<input id="vc219-command" autocomplete="off" spellcheck="false" placeholder="LINEUP, T, aT, C6.7…"></label><div id="vc219-suggestions"></div><p id="vc219-preview" aria-live="polite"></p><button type="submit">Abrir / preparar</button></form><hr><h3>Valores predeterminados del borrador</h3><p>Solo se completan al pulsar el atajo elegido; Enter conserva su función original. Sin valores iniciales.</p><label>Atajo de completar<select id="vc219-shortcut"><option value="ctrl-space"${p.shortcut==='ctrl-space'?' selected':''}>Ctrl + Espacio</option><option value="alt-v"${p.shortcut==='alt-v'?' selected':''}>Alt + Mayús + V</option></select></label><div class="vc219-rules"><b>Fundamento</b><b>Tipo</b><b>Valoración</b>${[...KEYBOARD_SKILLS].map(skill=>`<label for="vc219-type-${skill}">${skill}</label><select aria-label="Tipo ${skill}" id="vc219-type-${skill}">${opts(KEYBOARD_TYPES,p.rules[skill].type)}</select><select aria-label="Valoración ${skill}" id="vc219-grade-${skill}">${opts(KEYBOARD_GRADES,p.rules[skill].grade)}</select>`).join('')}</div><div class="vc219-actions"><button type="button" data-vc219="save">Guardar preferencias</button><button type="button" data-vc219="macros">Macros Alt+1–8</button><button type="button" data-vc219="reset">Restaurar sin valores</button></div><p>Ctrl + Mayús + Espacio abre este panel desde la consola. Escape conserva la salida de pantalla completa fuera del panel.</p><p id="vc219-message" role="status" aria-live="polite"></p>`;}
- function openKeyboard(){if(!visible()||!live()||!doc()?.body)return false;let d=byId('vc219-keyboard');if(!d){d=doc().createElement('dialog');d.id='vc219-keyboard';d.setAttribute('aria-label','Teclado y mandos DV');doc().body.appendChild(d);d.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();d.close();}});d.addEventListener('input',e=>{if(e.target.id==='vc219-command')renderCommandSuggestions();});d.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='vc219-command-form')executeMatchCommand(byId('vc219-command').value);});d.addEventListener('click',e=>{const b=e.target.closest?.('[data-vc219],[data-vc219-suggestion]');if(!b)return;if(b.dataset.vc219Suggestion!==undefined){byId('vc219-command').value=b.dataset.vc219Suggestion;renderCommandSuggestions();byId('vc219-command').focus();return;}const action=b.dataset.vc219;if(action==='close'){d.close();return;}if(action==='macros'){d.close();runAction('macros');return;}if(action==='save'||action==='reset'){const rules={};for(const skill of KEYBOARD_SKILLS)rules[skill]={type:byId('vc219-type-'+skill).value,grade:byId('vc219-grade-'+skill).value};try{if(!root.localStorage)throw Error();if(action==='reset')root.localStorage.removeItem(KEYBOARD_KEY);else root.localStorage.setItem(KEYBOARD_KEY,JSON.stringify(normalizeKeyboard({rules,shortcut:byId('vc219-shortcut').value})));d.innerHTML=keyboardMarkup(readKeyboard());renderCommandSuggestions();keyboardMessage('Preferencias locales guardadas.');}catch(_){keyboardMessage('No se pudieron guardar las preferencias.');}}});}
-  d.innerHTML=keyboardMarkup(readKeyboard());renderCommandSuggestions();if(!d.open)d.showModal();byId('vc219-command')?.focus();return true;}
- function renderCommandSuggestions(){const raw=byId('vc219-command')?.value||'',host=byId('vc219-suggestions'),preview=byId('vc219-preview');if(!host||!preview)return;host.innerHTML=commandOptions(raw).map(([key,label])=>`<button type="button" data-vc219-suggestion="${key==='ALIST'?'aLIST':key==='AT'?'aT':key==='AC'?'aC':key}">${escapeHtml(label)}</button>`).join('');const snapshot=currentControl();keyboardPreviewKey=commandContextKey(snapshot);const result=raw.trim()?commandPreview(raw,snapshot):null;preview.textContent=result?(result.error||result.label+' · confirma en el editor original.'):'Escribe un comando o selecciona una sugerencia.';}
- function keyboardKey(e){if(!visible()||!live()||e.defaultPrevented||e.isComposing||e.repeat||e.metaKey||!['v800-code','v113-video-code'].includes(e.target?.id)||doc()?.querySelector('dialog[open],.v120-modal.open,#vc19315-modal:not([hidden])'))return;const p=readKeyboard(),space=e.code==='Space'||e.key===' ';if(e.ctrlKey&&e.shiftKey&&!e.altKey&&space){e.preventDefault();e.stopImmediatePropagation();openKeyboard();return;}const complete=p.shortcut==='alt-v'?e.altKey&&e.shiftKey&&!e.ctrlKey&&e.code==='KeyV':e.ctrlKey&&!e.altKey&&!e.shiftKey&&space;if(!complete)return;e.preventDefault();e.stopImmediatePropagation();const input=e.target,next=completeDraft(input.value,p);if(!next){status('Sin valor predeterminado o borrador no compatible. No se modificó el código.');return;}input.value=next;input.dispatchEvent(new root.Event('input',{bubbles:true}));input.setSelectionRange?.(input.value.length,input.value.length);status('Borrador completado. Revisa y pulsa Enter para registrar.');}
+ function keyboardMarkup(p){const opts=(values,selected)=>['',...values].map(v=>`<option value="${escapeHtml(v)}"${v===selected?' selected':''}>${escapeHtml(v||'Sin valor')}</option>`).join('');return `<header><h2 id="vc219-title">Comandos de partido</h2><span id="vc219-context"></span></header>
+  <form id="vc219-command-form">
+   <div class="vc219-box"><input id="vc219-command" aria-label="Comando de partido" role="combobox" aria-controls="vc219-suggestions" aria-expanded="false" aria-autocomplete="both" autocomplete="off" spellcheck="false" placeholder="LIST, VER, C6.7…"><button type="button" data-vc219="list" aria-label="Mostrar comandos">⌄</button></div>
+   <div id="vc219-suggestions" role="listbox" aria-label="Comandos disponibles" hidden></div>
+   <p id="vc219-preview" aria-live="polite"></p>
+   <div class="vc219-actions"><button type="submit">Aceptar</button><button type="button" data-vc219="close">Cancelar</button></div>
+  </form>
+  <p id="vc219-message" role="status"></p>
+  <details><summary>Preferencias de teclado</summary><p>Completa un borrador con el atajo elegido. Enter conserva su función de registro.</p><label>Atajo de completar<select id="vc219-shortcut"><option value="ctrl-space"${p.shortcut==='ctrl-space'?' selected':''}>Ctrl + Espacio</option><option value="alt-v"${p.shortcut==='alt-v'?' selected':''}>Alt + Mayús + V</option></select></label><div class="vc219-rules"><b>Fundamento</b><b>Tipo</b><b>Valoración</b>${[...KEYBOARD_SKILLS].map(skill=>`<label for="vc219-type-${skill}">${skill}</label><select aria-label="Tipo ${skill}" id="vc219-type-${skill}">${opts(KEYBOARD_TYPES,p.rules[skill].type)}</select><select aria-label="Valoración ${skill}" id="vc219-grade-${skill}">${opts(KEYBOARD_GRADES,p.rules[skill].grade)}</select>`).join('')}</div><div class="vc219-actions"><button type="button" data-vc219="save">Guardar preferencias</button><button type="button" data-vc219="macros">Macros Alt+1–8</button><button type="button" data-vc219="reset">Restaurar sin valores</button></div><p>Ctrl + Mayús + Espacio abre este panel desde la consola. Escape conserva la salida de pantalla completa fuera del panel.</p></details>`;}
+ function renderCommandSuggestions(expand=false,complete=false){
+  const field=byId('vc219-command'),host=byId('vc219-suggestions'),preview=byId('vc219-preview');
+  const raw=field.value,q=text(raw).toUpperCase(),s=commandSnapshot(),choices=commandOptions(raw);
+  keyboardMessage('');
+  if(complete&&q&&field.selectionStart===raw.length&&field.selectionEnd===raw.length){
+   const key=choices[0]?.[0],back=returnChange(raw,s);
+   const full=back||(key?.startsWith(q)&&!Object.hasOwn(KEYBOARD_COMMANDS,q)?commandName(key):'');
+   if(full&&full.toUpperCase().startsWith(raw.toUpperCase())){
+    field.value=full;field.setSelectionRange(raw.length,full.length);
+   }
+  }
+  const opts=expand?commandOptions(''):choices;
+  host.innerHTML=opts.map(([key,label],i)=>'<button type="button" tabindex="-1" role="option" aria-selected="false" id="vc219-option-'+i+'" data-vc219-suggestion="'+commandName(key)+'"><b>'+commandName(key)+'</b><span>'+escapeHtml(label)+'</span></button>').join('');
+  host.hidden=!expand||!opts.length;field.setAttribute('aria-expanded',String(!host.hidden));
+  field.removeAttribute('aria-activedescendant');
+  const plan=commandPreview(field.value,s);
+  preview.textContent=field.value?(plan.error||plan.label):'Escribe un comando o abre la lista con ↓';
+  const context=byId('vc219-context');
+  context.textContent='Set '+s.set+' · '+s.score;
+  if(expand)highlightCommand(Math.max(0,opts.findIndex(([key])=>key===q)));
+ }
+ function highlightCommand(index){
+  const host=byId('vc219-suggestions'),items=[...host.children];
+  if(!items.length)return;
+  const item=items[(index+items.length)%items.length];
+  for(const node of items)node.setAttribute('aria-selected',String(node===item));
+  byId('vc219-command').setAttribute('aria-activedescendant',item.id);
+  item.scrollIntoView({block:'nearest'});
+ }
+ function chooseCommand(option){
+  const field=byId('vc219-command');
+  field.value=option.dataset.vc219Suggestion;renderCommandSuggestions();field.focus();
+ }
+ function openKeyboard(){
+  if(!visible()||!live()||!doc()?.body||!match())return false;
+  let d=byId('vc219-keyboard');
+  if(!d){
+   d=doc().createElement('dialog');d.id='vc219-keyboard';
+   d.setAttribute('aria-labelledby','vc219-title');doc().body.appendChild(d);
+   d.addEventListener('keydown',e=>{
+    e.stopPropagation();
+    if(e.isComposing)return;
+    const host=byId('vc219-suggestions'),field=byId('vc219-command');
+    if(e.key==='Escape'){
+     e.preventDefault();
+     if(!host.hidden){renderCommandSuggestions();field.focus();}else d.close();
+     return;
+    }
+    if(e.target!==field||e.ctrlKey||e.metaKey)return;
+    if(['ArrowDown','ArrowUp'].includes(e.key)){
+     e.preventDefault();
+     if(host.hidden){renderCommandSuggestions(true);if(e.key==='ArrowUp')highlightCommand(-1);}
+     else highlightCommand([...host.children].findIndex(x=>x.getAttribute('aria-selected')==='true')+(e.key==='ArrowDown'?1:-1));
+    }else if(e.key==='Enter'&&(e.repeat||!host.hidden)){
+     e.preventDefault();
+     const option=host.querySelector('[aria-selected=true]');
+     if(!e.repeat&&option)chooseCommand(option);
+    }else if(e.key==='Tab'&&!host.hidden)renderCommandSuggestions();
+   });
+   d.addEventListener('input',e=>{
+    if(e.target.id==='vc219-command'&&!e.isComposing)renderCommandSuggestions(false,e.inputType==='insertText');
+   });
+   d.addEventListener('submit',e=>{
+    e.preventDefault();
+    if(e.target.id==='vc219-command-form')executeMatchCommand(byId('vc219-command').value);
+   });
+   d.addEventListener('click',e=>{
+    const b=e.target.closest?.('[data-vc219],[data-vc219-suggestion]');if(!b)return;
+    if(b.dataset.vc219Suggestion!==undefined){chooseCommand(b);return;}
+    const action=b.dataset.vc219;
+    if(action==='list'){byId('vc219-command').focus();renderCommandSuggestions(byId('vc219-suggestions').hidden);return;}
+    if(action==='close'){d.close();return;}
+    if(action==='macros'){d.close();runAction('macros');return;}
+    if(action==='save'||action==='reset'){
+     const rules={};for(const skill of KEYBOARD_SKILLS)rules[skill]={type:byId('vc219-type-'+skill).value,grade:byId('vc219-grade-'+skill).value};
+     try{
+      if(!root.localStorage)throw Error();
+      if(action==='reset')root.localStorage.removeItem(KEYBOARD_KEY);
+      else root.localStorage.setItem(KEYBOARD_KEY,JSON.stringify(normalizeKeyboard({rules,shortcut:byId('vc219-shortcut').value})));
+      const previous=byId('vc219-command').value;
+      d.innerHTML=keyboardMarkup(readKeyboard());byId('vc219-command').value=previous;
+      renderCommandSuggestions();keyboardMessage('Preferencias locales guardadas.');
+     }catch(_){keyboardMessage('No se pudieron guardar las preferencias.');}
+    }
+   });
+  }
+  keyboardMatch=match();keyboardPreviewKey=commandContextKey(commandSnapshot());
+  d.innerHTML=keyboardMarkup(readKeyboard());renderCommandSuggestions();
+  if(!d.open)d.showModal();
+  byId('vc219-command').focus();return true;
+ }
+ function keyboardKey(e){if(!visible()||!live()||e.defaultPrevented||e.isComposing||e.repeat||e.metaKey||doc()?.querySelector('dialog[open],.v120-modal.open,.v119-modal.open,#vc19315-modal:not([hidden])'))return;
+  if(e.key==='Escape'&&!e.altKey&&!e.ctrlKey&&!e.shiftKey&&!doc().fullscreenElement&&e.target?.closest?.('.vc212-code-filters,#vc2171-match-control')){
+   byId('v113-video-code')?.focus();e.preventDefault();e.stopImmediatePropagation();return;
+  }
+  if(!['v800-code','v113-video-code'].includes(e.target?.id))return;
+  if(e.key==='Escape'&&!e.altKey&&!e.ctrlKey&&!e.shiftKey&&!doc().fullscreenElement&&activeMenu===''&&openKeyboard()){
+   e.preventDefault();e.stopImmediatePropagation();return;
+  }
+  const p=readKeyboard(),space=e.code==='Space'||e.key===' ';if(e.ctrlKey&&e.shiftKey&&!e.altKey&&space){e.preventDefault();e.stopImmediatePropagation();openKeyboard();return;}const complete=p.shortcut==='alt-v'?e.altKey&&e.shiftKey&&!e.ctrlKey&&e.code==='KeyV':e.ctrlKey&&!e.altKey&&!e.shiftKey&&space;if(!complete)return;e.preventDefault();e.stopImmediatePropagation();const input=e.target,next=completeDraft(input.value,p);if(!next){status('Sin valor predeterminado o borrador no compatible. No se modificó el código.');return;}input.value=next;input.dispatchEvent(new root.Event('input',{bubbles:true}));input.setSelectionRange?.(input.value.length,input.value.length);status('Borrador completado. Revisa y pulsa Enter para registrar.');}
  // VC220: a read-only audit of recorded observations, never a point writer.
  const auditArray=v=>Array.isArray(v)?v:[];
  const auditSide=v=>v==='ours'||v==='opponent';
@@ -512,5 +761,5 @@
   refresh();return true;
  }
  function diagnostics(){return {version:VERSION,mounted,active:visible(),mode:byId('v800-shell')?.dataset?.vc52Mode||null,windows:[...windows.keys()],menu:activeMenu,video:!!byId('v800-live-video'),code:!!byId('v113-video-code'),zoneBoard:!!byId('vc1613-board'),score:!!byId('v800-score-us'),deviceCount:!!byId('vc52-peer-count'),timer:!!clock};}
- return {VERSION,MENUS,ALLOWED_WINDOWS,collectHistory,historyFingerprint,setupSnapshot,setupMarkup,controlSnapshot,controlMarkup,canOpenChange,normalizeKeyboard,completeDraft,parseMatchCommand,substitutionTarget,commandPreview,commandOptions,keyboardMarkup,rallyAudit,auditMarkup,auditFingerprint,syncContext,syncRows,syncCapture,syncProposal,profileEligible,validateProfile,profileSnapshot,loadProfiles,saveProfile,applyProfile,profilesMarkup,markup,boot,refresh,openWindow,closeWindow,closeAll,runAction,ensureHome,diagnostics};
+ return {VERSION,MENUS,ALLOWED_WINDOWS,collectHistory,historyFingerprint,setupSnapshot,setupMarkup,controlSnapshot,controlMarkup,canOpenChange,normalizeKeyboard,completeDraft,parseMatchCommand,substitutionTarget,commandPreview,commandOptions,returnChange,initialPositions,keyboardMarkup,rallyAudit,auditMarkup,auditFingerprint,syncContext,syncRows,syncCapture,syncProposal,profileEligible,validateProfile,profileSnapshot,loadProfiles,saveProfile,applyProfile,profilesMarkup,markup,boot,refresh,openWindow,closeWindow,closeAll,runAction,ensureHome,diagnostics};
 });

@@ -48,6 +48,40 @@ export function finalizeScoutPreset(m,{scoutActive,vcEnsureProMatch,vcApplyAutoL
 export function saveScoutProLineup(patch,{scoutActive,SCOUT_POS,scoutNormalizeLineup,scoutNormalizeRoles,vcPlayerRole,Math,scoutNormalizeLibero,scoutArr,vcHasRole,scoutPlayer,scoutClone,vcApplyAutoLibero,scoutV6107SyncOpponentLineup,scoutV690EnsureMatch,scoutSet,scoutNow,scoutSave}){
     const m=scoutActive();
     if(!m)throw new Error('No hay un scouting activo.');
+    // §4.6. A single rotational correction must not rebuild the six or reset libero settings.
+    if(patch.command){
+      const {kind,side,pos,player,number,matchId,setNumber}=patch.command,set=scoutSet(m);
+      if(!set||set.finished||m.status!=='live'||m.dvImport||String(m.id)!==matchId||
+         String(set.number)!==setNumber||scoutArr(m.liveRally?.actions).length||
+         !['ours','opponent'].includes(side))throw Error('Revisa el partido y el set activos.');
+      const initial=!scoutArr(set.rallies).length&&!Number(set.scoreUs)&&!Number(set.scoreOpponent);
+      if(kind==='serve'){
+        if(!initial)throw Error('El primer saque ya está registrado.');
+        m.servingTeam=side;
+        vcApplyAutoLibero(m,false);
+      }else if(kind==='setter'){
+        if(!SCOUT_POS.includes(pos)||!player||String(m.lineup?.[side]?.[pos])!==player||
+           String(m.baseLineup?.[side]?.[pos])!==player||!Number.isInteger(number)||number<1||number>99||
+           (side==='ours'&&m.libero?.activePosition===pos))throw Error('Colocador no disponible.');
+        const key=side==='ours'?'rotationNo':'opponentRotationNo';
+        const rotation=Number(pos.slice(1)),previous=m[key];
+        m[key]=rotation;
+        const start=m.workflow?.setLineups?.[setNumber];
+        if(initial&&start)start[key]=rotation;
+        // The native archive maps unknown event types to substitutions.
+        // Store a typed note so a setter correction never increments that counter.
+        const createdAt=scoutNow(),code=(side==='ours'?'':'a')+'P'+number;
+        m.events=scoutArr(m.events);
+        m.events.push({type:'note',action:'setter',code,subject:code,note:'Colocador en '+pos.toUpperCase(),
+          uid:'setter_'+m.id+'_'+setNumber+'_'+m.events.length+'_'+createdAt,
+          team:side,setNumber:set.number,position:pos,number,createdAt,
+          rotationNo:m.rotationNo,opponentRotationNo:m.opponentRotationNo,
+          previousRotation:previous,rotation,scoreUs:set.scoreUs,scoreOpponent:set.scoreOpponent});
+      }else throw Error('Comando de alineación desconocido.');
+      if(m.liveRally)m.liveRally.startSnapshot=null;
+      scoutSave(false);
+      return m;
+    }
     const ids=SCOUT_POS.map(p=>Number(patch.ours?.[p])||null);
     if(ids.filter(Boolean).length!==6||new Set(ids).size!==6){
       throw new Error('Debes asignar seis jugadores distintos.');

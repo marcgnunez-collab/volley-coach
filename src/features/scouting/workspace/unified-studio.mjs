@@ -19,7 +19,7 @@ export function matchEventRows(match){
   if(!e||!Object.hasOwn(labels,e.type))continue;
   const key=e.uid?String(e.uid):null;if(key&&seen.has(key))continue;if(key)seen.add(key);
   const time=Date.parse(e.createdAt??''),side=e.team==='ours'?'Propio':e.team==='opponent'?'Rival':'';
-  rows.push({type:e.type,label:labels[e.type],side,set:e.setNumber??null,score:e.scoreUs!=null&&e.scoreOpponent!=null?`${e.scoreUs}–${e.scoreOpponent}`:'—',detail:e.type==='substitution'||e.type.startsWith('libero')?[e.outLabel,e.inLabel].filter(Boolean).join(' → '):[e.subject,e.note].filter(Boolean).join(' · '),time:Number.isFinite(time)?time:null,sourceLine:Number.isFinite(e.dvSourceLine)?e.dvSourceLine:null});
+  rows.push({type:e.type,label:e.type==='note'&&e.action==='setter'?'Colocador':labels[e.type],side,set:e.setNumber??null,score:e.scoreUs!=null&&e.scoreOpponent!=null?`${e.scoreUs}–${e.scoreOpponent}`:'—',detail:e.type==='substitution'||e.type.startsWith('libero')?[e.outLabel,e.inLabel].filter(Boolean).join(' → '):[e.subject,e.note].filter(Boolean).join(' · '),time:Number.isFinite(time)?time:null,sourceLine:Number.isFinite(e.dvSourceLine)?e.dvSourceLine:null});
  }
  return rows.sort((a,b)=>(b.time??-Infinity)-(a.time??-Infinity)||(b.sourceLine??0)-(a.sourceLine??0));
 }
@@ -81,7 +81,7 @@ export function installUnifiedStudio(win){
   if(!run('event'))return false;const b=$('v120-event-types')?.querySelector(`[data-type="timeout_${side}"]`);if(!$('v120-event-modal')?.classList.contains('open')||!b)return false;b.click();return armGuard('v120-event-modal',snap);}
  let shownSnapshot=null,quickGuard=null;
  // Keep the new shortcut confirmation tied to the match/lineup that was shown.
- const snapshotKey=s=>s?JSON.stringify([s.id,s.set,s.score,s.rotation,s.opponentRotation,s.serving,s.canChange,s.ours,s.opponent,s.counts]):'';
+ const snapshotKey=s=>s?JSON.stringify([win.VC_SCOUT_VIDEO_BRIDGE?.getTeamId?.(),s.id,s.set,s.score,s.rotation,s.opponentRotation,s.serving,s.canChange,s.ours,s.opponent,s.counts]):'';
  function armGuard(modalId,snap){const modal=$(modalId);if(!modal?.classList.contains('open'))return false;quickGuard={modalId,key:snapshotKey(snap)};return true;}
  function guardQuickWrite(e){if(!quickGuard)return;const modal=$(quickGuard.modalId);if(!modal?.classList.contains('open')){quickGuard=null;return;}
   const target=e.target?.closest?.('button,input');if(!target||!modal.contains(target))return;
@@ -110,7 +110,31 @@ export function installUnifiedStudio(win){
  function setZones(open){trajectory.close();zonesOpen=!!open;if(zonesOpen)videoFocus=false; if(zonesOpen)nativeZoneTab()?.click();sync();}
  function fit(){if(!active()||layout!=='dv4')return;const top=Math.max(0,drawer.getBoundingClientRect().top);const height=Math.max(480,Math.floor((win.innerHeight||768)-top-8));panelSizing.update(height);const controlRect=control.getBoundingClientRect(),rosterRect=rosterGrid.getBoundingClientRect();const inset=Math.max(0,Math.round(rosterRect.top-controlRect.top));const margin=inset+'px';if(drawer.style.getPropertyValue('--vc2172-zone-top')!==margin)drawer.style.setProperty('--vc2172-zone-top',margin);const value=height+'px';if(drawer.style.getPropertyValue('--vc2172-height')!==value)drawer.style.setProperty('--vc2172-height',value);}
  win.addEventListener('resize',fit);win.addEventListener('scroll',fit,{passive:true});
- let lastControl='';
+ let lastControl='',courtMatch='',inverted=false,horizontal=false;
+ // Keep the command window and the point/lineup buttons on the same live projection.
+ court.addEventListener('vc:match-command',e=>{
+  if(!active())return;
+  const {m,snap}=current(),{kind,side,id}=e.detail;
+  if(!m||!snap?.id||snap.id!==id)return;
+  if(kind==='timeout'){
+   if(prepareTimeout(side,snap))e.preventDefault();
+   return;
+  }
+  if(kind==='notes'){
+   if(!m.dvImport&&snap.canChange&&run('event')&&armGuard('v120-event-modal',snap)){
+    $('v120-event-types')?.querySelector('[data-type="note"]')?.click();
+    $('v120-event-note')?.focus();e.preventDefault();
+   }
+   return;
+  }
+  if(!['invert','rotate','update'].includes(kind))return;
+  if(kind!=='update'&&(layout!=='dv4'||zonesOpen||videoFocus))setLayout('dv4');
+  renderControl();
+  if(kind==='invert')inverted=!inverted;
+  if(kind==='rotate')horizontal=!horizontal;
+  lastControl='';renderControl();e.preventDefault();
+ });
+
  function clearControl(){
   shownSnapshot=null;lastControl='';drawer.removeAttribute('data-vc2171-control-ready');
   if(controlHead.dataset.unavailable!=='true'){controlHead.dataset.unavailable='true';controlHead.replaceChildren(make('span','Sin partido disponible'));ownList.replaceChildren();rivalList.replaceChildren();court.replaceChildren();}
@@ -128,15 +152,24 @@ export function installUnifiedStudio(win){
    const rivalRoster=historical?.players?.filter(p=>p.side===otherSide).map(p=>({number:String(p.number??''),name:[p.name,p.surname].filter(Boolean).join(' ')}))||snap.opponent.filter(p=>p.id).map(p=>({number:p.number,name:p.name===p.number?'':p.name}));
    const read=id=>$(id)?.textContent?.trim()||'—';const setCounts=[read('v800-sets-us'),read('v800-sets-op')],clock=read('v800-clock');
    const timeouts=matchEventRows(m).filter(e=>String(e.set)===snap.set);const ownTimeouts=timeouts.filter(e=>e.type==='timeout_ours').length,rivalTimeouts=timeouts.filter(e=>e.type==='timeout_opponent').length;
-   const payload=JSON.stringify([ownTimeouts,rivalTimeouts,setCounts,snap.id,snap.set,snap.score,snap.serving,snap.rotation,snap.opponentRotation,snap.ours,snap.opponent,snap.closed,snap.canChange,ownName,rivalName,ownRoster,rivalRoster]);
+   const identity=JSON.stringify([bridge?.getTeamId?.(),snap.id]);
+   if(identity!==courtMatch){inverted=false;horizontal=false;courtMatch=identity;}
+   const flip=inverted!==(Number(snap.set)%2===0);
+   const payload=JSON.stringify([horizontal,flip,ownTimeouts,rivalTimeouts,setCounts,snap.id,snap.set,snap.score,snap.serving,snap.rotation,snap.opponentRotation,snap.ours,snap.opponent,snap.closed,snap.canChange,ownName,rivalName,ownRoster,rivalRoster]);
    if(payload===lastControl){const clockEl=controlHead.querySelector('.vc2171-set small');if(clockEl&&clockEl.textContent!==clock)clockEl.textContent=clock;return;}lastControl=payload;
    const team=(name,side,rotation,score,sets)=>{const h=make('div','','');h.className='vc2171-team-head '+side;h.append(make('strong',name),make('b',score),make('small',`${sets} · P${rotation} · T ${side==='own'?ownTimeouts:rivalTimeouts} · ${snap.serving==='Sin confirmar'?'Saque sin confirmar':snap.serving===(side==='own'?'Propio':'Rival')?'Saque':'Recepción'}`));return h;};
    const parts=snap.score.split(' – '),home=team(ownName,'own',snap.rotation,parts[0]||'—',setCounts[0]),away=team(rivalName,'rival',snap.opponentRotation,parts[1]||'—',setCounts[1]);
-   const set=make('div',`SET ${snap.set||'—'}`);set.append(make('small',clock));set.className='vc2171-set';controlHead.replaceChildren(home,set,away);drawer.toggleAttribute('data-vc2171-control-ready',!!snap.id);
+   const set=make('div',`SET ${snap.set||'—'}`);set.append(make('small',clock));set.className='vc2171-set';controlHead.replaceChildren(...(flip?[away,set,home]:[home,set,away]));
+   rosterGrid.replaceChildren(...(flip?[rivalList,court,ownList]:[ownList,court,rivalList]));
+   rosterGrid.toggleAttribute('data-horizontal',horizontal);drawer.toggleAttribute('data-vc2171-control-ready',!!snap.id);
    const roster=(host,list,rows,title)=>{const scroll=host.querySelector('ul')?.scrollTop||0;host.replaceChildren(make('strong',title));const ul=make('ul','');for(const p of list){const li=make('li',''),position=rows.find(r=>p.id?String(r.id)===p.id:p.number&&r.number===p.number);if(position)li.dataset.onCourt='true';const number=make('b',p.number||'—');const name=make('span',p.name||'—');name.title=p.name||'—';li.append(number,name);if(position)li.append(make('small',position.isLib?'L':position.pos.toUpperCase()));ul.append(li);}if(!list.length)ul.append(make('li','Sin jugadores identificados'));host.append(ul);ul.scrollTop=scroll;};
    roster(ownList,ownRoster,snap.ours,'PLANTILLA PROPIA');roster(rivalList,rivalRoster,snap.opponent,historical?'PLANTILLA RIVAL':'RIVAL EN PISTA');
-   const half=(rows,side,order,rotation)=>{const h=make('div','');h.className='vc2171-half '+side;for(const pos of order){const r=rows.find(p=>p.pos===pos),team=side==='own'?'ours':'opponent',cell=btn('',null,()=>openPlayer(snap,team,pos));cell.className='vc2171-player';cell.dataset.side=team;cell.dataset.position=pos;cell.disabled=!!historical||!courtChangeKind(snap,snap,team,pos,api()?.canOpenChange);cell.setAttribute('aria-label',`${r?.number||'Sin jugador'} · ${pos.toUpperCase()} · ${r?.isLib?'Gestionar líbero':'Preparar sustitución'}`);cell.dataset.setter=String(pos==='p'+rotation);cell.dataset.libero=String(!!r?.isLib);cell.title=`${pos.toUpperCase()} · ${r?.name||'Sin asignar'}`;cell.append(make('b',r?.number||'—'),make('small',pos.toUpperCase()));h.append(cell);}return h;};
-   court.replaceChildren(half(snap.ours,'own',['p1','p6','p5','p2','p3','p4'],snap.rotation),make('div','RED'),half(snap.opponent,'rival',['p4','p3','p2','p5','p6','p1'],snap.opponentRotation));court.children[1].className='vc2171-net';
+   const half=(rows,side,order,rotation)=>{const h=make('div','');h.className='vc2171-half '+side;for(const pos of order){const r=rows.find(p=>p.pos===pos),team=side==='own'?'ours':'opponent',cell=btn('',null,()=>openPlayer(snap,team,pos));cell.className='vc2171-player';cell.dataset.side=team;cell.dataset.position=pos;cell.disabled=!!historical||!courtChangeKind(snap,snap,team,pos,api()?.canOpenChange);cell.setAttribute('aria-label',`${r?.number||'Sin jugador'} · ${pos.toUpperCase()} · ${r?.isLib?'Gestionar líbero':'Preparar sustitución'}`);cell.dataset.serving=String(pos==='p1'&&snap.serving===(team==='ours'?'Propio':'Rival'));
+   cell.dataset.setter=String(pos==='p'+rotation);cell.dataset.libero=String(!!r?.isLib);cell.title=`${pos.toUpperCase()} · ${r?.name||'Sin asignar'}`;cell.append(make('b',r?.number||'—'),make('small',pos.toUpperCase()));h.append(cell);}return h;};
+   const first=horizontal?['p5','p4','p6','p3','p1','p2']:['p1','p6','p5','p2','p3','p4'];
+   const draw=(away,order)=>away?half(snap.opponent,'rival',order,snap.opponentRotation):half(snap.ours,'own',order,snap.rotation);
+   court.replaceChildren(draw(flip,first),make('div','RED'),draw(!flip,[...first].reverse()));
+   court.children[1].className='vc2171-net';
    for(const b of commandRail.querySelectorAll('button'))if(b===trajectoryButton)b.disabled=!snap.id||snap.closed||!!historical;else if(b===zoneToggle)b.disabled=false;else b.disabled=!snap.id||((snap.closed||!snap.canChange||!!historical)&&b!==eventsButton&&!b.id.endsWith('-control'));
    timeoutOwn.textContent=`T propio · ${ownTimeouts}`;timeoutRival.textContent=`T rival · ${rivalTimeouts}`;
   }catch(_){clearControl();}

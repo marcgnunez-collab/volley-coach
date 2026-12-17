@@ -1,0 +1,50 @@
+# VC1 · Seguimiento de equivalencia de scouting
+
+## Especificación de VC1 por páginas del manual profesional DV4 (190 páginas)
+
+El capítulo 4 es el bloque activo. Cada apartado exige revisar el texto y las imágenes, comparar controles y comportamiento, diseñar en Figma, intervenir en el componente original, probar teclado, datos, persistencia y regresiones, y actualizar docs/user-guide con instrucciones y capturas reales. Una prueba parcial no acredita equivalencia.
+
+* 8–14 Inicio, temporadas y plantillas · 15–19 Códigos, eficiencia, combinaciones y llamadas · 19–35 Configuración y teclado · 36–48 Vídeo y grabación.
+* 49–76 Scouting · 77–86 Banquillo, prensa y captura remota · 87–92 Client y Reader · 93–100 Jugadores · 101–108 Gestión e intercambio de partidos.
+* 109–138 Análisis · 138–147 Búsquedas y montajes · 148–152 Informes · 153–154 Históricos y rivales · 155–156 Synthesis · 156–164 Herramientas · 165–189 Casos y fórmulas.
+* Bloque de VC1 para entrenamiento, planificación y nube. Mantener las comprobaciones de recuperación y sincronización.
+
+### Orden del capítulo 4
+
+V21.23.7 §4.6 → .8 §4.7 → .9 §4.5.3 → .10 §§4.8 y 4.8.1 → .11 §4.9 → .12 §§4.10 y 4.11 → .13 §4.12 → .14 auditoría de los 19 apartados. Volver a los anteriores con brechas documentadas. MAR-2 a MAR-8 se conservan como planificación histórica.
+
+## Inventario editable
+
+**0 de 19 apartados con equivalencia completa acreditada.** Última revisión en la V21.23.7. [Auditoría del capítulo en Linear](https://linear.app/volleycoach/issue/MAR-10/v212314-auditoria-de-equivalencia-del-capitulo-4-scouting) · [Guía de comandos](user-guide/scouting-commands.md) · [Diseño de dos estados en Figma](https://www.figma.com/design/oa53dGyHrfoXDU45bnK6wa?node-id=1-2).
+
+| Manual | Páginas | Herramienta | Versión prevista | Estado |
+| --- | --- | --- | --- | --- |
+| [§4.1.1](https://linear.app/volleycoach/issue/MAR-20/411-codigo-principal) | 51–55 | Código principal | Revisión posterior | Parcial |
+| [§4.1.2](https://linear.app/volleycoach/issue/MAR-21/412-codigo-avanzado) | 56–57 | Código avanzado | Revisión posterior | Parcial |
+| [§4.1.3](https://linear.app/volleycoach/issue/MAR-22/413-codigo-extendido) | 58 | Código extendido | Revisión posterior | Parcial |
+| [§4.1.4](https://linear.app/volleycoach/issue/MAR-23/414-codigo-personalizado) | 59 | Código personalizado | Revisión posterior | Parcial |
+| [§4.2](https://linear.app/volleycoach/issue/MAR-24/42-nuevo-partido) | 59–60 | Nuevo partido | Revisión posterior | Parcial |
+| [§4.3](https://linear.app/volleycoach/issue/MAR-25/43-lista-de-jugadores) | 61–62 | Lista de jugadores | Revisión posterior | Parcial |
+| [§4.4](https://linear.app/volleycoach/issue/MAR-26/44-ventana-principal) | 62–65 | Ventana principal | Revisión posterior | Parcial |
+| [§4.5](https://linear.app/volleycoach/issue/MAR-27/45-lista-de-codigos) | 65–67 | Lista de códigos | Revisión posterior | Parcial |
+| [§4.5.1](https://linear.app/volleycoach/issue/MAR-28/451-normalizacion) | 67 | Normalización | Revisión posterior | Parcial |
+| [§4.5.2](https://linear.app/volleycoach/issue/MAR-29/452-editores-y-trayectorias) | 68–70 | Editores y trayectorias | Revisión posterior | Parcial |
+| [§4.5.3](https://linear.app/volleycoach/issue/MAR-13/v21239-453-verificacion-de-codigos) | 71 | Verificación de códigos | 21.23.9 | Por auditar |
+| [§4.6](https://linear.app/volleycoach/issue/MAR-11/v21237-46-ventana-de-comandos) | 71–73 | Ventana de comandos | 21.23.7 | En pruebas |
+| [§4.7](https://linear.app/volleycoach/issue/MAR-12/v21238-47-barra-de-scouting-y-extensiones-rapidas) | 73–74 | Barra de scouting y extensiones rápidas | 21.23.8 | En desarrollo |
+| [§4.8](https://linear.app/volleycoach/issue/MAR-14/v212310-48-adjudicacion-de-puntos) | 74 | Adjudicación de puntos | 21.23.10 | Por auditar |
+| [§4.8.1](https://linear.app/volleycoach/issue/MAR-15/v212310-481-deshacer-rally) | 74 | Deshacer rally | 21.23.10 | Por auditar |
+| [§4.9](https://linear.app/volleycoach/issue/MAR-16/v212311-49-sustituciones-y-tiempos-muertos) | 74–75 | Sustituciones y tiempos muertos | 21.23.11 | Parcial |
+| [§4.10](https://linear.app/volleycoach/issue/MAR-17/v212312-410-finalizacion-de-set-y-partido) | 75 | Finalización de set y partido | 21.23.12 | Por auditar |
+| [§4.11](https://linear.app/volleycoach/issue/MAR-18/v212312-411-cierre-del-scouting) | 75–76 | Cierre del scouting | 21.23.12 | Por auditar |
+| [§4.12](https://linear.app/volleycoach/issue/MAR-19/v212313-412-practice) | 76 | Practice | 21.23.13 | Por auditar |
+
+## Evidencias de la V21.23.7
+
+La V21.23.6 disponía de VER, LIST, aLIST, LINEUP, T, aT, C y aC. El resto del catálogo se ha conectado en la misma ventana. Las limitaciones concretas se recogen en la [guía](user-guide/scouting-commands.md).
+
+* Las páginas 71 y 72 muestran la ventana cerrada y desplegada. En VC1 las preferencias quedan plegadas. La interacción mantiene los atajos anteriores y el foco de la consola. La página 73 especifica los cambios simples y dobles. El doble sigue bloqueado hasta disponer de una operación atómica.
+* La referencia de contraste es el archivo example_data.dvw de OpenVolley, líneas 118, 120, 237, 249 y 283. En él aparecen los colocadores iniciales, un tiempo rival y el par de cambio y retorno ac03:08 / ac08:03. Son registros del fichero. La entrada de comandos utiliza un punto entre dorsales. No se ha ejecutado el paquete R ni certificado un intercambio DVW.
+* Las pruebas unitarias están en tests/foundation/vc21219-keyboard.test.cjs. El escenario de la aplicación compilada está en tests/e2e/published-app.test.cjs. Utiliza un perfil aislado de Chromium, una plantilla sintética y peticiones externas bloqueadas.
+* Para reproducir las comprobaciones con Node 24, ejecutar npm ci, npm run test:foundation, npm run test:compatibility, npm run test:browser-recovery, npm run audit:budget y npm run test:e2e. Usar Chromium o Chrome mediante VC_CHROMIUM si no está en la ruta habitual.
+* Antes de acreditar el apartado, validar además el comportamiento con teclado físico, pantalla completa, dispositivo táctil, un partido de cinco sets y sincronización de dos dispositivos. No se requieren cambios de esquema de Supabase.

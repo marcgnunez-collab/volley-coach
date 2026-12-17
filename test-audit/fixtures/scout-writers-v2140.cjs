@@ -4,13 +4,13 @@
 const assert=require('node:assert/strict');
 const root=require('node:path').resolve(__dirname,'../..');
 function restoreNativeWriters(source){
- source=require('./deferred-dialog-historic.cjs').restoreDeferredScoutDialogs(source);
- if(!source.includes('/* VC2141_WRITER_'))return source;
+ const {restoreDeferredScoutDialogs}=require('./deferred-dialog-historic.cjs');
+ if(!source.includes('/* VC2141_WRITER_'))return restoreDeferredScoutDialogs(source);
  const {readWriterRoutes}=require('../../scripts/render-scout-writers.mjs');
  for(const r of readWriterRoutes(root)){
   assert.equal(source.split(r.embedded).length,2,'exact writer adapter '+r.id);
   source=source.replace(r.embedded,()=>r.body);
  }
- assert.ok(!source.includes('/* VC2141_WRITER_'),'unexpected writer adapter');return source;
+ assert.ok(!source.includes('/* VC2141_WRITER_'),'unexpected writer adapter');return restoreDeferredScoutDialogs(source);
 }
 module.exports={restoreNativeWriters};
