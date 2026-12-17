@@ -1,0 +1,33 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
+const {launch}=require('../e2e/chromium.cjs');
+const {readIndexHtml}=require('../../scripts/html-source.mjs'),{STYLE_SOURCES}=require('../../scripts/publication-policy.mjs');
+const styles=[...readIndexHtml(process.cwd()).matchAll(/<link\b[^>]*rel="stylesheet"[^>]*href="\.\/([^"?]+)\?[^"]*"/g)].map(m=>fs.readFileSync(STYLE_SOURCES[m[1]],'utf8'));
+const source=fs.readFileSync('216-vc20241-data-volley-layout-refinement.js','utf8');
+const editor=fs.readFileSync('legacy-src/workspaces/scouting/196-vc19315-scouting-editor-pro.js.part','utf8');
+async function mount(b){
+ const history=source.match(/history\.innerHTML='([^']+)';panel\.append\(history\)/)[1];
+ const segment=source.slice(source.indexOf(' function projectStudioCodes('),source.indexOf(' // V21.3.4: perspective'));
+ await b.command('Emulation.setDeviceMetricsOverride',{width:1100,height:800,deviceScaleFactor:1,mobile:false});
+ await b.evaluate(`(()=>{document.body.className='v11-shell vc-design-v1';for(const css of ${JSON.stringify(styles)}){const s=document.createElement('style');s.textContent=css;document.head.append(s)}document.body.innerHTML='<section id="scout-match-mode" class="active"><div id="v800-shell" data-vc52-mode="video"><div id="v112-video-drawer" data-studio-native><input id="v113-video-code"><section id="vc212-code-history">'+${JSON.stringify(history)}+'</section></div></div></section>';document.getElementById('scout-match-mode').style.setProperty('display','block','important');document.getElementById('v112-video-drawer').style.setProperty('display','block','important');document.getElementById('vc212-code-history').style.cssText='display:grid!important;gap:6px;max-width:460px;background:#172435;padding:8px;color:#e8eef6';const root=window,doc=()=>document,byId=id=>document.getElementById(id),studioActive=()=>true,focusCode=()=>{byId('v113-video-code').focus();return true};let studioHistorySignature='';let team='one';const m={id:1,currentSet:1,sets:[{number:1,rallies:[{id:2,winner:'ours',actions:[{id:3,team:'opponent',skill:'A',evaluation:'#',code:'a07AH#'},{id:4,team:'ours',skill:'D',evaluation:'+',code:'*08DH+'}]}]}],liveRally:{actions:[{id:5,team:'ours',skill:'S',evaluation:'+',code:'*08SH+'}]}};window.VC_SCOUT_VIDEO_BRIDGE={getActive:()=>m,getTeamId:()=>team};window.v680ParseCode=code=>({action:{code,team:code.startsWith('A')?'opponent':'ours',skill:'D',evaluation:'+'}});${editor}\n${segment}\nrenderStudioHistory(m);window.fixture={m,refresh:()=>renderStudioHistory(m),switchTeam:()=>{team='two'}};return true})()`);
+}
+test('Chromium: context actions select the exact row; Insert stages before it, Escape returns to console, stale selections are blocked',{timeout:60000},async()=>{const b=await launch();try{await mount(b);const ev=s=>b.evaluate(s);const original=await ev('JSON.stringify(fixture.m)');
+ await ev(`document.querySelectorAll('.vc212-code-row')[1].dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:300,clientY:120}))`);
+ assert.equal(await ev("document.getElementById('vc21304-code-menu')?.matches(':popover-open')"),true);
+ assert.equal(await ev("document.querySelector('.vc212-code-row[aria-pressed=true] code').textContent"),'*08DH+');
+ await ev("document.querySelector('[data-vc-code-action=insert]').click()");
+ assert.equal(await ev("document.querySelector('#vc19315-modal').hidden"),false);
+ assert.equal(await ev("document.activeElement.matches('[data-vc19315-new]')"),true);
+ await ev("document.querySelector('[data-vc19315-new]').value='*10DH+';document.querySelector('[data-vc19315-cmd=insert-before]').click()");
+ assert.deepEqual(await ev("[...document.querySelectorAll('[data-vc19315-code]')].map(n=>n.value)"),['a07AH#','*10DH+','*08DH+']);
+ assert.equal(await ev('JSON.stringify(fixture.m)'),original);await ev('VC_SCOUTING_EDITOR_19315.close()');
+ await ev("document.querySelector('.vc212-code-row[aria-pressed=true]').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");assert.equal(await ev('document.activeElement.id'),'v113-video-code');
+ await ev(`document.querySelectorAll('.vc212-code-row')[0].dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:300,clientY:120}));fixture.switchTeam();document.querySelector('[data-vc-code-action=edit]').click()`);
+ assert.equal(await ev("document.querySelector('#vc19315-modal').hidden"),true);assert.equal(await ev('JSON.stringify(fixture.m)'),original);
+ await ev('fixture.refresh()');await ev(`document.querySelectorAll('.vc212-code-row')[2].dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:300,clientY:120}))`);
+ assert.equal(await ev("document.querySelector('[data-vc-code-action=insert]').disabled"),true);
+ await ev("document.getElementById('vc21304-code-menu').hidePopover();document.querySelectorAll('.vc212-code-row')[0].focus();document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Insert',bubbles:true,cancelable:true}))");
+ assert.equal(await ev("document.querySelector('#vc19315-modal').hidden"),false);await ev("document.querySelector('[data-vc19315-new]').value='*10DH+';document.querySelector('[data-vc19315-new]').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}))");assert.deepEqual(await ev("[...document.querySelectorAll('[data-vc19315-code]')].map(n=>n.value)"),['*10DH+','a07AH#','*08DH+']);
+ await ev('VC_SCOUTING_EDITOR_19315.close()');assert.equal(await ev('JSON.stringify(fixture.m)'),original);await b.command('Emulation.setDeviceMetricsOverride',{width:390,height:800,deviceScaleFactor:1,mobile:false});await ev("document.querySelectorAll('.vc212-code-row')[1].click();document.getElementById('vc21304-menu-open').click()");assert.ok(await ev("(()=>{const r=document.getElementById('vc21304-code-menu').getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=390&&r.bottom<=800})()"));
+ }finally{b.close()}});
+module.exports={mount};
