@@ -304,5 +304,6 @@
  "vc21301-classic-editor.test.cjs",
  "vc21302-precise-court-workspace.test.cjs",
  "vc21304-code-menu.test.cjs",
- "vc21305-lineup-workspace.test.cjs"
+ "vc21305-lineup-workspace.test.cjs",
+ "vc21306-substitution-workspace.test.cjs"
 ]

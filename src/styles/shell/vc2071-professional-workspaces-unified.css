@@ -1625,3 +1625,25 @@ body.v11-shell.vc-design-v1 #v119-lineup-modal .v119-modal-foot button.primary{b
 body.v11-shell.vc-design-v1 #v119-lineup-modal :is(button,input,select):focus-visible{outline:2px solid #367ce1!important;outline-offset:1px}
 @media(max-width:700px){body.v11-shell.vc-design-v1 #v119-lineup-modal{padding:4px!important}body.v11-shell.vc-design-v1 #v119-lineup-modal .v119-lineup-grid{grid-template-columns:minmax(0,1fr)}body.v11-shell.vc-design-v1 #v119-lineup-modal .vc-lineup-roster-list{grid-template-columns:repeat(2,minmax(0,1fr))}body.v11-shell.vc-design-v1 #v119-lineup-modal[data-vc-lineup-mode=classic] .v119-lineup-cells{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:'p1 p2 p3' 'p4 p5 p6'}body.v11-shell.vc-design-v1 #v119-lineup-modal :is(button,select){min-height:44px!important}}
 /* VC21305_LINEUP_WORKSPACE_END */
+
+/* VC21306_SUBSTITUTION_BEGIN — Existing V120 dialog, handbook §4.9 p.75. */
+body.v11-shell.vc-design-v1 #v120-changes-modal:has(#v120-change-tab-sub.active) .v120-modal-card{width:min(900px,96vw)!important;max-width:96vw!important;max-height:88dvh!important;overflow:auto!important;border-radius:3px!important;background:#f2f5f9!important;color:#26384c!important}
+body.v11-shell.vc-design-v1 #v120-changes-modal:has(#v120-change-tab-sub.active) .v120-modal-head{background:#1c2c40!important;color:#e8eef6!important;padding:9px 12px!important}
+body.v11-shell.vc-design-v1 #v120-changes-modal:has(#v120-change-tab-sub.active) .v120-modal-head :is(h2,p,.pro-kicker){color:#e8eef6!important}
+body.v11-shell.vc-design-v1 #v120-changes-modal [data-vc-sub-workspace]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr) minmax(0,1fr);gap:8px;margin:8px 0;min-width:0;color:#26384c}
+body.v11-shell.vc-design-v1 #v120-changes-modal [data-vc-sub-workspace]>*{min-width:0;border:1px solid #ced7e2;background:#fff;padding:6px;display:flex;flex-direction:column;gap:3px}
+body.v11-shell.vc-design-v1 #v120-changes-modal [data-vc-sub-workspace] h3{margin:-6px -6px 3px!important;background:#1c2c40!important;color:#e8eef6!important;padding:6px;font-size:12px!important;border-radius:0!important}
+body.v11-shell.vc-design-v1 #v120-changes-modal [data-vc-sub-workspace] button{min-width:0;min-height:29px!important;text-align:left!important;border:1px solid #ced7e2!important;border-radius:2px!important;padding:4px 6px!important;background:#f2f5f9!important;color:#26384c!important;font-size:12px!important;white-space:normal!important;text-transform:none!important;overflow-wrap:anywhere;box-shadow:none!important}
+body.v11-shell.vc-design-v1 #v120-changes-modal [data-vc-sub-workspace] button[aria-pressed="true"]{background:#c9defa!important;border-color:#367ce1!important;color:#152f50!important}
+body.v11-shell.vc-design-v1 #v120-changes-modal [data-vc-sub-workspace] button:disabled{opacity:.55}
+body.v11-shell.vc-design-v1 #v120-changes-modal [data-vc-sub-proposal]{background:#f2f5f9;color:#26384c;padding:8px;border:1px solid #ced7e2;overflow-wrap:anywhere;font-size:13px;font-weight:650}
+body.v11-shell.vc-design-v1 #v120-changes-modal [data-vc-sub-workspace] :is(p,small){color:#26384c;overflow-wrap:anywhere}
+@media(max-width:700px){body.v11-shell.vc-design-v1 #v120-changes-modal [data-vc-sub-workspace]{grid-template-columns:minmax(0,1fr)}body.v11-shell.vc-design-v1 #v120-changes-modal [data-vc-sub-workspace] button{min-height:44px!important}}
+body.v11-shell.vc-design-v1 #v120-changes-modal:has(#v120-change-tab-sub.active) .v120-context{padding:5px 12px!important}
+body.v11-shell.vc-design-v1 #v120-changes-modal:has(#v120-change-tab-sub.active) .v120-modal-body{padding:8px 12px!important;gap:6px!important}
+body.v11-shell.vc-design-v1 #v120-changes-modal:has(#v120-change-tab-sub.active) .v120-tabbar{margin:0 0 6px!important}
+body.v11-shell.vc-design-v1 #v120-changes-modal #v120-change-pane-sub .v120-form-grid{gap:6px!important;margin:6px 0!important}
+body.v11-shell.vc-design-v1 #v120-changes-modal #v120-change-pane-sub :is(input,select){min-height:32px!important;padding:5px 7px!important;font-size:12px!important}
+body.v11-shell.vc-design-v1 #v120-changes-modal:has(#v120-change-tab-sub.active) .v120-modal-foot{position:sticky;bottom:0;z-index:2;background:#1c2c40!important;border-top:1px solid #34465b;padding:8px 12px!important}
+body.v11-shell.vc-design-v1 #v120-changes-modal:has(#v120-change-tab-sub.active) .v120-modal-foot button{min-height:34px!important;border-radius:3px!important;font-size:12px!important}
+/* VC21306_SUBSTITUTION_END */
