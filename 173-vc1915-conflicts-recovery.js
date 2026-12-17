@@ -10,7 +10,7 @@
 })(typeof globalThis!=='undefined'?globalThis:null,function(){
  'use strict';
  const VERSION='20.3.3.1',TYPES=['planificacion','historial','jugadores','scoutingMatches','partidos',
-  'plantillas','seasonPlan','teamGoals','scoutingGamePlans','scoutLineupTemplatesV690','scoutRivalProfilesV6100'];
+  'plantillas','seasonPlan','teamGoals','scoutingGamePlans','scoutLineupTemplatesV690','scoutRivalProfilesV6100','scoutingSettingsProfiles'];
  const MAX_FILE=25*1024*1024,MAX_MANIFEST=400*1024;
  const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
  const arr=v=>Array.isArray(v)?v:[];
@@ -176,7 +176,8 @@
          }
          let mergedFields=null;
          if(localChanged&&remoteChanged&&!valid&&!causalUndo){
-           mergedFields=mergeIndependentFields(l,r,priorFields[id]);
+           // The profile is one coherent configuration, not independently mergeable fields.
+           mergedFields=type==='scoutingSettingsProfiles'?null:mergeIndependentFields(l,r,priorFields[id]);
            if(!mergedFields){
              conflicts.push({key,team,type,id,local:lh,remote:rh,
                localSemantic:semanticDigest(l),remoteSemantic:semanticDigest(r),

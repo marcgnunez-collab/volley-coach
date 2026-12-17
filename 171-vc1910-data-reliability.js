@@ -126,6 +126,10 @@
         'seasonPlan','teamGoals','scoutingGamePlans','scoutLineupTemplatesV690','scoutRivalProfilesV6100']) {
         result[key] = mergeRecords(base[key], localTeam?.[key], key);
       }
+      // Shared scouting settings are an atomic record, never last-writer-wins.
+      // Preserve a local first publication if the cloud has not seen it yet;
+      // when both exist, V19.1.5 selects the exact record or blocks a conflict.
+      if((!Object.prototype.hasOwnProperty.call(base,'scoutingSettingsProfiles')||Array.isArray(base.scoutingSettingsProfiles)&&base.scoutingSettingsProfiles.length===0)&&Array.isArray(localTeam?.scoutingSettingsProfiles)&&localTeam.scoutingSettingsProfiles.length===1)result.scoutingSettingsProfiles=clone(localTeam.scoutingSettingsProfiles);
       // Mantener la sesión en curso cuando el dispositivo tiene una edición posterior.
       if (localTeam?.meta && (!base.meta || recordTimestamp(localTeam.meta) > recordTimestamp(base.meta))) {
         result.meta = clone(localTeam.meta);

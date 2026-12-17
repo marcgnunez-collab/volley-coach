@@ -49,7 +49,7 @@ test('V20.5.20 release does not mount an alternative point writer or alter nativ
  assert.ok(!html.includes('createRallyTransactionPilot('));
  assert.ok(!html.includes('inspectJournalRecovery('));
  const sha=file=>crypto.createHash('sha256').update(read(file).trimEnd()).digest('hex');
- assert.equal(sha('233-vc20512-match-state-core.js'),'a718483a44036e299869bfc46b4bddd02719b40d981245056768c1153bb46afe');
+ assert.equal(sha('233-vc20512-match-state-core.js'),'09d9fc3a4c8968103a986fc9539ae27d129ef754cc1808c6c3bd11611ed590b6');
  assert.equal(sha('234-vc20512-match-state-adapters.js'),'683e6387048a402526a4ceabe27f75c09599744e42bd37ccbfee11ace231a4a8');
  const journal=read('210-vc2011-durable-sync-journal.js');
  assert.ok(journal.includes('vc2011-sync-journal-v1'));

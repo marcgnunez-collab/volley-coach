@@ -12,8 +12,14 @@ const read=file=>fs.readFileSync(path.join(root,file),'utf8');
 const {cascade}=require('../../test-audit/inline-css.cjs');
 const hash=value=>crypto.createHash('sha256').update(value.trimEnd()).digest('hex');
 
-test('V20.5.12 extracts the canonical scripts byte-for-byte, without changing their legacy logic',()=>{
- assert.equal(hash(read(coreFile)),'a718483a44036e299869bfc46b4bddd02719b40d981245056768c1153bb46afe');
+test('V20.5.12 canonical scripts retain byte parity except the two authorized V21.21.20 navigation changes',()=>{
+ assert.equal(hash(read(coreFile)),'09d9fc3a4c8968103a986fc9539ae27d129ef754cc1808c6c3bd11611ed590b6');
+ const live=read(coreFile);
+ const touch='subscribe,sync,touch:emit,get revision()';
+ const nav="queueMicrotask(()=>sync('team:changed'))";
+ assert.equal(live.split(touch).length,2);assert.equal(live.split(nav).length,2);
+ const historical=live.replace(touch,'subscribe,sync,get revision()').replace(nav,"queueMicrotask(()=>emit('team:changed'))");
+ assert.equal(hash(historical),'a718483a44036e299869bfc46b4bddd02719b40d981245056768c1153bb46afe');
  assert.equal(hash(read(adapterFile)),'683e6387048a402526a4ceabe27f75c09599744e42bd37ccbfee11ace231a4a8');
  assert.ok(read(coreFile).startsWith('(()=>{'));
  assert.ok(read(adapterFile).includes('State.commands=Object.assign'));

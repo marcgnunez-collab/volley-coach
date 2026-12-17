@@ -188,6 +188,6 @@ test('V20.5.52 removes only V8.6.1 normalization wrapper and keeps manual score 
   'scoutPushAction(', 'scoutSave(', 'v121AwardPoint','window.MatchState='])
   assert.ok(!pure.includes(forbidden)&&!runtime.includes(forbidden),forbidden);
  const hash=file=>crypto.createHash('sha256').update(read(file).trimEnd()).digest('hex');
- assert.equal(hash('233-vc20512-match-state-core.js'),'a718483a44036e299869bfc46b4bddd02719b40d981245056768c1153bb46afe');
+ assert.equal(hash('233-vc20512-match-state-core.js'),'09d9fc3a4c8968103a986fc9539ae27d129ef754cc1808c6c3bd11611ed590b6');
  assert.equal(hash('234-vc20512-match-state-adapters.js'),'683e6387048a402526a4ceabe27f75c09599744e42bd37ccbfee11ace231a4a8');
 });

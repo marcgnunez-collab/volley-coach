@@ -3,7 +3,10 @@ import {serveModes} from './automatic-serve.mjs';
 import {defaults,SKILLS,GRADES,typesFor} from './pro-draft.mjs';
 import {compoundDefaults,validateCompoundProfile} from './compound-profile.mjs';
 
-// Device-local analyst preferences, never part of a match or cloud snapshot.
+// Local profiles remain available until the analyst explicitly shares one.
+// The shared profile is a single team-scoped record in the existing club snapshot.
+export const SHARED_PROFILE_FIELD='scoutingSettingsProfiles';
+const SHARED_PROFILE_ID=1;
 export const SETTINGS_SCHEMA='vc-scouting-settings/1';
 export const settingsDefaults=()=>({schema:SETTINGS_SCHEMA,draft:defaults(),compound:compoundDefaults(),automaticServe:'off',automaticSet:false,automaticSubstitution:false,normalization:normalizationDefaults()});
 export function validateSettings(value){
@@ -21,16 +24,47 @@ export function settingsKey(team){
  if(typeof team!=='string'||!team.trim()||team.length>200||team==='equipo')return null;
  try{return 'vc2175.scouting-settings.'+encodeURIComponent(team);}catch{return null;}
 }
-export function createScoutingSettings(storage){
+export function createSharedScoutingSettings(win){
+ const teamState=team=>{const state=win.VC_V1917_TEAM_STATE?.();return state&&Object.hasOwn(state,team)?state[team]:null;};
+ const accountId=()=>win.VC_V962_CLOUD_EFFICIENT?.getAccountId?.()||'';
+ function read(team){
+  const state=teamState(team);if(!state||!Object.hasOwn(state,SHARED_PROFILE_FIELD))return null;
+  const rows=state[SHARED_PROFILE_FIELD];
+  if(Array.isArray(rows)&&rows.length===0)return null;
+  if(!Array.isArray(rows)||rows.length!==1||rows[0]?.id!==SHARED_PROFILE_ID||typeof rows[0].ownerAccount!=='string'||!rows[0].ownerAccount)return {error:'Perfil compartido inválido. Revisa la copia del equipo.',shared:true};
+  if(accountId()&&rows[0].ownerAccount!==accountId())return {error:'El perfil compartido corresponde a otra cuenta. Comprueba Nube.',shared:true};
+  const profile=validateSettings(rows[0].profile);if(!profile)return {error:'Perfil compartido inválido. Revisa la copia del equipo.',shared:true};
+  return {profile,token:'shared:'+JSON.stringify([rows[0].ownerAccount,profile]),shared:true};
+ }
+ function save(team,profile){
+  const cloud=win.VC_V962_CLOUD_EFFICIENT,diag=cloud?.diagnostics?.(),account=accountId();
+  if(!account||!diag?.connected||diag.syncing||diag.pendingAccountMismatch||diag.blockedReason||diag.lastSyncError||!diag.durableJournalLoaded||diag.dirty||!diag.validationReady||win.VC_SYNC_RECEIVING_CLOUD===true)return {error:'Comprueba la nube de esta cuenta y espera a que termine la sincronización antes de compartir el perfil.'};
+  if(typeof win.guardarEstadoLocalSinCloud!=='function'||typeof cloud.markDirty!=='function')return {error:'El guardado protegido no está disponible.'};
+  const state=teamState(team),clean=validateSettings(profile);if(!state||!clean)return {error:'Equipo o perfil inválido.'};
+  const prior=read(team);if(prior?.error)return prior;
+  const token='shared:'+JSON.stringify([account,clean]);
+  if(prior?.token===token)return {...prior,unchanged:true};
+  const previous=state[SHARED_PROFILE_FIELD];state[SHARED_PROFILE_FIELD]=[{id:SHARED_PROFILE_ID,ownerAccount:account,profile:clean}];
+  try{win.guardarEstadoLocalSinCloud();}
+  catch{if(previous===undefined)delete state[SHARED_PROFILE_FIELD];else state[SHARED_PROFILE_FIELD]=previous;return {error:'No se pudo confirmar el guardado local del perfil compartido.'};}
+  try{if(cloud.markDirty('scouting-settings')!==true)throw Error();}
+  catch{return {error:'Perfil guardado localmente, pero no se pudo programar la subida. Comprueba Nube antes de continuar.'};}
+  return {profile:clean,token,shared:true};
+ }
+ return Object.freeze({read,save});
+}
+export function createScoutingSettings(storage,sharedStore=null){
  function read(team){
   const key=settingsKey(team);if(!key)return {profile:settingsDefaults(),error:'Selecciona un equipo identificado.'};
+  const shared=sharedStore?.read(team);if(shared)return {...shared,profile:shared.profile||settingsDefaults()};
   try{const store=storage();if(!store)throw Error();const raw=store.getItem(key);if(raw===null)return {profile:settingsDefaults(),token:null};
    if(typeof raw!=='string'||raw.length>20000)throw Error('invalid');const profile=validateSettings(JSON.parse(raw));if(!profile)throw Error('invalid');return {profile,token:raw};
   }catch{return {profile:settingsDefaults(),error:'Preferencias locales no disponibles o inválidas. No se sobrescribirán.'};}
  }
- function save(team,value,expected){
+ function save(team,value,expected,{share=false}={}){
   const clean=validateSettings(value),key=settingsKey(team);if(!clean||!key)return {error:'Perfil o equipo inválido.'};
-  const current=read(team);if(current.error)return {error:current.error};if(current.token!==expected)return {error:'El perfil ha cambiado en otra ventana. Cierra y vuelve a abrir los ajustes.'};
+  const current=read(team);if(current.error)return {error:current.error};if(current.token!==expected)return {error:'El perfil ha cambiado en otra ventana o dispositivo. Cierra y vuelve a abrir los ajustes.'};
+  if(current.shared||share){if(!sharedStore)return {error:'El guardado compartido no está disponible.'};return sharedStore.save(team,clean);}
   try{const raw=JSON.stringify(clean);const store=storage();if(!store)throw Error();store.setItem(key,raw);if(store.getItem(key)!==raw)throw Error();return {profile:clean,token:raw};}
   catch{return {error:'No se pudo confirmar el guardado local.'};}
  }
