@@ -1,5 +1,9 @@
 [
   {
+    "active": "    // DVW stores optional trailing positions only when populated. Pad for\n    // interpretation, never alter the literal input or infer a missing value.\n    const fixedTail=tail.length>=3&&tail.length<9&&(tail.includes('~')||skill==='E'&&/^[A-Z][A-Z0-9][FCBPS]/.test(tail))?tail.padEnd(9,'~'):tail;\n    const fixed=fixedTail.match(/^([A-Z][A-Z0-9]|~~)([FCBPS~])([1-9~])([1-9~])([A-D~])([A-Z1-5~])([0-9~])([A-Z~])([A-Z0-9~]{0,5})$/);",
+    "original": "    const fixed=tail.match(/^([A-Z][A-Z0-9]|~~)([FCBPS~])([1-9~])([1-9~])([A-D~])([A-Z1-5~])([0-9~])([A-Z~])([A-Z0-9~]{0,5})$/);"
+  },
+  {
     "active": "    if(call){a.dvSetterCallInput=call.input;if(call.zone){a.contactZone=call.zone;a.startZone=call.zone;}if(call.row){a.dvSetterCallLabel=call.row.label;a.dvSetterCallPath=call.row.path;}}\n    else if(oldAction&&oldAction.dvInputCode!==a.dvInputCode){delete a.dvSetterCallInput;delete a.dvSetterCallLabel;delete a.dvSetterCallPath;}\n    a.dvInputSubtype=dvInput.subtype;a.dvInputPlayers=dvInput.players;",
     "original": "    a.dvInputSubtype=dvInput.subtype;a.dvInputPlayers=dvInput.players;"
   },

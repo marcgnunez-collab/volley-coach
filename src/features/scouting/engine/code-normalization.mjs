@@ -19,8 +19,9 @@ export function normalizeConfiguredDraft(raw,config,prefs=normalizationDefaults(
  const skill=m[3].toUpperCase(),type=m[4].toUpperCase(),tail=m[6].toUpperCase();
  if(skill==='S'&&(!prefs.serveOrigin||!['H','M','Q','~'].includes(type))||skill==='E'&&!prefs.twoHands)return base;
  const prefix=(m[1].toLowerCase()==='a'?'a':'*')+m[2].padStart(2,'0')+skill+type+m[5];
- const fields=fixed.exec(tail)?.slice(1)||emptySlots();
- const isFixed=fixed.test(tail);
+ const fixedTail=tail.length>=3&&tail.length<9&&(tail.includes('~')||skill==='E'&&/^[A-Z][A-Z0-9][FCBPS]/.test(tail))?tail.padEnd(9,'~'):tail;
+ const fields=fixed.exec(fixedTail)?.slice(1)||emptySlots();
+ const isFixed=fixed.test(fixedTail);
  // No interpretation of compound expressions, catalogue shorthand, or arbitrary native suffixes.
  if(skill==='S'){
   const pair=tail.match(/^\.?([1-9])>?([1-9])([A-D]?)$/),single=tail.match(/^([1-9])$/);

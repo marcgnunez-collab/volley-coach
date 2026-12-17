@@ -160,3 +160,33 @@ test('linked edit uses configured grade table and stages type correction with th
  const rejected=editor.draftFrom(original);rejected[1].code=original[1].dvInputCode.replace('-15','+15');const snapshot=JSON.stringify(rejected);assert.ok(editor.stageBothTypes(win,match,original,rejected,0,'H').error);assert.equal(JSON.stringify(rejected),snapshot);
  }
 });
+
+// OpenVolley datavolley 1.18.10, example_data.dvw, [3SCOUT].
+// These contact codes omit only trailing optional positions. Their literal
+// representation must remain available, including the lowercase visitor prefix.
+test('real shortened fixed-slot DVW codes preserve observed fields in the native parser',()=>{
+ const {parse}=createParser();
+ const cases=[
+  ['*06SM#~~~18C',{team:'ours',skill:'S',evaluation:'#',startZone:'1',endZone:'8C'}],
+  ['a06RM=~~~18CW4',{team:'opponent',skill:'R',evaluation:'=',startZone:'1',endZone:'8C',dvInputSubtype:'W',dvInputPlayers:'4'}],
+  ['a10EH#KEF',{team:'opponent',skill:'E',evaluation:'#',setterCall:'KE',dvSetType:'F'}],
+  ['a13AH+VV~76~H',{team:'opponent',skill:'A',evaluation:'+',attackCode:'VV',startZone:'7',endZone:'6',dvInputSubtype:'H'}],
+  ['*06DH-~~~76',{team:'ours',skill:'D',evaluation:'-',startZone:'7',endZone:'6'}]
+ ];
+ for(const [code,expected] of cases){const result=parse(code);assert.ok(result.action&&!result.error,code+': '+JSON.stringify(result));assert.equal(result.action.dvInputCode,code);for(const [field,value] of Object.entries(expected))assert.equal(result.action[field],value,code+' '+field);}
+ for(const code of ['a07AH#~~~4~B','a07AH#X5F','a07AH#~~~41Z','a07AH#~~~41BH9'])assert.ok(parse(code).error,code);
+});
+test('existing extension assistant retains shortened fixed fields and configured normalization never replaces explicit ones',async()=>{
+ const {readExtensionDraft:r,buildExtensionDraft:b}=await import('../../src/features/scouting/engine/code-extensions.mjs');
+ const {normalizeConfiguredDraft:n}=await import('../../src/features/scouting/engine/code-normalization.mjs');
+ const {parse}=createParser();
+ for(const code of ['*06SM#~~~18C','a06RM=~~~18CW4','a13AH+VV~76~H','*06DH-~~~76','a10EH#KEF']){
+  const base=r(code);assert.ok(base,code);const before=JSON.stringify(base),edited=b(base,{custom:'WH'});assert.equal(JSON.stringify(base),before);const p=parse(edited);assert.ok(p.action&&!p.error,edited);assert.equal(p.action.customCode,'WH');assert.equal(p.action.team,code.startsWith('a')?'opponent':'ours');
+ }
+ const p={serveOrigin:true,twoHands:true};
+ assert.equal(n('*06SM#~~~18C',undefined,p,false).code,'*06SM#~~~18C');
+ assert.ok(n('*06SM#~~~28C',undefined,p,false).error);
+ assert.equal(n('a10EH#KEF',undefined,p,false).code,'a10EH#KEF~~~2~~');
+ assert.equal(n('a10EH#KEF~~~1',undefined,p,false).code,'a10EH#KEF~~~1');
+ assert.equal(r('a07AH#~~~4~B'),null);
+});

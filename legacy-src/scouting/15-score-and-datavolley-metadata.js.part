@@ -538,7 +538,10 @@ function v229DataVolleyInput(raw){
     const advanced=tail.match(/^([A-Z][A-Z0-9])([1-9]?)([1-9]?)([A-D]?)$/);
     // Fixed DV slots: combination(2), target(1), origin, end, subzone,
     // subtype, players, special, custom(0-5). ~ means an empty slot.
-    const fixed=tail.match(/^([A-Z][A-Z0-9]|~~)([FCBPS~])([1-9~])([1-9~])([A-D~])([A-Z1-5~])([0-9~])([A-Z~])([A-Z0-9~]{0,5})$/);
+    // DVW stores optional trailing positions only when populated. Pad for
+    // interpretation, never alter the literal input or infer a missing value.
+    const fixedTail=tail.length>=3&&tail.length<9&&(tail.includes('~')||skill==='E'&&/^[A-Z][A-Z0-9][FCBPS]/.test(tail))?tail.padEnd(9,'~'):tail;
+    const fixed=fixedTail.match(/^([A-Z][A-Z0-9]|~~)([FCBPS~])([1-9~])([1-9~])([A-D~])([A-Z1-5~])([0-9~])([A-Z~])([A-Z0-9~]{0,5})$/);
     if(fixed){[,combo,target,origin,dest,zone,subtype,players,special,custom]=fixed;dest=(dest==='~'?'':dest)+(zone==='~'?'':zone);if(zone!=='~'&&dest.length===1)return {error:'Subzona sin zona de destino.'};}
     else if(pair&&['S','A','R','D'].includes(skill)){origin=pair[1];dest=pair[2]+pair[3];}
     else if(contact&&['R','E','B','D','F'].includes(skill)){dest=contact[1];}
