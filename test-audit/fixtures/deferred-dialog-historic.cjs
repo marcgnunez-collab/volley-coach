@@ -16,6 +16,12 @@ function restoreDeferredScoutDialogs(source){
  return source;
 }
 function restoreDeferredTrainingDialogs(source){
+ // V21.21.18: reverse the exact approved training draft/plan changes only.
+ // Other byte changes remain visible to the original SHA-256 guards.
+ if(source.includes('No timestamp-only edit.'))for(const row of require('./vc212118-training-save-history.json')){
+  assert.equal(source.split(row.active).length,2,'Exact approved training save change');
+  source=source.replace(row.active,()=>row.original);
+ }
  const old="function abrirModalPlantillas(modo='usar'){";
  const active=old+"window.VC_LAZY_DIALOGS_20180?.mount('templates-modal');";
  const deferred=active+"if(window.VC_LAZY_DIALOGS_20180?.defer('templates-modal',()=>abrirModalPlantillas(modo),()=>equipoActivo))return;";

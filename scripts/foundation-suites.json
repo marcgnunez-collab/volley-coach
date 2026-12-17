@@ -290,5 +290,6 @@
  "vc212111-montage-edit.test.cjs",
  "vc212114-synthesis-import.test.cjs",
  "vc212115-montage-trim.test.cjs",
- "vc212116-sync-receipts.test.cjs"
+ "vc212116-sync-receipts.test.cjs",
+ "vc212118-training-save.test.cjs"
 ]

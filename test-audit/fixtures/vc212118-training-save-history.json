@@ -1,0 +1,22 @@
+[
+  {
+    "original": "  const previo=planificacion[pos],snap=construirPlanSesion(id);\n  planificacion[pos]={...previo,...snap,id,realizado:false,historialId:previo.historialId||null,creadoDesdePlanificacion:previo.creadoDesdePlanificacion!==false,actualizadoEnSesion:Date.now()};",
+    "active": "  const previo=planificacion[pos],snap=construirPlanSesion(id);\n  // Compare only fields the existing session writer owns. Ignore object key\n  // order, but preserve list order, values and types. No timestamp-only edit.\n  const canonical=value=>JSON.stringify(value,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);\n  if(Object.keys(snap).every(key=>canonical(previo[key])===canonical(snap[key])))return false;\n  planificacion[pos]={...previo,...snap,id,realizado:false,historialId:previo.historialId||null,creadoDesdePlanificacion:previo.creadoDesdePlanificacion!==false,actualizadoEnSesion:Date.now()};"
+  },
+  {
+    "original": "  vcTrainingAutosaveDirty=false;\n  save();\n}\nfunction vcTrainingSaveDraftSoon(){",
+    "active": "  try{save();}catch(err){\n    // A failed synchronous write is still a pending draft. Do not lose the\n    // retry on blur/team switch or turn it into a cloud-only confirmation.\n    vcTrainingAutosaveDirty=true;throw err;\n  }\n}\nfunction vcTrainingSaveDraftSoon(){"
+  },
+  {
+    "original": "  mapaNotasBloques()[slug]=valor;if(slug==='activacion')meta.calentamiento=valor;\n  vcTrainingSaveDraftSoon();",
+    "active": "  const notas=mapaNotasBloques();\n  if(notas[slug]===valor&&(slug!=='activacion'||meta.calentamiento===valor))return;\n  notas[slug]=valor;if(slug==='activacion')meta.calentamiento=valor;\n  vcTrainingSaveDraftSoon();"
+  },
+  {
+    "original": "function guardarSesionMeta(modo='normal'){\n  const roster=",
+    "active": "function guardarSesionMeta(modo='normal'){\n  const before=modo==='typing'?JSON.stringify(meta):null;\n  const roster="
+  },
+  {
+    "original": "    vcTrainingSaveDraftSoon();return;\n  }\n  save();renderizarSesion();",
+    "active": "    if(JSON.stringify(meta)!==before)vcTrainingSaveDraftSoon();\n    return;\n  }\n  save();renderizarSesion();"
+  }
+]

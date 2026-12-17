@@ -69,6 +69,10 @@ function sincronizarSesionConPlanVinculado(){
   const id=Number(meta&&meta.planificacionId);if(!id||!Array.isArray(planificacion))return false;
   const pos=planificacion.findIndex(p=>Number(p.id)===id);if(pos<0||planificacion[pos].realizado)return false;
   const previo=planificacion[pos],snap=construirPlanSesion(id);
+  // Compare only fields the existing session writer owns. Ignore object key
+  // order, but preserve list order, values and types. No timestamp-only edit.
+  const canonical=value=>JSON.stringify(value,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+  if(Object.keys(snap).every(key=>canonical(previo[key])===canonical(snap[key])))return false;
   planificacion[pos]={...previo,...snap,id,realizado:false,historialId:previo.historialId||null,creadoDesdePlanificacion:previo.creadoDesdePlanificacion!==false,actualizadoEnSesion:Date.now()};
   return true;
 }

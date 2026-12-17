@@ -85,8 +85,11 @@ let vcTrainingAutosaveTimer=null,vcTrainingAutosaveDirty=false;
 function vcTrainingFlushDraft(){
   if(vcTrainingAutosaveTimer!==null){clearTimeout(vcTrainingAutosaveTimer);vcTrainingAutosaveTimer=null}
   if(!vcTrainingAutosaveDirty)return;
-  vcTrainingAutosaveDirty=false;
-  save();
+  try{save();}catch(err){
+    // A failed synchronous write is still a pending draft. Do not lose the
+    // retry on blur/team switch or turn it into a cloud-only confirmation.
+    vcTrainingAutosaveDirty=true;throw err;
+  }
 }
 function vcTrainingSaveDraftSoon(){
   vcTrainingAutosaveDirty=true;
@@ -98,7 +101,9 @@ window.addEventListener('pagehide',vcTrainingFlushDraft,{capture:true});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')vcTrainingFlushDraft()});
 function guardarNotaBloque(slug,valor){
   slug=normalizarSeccionEntreno(slug);if(!SECCIONES_ENTRENO[slug])return;
-  mapaNotasBloques()[slug]=valor;if(slug==='activacion')meta.calentamiento=valor;
+  const notas=mapaNotasBloques();
+  if(notas[slug]===valor&&(slug!=='activacion'||meta.calentamiento===valor))return;
+  notas[slug]=valor;if(slug==='activacion')meta.calentamiento=valor;
   vcTrainingSaveDraftSoon();
 }
 function seccionEjercicioSesion(id,e){return normalizarSeccionEntreno(mapaSeccionesSesion()[String(id)],e)}
@@ -122,6 +127,7 @@ function cancelarDestinoSesion(){const estabaCreando=!!crearEjercicioDestinoSesi
 function volverAlEntrenamiento(){seccionDestinoSesion=null;crearEjercicioDestinoSesion=null;renderDestinoBiblioteca();showView('entrenamiento',botonVista('entrenamiento'));renderizarSesion();window.scrollTo({top:0,behavior:'smooth'})}
 function cargarMeta(){['fecha','equipo','jugadores','duracionObjetivo','intensidad','objetivo','notas'].forEach(k=>{let id=k==='duracionObjetivo'?'sesion-duracion-objetivo':'sesion-'+k,el=$(id);if(el)el.value=meta[k]||''});mapaNotasBloques();if(typeof renderSessionRoster==='function')renderSessionRoster();}
 function guardarSesionMeta(modo='normal'){
+  const before=modo==='typing'?JSON.stringify(meta):null;
   const roster=(typeof rosterSeleccionados==='function'&&$('session-roster-grid'))?rosterSeleccionados():(meta.playerIds||[]);
   meta={...meta,fecha:$('sesion-fecha')?.value||meta.fecha,equipo:EQUIPOS[equipoActivo].nombre,
     jugadores:$('sesion-jugadores')?.value||'',duracionObjetivo:$('sesion-duracion-objetivo')?.value||'',
@@ -132,7 +138,8 @@ function guardarSesionMeta(modo='normal'){
     // Never replace the textarea, its parent details, or exercise cards while typing.
     const i=$('intensidad-resumen');if(i)i.textContent=meta.intensidad||'Media';
     const d=$('duracion-objetivo-resumen');if(d)d.textContent=Number(meta.duracionObjetivo)>0?meta.duracionObjetivo+' min':'—';
-    vcTrainingSaveDraftSoon();return;
+    if(JSON.stringify(meta)!==before)vcTrainingSaveDraftSoon();
+    return;
   }
   save();renderizarSesion();if(typeof renderSessionRoster==='function')renderSessionRoster();
 }
