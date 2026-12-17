@@ -1513,3 +1513,42 @@ body.v11-shell.vc-design-v1 #vc21711-extensions :is(button,input,select):focus-v
 @media (max-width:780px){body.v11-shell.vc-design-v1 #vc21711-extensions .vc-code-groups{grid-template-columns:1fr 1fr}body.v11-shell.vc-design-v1 #vc21711-extensions .vc-code-options{grid-template-columns:1fr}body.v11-shell.vc-design-v1 #vc21711-extensions .vc-code-options select{height:140px!important}}
 @media (max-width:440px){body.v11-shell.vc-design-v1 #vc21711-extensions .vc-code-groups{grid-template-columns:1fr}body.v11-shell.vc-design-v1 #vc21711-extensions .vc-code-assistant-footer button{min-height:44px!important}body.v11-shell.vc-design-v1 #vc21711-extensions #vc21711-apply{min-width:0}}
 /* VC21300_CODE_ASSISTANT_END */
+
+/* VC21301_CLASSIC_EDITOR_BEGIN — Native historical editor; handbook §4.5.2 pp.68–70. */
+body.v11-shell.vc-design-v1 #scout-v680-rally-modal:has(.scout-v840-editor-summary) .pro-modal-card{box-sizing:border-box;width:min(900px,96vw)!important;max-width:96vw!important;max-height:88dvh!important;padding:0!important;border:1px solid #34465b!important;border-radius:3px!important;background:#f2f5f9!important;color:#26384c!important;overflow:auto!important}
+body.v11-shell.vc-design-v1 #scout-v680-rally-modal:has(.scout-v840-editor-summary) .pro-modal-head{position:sticky;top:0;z-index:2;align-items:center;gap:8px;margin:0!important;padding:9px 12px!important;background:#1c2c40!important;border-bottom:1px solid #34465b!important;color:#e8eef6!important}
+body.v11-shell.vc-design-v1 #scout-v680-rally-modal:has(.scout-v840-editor-summary) .pro-modal-head :is(h2,.pro-kicker,p){color:#e8eef6!important}
+body.v11-shell.vc-design-v1 #scout-v680-rally-modal:has(.scout-v840-editor-summary) .pro-modal-head h2{font-size:16px!important;line-height:1.3}
+body.v11-shell.vc-design-v1 #scout-v680-rally-modal:has(.scout-v840-editor-summary) .pro-modal-head p{font-size:11px!important;line-height:1.35;color:#a4b5cb!important}
+body.v11-shell.vc-design-v1 #scout-v680-rally-body:has(.scout-v840-editor-summary){padding:10px 12px;color:#26384c}
+body.v11-shell.vc-design-v1 #scout-v680-rally-body .scout-v840-editor-summary{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:0 0 8px}
+body.v11-shell.vc-design-v1 #scout-v680-rally-body .scout-v840-editor-summary>div{min-width:0;padding:6px;border:1px solid #ced7e2;border-radius:0;background:#fff}
+body.v11-shell.vc-design-v1 #scout-v680-rally-body .scout-v840-editor-summary span{font-size:10px;color:#52667c}
+body.v11-shell.vc-design-v1 #scout-v680-rally-body .scout-v840-editor-summary b{font-size:12px;color:#26384c;overflow-wrap:anywhere}
+body.v11-shell.vc-design-v1 #scout-v680-rally-body .scout-v680-edit-list:has(.scout-v840-edit-row){gap:0;border:1px solid #ced7e2;background:#fff}
+body.v11-shell.vc-design-v1 #scout-v680-rally-body .scout-v840-edit-row{grid-template-columns:32px minmax(0,1fr) auto;gap:6px;min-width:0;padding:5px 6px;border:0;border-bottom:1px solid #ced7e2;border-left:3px solid transparent;border-radius:0;background:#fff}
+body.v11-shell.vc-design-v1 #scout-v680-rally-body .scout-v840-edit-row:nth-child(even){background:#f2f5f9}
+body.v11-shell.vc-design-v1 #scout-v680-rally-body .scout-v840-edit-row.has-warning{border-left-color:#a46912;background:#fff7e6}
+body.v11-shell.vc-design-v1 #scout-v680-rally-body .scout-v840-edit-row:focus-within{outline:2px solid #367ce1;outline-offset:-2px}
+body.v11-shell.vc-design-v1 #scout-v680-rally-body .scout-v840-edit-seq{width:26px;height:26px;border-radius:2px;background:#1c2c40;color:#e8eef6;font-size:12px}
+body.v11-shell.vc-design-v1 #scout-v680-rally-body .scout-v840-edit-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px;align-items:center}
+body.v11-shell.vc-design-v1 #scout-v680-rally-body :is(.scout-v840-edit-main input,#scout-v680-new-code){width:100%;min-width:0;min-height:32px!important;padding:5px 7px!important;border:1px solid #aebdce!important;border-radius:2px!important;background:#fff!important;color:#26384c!important;font:600 13px/1.3 ui-monospace,monospace!important;text-transform:none!important;letter-spacing:normal!important}
+body.v11-shell.vc-design-v1 #scout-v680-rally-body .scout-v840-edit-meta{gap:4px;margin:0}
+body.v11-shell.vc-design-v1 #scout-v680-rally-body .scout-v840-edit-meta span{padding:1px 3px;border-radius:0;background:transparent;color:#26384c;font-size:11px!important;overflow-wrap:anywhere}
+body.v11-shell.vc-design-v1 #scout-v680-rally-body .scout-v840-edit-tools{grid-template-columns:repeat(4,32px);gap:3px}
+body.v11-shell.vc-design-v1 #scout-v680-rally-body .scout-v840-edit-tools button{min-width:28px!important;min-height:30px!important;padding:3px!important;border-radius:2px!important;font-size:14px!important;box-shadow:none!important}
+body.v11-shell.vc-design-v1 #scout-v680-rally-body .scout-v840-editor-help{font-size:11px!important;line-height:1.5;color:#26384c;border-radius:0}
+body.v11-shell.vc-design-v1 #scout-v680-rally-modal:has(.scout-v840-editor-summary) #scout-v680-rally-footer{position:sticky;bottom:0;z-index:2;margin:0;padding:8px 12px;border-top:1px solid #34465b;background:#1c2c40}
+body.v11-shell.vc-design-v1 #scout-v680-rally-modal:has(.scout-v840-editor-summary) :is(.pro-modal-head,.scout-v840-add,#scout-v680-rally-footer) button{min-height:32px!important;border-radius:3px!important;font-size:12px!important;text-transform:none!important;box-shadow:none!important}
+body.v11-shell.vc-design-v1 #scout-v680-rally-modal:has(.scout-v840-editor-summary) :is(.pro-modal-head,#scout-v680-rally-footer) button{background:#25364c!important;color:#e8eef6!important;border:1px solid #52667c!important}
+body.v11-shell.vc-design-v1 #scout-v680-rally-modal:has(.scout-v840-editor-summary) #scout-v680-rally-footer button.primary{background:#367ce1!important;color:#050b12!important}
+body.v11-shell.vc-design-v1 #scout-v680-rally-modal:has(.scout-v840-editor-summary) :is(button,input):focus-visible{outline:2px solid #367ce1!important;outline-offset:1px}
+@media (max-width:700px){
+ body.v11-shell.vc-design-v1 #scout-v680-rally-body .scout-v840-editor-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.v11-shell.vc-design-v1 #scout-v680-rally-body .scout-v840-edit-row{grid-template-columns:28px minmax(0,1fr)}
+ body.v11-shell.vc-design-v1 #scout-v680-rally-body .scout-v840-edit-main{grid-template-columns:minmax(0,1fr);gap:3px}
+ body.v11-shell.vc-design-v1 #scout-v680-rally-body .scout-v840-edit-tools{grid-column:2;grid-template-columns:repeat(4,minmax(44px,1fr))}
+ body.v11-shell.vc-design-v1 #scout-v680-rally-body .scout-v840-edit-tools button{min-width:44px!important;min-height:44px!important}
+ body.v11-shell.vc-design-v1 #scout-v680-rally-modal:has(.scout-v840-editor-summary) :is(.pro-modal-head,.scout-v840-add,#scout-v680-rally-footer) button{min-height:44px!important}
+}
+/* VC21301_CLASSIC_EDITOR_END */
