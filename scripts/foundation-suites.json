@@ -280,5 +280,6 @@
  "vc21210-statistics-search.test.cjs",
  "vc21212-rotation-search.test.cjs",
  "vc21213-advanced-search.test.cjs",
- "vc21214-advanced-multi.test.cjs"
+ "vc21214-advanced-multi.test.cjs",
+ "vc21215-search-video.test.cjs"
 ]
