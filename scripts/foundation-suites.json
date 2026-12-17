@@ -284,5 +284,6 @@
  "vc21215-search-video.test.cjs",
  "vc21216-montage-search.test.cjs",
  "vc21217-montage-timeline.test.cjs",
- "vc21218-montage-export.test.cjs"
+ "vc21218-montage-export.test.cjs",
+ "vc21219-montage-multipartido.test.cjs"
 ]
