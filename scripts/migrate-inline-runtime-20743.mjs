@@ -50,6 +50,9 @@ export function verifyInlineRuntime(){
    assert.equal(body.split(active).length,2,'Exactly one authorized floating player mount');
    body=body.replace(active,original);
   }
+  if(row.id==='v119-autonomous-pro-script'){
+   for(const {active,original} of JSON.parse(readFileSync(join(root,'test-audit/fixtures/vc21305-lineup-inline.json'),'utf8'))){assert.equal(body.split(active).length,2,'Exactly one approved lineup change');body=body.replace(active,()=>original);}
+  }
   if(row.id==='v841-code-cheat-module')body=restoreDv229Inline(body);
   assert.equal(Buffer.byteLength(body),row.bytes,`Incorrect body length ${row.id}`);
   assert.equal(digest(body),row.sha256,`Changed script contents ${row.id}`);
