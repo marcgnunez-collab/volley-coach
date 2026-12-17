@@ -299,5 +299,6 @@
  "vc21221-professional-navigation.test.cjs",
  "vc21222-workspace-profiles.test.cjs",
  "vc21223-floating-panels.test.cjs",
- "vc21224-unified-controls.test.cjs"
+ "vc21224-unified-controls.test.cjs",
+ "vc21300-code-assistant.test.cjs"
 ]
