@@ -1453,3 +1453,30 @@ body.v11-shell.vc-design-v1 #scout-match-mode #vc2147-profiles [role=status]{max
 body.v11-shell.vc-design-v1 #scout-match-mode #v112-video-drawer[data-vc223-float] [data-vc223-dragging]>.vc223-float-bar{outline:2px solid #78b5ff;outline-offset:-2px;cursor:grabbing}
 body.v11-shell.vc-design-v1 #scout-match-mode #v112-video-drawer[data-vc223-float] .vc223-float-bar:focus-visible,body.v11-shell.vc-design-v1 #scout-match-mode #v112-video-drawer[data-vc223-float] [data-vc223-resize]:focus-visible{outline:2px solid #a4d5ff;outline-offset:-2px}
 /* VC21223_FLOAT_GESTURES_END */
+
+/* VC21224_UNIFIED_TABLES_BEGIN — VC1; manual Professional pp. 110, 114–116. */
+@media screen {
+ body.v11-shell.vc-design-v1.vc17-shell #v11-main #scout-analysis.vc19310-active :is(.vc19310-scroll,.vc193161-table,.vc193195-table-scroll,.vc19318-table-scroll)>table:has(>thead>tr:only-child):not(:has(>thead :is(button,input,select,a)))>thead>tr>th{
+  background:var(--vc-shell-header,#1c2c40)!important;color:var(--vc-shell-text,#e8eef6)!important;border-bottom:1px solid var(--vc-shell-border,#34465b)!important;border-right:1px solid var(--vc-shell-border,#34465b)!important;
+ }
+ body.v11-shell.vc-design-v1.vc17-shell #v11-main #scout-analysis.vc19310-active :is(.vc19310-scroll,.vc193161-table,.vc193195-table-scroll,.vc19318-table-scroll)>table>:is(tbody,tfoot)>tr>:is(th,td){border-right:1px solid #dce4ec}
+ body.v11-shell.vc-design-v1.vc17-shell #v11-main #scout-analysis.vc19310-active .vc19310-scroll{border-radius:3px!important}
+ body.v11-shell.vc-design-v1.vc17-shell #v11-main #scout-analysis.vc19310-active .vc19310-panelhead{gap:6px;border-bottom-color:#ced7e2;padding-bottom:5px;margin-bottom:6px}
+ body.v11-shell.vc-design-v1.vc17-shell #v11-main #scout-analysis.vc19310-active :is(.vc19310-filterrow,.vc19310-court-tools,.vc19310-presets,.vc193194-skills-nav) :is(button,select,input:not([type=checkbox],[type=radio])){border-radius:3px!important;letter-spacing:normal!important}
+ body.v11-shell.vc-design-v1.vc17-shell #v11-main #scout-analysis.vc19310-active :is(.vc19310-scroll,.vc193161-table,.vc193195-table-scroll,.vc19318-table-scroll,.vc19310-filterrow,.vc19310-court-tools,.vc193194-skills-nav) :is(button,select,input):focus-visible{outline:2px solid #245fb7!important;outline-offset:-2px!important}
+ /* The original review catalogue is chronological, not a grid of cards. Align its header and each row. */
+ body.v11-shell.vc-design-v1.vc17-shell #scout-video-hub.vc183-ready[data-vc183-screen="revision"] #vc183-timeline .vc183-marker-list{grid-template-columns:minmax(0,1fr)!important;gap:1px!important;max-height:300px!important;scrollbar-width:thin}
+ body.v11-shell.vc-design-v1.vc17-shell #scout-video-hub.vc183-ready[data-vc183-screen="revision"] #vc183-timeline :is(.vc183-code-columns,.vc183-marker-row){grid-template-columns:66px minmax(0,1fr) minmax(60px,90px);gap:6px;box-sizing:border-box;padding:4px 7px!important;border:1px solid #ced7e2;border-radius:2px!important;font-variant-numeric:tabular-nums;min-width:0}
+ body.v11-shell.vc-design-v1.vc17-shell #scout-video-hub.vc183-ready[data-vc183-screen="revision"] #vc183-timeline .vc183-code-columns{background:var(--vc-shell-header,#1c2c40)!important;color:var(--vc-shell-text,#e8eef6)!important;border-color:var(--vc-shell-border,#34465b)}
+ body.v11-shell.vc-design-v1.vc17-shell #scout-video-hub.vc183-ready[data-vc183-screen="revision"] #vc183-timeline .vc183-marker-row{min-height:32px!important;background:#f2f5f9!important;color:#26384c!important;text-transform:none!important;letter-spacing:normal!important}
+ body.v11-shell.vc-design-v1.vc17-shell #scout-video-hub.vc183-ready[data-vc183-screen="revision"] #vc183-timeline .vc183-marker-row strong{text-transform:none!important;font-family:ui-monospace,monospace!important}
+ body.v11-shell.vc-design-v1.vc17-shell #scout-video-hub.vc183-ready[data-vc183-screen="revision"] #vc183-timeline .vc183-marker-row:nth-child(even){background:#fff!important}
+ body.v11-shell.vc-design-v1.vc17-shell #scout-video-hub.vc183-ready[data-vc183-screen="revision"] #vc183-timeline .vc183-marker-row[aria-current="true"]{background:#dbeafe!important;outline:2px solid #245fb7;outline-offset:-2px}
+ body.v11-shell.vc-design-v1.vc17-shell #scout-video-hub.vc183-ready[data-vc183-screen="revision"] #vc183-timeline .vc183-marker-row[data-vc-video-now="true"]{box-shadow:inset -4px 0 #087f82!important}
+ body.v11-shell.vc-design-v1.vc17-shell #scout-video-hub.vc183-ready[data-vc183-screen="revision"] #vc183-timeline .vc183-marker-row:focus-visible{outline:2px solid #245fb7!important;outline-offset:-2px!important}
+}
+@media screen and (max-width:600px){
+ body.v11-shell.vc-design-v1.vc17-shell #scout-video-hub.vc183-ready[data-vc183-screen="revision"] #vc183-timeline :is(.vc183-code-columns,.vc183-marker-row){grid-template-columns:57px minmax(0,1fr) minmax(48px,72px);gap:4px;padding-inline:5px!important}
+ body.v11-shell.vc-design-v1.vc17-shell #scout-video-hub.vc183-ready[data-vc183-screen="revision"] #vc183-timeline .vc183-marker-row{min-height:44px!important}
+}
+/* VC21224_UNIFIED_TABLES_END */
