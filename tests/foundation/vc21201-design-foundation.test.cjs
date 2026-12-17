@@ -23,7 +23,9 @@ test('Chromium: readable clip heading and report grid', {timeout:60000},async()=
 });
 
 test('Chromium: shared active toolbar styles preserve visibility, selection, and compact scouting controls',{timeout:60000},async()=>{
- const controls=require('../../test-audit/fixtures/vc21201-design-foundation.json')[1].active;
+ const matches=rows.filter(row=>row.active.startsWith('/* V21.20.2 · Shared toolbar controls.'));
+ assert.equal(matches.length,1,'unique approved shared toolbar style block');
+ const controls=matches[0].active;
  assert.equal(css.split(controls).length,2);
  require('postcss').parse(controls).walkDecls(d=>assert.notEqual(d.prop,'display'));
  const links=[...readIndexHtml(root).matchAll(/<link\b[^>]*rel="stylesheet"[^>]*href="\.\/([^"?]+)\?[^\"]*"/g)].map(m=>m[1]);

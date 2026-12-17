@@ -1,5 +1,9 @@
 [
   {
+    "active": "\n/* VC21223_FLOAT_GESTURES_BEGIN */\nbody.v11-shell.vc-design-v1 #scout-match-mode #v112-video-drawer[data-vc223-float] [data-vc223-dragging]>.vc223-float-bar{outline:2px solid #78b5ff;outline-offset:-2px;cursor:grabbing}\nbody.v11-shell.vc-design-v1 #scout-match-mode #v112-video-drawer[data-vc223-float] .vc223-float-bar:focus-visible,body.v11-shell.vc-design-v1 #scout-match-mode #v112-video-drawer[data-vc223-float] [data-vc223-resize]:focus-visible{outline:2px solid #a4d5ff;outline-offset:-2px}\n/* VC21223_FLOAT_GESTURES_END */\n",
+    "original": ""
+  },
+  {
     "active": "\n/* VC21222_WORKSPACE_PROFILES_BEGIN */\nbody.v11-shell.vc-design-v1 #scout-match-mode #vc2147-profiles{gap:4px;max-width:100%;min-width:0}\nbody.v11-shell.vc-design-v1 #scout-match-mode #vc2147-profiles :is(select,input){background:var(--vc-shell-header,#1c2c40)!important;color:var(--vc-shell-text,#e8eef6)!important;border:1px solid var(--vc-shell-border,#34465b)!important;border-radius:3px!important;font-size:12px!important;min-height:30px!important;max-width:190px;min-width:0}\nbody.v11-shell.vc-design-v1 #scout-match-mode #vc2147-profiles input{width:160px;padding:4px 7px!important}\nbody.v11-shell.vc-design-v1 #scout-match-mode #vc2147-profiles [hidden]{display:none!important}\nbody.v11-shell.vc-design-v1 #scout-match-mode #vc2147-profiles [role=status]{max-width:220px;color:var(--vc-shell-text,#e8eef6);overflow-wrap:anywhere}\n/* VC21222_WORKSPACE_PROFILES_END */\n",
     "original": ""
   },

@@ -1448,3 +1448,8 @@ body.v11-shell.vc-design-v1 #scout-match-mode #vc2147-profiles input{width:160px
 body.v11-shell.vc-design-v1 #scout-match-mode #vc2147-profiles [hidden]{display:none!important}
 body.v11-shell.vc-design-v1 #scout-match-mode #vc2147-profiles [role=status]{max-width:220px;color:var(--vc-shell-text,#e8eef6);overflow-wrap:anywhere}
 /* VC21222_WORKSPACE_PROFILES_END */
+
+/* VC21223_FLOAT_GESTURES_BEGIN */
+body.v11-shell.vc-design-v1 #scout-match-mode #v112-video-drawer[data-vc223-float] [data-vc223-dragging]>.vc223-float-bar{outline:2px solid #78b5ff;outline-offset:-2px;cursor:grabbing}
+body.v11-shell.vc-design-v1 #scout-match-mode #v112-video-drawer[data-vc223-float] .vc223-float-bar:focus-visible,body.v11-shell.vc-design-v1 #scout-match-mode #v112-video-drawer[data-vc223-float] [data-vc223-resize]:focus-visible{outline:2px solid #a4d5ff;outline-offset:-2px}
+/* VC21223_FLOAT_GESTURES_END */
