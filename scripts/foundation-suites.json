@@ -288,5 +288,7 @@
  "vc21219-montage-multipartido.test.cjs",
  "vc212110-montage-playback.test.cjs",
  "vc212111-montage-edit.test.cjs",
- "vc212114-synthesis-import.test.cjs"
+ "vc212114-synthesis-import.test.cjs",
+ "vc212115-montage-trim.test.cjs",
+ "vc212116-sync-receipts.test.cjs"
 ]

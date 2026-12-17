@@ -302,7 +302,18 @@
    delete result.__vc1915ScoutOverrides;
    return result;
  }
- const pure={VERSION,TYPES,digest,recordId,makeManifest,planMerge,decisionProgress,isMatchingUndo,mergeGuarded,mergeIndependentFields,semanticDigest,conflictFields,conflictPreview,validateImport,recoveryPreview,mergeBackup,conflictKey};
+ // A receipt is not a write instruction. Verify exactly one record on each
+ // side and require both the chosen semantic digest and equal actual content.
+ function pendingProof(local,remote,pending){
+   if(!pending||!TYPES.includes(pending.type)||!pending.team||pending.id==null||
+      pending.key!==conflictKey(pending.team,pending.type,String(pending.id))||!pending.expectedSemantic)return false;
+   const records=state=>arr(state?.equiposData?.[pending.team]?.[pending.type]).filter(r=>recordId(r,pending.type)===String(pending.id));
+   const l=records(local),r=records(remote);
+   if(l.length!==1||r.length!==1)return false;
+   const content=record=>Object.fromEntries(semFields(record).map(k=>[k,record[k]]));
+   return semanticDigest(l[0])===pending.expectedSemantic&&semanticDigest(r[0])===pending.expectedSemantic&&stable(content(l[0]))===stable(content(r[0]));
+ }
+ const pure={VERSION,TYPES,pendingProof,digest,recordId,makeManifest,planMerge,decisionProgress,isMatchingUndo,mergeGuarded,mergeIndependentFields,semanticDigest,conflictFields,conflictPreview,validateImport,recoveryPreview,mergeBackup,conflictKey};
  const context={lastConflicts:[],lastDeletionConflicts:[],pendingResolutions:[],lastPreview:null,lastImport:null,lastError:'',account:'',remoteStamp:'',remoteState:null};
  function install(win){
    const store=win.localStorage, doc=win.document;
@@ -339,6 +350,38 @@
      savePending(remaining);context.pendingResolutions=remaining;
      if(!remaining.length)context.remoteState=null;
      notify();return true;
+   }
+   // V21.21.16: old receipts without active decisions can be reconciled in a
+   // single authenticated read, never by starting a new upload or applying a pull.
+   let readOnlyInFlight=false;
+   async function confirmPendingReadOnly(){
+     if(readOnlyInFlight)throw Error('Ya se están comprobando las elecciones pendientes.');
+     const account=user(),cloud=win.VC_V962_CLOUD_EFFICIENT;
+     if(!account||typeof cloud?.readOnlyRemoteSnapshot!=='function'||typeof cloud?.diagnostics!=='function'||typeof win.estadoLocal!=='function')throw Error('No se puede comprobar la nube autenticada.');
+     const noActive=()=>{
+       const raw=store.getItem(decisionsKey(account)),choices=raw===null?{}:JSON.parse(raw);
+       return !!choices&&typeof choices==='object'&&!Array.isArray(choices)&&Object.keys(choices).length===0&&!context.lastConflicts.length&&!context.lastDeletionConflicts.length;
+     };
+     const clean=d=>d?.connected===true&&d.dirty===false&&d.syncing===false&&!d.lastSyncError&&!d.blockedReason&&!d.pendingAccountMismatch&&Number.isSafeInteger(d.localRevision);
+     const before=cloud.diagnostics();
+     if(!noActive()||!clean(before))throw Error('Hay cambios o conflictos activos. No se cerrará ningún aviso antiguo.');
+     const rawPending=store.getItem(pendingKey(account));
+     const original=rawPending===null?[]:JSON.parse(rawPending);
+     const pending=getPending();
+     if(!Array.isArray(original)||original.length!==pending.length)throw Error('El registro de confirmaciones requiere revisión. No se ha eliminado ninguna elección.');
+     if(!pending.length)return {confirmed:0,remaining:[]};
+     readOnlyInFlight=true;
+     try{
+       const remote=await cloud.readOnlyRemoteSnapshot();
+       if(user()!==account||!remote?.state?.equiposData||!remote.stamp)throw Error('La lectura de nube no corresponde a una versión autenticada.');
+       const local=win.estadoLocal(),after=cloud.diagnostics();
+       if(!local?.equiposData||!clean(after)||after.localRevision!==before.localRevision||!noActive()||store.getItem(pendingKey(account))!==rawPending)
+         throw Error('El estado cambió durante la comprobación. No se ha cerrado ningún aviso.');
+       const remaining=pending.filter(p=>!pendingProof(local,remote.state,p));
+       const confirmed=pending.length-remaining.length;
+       if(confirmed){savePending(remaining);context.pendingResolutions=remaining;if(!remaining.length)context.remoteState=null;notify();}
+       return {confirmed,remaining};
+     }finally{readOnlyInFlight=false;}
    }
    function notify(){try{win.dispatchEvent(new win.CustomEvent('vc1915:change'))}catch(_){} }
    function prepare(local,remote,remoteStamp=''){
@@ -448,7 +491,7 @@
      return merged;
    }
    function status(){return {version:VERSION,conflicts:context.lastConflicts.map(x=>({...x})),deletionConflicts:context.lastDeletionConflicts.map(x=>({...x})),pendingResolutions:context.pendingResolutions.map(x=>({...x})),lastError:context.lastError,hasPreview:!!context.lastPreview};}
-   const api={version:VERSION,prepare,getBaseline,mergeGuarded:mergeWithDeletionDecisions,captureBaseline,finishConfirmedResolution,status,decide,decideDeletion,pure};
+   const api={version:VERSION,prepare,getBaseline,mergeGuarded:mergeWithDeletionDecisions,captureBaseline,finishConfirmedResolution,confirmPendingReadOnly,status,decide,decideDeletion,pure};
    win.VC_V1915_RELIABILITY=api;
    function element(tag,text){const el=doc.createElement(tag);if(text!==undefined)el.textContent=String(text);return el;}
    let wrapper=null,summary=null,list=null,preview=null,fileInput=null,cloudReview=null;
@@ -605,6 +648,11 @@
          if(typeof cloud?.sync!=='function'||typeof cloud.verifyRecord!=='function')
            throw Error('El motor de confirmación de nube no está disponible. Recarga todos los módulos de esta versión.');
          const pending=getPending();
+         if(!Object.keys(getChoices()).length){
+           const result=await confirmPendingReadOnly();
+           if(result.remaining.length)throw Error(`${result.confirmed} elección(es) verificadas sin escritura. ${result.remaining.length} requieren comparar los estados actuales; no coinciden con la versión elegida o no tienen identidad única.`);
+           return {confirmed:result.confirmed,hadDeletions:false};
+         }
          // Exactly one CAS attempt for the whole set of choices. A single
          // record must never be uploaded while sibling conflicts are open.
          const result=await cloud.sync({reason:'v1919-resolve-batch',allowWrite:true,bypassBackoff:true});
@@ -650,16 +698,20 @@
              const hasDeletionChoice=Object.values(getChoices()).some(x=>x?.use==='deleted'||x?.use==='edited');
              batchNote.textContent=progress.unresolved?
                `${progress.chosen} elecciones guardadas. Faltan ${progress.unresolved}. No se enviará nada todavía.`:
+               pending&&!Object.keys(getChoices()).length?'Solo quedan confirmaciones antiguas. Se comprobarán mediante lectura de nube, sin subir datos.':
                pending||hasDeletionChoice?'Todas las elecciones están listas. Confírmalas juntas para sincronizar y comprobar los registros.':'No quedan elecciones nuevas que confirmar.';
+             batchButton.textContent=pending&&!Object.keys(getChoices()).length?'Comprobar elecciones pendientes':'Confirmar todas las elecciones';
              batchButton.disabled=progress.unresolved>0||!(pending||hasDeletionChoice);
            }
            batchButton.addEventListener('click',async()=>{
              if(batchButton.disabled)return;
-             if(!win.confirm('¿Confirmar todas las elecciones guardadas? Se volverán a proteger ambas versiones antes de una única subida y después se comprobarán los registros.'))return;
+             const readOnly=!Object.keys(getChoices()).length;
+             if(!win.confirm(readOnly?'¿Comprobar las elecciones antiguas sin subir ni modificar datos deportivos?':'¿Confirmar todas las elecciones guardadas? Se volverán a proteger ambas versiones antes de una única subida y después se comprobarán los registros.'))return;
              batchButton.disabled=true;
              try{
-               await protectBothCopies();
-               const confirmed=await confirmDecisionBatch();
+               if(!readOnly)await protectBothCopies();
+               const confirmed=readOnly?await confirmPendingReadOnly():await confirmDecisionBatch();
+               if(confirmed.remaining?.length)throw Error(`${confirmed.confirmed} verificadas sin escritura. ${confirmed.remaining.length} requieren comparar los estados actuales.`);
                win.alert(`Sincronización confirmada. ${confirmed.confirmed} elección(es) verificadas por lectura real de nube.`);
                holder.hidden=true;holder.replaceChildren();
              }catch(error){
@@ -707,12 +759,14 @@
              const retry=element('button','Reintentar confirmación');retry.type='button';retry.addEventListener('click',async()=>{
                retry.disabled=true;
                try{
-                 await protectBothCopies();
-                 await confirmDecisionBatch();
+                 if(!Object.keys(getChoices()).length){
+                   const result=await confirmPendingReadOnly();
+                   if(result.remaining.length)throw Error(`${result.confirmed} verificadas sin escritura; ${result.remaining.length} requieren revisión.`);
+                 }else{await protectBothCopies();await confirmDecisionBatch();}
                  win.alert('Todas las decisiones pendientes se han comprobado en este dispositivo y en la nube.');
                  const holder=doc.getElementById('vc1919-cloud-conflicts');
                  if(holder){holder.hidden=true;holder.replaceChildren();}
-               }catch(error){win.alert('La resolución sigue pendiente. Los respaldos permanecen guardados. '+String(error?.message||error));}
+               }catch(error){win.alert('La resolución sigue pendiente. Los respaldos permanecen guardados. '+String(error?.message||error));cloudReview.click();}
                finally{retry.disabled=false;}
              });line.append(retry);holder.append(line);
              const check=element('button','Comparar estados actuales');check.type='button';check.addEventListener('click',async()=>{
