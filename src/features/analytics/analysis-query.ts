@@ -80,6 +80,28 @@ export function compileAdvancedCodeRule(relation:unknown,mask:unknown){
  if(!match)return null;
  return (contacts:readonly SearchContact[])=>createDVCodeRelationMatcher(contacts,relation as DVCodeRelation,match);
 }
+/** A bounded group of rules applies to the same candidate contact. Empty rows
+ * are ignored; incomplete or invalid rows reject the entire group, even in OR. */
+export const ADVANCED_RULE_SUFFIXES=['','2','3'] as const;
+export function hasAdvancedCodeRules(filters:Readonly<Record<string,unknown>>){
+ return ADVANCED_RULE_SUFFIXES.some(s=>String(filters['relation'+s]??'').trim()||String(filters['relatedCode'+s]??'').trim())||!['','all','any'].includes(String(filters.relationLogic??'').trim());
+}
+export function compileAdvancedCodeRules(filters:Readonly<Record<string,unknown>>){
+ const logic=String(filters.relationLogic??'').trim()||'all';
+ if(logic!=='all'&&logic!=='any')return null;
+ const rules:NonNullable<ReturnType<typeof compileAdvancedCodeRule>>[]=[];
+ for(const suffix of ADVANCED_RULE_SUFFIXES){
+  const relation=String(filters['relation'+suffix]??'').trim(),mask=String(filters['relatedCode'+suffix]??'').trim();
+  if(!relation&&!mask)continue;
+  const compiled=compileAdvancedCodeRule(relation,mask);
+  if(!compiled)return null;
+  rules.push(compiled);
+ }
+ return (contacts:readonly SearchContact[])=>{
+  const predicates=rules.map(rule=>rule(contacts));
+  return (index:number)=>!predicates.length||(logic==='all'?predicates.every(p=>p(index)):predicates.some(p=>p(index)));
+ };
+}
 // END VC_ADVANCED_CODE_RULE
 /** Rally phase is relative to the selected team, not the current possession. */
 export type PlayPhase='K1'|'K2';
@@ -118,10 +140,10 @@ export interface SearchFilters extends Readonly<Record<string,unknown>>{
  readonly phase?:unknown;
 }
 export type SearchFilterKey='code'|'skill'|'player'|'evaluation'|'ownRotation'|'rivalRotation'|'reception'|
- 'setter'|'attacker'|'tempo'|'combo'|'startZone'|'endZone'|'outcome'|'video'|'status'|'relation'|'relatedCode';
+ 'setter'|'attacker'|'tempo'|'combo'|'startZone'|'endZone'|'outcome'|'video'|'status'|'relation'|'relatedCode'|'relation2'|'relatedCode2'|'relation3'|'relatedCode3'|'relationLogic';
 export const SEARCH_FILTERS:readonly SearchFilterKey[]=Object.freeze(['code','skill','player','evaluation',
  'ownRotation','rivalRotation','reception','setter','attacker','tempo','combo',
- 'startZone','endZone','outcome','video','status','relation','relatedCode']);
+ 'startZone','endZone','outcome','video','status','relation','relatedCode','relation2','relatedCode2','relation3','relatedCode3','relationLogic']);
 
 export interface SearchStatistics{
  readonly rallies:number;
@@ -152,14 +174,14 @@ const lc=(x:unknown):string=>val(x).toLocaleLowerCase('es');
 const validTeam=(x:unknown):'ours'|'opponent'|null=>x==='ours'||x==='opponent'?x:null;
 export function normalizeRallySearchFilters(filters:Readonly<Record<string,unknown>>|null|undefined):Readonly<Record<SearchFilterKey,string>>{
  const f=filters||{};
- return Object.fromEntries(SEARCH_FILTERS.map(key=>[key,val(f[key]).slice(0,key==='code'||key==='relatedCode'?100:80)])) as Record<SearchFilterKey,string>;
+ return Object.fromEntries(SEARCH_FILTERS.map(key=>[key,val(f[key]).slice(0,key==='code'||key.startsWith('relatedCode')?100:80)])) as Record<SearchFilterKey,string>;
 }
 
 /** Same semantics as legacy V19.3.9, with explicitly typed input/output. */
 export function queryRallies(data:SearchData|null|undefined,filters:SearchFilters={}):SearchResult{
  const f=normalizeRallySearchFilters(filters),target=validTeam(filters.team),set=val(filters.set),
   rotation=val(filters.rotation),phase=val(filters.phase).toUpperCase();
- const relationRequired=!!(f.relation||f.relatedCode),relationRule=compileAdvancedCodeRule(f.relation,f.relatedCode);
+ const relationRequired=hasAdvancedCodeRules(f),relationRule=compileAdvancedCodeRules(f);
  const code=lc(f.code),freeCode=compileFreeSearchCode(f.code),actionRequired=!!(code||f.skill||f.player||f.evaluation||f.startZone||f.endZone||f.video||relationRequired);
  const chainRequired=!!(f.setter||f.attacker||f.tempo||f.combo);
  const sequenceRequired=chainRequired||!!f.reception;
