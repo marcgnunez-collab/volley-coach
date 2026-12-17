@@ -1,0 +1,96 @@
+{
+  "199-vc19317-video-montage-pro.js": [
+    {
+      "active": " const VERSION='19.3.17',MAX_SEGMENTS=120,MAX_MONTAGES=30,MAX_DURATION=600,MAX_EXPORT_BYTES=280*1024*1024;\n",
+      "original": " const VERSION='19.3.17',MAX_SEGMENTS=120,MAX_MONTAGES=30,MAX_DURATION=600;\n"
+    },
+    {
+      "active": "  <section class=\"vc19317-panel\"><div class=\"vc19317-head\"><b>LÍNEA DE TIEMPO</b><span id=\"vc19317-total\">0 clips</span></div><div id=\"vc19317-sequence\" class=\"vc19317-sequence\"></div><div class=\"vc19317-export\"><label>Calidad WebM<select data-vc19317-input=\"export-quality\"><option value=\"standard\">HD · hasta 720p</option><option value=\"compact\">Compacta · hasta 480p</option></select></label><label>Sonido<select data-vc19317-input=\"export-audio\"><option value=\"auto\">Si está disponible</option><option value=\"off\">Sin sonido</option></select></label><button class=\"vc19317-primary\" data-vc19317-act=\"export\">Exportar montaje WebM</button><button data-vc19317-act=\"export-clip\">Exportar clip seleccionado</button><button data-vc19317-act=\"export-json\">Exportar síntesis JSON (sin vídeo)</button><button data-vc19317-act=\"export-csv\">Exportar EDL CSV</button><button data-vc19317-act=\"cancel-export\">Cancelar exportación</button></div><p class=\"vc19317-note\">WebM se genera en tiempo real desde un archivo o grabación local. Se respetan orden, cortes, velocidad, textos y dibujos; el sonido depende del soporte del navegador. La síntesis JSON contiene referencias, tiempos y anotaciones, no archivos de vídeo.</p></section></div>\n",
+      "original": "  <section class=\"vc19317-panel\"><div class=\"vc19317-head\"><b>LÍNEA DE TIEMPO</b><span id=\"vc19317-total\">0 clips</span></div><div id=\"vc19317-sequence\" class=\"vc19317-sequence\"></div><div class=\"vc19317-export\"><button class=\"vc19317-primary\" data-vc19317-act=\"export\">Exportar montaje WebM</button><button data-vc19317-act=\"export-clip\">Exportar clip seleccionado</button><button data-vc19317-act=\"export-json\">Exportar montaje JSON</button><button data-vc19317-act=\"export-csv\">Exportar EDL CSV</button><button data-vc19317-act=\"cancel-export\">Cancelar exportación</button></div><p class=\"vc19317-note\">WebM se genera en tiempo real desde un archivo o grabación local. Se respetan orden, cortes, velocidad, textos y dibujos; el sonido depende del soporte del navegador.</p></section></div>\n"
+    },
+    {
+      "active": " function cancel(win,s){s.exportAbort=true;if(s.previewing)stopPreview(win,s);try{if(s.exportRecorder&&s.exportRecorder.state!=='inactive')s.exportRecorder.stop()}catch(_){};s.exportStream?.getTracks().forEach(t=>t.stop());}\n",
+      "original": " function cancel(win,s){s.exportAbort=true;if(s.previewing)stopPreview(win,s);try{if(s.exportRecorder?.state==='recording')s.exportRecorder.stop()}catch(_){};s.exportStream?.getTracks().forEach(t=>t.stop());}\n"
+    },
+    {
+      "active": " function exportProfile(video,quality='standard'){\n  const compact=quality==='compact',maxWidth=compact?854:1280,maxHeight=compact?480:720,scale=Math.min(1,maxWidth/video.videoWidth,maxHeight/video.videoHeight);\n  return {width:Math.max(2,Math.floor(video.videoWidth*scale/2)*2),height:Math.max(2,Math.floor(video.videoHeight*scale/2)*2),fps:30,bitrate:compact?1500000:3500000};\n }\n function synthesisManifest(match,plan){\n  const matchId=val(match?.id),sourceKey=val(match?.video?.sourceKey),segments=arr(plan?.segments);\n  if(!matchId||!plan?.id||!segments.length||segments.length>MAX_SEGMENTS||segments.some(seg=>!validateSegment(seg)))throw Error('Selecciona un montaje válido con clips.');\n  const timeline=timelineLayout(segments);return {format:'volley-coach-video-montage',version:1,matchId,plan:copy(plan),synthesis:{version:1,containsVideo:false,sourceKey,sourceReferencesMatch:/^(file|recording):/.test(sourceKey)&&segments.every(seg=>seg.sourceKey===sourceKey),duration:totalDuration(segments),timeline:timeline.map(row=>({ ...row,segmentId:segments[row.index].id,reference:segments[row.index].ref,sourceKey:val(segments[row.index].sourceKey),sourceStart:segments[row.index].start,sourceEnd:segments[row.index].end,rate:segments[row.index].rate}))}};\n }\n function exportContext(win,s,v,matchId,sourceKey,src,root,match){const diag=win.v780Diagnostics?.({includeRows:false})||{},capture=win.liveDelayDiagnostics?.()||{},rec=win.vcRecordingDiagnostics?.()||{};\n  return !!(contextOk(win,s)&&s.root===root&&s.source?.match===match&&s.matchId===matchId&&media(win)===v&&v.currentSrc===src&&val(match?.video?.sourceKey)===sourceKey&&diag.mediaType==='local'&&val(diag.match)===matchId&&diag.sourceKey===sourceKey&&win.VC_VIDEO_REVIEW_API?.loaded?.()&&!capture.running&&!capture.starting&&!rec.active&&!rec.stopping&&!win.document.hidden);\n }\n function prepExport(win,s,plan){const v=media(win),diag=win.v780Diagnostics?.({includeRows:false})||{};\n  if(!v||!win.VC_VIDEO_REVIEW_API?.loaded?.()||diag.mediaType!=='local'||!v.currentSrc||!v.videoWidth||!v.videoHeight||!Number.isFinite(v.duration)||!contextOk(win,s))throw Error('Exportación solo disponible con archivo o grabación local del partido seleccionado.');\n  const match=s.source?.match,key=val(match?.video?.sourceKey);if(s.busy||!/^(file|recording):/.test(key)||!exportContext(win,s,v,s.matchId,key,v.currentSrc,s.root,match))throw Error('Carga el vídeo local registrado y detén la captura antes de exportar.');\n",
+      "original": " function prepExport(win,s,plan){const v=media(win),diag=win.v780Diagnostics?.()||{};\n  if(!v||!win.VC_VIDEO_REVIEW_API?.loaded?.()||diag.mediaType==='youtube'||!v.currentSrc||!v.videoWidth||!v.videoHeight||!Number.isFinite(v.duration)||!contextOk(win,s))throw Error('Exportación solo disponible con archivo o grabación local del partido seleccionado.');\n"
+    },
+    {
+      "active": "  for(const seg of plan.segments){if(!validateSegment(seg)||seg.end>v.duration||(seg.sourceKey&&seg.sourceKey!==diag.sourceKey))throw Error(`Intervalo no válido: ${seg.label}`)}\n",
+      "original": "  for(const seg of plan.segments){if(!validateSegment(seg)||seg.end>v.duration+.2||(seg.sourceKey&&seg.sourceKey!==diag.sourceKey))throw Error(`Intervalo no válido: ${seg.label}`)}\n"
+    },
+    {
+      "active": "  if(!v.seeking&&Math.abs(v.currentTime-at)<.01&&v.readyState>=2)return resolve();\n  let timer,poll,done=false;function end(err){if(done)return;done=true;clearTimeout(timer);clearInterval(poll);v.removeEventListener('seeked',success);v.removeEventListener('error',failure);err?reject(err):resolve()}\n  function success(){if(signal())end(Error('Exportación cancelada'));else if(!v.seeking&&Math.abs(v.currentTime-at)<.06&&v.readyState>=2)end()}\n  function failure(){end(Error('Error leyendo la grabación'))}\n  v.addEventListener('seeked',success);v.addEventListener('error',failure);timer=setTimeout(()=>end(Error('No se pudo posicionar el vídeo')),12000);poll=setInterval(success,100);\n  try{v.currentTime=at;success()}catch(e){end(e)}\n",
+      "original": "  let timer;function end(err){winClear();err?reject(err):resolve()}function winClear(){clearTimeout(timer);v.removeEventListener('seeked',success);v.removeEventListener('error',failure)}\n  function success(){end()}function failure(){end(Error('Error leyendo la grabación'))}\n  v.addEventListener('seeked',success,{once:true});v.addEventListener('error',failure,{once:true});timer=setTimeout(()=>end(Error('No se pudo posicionar el vídeo')),12000);\n  try{v.currentTime=at;if(Math.abs(v.currentTime-at)<.06&&v.readyState>=2){winClear();resolve()}}catch(e){end(e)}\n"
+    },
+    {
+      "active": "  const plan=copy(original),v=media(win),matchId=s.matchId,match=s.source.match,sourceKey=val(match.video?.sourceKey),src=v?.currentSrc,root=s.root,valid=()=>exportContext(win,s,v,matchId,sourceKey,src,root,match);\n  const quality=root.querySelector('[data-vc19317-input=\"export-quality\"]')?.value,audio=root.querySelector('[data-vc19317-input=\"export-audio\"]')?.value!=='off';\n",
+      "original": "  const plan=copy(original),v=media(win),matchId=s.matchId;\n"
+    },
+    {
+      "active": "  const wasPaused=v.paused,oldTime=v.currentTime,oldRate=v.playbackRate;\n",
+      "original": ""
+    },
+    {
+      "active": "  let recorder=null,stream=null,parts=[],cancelled=false,bytes=0,recorderError=null;\n",
+      "original": "  const wasPaused=v.paused,oldTime=v.currentTime,oldRate=v.playbackRate;\n  let recorder=null,stream=null,paintFrame=0,parts=[],cancelled=false;\n"
+    },
+    {
+      "active": "   const {width,height,fps,bitrate}=exportProfile(v,quality);\n",
+      "original": "   const width=Math.min(1280,Math.max(320,v.videoWidth||960)),height=Math.round(width*(v.videoHeight||540)/(v.videoWidth||960));\n"
+    },
+    {
+      "active": "   stream=canvas.captureStream(fps);s.exportStream=stream;\n",
+      "original": "   stream=canvas.captureStream(30);s.exportStream=stream;\n"
+    },
+    {
+      "active": "   if(audio)try{const from=v.captureStream?.();const track=from?.getAudioTracks?.()?.[0];for(const t of from?.getVideoTracks?.()||[])t.stop();if(track)stream.addTrack(track)}catch(_){}\n   recorder=new win.MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:bitrate});s.exportRecorder=recorder;\n   recorder.addEventListener('dataavailable',e=>{if(!e.data?.size||s.exportAbort||recorderError)return;bytes+=e.data.size;if(bytes>MAX_EXPORT_BYTES){recorderError=Error('Exportación superior al límite de seguridad de 280 MB. Usa calidad compacta o divide el montaje.');return;}parts.push(e.data)});\n   const completed=new Promise(resolve=>{recorder.onstop=resolve;recorder.onerror=e=>{recorderError=Error(e.error?.message||'Error en MediaRecorder');resolve()}});\n   const interrupted=()=>s.exportAbort||!valid()||!!recorderError;\n   const check=()=>{if(recorderError)throw recorderError;if(interrupted())throw Error('Exportación cancelada por cambio de fuente, partido o navegación');};\n",
+      "original": "   try{const from=v.captureStream?.();const track=from?.getAudioTracks?.()?.[0];if(track)stream.addTrack(track)}catch(_){}\n   recorder=new win.MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:3500000});s.exportRecorder=recorder;\n   recorder.addEventListener('dataavailable',e=>{if(e.data?.size)parts.push(e.data)});\n   const completed=new Promise((resolve,reject)=>{recorder.onstop=resolve;recorder.onerror=e=>reject(Error(e.error?.message||'Error en MediaRecorder'))});\n"
+    },
+    {
+      "active": "   const first=plan.segments[0];v.pause();await waitSeek(v,first.start,interrupted);check();paintExportFrame(ctx,v,first,width,height);\n",
+      "original": "   const first=plan.segments[0];await waitSeek(v,first.start,()=>s.exportAbort||!contextOk(win,s));paintExportFrame(ctx,v,first,width,height);\n"
+    },
+    {
+      "active": "    check();const seg=plan.segments[index];v.pause();\n    if(index>0){if(recorder.state!=='recording')throw Error('El codificador se ha detenido.');recorder.pause();await waitSeek(v,seg.start,interrupted);check();}\n    v.playbackRate=seg.rate;paintExportFrame(ctx,v,seg,width,height);\n    if(index>0)recorder.resume();\n",
+      "original": "    if(s.exportAbort||s.matchId!==matchId||!contextOk(win,s))throw Error('Exportación cancelada por cambio de partido o navegación');\n    const seg=plan.segments[index];v.pause();await waitSeek(v,seg.start,()=>s.exportAbort||!contextOk(win,s));v.playbackRate=seg.rate;\n    paintExportFrame(ctx,v,seg,width,height);\n"
+    },
+    {
+      "active": "     let t0=0,raf=0,settled=false,freezeAtEnd=false;const started=win.performance.now(),expected=(seg.end-seg.start)/seg.rate*1000;\n     const finish=err=>{if(settled)return;settled=true;win.cancelAnimationFrame(raf);clearInterval(watchdog);if(media(win)===v&&v.currentSrc===src)v.pause();err?reject(err):resolve()};\n     const watchdog=setInterval(()=>{if(interrupted())finish(recorderError||Error('Exportación cancelada o pestaña no visible'));else if(win.performance.now()-started>expected+18000)finish(Error('La grabación no avanza o el navegador la ha pausado.'));},200);\n",
+      "original": "     let t0=0,raf=0,settled=false,freezeAtEnd=false;\n     const finish=err=>{if(settled)return;settled=true;win.cancelAnimationFrame(raf);v.pause();err?reject(err):resolve()};\n"
+    },
+    {
+      "active": "      if(interrupted())return finish(recorderError||Error('Exportación cancelada o pestaña no visible'));\n",
+      "original": "      if(s.exportAbort||!contextOk(win,s)||win.document.hidden)return finish(Error('Exportación cancelada o pestaña no visible')); \n"
+    },
+    {
+      "active": "      const elapsed=win.performance.now()-t0;\n",
+      "original": "      const elapsed=win.performance.now()-t0,expected=(seg.end-seg.start)/seg.rate*1000;\n"
+    },
+    {
+      "active": "     v.play().then(()=>{if(settled)return;t0=win.performance.now();raf=win.requestAnimationFrame(loop)}).catch(finish);\n",
+      "original": "     v.play().then(()=>{t0=win.performance.now();raf=win.requestAnimationFrame(loop)}).catch(finish);\n"
+    },
+    {
+      "active": "   check();if(recorder.state!=='inactive')recorder.stop();let stopTimer;try{await Promise.race([completed,new Promise((_,reject)=>{stopTimer=setTimeout(()=>reject(Error('El codificador no finalizó el archivo.')),12000);})]);}finally{clearTimeout(stopTimer);}check();\n",
+      "original": "   if(recorder.state!=='inactive')recorder.stop();await completed;\n"
+    },
+    {
+      "active": "  }catch(err){cancelled=true;status(s,`Exportación no completada: ${val(err.message||err)}`,true);try{if(recorder&&recorder.state!=='inactive')recorder.stop()}catch(_){}}\n",
+      "original": "  }catch(err){cancelled=true;status(s,`Exportación no completada: ${val(err.message||err)}`,true);try{if(recorder?.state!=='inactive')recorder.stop()}catch(_){}}\n"
+    },
+    {
+      "active": "   try{if(media(win)===v&&v.currentSrc===src&&contextOk(win,s)&&s.root===root&&s.source?.match===match){v.pause();v.playbackRate=oldRate;v.currentTime=oldTime;if(!wasPaused&&valid())v.play().catch(()=>{});}}catch(_){}\n",
+      "original": "   try{v.pause();v.playbackRate=oldRate;v.currentTime=oldTime;if(!wasPaused)await v.play().catch(()=>{});}catch(_){}\n"
+    },
+    {
+      "active": "   case 'export-json':try{if(!contextOk(win,s)||s.busy)throw Error('El contexto del partido ha cambiado.');const manifest=synthesisManifest(match,plan);download(win,JSON.stringify(manifest,null,2),safeName(plan.name)+'.json','application/json');status(s,'Síntesis de referencias exportada (sin vídeo).');}catch(e){status(s,val(e.message),true);}break;\n",
+      "original": "   case 'export-json':if(plan)download(win,JSON.stringify({format:'volley-coach-video-montage',version:1,matchId:s.matchId,plan},null,2),safeName(plan.name)+'.json','application/json');break;\n"
+    },
+    {
+      "active": " return Object.freeze({VERSION,MAX_SEGMENTS,MAX_MONTAGES,stageSearch,resolveSearchSegments,validateSegment,validateShape,validateMontage,totalDuration,timelineLayout,timelineTarget,rallyRef,sourceForRally,sourceForClip,resolvePlaylist,groupCatalog,drawShapes,edlCSV,render,mount,unmount,click,change,getState,prepExport,exportProfile,synthesisManifest,waitSeek,exportContext});\n",
+      "original": " return Object.freeze({VERSION,MAX_SEGMENTS,MAX_MONTAGES,stageSearch,resolveSearchSegments,validateSegment,validateShape,validateMontage,totalDuration,timelineLayout,timelineTarget,rallyRef,sourceForRally,sourceForClip,resolvePlaylist,groupCatalog,drawShapes,edlCSV,render,mount,unmount,click,change,getState,prepExport});\n"
+    }
+  ]
+}
