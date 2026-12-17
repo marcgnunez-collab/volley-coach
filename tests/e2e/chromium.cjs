@@ -34,7 +34,10 @@ async function launch(){
  child.stdio[4].setEncoding('utf8');child.stdio[4].on('data',chunk=>{buffer+=chunk;let end;while((end=buffer.indexOf('\0'))!==-1){const raw=buffer.slice(0,end);buffer=buffer.slice(end+1);if(!raw)continue;const msg=JSON.parse(raw);if(msg.id){const p=pending.get(msg.id);if(!p)continue;pending.delete(msg.id);clearTimeout(p.timer);if(msg.error)p.reject(Error(msg.error.message));else p.resolve(msg.result);}else{events.push(msg);if(msg.method==='Page.javascriptDialogOpening')void send('Page.handleJavaScriptDialog',{accept:msg.params.type==='confirm'},msg.sessionId).catch(()=>{});}}});
  function close(){try{if(child.pid)process.kill(-child.pid,'SIGKILL');}catch{if(!closed)child.kill('SIGKILL');}fail(Error('Browser closed'));try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100});}catch{}}
  try{
-  const {targetId}=await send('Target.createTarget',{url:'about:blank'});const {sessionId}=await send('Target.attachToTarget',{targetId,flatten:true});
+  // Use the browser's own startup page: avoid allocating a second renderer on busy CI.
+  const {targetInfos}=await send('Target.getTargets');
+  const targetId=targetInfos.find(t=>t.type==='page'&&t.url==='about:blank')?.targetId||(await send('Target.createTarget',{url:'about:blank'})).targetId;
+  const {sessionId}=await send('Target.attachToTarget',{targetId,flatten:true});
   const command=(method,params)=>send(method,params,sessionId);
   await command('Runtime.enable');await command('Page.enable');await command('Network.enable');
   // Refuse every external request, including cloud, CDN and remote media. The

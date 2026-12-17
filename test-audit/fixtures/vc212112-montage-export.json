@@ -1,0 +1,88 @@
+{
+  "199-vc19317-video-montage-pro.js": [
+    {
+      "active": " async function prepareMultiSource(win,s,run,seg,aborted){\n  const v=run.video,select=win.document.getElementById('v780-match'),id=sourceMatchId(seg,run.ownerId);\n  if(aborted()||!multiGuard(win,s,run)||!registeredSource(bridge(win).getMatches?.(),seg,run.ownerId)||![...select.options].some(o=>o.value===id))throw Error('La fuente o el contexto ha cambiado.');\n  if(id!==run.expected||!multiReady(win,s,run,seg)){\n   run.expected=id;select.value=id;win.v780MatchChanged();\n   const deadline=Date.now()+15000;\n   while(!multiReady(win,s,run,seg)){if(aborted()||!multiGuard(win,s,run))throw Error('Operación cancelada o contexto cambiado.');if(!registeredSource(bridge(win).getMatches?.(),seg,run.ownerId)||Date.now()>deadline||win.v780Diagnostics?.({includeRows:false})?.sourceStatus==='error')throw Error('No se pudo recuperar la grabación original. Ábrela manualmente en Revisión.');await delayMulti();}\n  }\n  if(aborted()||!multiReady(win,s,run,seg)||seg.end>v.duration)throw Error('Intervalo fuera de la grabación original o fuente no disponible.');\n  run.src=v.currentSrc;\n }\n",
+      "original": ""
+    },
+    {
+      "active": "    await prepareMultiSource(win,s,run,seg,()=>false);\n    const valid=()=>multiIdentity(win,s,run,seg)&&v.currentSrc===run.src;\n",
+      "original": "    if(id!==run.expected||!multiReady(win,s,run,seg)){\n     run.expected=id;select.value=id;win.v780MatchChanged();\n     const deadline=Date.now()+15000;\n     while(!multiReady(win,s,run,seg)){if(!multiGuard(win,s,run))throw Error('Reproducción cancelada o contexto cambiado.');if(!registeredSource(bridge(win).getMatches?.(),seg,run.ownerId)||Date.now()>deadline||win.v780Diagnostics?.({includeRows:false})?.sourceStatus==='error')throw Error('No se pudo recuperar la grabación original. Ábrela manualmente en Revisión.');await delayMulti();}\n    }\n    if(seg.end>v.duration||!multiReady(win,s,run,seg))throw Error('Intervalo fuera de la grabación original.');\n    run.src=v.currentSrc;const valid=()=>multiIdentity(win,s,run,seg)&&v.currentSrc===run.src;\n"
+    },
+    {
+      "active": "  <section class=\"vc19317-panel\"><div class=\"vc19317-head\"><b>LÍNEA DE TIEMPO</b><span id=\"vc19317-total\">0 clips</span></div><div id=\"vc19317-sequence\" class=\"vc19317-sequence\"></div><div class=\"vc19317-export\"><label>Calidad WebM<select data-vc19317-input=\"export-quality\"><option value=\"standard\">HD · hasta 720p</option><option value=\"compact\">Compacta · hasta 480p</option></select></label><label>Sonido<select data-vc19317-input=\"export-audio\"><option value=\"auto\">Si está disponible</option><option value=\"off\">Sin sonido</option></select></label><button class=\"vc19317-primary\" data-vc19317-act=\"export\">Exportar montaje WebM</button><button data-vc19317-act=\"export-clip\">Exportar clip seleccionado</button><button data-vc19317-act=\"export-json\">Exportar síntesis JSON (sin vídeo)</button><button data-vc19317-act=\"export-csv\">Exportar EDL CSV</button><button data-vc19317-act=\"cancel-export\">Cancelar exportación</button></div><p class=\"vc19317-note\">WebM se genera en tiempo real desde un archivo o grabación local. Se respetan orden, cortes, velocidad, textos y dibujos; el sonido depende del soporte del navegador. Los montajes multipartido se exportan sin sonido y con grabaciones registradas. La síntesis JSON contiene referencias, tiempos y anotaciones, no archivos de vídeo.</p></section></div>\n",
+      "original": "  <section class=\"vc19317-panel\"><div class=\"vc19317-head\"><b>LÍNEA DE TIEMPO</b><span id=\"vc19317-total\">0 clips</span></div><div id=\"vc19317-sequence\" class=\"vc19317-sequence\"></div><div class=\"vc19317-export\"><label>Calidad WebM<select data-vc19317-input=\"export-quality\"><option value=\"standard\">HD · hasta 720p</option><option value=\"compact\">Compacta · hasta 480p</option></select></label><label>Sonido<select data-vc19317-input=\"export-audio\"><option value=\"auto\">Si está disponible</option><option value=\"off\">Sin sonido</option></select></label><button class=\"vc19317-primary\" data-vc19317-act=\"export\">Exportar montaje WebM</button><button data-vc19317-act=\"export-clip\">Exportar clip seleccionado</button><button data-vc19317-act=\"export-json\">Exportar síntesis JSON (sin vídeo)</button><button data-vc19317-act=\"export-csv\">Exportar EDL CSV</button><button data-vc19317-act=\"cancel-export\">Cancelar exportación</button></div><p class=\"vc19317-note\">WebM se genera en tiempo real desde un archivo o grabación local. Se respetan orden, cortes, velocidad, textos y dibujos; el sonido depende del soporte del navegador. La síntesis JSON contiene referencias, tiempos y anotaciones, no archivos de vídeo.</p></section></div>\n"
+    },
+    {
+      "active": "  const foreign=root.querySelector('#vc19317-foreign-montages');if(foreign){const entries=foreignMontages(bridge(win).getMatches?.(),s.matchId),previous=foreign.querySelector('select')?.value||'';foreign.innerHTML=`<label>Montaje de otro partido<select id=\"vc19317-foreign-plan\"><option value=\"\">Seleccionar montaje</option>${entries.map(({match,plan})=>`<option value=\"${esc(JSON.stringify([val(match.id),val(plan.id)]))}\">${esc(sourceLabel(match))} · ${esc(plan.name)} (${plan.segments.length})</option>`).join('')}</select></label><button type=\"button\" data-vc19317-act=\"import-foreign\"${!plan||!entries.length?' disabled':''}>Añadir clips de otro partido</button><p class=\"vc19317-note\">Reproducción continua de grabaciones registradas recuperables; los archivos externos requieren apertura manual. Exportación multipartido WebM sin sonido para grabaciones recuperables.</p>`;const select=foreign.querySelector('select');if(select&&[...select.options].some(o=>o.value===previous))select.value=previous;}\n",
+      "original": "  const foreign=root.querySelector('#vc19317-foreign-montages');if(foreign){const entries=foreignMontages(bridge(win).getMatches?.(),s.matchId),previous=foreign.querySelector('select')?.value||'';foreign.innerHTML=`<label>Montaje de otro partido<select id=\"vc19317-foreign-plan\"><option value=\"\">Seleccionar montaje</option>${entries.map(({match,plan})=>`<option value=\"${esc(JSON.stringify([val(match.id),val(plan.id)]))}\">${esc(sourceLabel(match))} · ${esc(plan.name)} (${plan.segments.length})</option>`).join('')}</select></label><button type=\"button\" data-vc19317-act=\"import-foreign\"${!plan||!entries.length?' disabled':''}>Añadir clips de otro partido</button><p class=\"vc19317-note\">Reproducción continua de grabaciones registradas recuperables; los archivos externos requieren apertura manual. Exportación multipartido pendiente.</p>`;const select=foreign.querySelector('select');if(select&&[...select.options].some(o=>o.value===previous))select.value=previous;}\n"
+    },
+    {
+      "active": "  const multi=plan.segments.some(seg=>sourceMatchId(seg,s.matchId)!==s.matchId);\n  if(multi&&(!multiPlan(bridge(win).getMatches?.(),s.matchId,plan)||typeof win.v780MatchChanged!=='function'||!win.document.getElementById('v780-match')?.options||plan.segments.some(seg=>![...win.document.getElementById('v780-match').options].some(o=>o.value===sourceMatchId(seg,s.matchId)))))throw Error('La exportación multipartido requiere grabaciones registradas recuperables; los archivos externos no son compatibles.');\n",
+      "original": "  if(plan.segments.some(seg=>sourceMatchId(seg,s.matchId)!==s.matchId))throw Error('La exportación de vídeo de varios partidos aún no está disponible. Exporta la síntesis JSON o EDL CSV.');\n"
+    },
+    {
+      "active": "  for(const seg of plan.segments){if(!validateSegment(seg)||(sourceMatchId(seg,s.matchId)===s.matchId&&(seg.end>v.duration||(seg.sourceKey&&seg.sourceKey!==diag.sourceKey))))throw Error(`Intervalo no válido: ${seg.label}`)}\n",
+      "original": "  for(const seg of plan.segments){if(!validateSegment(seg)||seg.end>v.duration||(seg.sourceKey&&seg.sourceKey!==diag.sourceKey))throw Error(`Intervalo no válido: ${seg.label}`)}\n"
+    },
+    {
+      "active": "  const mime=(multi?['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm']:['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm']).find(x=>win.MediaRecorder.isTypeSupported?.(x));\n",
+      "original": "  const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(x=>win.MediaRecorder.isTypeSupported?.(x));\n"
+    },
+    {
+      "active": " async function exportVideo(win,s,onlySelected=false){if(s.exporting||s.multi)return;\n",
+      "original": " async function exportVideo(win,s,onlySelected=false){if(s.exporting)return;\n"
+    },
+    {
+      "active": "  const plan=copy(original),v=media(win),matchId=s.matchId,match=s.source.match,sourceKey=val(match.video?.sourceKey),src=v?.currentSrc,root=s.root,localValid=()=>exportContext(win,s,v,matchId,sourceKey,src,root,match);\n",
+      "original": "  const plan=copy(original),v=media(win),matchId=s.matchId,match=s.source.match,sourceKey=val(match.video?.sourceKey),src=v?.currentSrc,root=s.root,valid=()=>exportContext(win,s,v,matchId,sourceKey,src,root,match);\n"
+    },
+    {
+      "active": "  const multi=plan.segments.some(seg=>sourceMatchId(seg,matchId)!==matchId);\n",
+      "original": ""
+    },
+    {
+      "active": "  const run=multi?{owner:match,ownerId:matchId,ownerKey:sourceKey,planId:s.id,root,video:v,segments:plan.segments,expected:matchId,index:-1,ready:false,src:''}:null;\n  if(run){s.multi=run;syncPointer(s);}\n  let active=plan.segments[0];\n  const snapshot=JSON.stringify(original.segments),planUnchanged=()=>JSON.stringify(selected(s,match)?.segments)===snapshot;\n  const valid=()=>run?multiIdentity(win,s,run,active)&&v.currentSrc===run.src:localValid();\n",
+      "original": ""
+    },
+    {
+      "active": "   if(audio&&!multi)try{const from=v.captureStream?.();const track=from?.getAudioTracks?.()?.[0];for(const t of from?.getVideoTracks?.()||[])t.stop();if(track)stream.addTrack(track)}catch(_){}\n",
+      "original": "   if(audio)try{const from=v.captureStream?.();const track=from?.getAudioTracks?.()?.[0];for(const t of from?.getVideoTracks?.()||[])t.stop();if(track)stream.addTrack(track)}catch(_){}\n"
+    },
+    {
+      "active": "   const prepare=async (seg,index)=>{if(run&&!planUnchanged())throw Error('El montaje cambió durante la exportación.');active=seg;if(run){run.index=index;run.ready=false;await prepareMultiSource(win,s,run,seg,()=>s.exportAbort||!!recorderError);run.ready=true;}check();v.pause();await waitSeek(v,seg.start,interrupted);check();};\n   const first=plan.segments[0];await prepare(first,0);paintExportFrame(ctx,v,first,width,height);\n",
+      "original": "   const first=plan.segments[0];v.pause();await waitSeek(v,first.start,interrupted);check();paintExportFrame(ctx,v,first,width,height);\n"
+    },
+    {
+      "active": "    if(index>0){if(recorder.state!=='recording')throw Error('El codificador se ha detenido.');recorder.pause();await prepare(seg,index);}\n",
+      "original": "    if(index>0){if(recorder.state!=='recording')throw Error('El codificador se ha detenido.');recorder.pause();await waitSeek(v,seg.start,interrupted);check();}\n"
+    },
+    {
+      "active": "     const finish=err=>{if(settled)return;settled=true;win.cancelAnimationFrame(raf);clearInterval(watchdog);if(media(win)===v&&v.currentSrc===(run?run.src:src))v.pause();err?reject(err):resolve()};\n",
+      "original": "     const finish=err=>{if(settled)return;settled=true;win.cancelAnimationFrame(raf);clearInterval(watchdog);if(media(win)===v&&v.currentSrc===src)v.pause();err?reject(err):resolve()};\n"
+    },
+    {
+      "active": "      if(!freezeAtEnd&&(v.seeking||v.playbackRate!==seg.rate||v.currentTime<seg.start-.08||v.currentTime>seg.end+.35))return finish(Error('El intervalo de reproducción cambió.'));\n",
+      "original": ""
+    },
+    {
+      "active": "   if(run&&!planUnchanged())throw Error('El montaje cambió durante la exportación.');\n",
+      "original": ""
+    },
+    {
+      "active": "   if(!cancelled){download(win,new win.Blob(parts,{type:mime}),'volley-coach_'+safeName(plan.name)+(onlySelected?'-clip':'')+'.webm',mime);status(s,`Vídeo WebM exportado: ${plan.segments.length} clips. ${multi?'Multipartido sin sonido.':'Comprueba sonido y sincronización al reproducirlo.'}`)}\n",
+      "original": "   if(!cancelled){download(win,new win.Blob(parts,{type:mime}),'volley-coach_'+safeName(plan.name)+(onlySelected?'-clip':'')+'.webm',mime);status(s,`Vídeo WebM exportado: ${plan.segments.length} clips. Comprueba sonido y sincronización al reproducirlo.`)}\n"
+    },
+    {
+      "active": "   if(run&&s.multi===run){if(multiGuard(win,s,run)&&v.currentSrc===run.src)v.playbackRate=oldRate;finishMulti(win,s,run,{repaint:false});}\n",
+      "original": ""
+    },
+    {
+      "active": "   try{if(media(win)===v&&v.currentSrc===src&&contextOk(win,s)&&s.root===root&&s.source?.match===match){v.pause();v.playbackRate=oldRate;v.currentTime=oldTime;if(!wasPaused&&!run&&localValid())v.play().catch(()=>{});}}catch(_){}\n",
+      "original": "   try{if(media(win)===v&&v.currentSrc===src&&contextOk(win,s)&&s.root===root&&s.source?.match===match){v.pause();v.playbackRate=oldRate;v.currentTime=oldTime;if(!wasPaused&&valid())v.play().catch(()=>{});}}catch(_){}\n"
+    },
+    {
+      "active": "  if(s.exporting&&action!=='cancel-export'){status(s,'Termina o cancela la exportación antes de modificar el montaje.',true);return true;}\n  if(s.multi&&!s.exporting&&action!=='stop'){status(s,'Detén la reproducción multipartido antes de editar o cambiar de fuente.',true);return true;}\n",
+      "original": "  if(s.multi&&action!=='stop'){status(s,'Detén la reproducción multipartido antes de editar o cambiar de fuente.',true);return true;}\n  if(s.exporting&&!['cancel-export'].includes(action)){status(s,'Termina o cancela la exportación antes de modificar el montaje.',true);return true;}\n"
+    }
+  ]
+}

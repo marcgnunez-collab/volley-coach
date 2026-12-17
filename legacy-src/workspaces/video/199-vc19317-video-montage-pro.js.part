@@ -99,6 +99,17 @@
   }}
   syncPointer(s);if(repaint&&s.root===run.root&&run.root.isConnected)refresh(win,s);
  }
+ async function prepareMultiSource(win,s,run,seg,aborted){
+  const v=run.video,select=win.document.getElementById('v780-match'),id=sourceMatchId(seg,run.ownerId);
+  if(aborted()||!multiGuard(win,s,run)||!registeredSource(bridge(win).getMatches?.(),seg,run.ownerId)||![...select.options].some(o=>o.value===id))throw Error('La fuente o el contexto ha cambiado.');
+  if(id!==run.expected||!multiReady(win,s,run,seg)){
+   run.expected=id;select.value=id;win.v780MatchChanged();
+   const deadline=Date.now()+15000;
+   while(!multiReady(win,s,run,seg)){if(aborted()||!multiGuard(win,s,run))throw Error('Operación cancelada o contexto cambiado.');if(!registeredSource(bridge(win).getMatches?.(),seg,run.ownerId)||Date.now()>deadline||win.v780Diagnostics?.({includeRows:false})?.sourceStatus==='error')throw Error('No se pudo recuperar la grabación original. Ábrela manualmente en Revisión.');await delayMulti();}
+  }
+  if(aborted()||!multiReady(win,s,run,seg)||seg.end>v.duration)throw Error('Intervalo fuera de la grabación original o fuente no disponible.');
+  run.src=v.currentSrc;
+ }
  async function playMulti(win,s,plan,indices){
   const matches=bridge(win).getMatches?.(),prepared=multiPlan(matches,s.matchId,plan),v=media(win),select=win.document.getElementById('v780-match');
   if(!prepared||prepared.owner!==s.source?.match||!indices.length||!v||!contextOk(win,s)||s.busy||s.exporting||s.multi||!captureIdle(win)||win.document.hidden||typeof win.v780MatchChanged!=='function'||!select?.options||indices.some(i=>!prepared.segments[i]||![...select.options].some(o=>o.value===sourceMatchId(prepared.segments[i],s.matchId)))){
@@ -111,13 +122,8 @@
     const seg=run.segments[i],id=sourceMatchId(seg,run.ownerId),origin=registeredSource(bridge(win).getMatches?.(),seg,run.ownerId);
     if(!origin||JSON.stringify(selected(s,run.owner)?.segments)!==JSON.stringify(run.segments))throw Error('El montaje o su fuente ha cambiado.');
     v.pause();run.ready=false;run.index=i;s.segmentIndex=i;refresh(win,s);status(s,`Preparando clip ${i+1}/${run.segments.length} · ${sourceLabel(origin)}…`);
-    if(id!==run.expected||!multiReady(win,s,run,seg)){
-     run.expected=id;select.value=id;win.v780MatchChanged();
-     const deadline=Date.now()+15000;
-     while(!multiReady(win,s,run,seg)){if(!multiGuard(win,s,run))throw Error('Reproducción cancelada o contexto cambiado.');if(!registeredSource(bridge(win).getMatches?.(),seg,run.ownerId)||Date.now()>deadline||win.v780Diagnostics?.({includeRows:false})?.sourceStatus==='error')throw Error('No se pudo recuperar la grabación original. Ábrela manualmente en Revisión.');await delayMulti();}
-    }
-    if(seg.end>v.duration||!multiReady(win,s,run,seg))throw Error('Intervalo fuera de la grabación original.');
-    run.src=v.currentSrc;const valid=()=>multiIdentity(win,s,run,seg)&&v.currentSrc===run.src;
+    await prepareMultiSource(win,s,run,seg,()=>false);
+    const valid=()=>multiIdentity(win,s,run,seg)&&v.currentSrc===run.src;
     win.v780StopPlaylist?.();await waitSeek(v,seg.start,()=>!valid());if(!valid())throw Error('La fuente de vídeo cambió.');
     v.playbackRate=seg.rate;run.ready=true;refresh(win,s);status(s,`Reproduciendo clip ${i+1}/${run.segments.length} · ${sourceLabel(origin)}`);
     const started=v.play();let playTimer;try{await Promise.race([started,new Promise((_,reject)=>{playTimer=setTimeout(()=>reject(Error('El reproductor no inició la reproducción.')),10000);})]);}finally{clearTimeout(playTimer);}if(!valid())throw Error('La fuente de vídeo cambió.');
@@ -230,7 +236,7 @@
  function makeScreen(win,plan){return `<div class="vc19317-shell"><header class="vc19317-hero"><div><small>V${VERSION} · VIDEO MONTAGE PRO</small><h3>Montaje táctico y análisis en vídeo</h3><p>Organiza jugadas, anota el vídeo y exporta una composición real en WebM.</p></div><div class="vc19317-hero-actions"><button type="button" data-vc19317-act="load-file">Abrir archivo</button><button type="button" data-vc19317-act="recording">Abrir REC</button><button type="button" data-vc19317-act="video">Video Analysis</button></div></header>
   <div class="vc19317-columns"><div class="vc19317-main"><section class="vc19317-panel"><div class="vc19317-head"><b>REPRODUCTOR ORIGINAL · VIDEO REVIEW</b><span>Una sola fuente de vídeo</span></div><div id="vc19314-player-host" class="vc19314-player-host"></div><div id="vc19314-transport-host" class="vc19314-transport-host"></div><div class="vc19317-transport"><button data-vc19317-act="prev">◀ Clip anterior</button><button data-vc19317-act="preview">▶ Reproducir selección</button><button data-vc19317-act="play-all">▶ Montaje completo</button><button data-vc19317-act="stop">■ Detener</button><button data-vc19317-act="next">Siguiente ▶</button></div><div class="vc19317-timeline"><div class="vc19317-head"><b>TIEMPO DEL MONTAJE</b><span id="vc19317-timeline-position" aria-live="off">Posición no disponible</span></div><div class="vc19317-timeline-controls"><label>Zoom<select data-vc19317-input="timeline-zoom"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label><label>Ir al tiempo del montaje (s)<input type="number" min="0" step="any" data-vc19317-input="timeline-time"/></label><button type="button" data-vc19317-act="timeline-seek">Ir al tiempo</button></div><div id="vc19317-timeline-track"></div><div class="vc19317-head"><b>EDICIÓN DEL SEGMENTO</b><span id="vc19317-edit-summary"></span></div><div class="vc19317-timeline-controls"><label>Entrada (s)<input type="number" min="0" step="0.001" data-vc19317-input="start"/></label><button type="button" data-vc19317-act="mark-in">IN · tiempo actual</button><label>Salida (s)<input type="number" min="0" step="0.001" data-vc19317-input="end"/></label><button type="button" data-vc19317-act="mark-out">OUT · tiempo actual</button><label>Velocidad<select data-vc19317-input="rate"><option value="0.5">0,5× lenta</option><option value="1">1× normal</option><option value="1.5">1,5× rápida</option></select></label><button type="button" class="vc19317-primary" data-vc19317-act="save-segment">Guardar corte</button><button type="button" data-vc19317-act="reset-segment">Restaurar campos</button><button type="button" data-vc19317-act="split-segment">Dividir en el tiempo actual</button></div><p class="vc19317-note">IN/OUT preparan el corte; Guardar lo aplica. Dividir crea dos segmentos consecutivos sin modificar el vídeo original. Para ampliar un corte o usar el tiempo actual, carga su fuente original y pausa el vídeo.</p></div><p class="vc19317-note">Los dibujos se editan sobre este vídeo y se incrustan en la exportación WebM. Vídeos YouTube, LIVE y DELAY temporal no son exportables.</p></section>
   <section class="vc19317-panel"><div class="vc19317-head"><b>HERRAMIENTAS DE ANOTACIÓN</b><span>Por clip · coordenadas relativas</span></div><div class="vc19317-annotate"><label>Herramienta<select data-vc19317-input="tool"><option value="off">Solo reproducir</option><option value="arrow">Flecha</option><option value="line">Línea</option><option value="circle">Círculo</option><option value="rectangle">Rectángulo</option><option value="pen">Mano alzada</option><option value="text">Texto en pista</option></select></label><label>Color<input type="color" data-vc19317-input="color" value="#ffae46"/></label><label>Texto de dibujo<input maxlength="100" data-vc19317-input="draw-text" placeholder="Ej. Atención al bloqueo"/></label><button data-vc19317-act="undo">Deshacer trazo</button><button data-vc19317-act="clear-annotations">Limpiar dibujos</button></div><label class="vc19317-wide">Título / nota del clip<input maxlength="180" data-vc19317-input="caption" placeholder="Aparecerá sobre el vídeo exportado"/></label><p class="vc19317-note">Selecciona un clip y una herramienta para dibujar. Con “Solo reproducir”, la pista vuelve a responder al reproductor normal.</p></section>
-  <section class="vc19317-panel"><div class="vc19317-head"><b>LÍNEA DE TIEMPO</b><span id="vc19317-total">0 clips</span></div><div id="vc19317-sequence" class="vc19317-sequence"></div><div class="vc19317-export"><label>Calidad WebM<select data-vc19317-input="export-quality"><option value="standard">HD · hasta 720p</option><option value="compact">Compacta · hasta 480p</option></select></label><label>Sonido<select data-vc19317-input="export-audio"><option value="auto">Si está disponible</option><option value="off">Sin sonido</option></select></label><button class="vc19317-primary" data-vc19317-act="export">Exportar montaje WebM</button><button data-vc19317-act="export-clip">Exportar clip seleccionado</button><button data-vc19317-act="export-json">Exportar síntesis JSON (sin vídeo)</button><button data-vc19317-act="export-csv">Exportar EDL CSV</button><button data-vc19317-act="cancel-export">Cancelar exportación</button></div><p class="vc19317-note">WebM se genera en tiempo real desde un archivo o grabación local. Se respetan orden, cortes, velocidad, textos y dibujos; el sonido depende del soporte del navegador. La síntesis JSON contiene referencias, tiempos y anotaciones, no archivos de vídeo.</p></section></div>
+  <section class="vc19317-panel"><div class="vc19317-head"><b>LÍNEA DE TIEMPO</b><span id="vc19317-total">0 clips</span></div><div id="vc19317-sequence" class="vc19317-sequence"></div><div class="vc19317-export"><label>Calidad WebM<select data-vc19317-input="export-quality"><option value="standard">HD · hasta 720p</option><option value="compact">Compacta · hasta 480p</option></select></label><label>Sonido<select data-vc19317-input="export-audio"><option value="auto">Si está disponible</option><option value="off">Sin sonido</option></select></label><button class="vc19317-primary" data-vc19317-act="export">Exportar montaje WebM</button><button data-vc19317-act="export-clip">Exportar clip seleccionado</button><button data-vc19317-act="export-json">Exportar síntesis JSON (sin vídeo)</button><button data-vc19317-act="export-csv">Exportar EDL CSV</button><button data-vc19317-act="cancel-export">Cancelar exportación</button></div><p class="vc19317-note">WebM se genera en tiempo real desde un archivo o grabación local. Se respetan orden, cortes, velocidad, textos y dibujos; el sonido depende del soporte del navegador. Los montajes multipartido se exportan sin sonido y con grabaciones registradas. La síntesis JSON contiene referencias, tiempos y anotaciones, no archivos de vídeo.</p></section></div>
   <aside class="vc19317-side"><section class="vc19317-panel"><div class="vc19317-head"><b>MIS MONTAJES</b><span id="vc19317-count">0 guardados</span></div><label>Nombre de nuevo montaje<input id="vc19317-new-name" maxlength="100" placeholder="Ej. Análisis rival · Set 3"/></label><button class="vc19317-primary" data-vc19317-act="create">＋ Nuevo montaje</button><div id="vc19317-library" class="vc19317-library"></div><div class="vc19317-nameedit"><label>Renombrar seleccionado<input id="vc19317-name" maxlength="100"/></label><button data-vc19317-act="rename">Guardar nombre</button><button data-vc19317-act="delete">Eliminar montaje</button></div></section>
   <section class="vc19317-panel"><div class="vc19317-head"><b>AÑADIR JUGADAS</b><span>Sin duplicar vídeo</span></div><div id="vc19317-sources"></div><div id="vc19317-search-selection" hidden></div><div id="vc19317-foreign-montages"></div><p id="vc19317-segment-source" class="vc19317-note"></p><button type="button" data-vc19317-act="open-source">Abrir partido del segmento en Revisión</button><button data-vc19317-act="add-rallies">Añadir rallies del filtro</button><label>Playlist existente<select id="vc19317-playlist"><option value="">Elegir playlist</option></select></label><button data-vc19317-act="import-playlist">Incorporar playlist</button><p class="vc19317-note">Se conservan las referencias originales a acciones y recortes. Los clips sin tiempo válido no se añaden.</p></section></aside></div><div class="vc19317-status" id="vc19317-status" role="status" aria-live="polite">Selecciona un partido, crea un montaje y carga el vídeo correspondiente.</div></div>`}
  const sessions=new WeakMap();
@@ -299,7 +305,7 @@
   const name=root.querySelector('#vc19317-name');if(name&&win.document.activeElement!==name)name.value=plan?.name||'';
   const counter=root.querySelector('#vc19317-count');if(counter)counter.textContent=`${list.length} guardados`;
   const sources=root.querySelector('#vc19317-sources');if(sources)sources.innerHTML=`<label>Rally de este análisis<select id="vc19317-source-rally"><option value="">Seleccionar rally</option>${rallies.slice(-150).reverse().filter(r=>r.nativeId!=null).map(r=>`<option value="${esc(r.key)}">Set ${r.set} · Rally ${r.index} (${r.contacts.length} contactos)</option>`).join('')}</select></label><button data-vc19317-act="add-rally">Añadir rally seleccionado</button><label>Clip del catálogo<select id="vc19317-source-clip"><option value="">Seleccionar clip</option>${catalog.map((c,i)=>`<option value="${i}">${esc(c.label)} · ${mm(c.start)}–${mm(c.end)}</option>`).join('')}</select></label><button data-vc19317-act="add-clip">Añadir clip seleccionado</button>`;
-  const foreign=root.querySelector('#vc19317-foreign-montages');if(foreign){const entries=foreignMontages(bridge(win).getMatches?.(),s.matchId),previous=foreign.querySelector('select')?.value||'';foreign.innerHTML=`<label>Montaje de otro partido<select id="vc19317-foreign-plan"><option value="">Seleccionar montaje</option>${entries.map(({match,plan})=>`<option value="${esc(JSON.stringify([val(match.id),val(plan.id)]))}">${esc(sourceLabel(match))} · ${esc(plan.name)} (${plan.segments.length})</option>`).join('')}</select></label><button type="button" data-vc19317-act="import-foreign"${!plan||!entries.length?' disabled':''}>Añadir clips de otro partido</button><p class="vc19317-note">Reproducción continua de grabaciones registradas recuperables; los archivos externos requieren apertura manual. Exportación multipartido pendiente.</p>`;const select=foreign.querySelector('select');if(select&&[...select.options].some(o=>o.value===previous))select.value=previous;}
+  const foreign=root.querySelector('#vc19317-foreign-montages');if(foreign){const entries=foreignMontages(bridge(win).getMatches?.(),s.matchId),previous=foreign.querySelector('select')?.value||'';foreign.innerHTML=`<label>Montaje de otro partido<select id="vc19317-foreign-plan"><option value="">Seleccionar montaje</option>${entries.map(({match,plan})=>`<option value="${esc(JSON.stringify([val(match.id),val(plan.id)]))}">${esc(sourceLabel(match))} · ${esc(plan.name)} (${plan.segments.length})</option>`).join('')}</select></label><button type="button" data-vc19317-act="import-foreign"${!plan||!entries.length?' disabled':''}>Añadir clips de otro partido</button><p class="vc19317-note">Reproducción continua de grabaciones registradas recuperables; los archivos externos requieren apertura manual. Exportación multipartido WebM sin sonido para grabaciones recuperables.</p>`;const select=foreign.querySelector('select');if(select&&[...select.options].some(o=>o.value===previous))select.value=previous;}
   const pending=root.querySelector('#vc19317-search-selection');if(pending){const p=s.pendingSearch;pending.hidden=!p;pending.innerHTML=p?`<p class="vc19317-note">Búsqueda preparada: ${p.rows.length} contactos · ${p.excluded} excluidos. Carga la fuente registrada y selecciona un montaje.</p><button type="button" data-vc19317-act="import-search"${plan?'':' disabled'}>Incorporar búsqueda</button><button type="button" data-vc19317-act="discard-search">Descartar selección</button>`:'';}
   const playlist=root.querySelector('#vc19317-playlist');if(playlist){const current=playlist.value;playlist.innerHTML='<option value="">Elegir playlist</option>'+arr(match.clipPlaylists).map(p=>`<option value="${esc(p.id)}">${esc(p.name)} (${arr(p.entries).length})</option>`).join('');playlist.value=[...playlist.options].some(o=>o.value===current)?current:'';}
   const sequence=root.querySelector('#vc19317-sequence');if(sequence){sequence.innerHTML=arr(plan?.segments).map((seg,i)=>`<div class="vc19317-clip ${s.segmentIndex===i?'active':''}" data-index="${i}"><button data-vc19317-act="select" data-index="${i}" class="vc19317-seg-name"><strong>${i+1}. ${esc(seg.label)}</strong><small>${sourceMatchId(seg,s.matchId)!==s.matchId?esc(sourceLabel(uniqueMatch(bridge(win).getMatches?.(),sourceMatchId(seg,s.matchId))))+' · ':''}${mm(seg.start)}–${mm(seg.end)} · ${seg.rate.toFixed(1)}× · ${mm((seg.end-seg.start)/seg.rate)} · ${seg.annotations.length} dibujos</small></button><div class="vc19317-clip-buttons"><button title="Subir" data-vc19317-act="up" data-index="${i}" ${i===0?'disabled':''}>↑</button><button title="Bajar" data-vc19317-act="down" data-index="${i}" ${i===plan.segments.length-1?'disabled':''}>↓</button><button title="Duplicar" data-vc19317-act="duplicate" data-index="${i}">Duplicar</button><button title="Eliminar" data-vc19317-act="remove" data-index="${i}">Quitar</button></div></div>`).join('')||'<p class="vc19317-note">Todavía no hay clips. Añade rallies, clips o una playlist.</p>';}
@@ -375,11 +381,12 @@
   if(!v||!win.VC_VIDEO_REVIEW_API?.loaded?.()||diag.mediaType!=='local'||!v.currentSrc||!v.videoWidth||!v.videoHeight||!Number.isFinite(v.duration)||!contextOk(win,s))throw Error('Exportación solo disponible con archivo o grabación local del partido seleccionado.');
   const match=s.source?.match,key=val(match?.video?.sourceKey);if(s.busy||!/^(file|recording):/.test(key)||!exportContext(win,s,v,s.matchId,key,v.currentSrc,s.root,match))throw Error('Carga el vídeo local registrado y detén la captura antes de exportar.');
   if(!arr(plan.segments).length)throw Error('El montaje no contiene clips.');
-  if(plan.segments.some(seg=>sourceMatchId(seg,s.matchId)!==s.matchId))throw Error('La exportación de vídeo de varios partidos aún no está disponible. Exporta la síntesis JSON o EDL CSV.');
+  const multi=plan.segments.some(seg=>sourceMatchId(seg,s.matchId)!==s.matchId);
+  if(multi&&(!multiPlan(bridge(win).getMatches?.(),s.matchId,plan)||typeof win.v780MatchChanged!=='function'||!win.document.getElementById('v780-match')?.options||plan.segments.some(seg=>![...win.document.getElementById('v780-match').options].some(o=>o.value===sourceMatchId(seg,s.matchId)))))throw Error('La exportación multipartido requiere grabaciones registradas recuperables; los archivos externos no son compatibles.');
   if(totalDuration(plan.segments)>MAX_DURATION)throw Error('La exportación admite un máximo de 10 minutos.');
-  for(const seg of plan.segments){if(!validateSegment(seg)||seg.end>v.duration||(seg.sourceKey&&seg.sourceKey!==diag.sourceKey))throw Error(`Intervalo no válido: ${seg.label}`)}
+  for(const seg of plan.segments){if(!validateSegment(seg)||(sourceMatchId(seg,s.matchId)===s.matchId&&(seg.end>v.duration||(seg.sourceKey&&seg.sourceKey!==diag.sourceKey))))throw Error(`Intervalo no válido: ${seg.label}`)}
   if(typeof win.MediaRecorder!=='function'||typeof win.HTMLCanvasElement?.prototype?.captureStream!=='function')throw Error('El navegador no permite exportar vídeo WebM con anotaciones.');
-  const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(x=>win.MediaRecorder.isTypeSupported?.(x));
+  const mime=(multi?['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm']:['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm']).find(x=>win.MediaRecorder.isTypeSupported?.(x));
   if(!mime)throw Error('El navegador no ofrece un codificador WebM compatible.');
   // Confirm that drawing this media source is allowed (cross-origin streaming can taint canvas).
   const test=win.document.createElement('canvas');test.width=2;test.height=2;test.getContext('2d').drawImage(v,0,0,2,2);test.toDataURL();
@@ -397,39 +404,47 @@
  function paintExportFrame(ctx,v,seg,w,h){ctx.fillStyle='#050e17';ctx.fillRect(0,0,w,h);const vw=v.videoWidth||w,vh=v.videoHeight||h,scale=Math.min(w/vw,h/vh),sw=vw*scale,sh=vh*scale;
   ctx.drawImage(v,(w-sw)/2,(h-sh)/2,sw,sh);drawShapes(ctx,seg.annotations,w,h);drawCaption(ctx,seg.caption,w,h);
  }
- async function exportVideo(win,s,onlySelected=false){if(s.exporting)return;
+ async function exportVideo(win,s,onlySelected=false){if(s.exporting||s.multi)return;
   const original=selected(s,s.source.match);if(!original){status(s,'Selecciona un montaje para exportar.',true);return;}
-  const plan=copy(original),v=media(win),matchId=s.matchId,match=s.source.match,sourceKey=val(match.video?.sourceKey),src=v?.currentSrc,root=s.root,valid=()=>exportContext(win,s,v,matchId,sourceKey,src,root,match);
+  const plan=copy(original),v=media(win),matchId=s.matchId,match=s.source.match,sourceKey=val(match.video?.sourceKey),src=v?.currentSrc,root=s.root,localValid=()=>exportContext(win,s,v,matchId,sourceKey,src,root,match);
   const quality=root.querySelector('[data-vc19317-input="export-quality"]')?.value,audio=root.querySelector('[data-vc19317-input="export-audio"]')?.value!=='off';
   if(onlySelected){if(!plan.segments[s.segmentIndex]){status(s,'Selecciona un clip para exportarlo.',true);return;}plan.segments=[plan.segments[s.segmentIndex]];}
   let mime;try{mime=prepExport(win,s,plan)}catch(e){status(s,val(e.message),true);return;}
   const wasPaused=v.paused,oldTime=v.currentTime,oldRate=v.playbackRate;
+  const multi=plan.segments.some(seg=>sourceMatchId(seg,matchId)!==matchId);
   s.exporting=true;s.exportAbort=false;stopPreview(win,s);win.v780StopPlaylist?.();
+  const run=multi?{owner:match,ownerId:matchId,ownerKey:sourceKey,planId:s.id,root,video:v,segments:plan.segments,expected:matchId,index:-1,ready:false,src:''}:null;
+  if(run){s.multi=run;syncPointer(s);}
+  let active=plan.segments[0];
+  const snapshot=JSON.stringify(original.segments),planUnchanged=()=>JSON.stringify(selected(s,match)?.segments)===snapshot;
+  const valid=()=>run?multiIdentity(win,s,run,active)&&v.currentSrc===run.src:localValid();
   let recorder=null,stream=null,parts=[],cancelled=false,bytes=0,recorderError=null;
   try{
    const {width,height,fps,bitrate}=exportProfile(v,quality);
    const canvas=win.document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d',{alpha:false});
    stream=canvas.captureStream(fps);s.exportStream=stream;
    // Where supported, add only the audio track of the loaded local file.
-   if(audio)try{const from=v.captureStream?.();const track=from?.getAudioTracks?.()?.[0];for(const t of from?.getVideoTracks?.()||[])t.stop();if(track)stream.addTrack(track)}catch(_){}
+   if(audio&&!multi)try{const from=v.captureStream?.();const track=from?.getAudioTracks?.()?.[0];for(const t of from?.getVideoTracks?.()||[])t.stop();if(track)stream.addTrack(track)}catch(_){}
    recorder=new win.MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:bitrate});s.exportRecorder=recorder;
    recorder.addEventListener('dataavailable',e=>{if(!e.data?.size||s.exportAbort||recorderError)return;bytes+=e.data.size;if(bytes>MAX_EXPORT_BYTES){recorderError=Error('Exportación superior al límite de seguridad de 280 MB. Usa calidad compacta o divide el montaje.');return;}parts.push(e.data)});
    const completed=new Promise(resolve=>{recorder.onstop=resolve;recorder.onerror=e=>{recorderError=Error(e.error?.message||'Error en MediaRecorder');resolve()}});
    const interrupted=()=>s.exportAbort||!valid()||!!recorderError;
    const check=()=>{if(recorderError)throw recorderError;if(interrupted())throw Error('Exportación cancelada por cambio de fuente, partido o navegación');};
    // Start recording only after first frame is ready.
-   const first=plan.segments[0];v.pause();await waitSeek(v,first.start,interrupted);check();paintExportFrame(ctx,v,first,width,height);
+   const prepare=async (seg,index)=>{if(run&&!planUnchanged())throw Error('El montaje cambió durante la exportación.');active=seg;if(run){run.index=index;run.ready=false;await prepareMultiSource(win,s,run,seg,()=>s.exportAbort||!!recorderError);run.ready=true;}check();v.pause();await waitSeek(v,seg.start,interrupted);check();};
+   const first=plan.segments[0];await prepare(first,0);paintExportFrame(ctx,v,first,width,height);
    recorder.start(1000);
    for(let index=0;index<plan.segments.length;index++){
     check();const seg=plan.segments[index];v.pause();
-    if(index>0){if(recorder.state!=='recording')throw Error('El codificador se ha detenido.');recorder.pause();await waitSeek(v,seg.start,interrupted);check();}
+    if(index>0){if(recorder.state!=='recording')throw Error('El codificador se ha detenido.');recorder.pause();await prepare(seg,index);}
     v.playbackRate=seg.rate;paintExportFrame(ctx,v,seg,width,height);
     if(index>0)recorder.resume();
     await new Promise((resolve,reject)=>{
      let t0=0,raf=0,settled=false,freezeAtEnd=false;const started=win.performance.now(),expected=(seg.end-seg.start)/seg.rate*1000;
-     const finish=err=>{if(settled)return;settled=true;win.cancelAnimationFrame(raf);clearInterval(watchdog);if(media(win)===v&&v.currentSrc===src)v.pause();err?reject(err):resolve()};
+     const finish=err=>{if(settled)return;settled=true;win.cancelAnimationFrame(raf);clearInterval(watchdog);if(media(win)===v&&v.currentSrc===(run?run.src:src))v.pause();err?reject(err):resolve()};
      const watchdog=setInterval(()=>{if(interrupted())finish(recorderError||Error('Exportación cancelada o pestaña no visible'));else if(win.performance.now()-started>expected+18000)finish(Error('La grabación no avanza o el navegador la ha pausado.'));},200);
      const loop=()=>{
+      if(!freezeAtEnd&&(v.seeking||v.playbackRate!==seg.rate||v.currentTime<seg.start-.08||v.currentTime>seg.end+.35))return finish(Error('El intervalo de reproducción cambió.'));
       if(interrupted())return finish(recorderError||Error('Exportación cancelada o pestaña no visible'));
       if(v.currentTime>=seg.end-.045&&!freezeAtEnd){freezeAtEnd=true;v.pause();}
       try{paintExportFrame(ctx,v,seg,width,height)}catch(err){return finish(err)}
@@ -444,20 +459,22 @@
     });
    }
    check();if(recorder.state!=='inactive')recorder.stop();let stopTimer;try{await Promise.race([completed,new Promise((_,reject)=>{stopTimer=setTimeout(()=>reject(Error('El codificador no finalizó el archivo.')),12000);})]);}finally{clearTimeout(stopTimer);}check();
+   if(run&&!planUnchanged())throw Error('El montaje cambió durante la exportación.');
    cancelled=s.exportAbort;
    if(!cancelled&&!parts.length)throw Error('El navegador no produjo vídeo válido.');
-   if(!cancelled){download(win,new win.Blob(parts,{type:mime}),'volley-coach_'+safeName(plan.name)+(onlySelected?'-clip':'')+'.webm',mime);status(s,`Vídeo WebM exportado: ${plan.segments.length} clips. Comprueba sonido y sincronización al reproducirlo.`)}
+   if(!cancelled){download(win,new win.Blob(parts,{type:mime}),'volley-coach_'+safeName(plan.name)+(onlySelected?'-clip':'')+'.webm',mime);status(s,`Vídeo WebM exportado: ${plan.segments.length} clips. ${multi?'Multipartido sin sonido.':'Comprueba sonido y sincronización al reproducirlo.'}`)}
   }catch(err){cancelled=true;status(s,`Exportación no completada: ${val(err.message||err)}`,true);try{if(recorder&&recorder.state!=='inactive')recorder.stop()}catch(_){}}
   finally{
+   if(run&&s.multi===run){if(multiGuard(win,s,run)&&v.currentSrc===run.src)v.playbackRate=oldRate;finishMulti(win,s,run,{repaint:false});}
    s.exporting=false;s.exportAbort=false;s.exportRecorder=null;s.exportStream=null;
-   try{if(media(win)===v&&v.currentSrc===src&&contextOk(win,s)&&s.root===root&&s.source?.match===match){v.pause();v.playbackRate=oldRate;v.currentTime=oldTime;if(!wasPaused&&valid())v.play().catch(()=>{});}}catch(_){}
+   try{if(media(win)===v&&v.currentSrc===src&&contextOk(win,s)&&s.root===root&&s.source?.match===match){v.pause();v.playbackRate=oldRate;v.currentTime=oldTime;if(!wasPaused&&!run&&localValid())v.play().catch(()=>{});}}catch(_){}
    stream?.getTracks().forEach(t=>t.stop());refresh(win,s);
   }
  }
  async function click(win,button){const s=getState(win),root=s.root,action=button?.dataset?.vc19317Act;if(!root||action===undefined)return false;
   const match=s.source?.match,plan=selected(s,match),index=Number(button.dataset.index),catalog=groupCatalog(win,match),rallies=arr(s.source.projection.base.rallies);
-  if(s.multi&&action!=='stop'){status(s,'Detén la reproducción multipartido antes de editar o cambiar de fuente.',true);return true;}
-  if(s.exporting&&!['cancel-export'].includes(action)){status(s,'Termina o cancela la exportación antes de modificar el montaje.',true);return true;}
+  if(s.exporting&&action!=='cancel-export'){status(s,'Termina o cancela la exportación antes de modificar el montaje.',true);return true;}
+  if(s.multi&&!s.exporting&&action!=='stop'){status(s,'Detén la reproducción multipartido antes de editar o cambiar de fuente.',true);return true;}
   const persist=async fn=>{const ok=await commit(win,s,fn);if(ok)refresh(win,s);return ok;};
   switch(action){
    case 'video':win.VC_PRO_ANALYSIS_19310_STATE?.show?.('video');break;

@@ -25,3 +25,23 @@ test('Chromium: export two real local cuts as decodable WebM, pause encoder duri
  assert.deepEqual(result,[true,16,16,'pause,resume','volley-coach_Montaje.webm']);
  }finally{driver?.close();}
 });
+
+test('Chromium: multipartido A–B–A exports one decodable silent WebM and never records a transition',{timeout:60000},async()=>{
+ const {launch}=require('../e2e/chromium.cjs'),fs=require('node:fs');let b;
+ const code=fs.readFileSync('legacy-src/workspaces/video/199-vc19317-video-montage-pro.js.part','utf8');
+ try{b=await launch();await b.evaluate(`(()=>{${code}
+ document.body.innerHTML='<select id="v780-match"><option value="42">42</option><option value="43">43</option></select>'+VC_VIDEO_MONTAGE_19317.render().html;
+ window.root=document.querySelector('.vc19317-shell');root.querySelector('#vc19314-player-host').innerHTML='<div id="v780-video-frame"><video id="v780-player-video" muted playsinline></video></div>';
+ window.v=document.getElementById('v780-player-video');v.muted=true;const seg=(id,match,start,end)=>({id,kind:'action',ref:'a:'+id,label:id,sourceMatchId:match,sourceKey:'recording:'+match,start,end,rate:1,annotations:[]});
+ window.matches=[{id:42,video:{sourceKey:'recording:42'},videoMontages:[{id:'m',name:'Multi',segments:[seg('a','42',.05,.4),seg('b','43',.5,.9),seg('c','42',.9,1.3)]}]},{id:43,video:{sourceKey:'recording:43'}}];
+ const bytes=Uint8Array.from(atob('${webm}'),x=>x.charCodeAt(0)),create=URL.createObjectURL.bind(URL);window.urls=Object.fromEntries(['42','43'].map(id=>[id,create(new Blob([bytes],{type:'video/webm'}))]));
+ const select=document.getElementById('v780-match');window.activeId='42';v.src=urls['42'];window.events=[];window.output=null;window.saves=0;window.encoder=null;
+ const Native=MediaRecorder;window.MediaRecorder=class extends Native{constructor(...a){super(...a);window.encoder=this;events.push(['tracks',a[0].getAudioTracks().length]);}pause(){events.push(['pause',activeId]);return super.pause();}resume(){events.push(['resume',activeId]);return super.resume();}};
+ window.VC_SCOUT_VIDEO_BRIDGE={getMatches:()=>matches,save:()=>{saves++}};window.VC_VIDEO_REVIEW_API={loaded:()=>v.readyState>=2&&v.currentSrc===urls[activeId]};window.v780Diagnostics=()=>({match:activeId,mediaType:'local',sourceKey:'recording:'+activeId});window.v780MatchChanged=()=>{activeId=select.value;events.push(['switch',activeId,encoder?.state]);v.src=urls[activeId];v.load();};
+ v.addEventListener('playing',()=>events.push(['play',activeId,v.currentSrc===urls[activeId]]));URL.createObjectURL=blob=>{if(blob.type.startsWith('video/webm'))output=blob;return create(blob)};HTMLAnchorElement.prototype.click=function(){};
+ VC_VIDEO_MONTAGE_19317.mount(window,root,{match:matches[0]},{base:{rallies:[]}});})()`);
+ await b.until('v.readyState>=2&&v.duration>1.3',10000);
+ const result=await b.evaluate(`(async()=>{const before=JSON.stringify(matches);await VC_VIDEO_MONTAGE_19317.click(window,root.querySelector('[data-vc19317-act="export"]'));if(!output)throw Error(root.querySelector('#vc19317-status').textContent);const decoded=document.createElement('video');decoded.muted=true;const url=URL.createObjectURL(output);decoded.src=url;try{await new Promise((resolve,reject)=>{decoded.onloadeddata=resolve;decoded.onerror=()=>reject(Error('decode failed'));setTimeout(()=>reject(Error('decode timeout')),8000)});return {events,unchanged:JSON.stringify(matches)===before&&saves===0,same:document.querySelectorAll('video').length===1,owner:document.getElementById('v780-match').value,decoded:decoded.videoWidth>0,finished:!VC_VIDEO_MONTAGE_19317.getState(window).exporting};}finally{URL.revokeObjectURL(url);VC_VIDEO_MONTAGE_19317.unmount(window);}})()`);
+ assert.deepEqual(result,{events:[['tracks',0],['play','42',true],['pause','42'],['switch','43','paused'],['resume','43'],['play','43',true],['pause','43'],['switch','42','paused'],['resume','42'],['play','42',true]],unchanged:true,same:true,owner:'42',decoded:true,finished:true});
+ }finally{b?.close();}
+});
