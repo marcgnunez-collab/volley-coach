@@ -15,6 +15,7 @@ function retiredPresentation(name,source){
 }
 function core(source){return reverse(reverse(source,require('./dv2193-matchup.json')),require('./dv229-approved-core.json'));}
 function linkedEdit(source){
+ source=reverse(source,require('./vc21239-verification-editor.json'));
  // Reverse the latest approved editor changes first; preserve frozen digests.
  source=reverse(source,[{"active": "  winRef?.VC_PRECISE_COURT_21718?.assistant?.(winRef,getModal(),work);\n  const item=work.draft[work.selected];if(!item){panel.innerHTML=", "original": "  const item=work.draft[work.selected];if(!item){panel.innerHTML="}]);
  source=reverse(source,require('./dv21718-precise-court.json'));
