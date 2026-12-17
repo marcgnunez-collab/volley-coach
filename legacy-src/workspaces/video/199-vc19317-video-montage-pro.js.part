@@ -71,8 +71,72 @@
   const zoom=[1,2,4].includes(s.timelineZoom)?s.timelineZoom:1;
   return `<div class="vc19317-timeline-scroll"><div class="vc19317-timeline-track" style="width:${zoom*100}%">${rows.map(r=>{const seg=plan.segments[r.index],label=`${r.index+1}. ${seg.label} · ${mm(r.start)}–${mm(r.end)} · ${seg.rate}×`;return `<button type="button" class="vc19317-timeline-block" data-vc19317-act="timeline-select" data-index="${r.index}" aria-pressed="${s.segmentIndex===r.index}" aria-label="${esc(label)}" title="${esc(label)}" style="flex:${r.duration} 1 0px"${s.exporting?' disabled':''}><span>${r.index+1}. ${esc(seg.label)}</span><small>${mm(r.duration)}</small></button>`;}).join('')}</div></div><div class="vc19317-timeline-scale"><span>00:00.0</span><span>${mm(total)}</span></div>`;
  }
+ function captureIdle(win){try{const c=win.liveDelayDiagnostics?.()||{},r=win.vcRecordingDiagnostics?.()||{};return !c.running&&!c.starting&&!r.active&&!r.stopping;}catch(_){return false;}}
+ // Only sources that the existing Video Review can restore without a file picker.
+ function multiPlan(matches,ownerId,plan){
+  const owner=uniqueMatch(matches,ownerId),segments=arr(plan?.segments);
+  if(!owner||!/^recording:.+/.test(val(owner.video?.sourceKey))||!segments.length||segments.length>MAX_SEGMENTS)return null;
+  if(segments.some(seg=>!validateSegment(seg)||!/^recording:.+/.test(val(seg.sourceKey))||!registeredSource(matches,seg,ownerId)))return null;
+  return {owner,segments:copy(segments)};
+ }
+ function multiGuard(win,s,run){
+  return s.multi===run&&s.root===run.root&&run.root.isConnected&&s.source?.match===run.owner&&s.matchId===run.ownerId&&s.id===run.planId&&val(run.owner.video?.sourceKey)===run.ownerKey&&uniqueMatch(bridge(win).getMatches?.(),run.ownerId)===run.owner&&media(win)===run.video&&val(win.document.getElementById('v780-match')?.value)===run.expected&&captureIdle(win)&&!win.document.hidden;
+ }
+ function multiIdentity(win,s,run,seg){
+  const v=run.video,diag=win.v780Diagnostics?.({includeRows:false})||{};
+  return multiGuard(win,s,run)&&!!registeredSource(bridge(win).getMatches?.(),seg,run.ownerId)&&val(diag.match)===sourceMatchId(seg,run.ownerId)&&diag.mediaType==='local'&&diag.sourceKey===seg.sourceKey&&!!v.currentSrc;
+ }
+ function multiReady(win,s,run,seg){const v=run.video;return multiIdentity(win,s,run,seg)&&win.VC_VIDEO_REVIEW_API?.loaded?.()&&v.readyState>=2&&Number.isFinite(v.duration)&&v.duration>0;
+ }
+ function displayedSegment(win,s,seg){return s.multi?!!(s.multi.ready&&s.multi.segments[s.multi.index]?.id===seg.id&&multiReady(win,s,s.multi,seg)&&s.multi.src===media(win)?.currentSrc):sourceMatchId(seg,s.matchId)===s.matchId;}
+ const delayMulti=()=>new Promise(resolve=>setTimeout(resolve,70));
+ function finishMulti(win,s,run,{restore=true,repaint=true}={}){
+  if(s.multi!==run)return;
+  const select=win.document.getElementById('v780-match'),ownsPlayer=media(win)===run.video&&val(select?.value)===run.expected;
+  s.multi=null;s.previewing=false;s.previewAll=false;
+  if(ownsPlayer){run.video.pause();if(restore&&run.root.isConnected&&s.root===run.root&&captureIdle(win)&&val(run.owner.video?.sourceKey)===run.ownerKey&&uniqueMatch(bridge(win).getMatches?.(),run.ownerId)===run.owner&&run.expected!==run.ownerId&&[...select.options].some(o=>o.value===run.ownerId)){
+    select.value=run.ownerId;try{win.v780MatchChanged?.();}catch(_){}
+  }}
+  syncPointer(s);if(repaint&&s.root===run.root&&run.root.isConnected)refresh(win,s);
+ }
+ async function playMulti(win,s,plan,indices){
+  const matches=bridge(win).getMatches?.(),prepared=multiPlan(matches,s.matchId,plan),v=media(win),select=win.document.getElementById('v780-match');
+  if(!prepared||prepared.owner!==s.source?.match||!indices.length||!v||!contextOk(win,s)||s.busy||s.exporting||s.multi||!captureIdle(win)||win.document.hidden||typeof win.v780MatchChanged!=='function'||!select?.options||indices.some(i=>!prepared.segments[i]||![...select.options].some(o=>o.value===sourceMatchId(prepared.segments[i],s.matchId)))){
+   status(s,'La reproducción multipartido requiere fuentes de grabación registradas y recuperables, incluido el partido propietario. Detén la captura y comprueba los vídeos; los archivos externos se abren manualmente.',true);return false;
+  }
+  stopPreview(win,s);const run={owner:prepared.owner,ownerId:s.matchId,ownerKey:val(prepared.owner.video?.sourceKey),planId:s.id,root:s.root,video:v,segments:prepared.segments,expected:s.matchId,index:-1,ready:false,src:''};s.multi=run;s.previewing=true;s.previewAll=indices.length>1;s.pen=null;syncPointer(s);
+  let error='';try{
+   for(const i of indices){
+    if(!multiGuard(win,s,run))throw Error('El contexto de reproducción ha cambiado.');
+    const seg=run.segments[i],id=sourceMatchId(seg,run.ownerId),origin=registeredSource(bridge(win).getMatches?.(),seg,run.ownerId);
+    if(!origin||JSON.stringify(selected(s,run.owner)?.segments)!==JSON.stringify(run.segments))throw Error('El montaje o su fuente ha cambiado.');
+    v.pause();run.ready=false;run.index=i;s.segmentIndex=i;refresh(win,s);status(s,`Preparando clip ${i+1}/${run.segments.length} · ${sourceLabel(origin)}…`);
+    if(id!==run.expected||!multiReady(win,s,run,seg)){
+     run.expected=id;select.value=id;win.v780MatchChanged();
+     const deadline=Date.now()+15000;
+     while(!multiReady(win,s,run,seg)){if(!multiGuard(win,s,run))throw Error('Reproducción cancelada o contexto cambiado.');if(!registeredSource(bridge(win).getMatches?.(),seg,run.ownerId)||Date.now()>deadline||win.v780Diagnostics?.({includeRows:false})?.sourceStatus==='error')throw Error('No se pudo recuperar la grabación original. Ábrela manualmente en Revisión.');await delayMulti();}
+    }
+    if(seg.end>v.duration||!multiReady(win,s,run,seg))throw Error('Intervalo fuera de la grabación original.');
+    run.src=v.currentSrc;const valid=()=>multiIdentity(win,s,run,seg)&&v.currentSrc===run.src;
+    win.v780StopPlaylist?.();await waitSeek(v,seg.start,()=>!valid());if(!valid())throw Error('La fuente de vídeo cambió.');
+    v.playbackRate=seg.rate;run.ready=true;refresh(win,s);status(s,`Reproduciendo clip ${i+1}/${run.segments.length} · ${sourceLabel(origin)}`);
+    const started=v.play();let playTimer;try{await Promise.race([started,new Promise((_,reject)=>{playTimer=setTimeout(()=>reject(Error('El reproductor no inició la reproducción.')),10000);})]);}finally{clearTimeout(playTimer);}if(!valid())throw Error('La fuente de vídeo cambió.');
+    let last=v.currentTime,lastProgress=Date.now();
+    while(true){
+     if(!valid())throw Error('La fuente de vídeo cambió o la captura se activó.');
+     if(v.currentTime>=seg.end-.04&&v.currentTime<=seg.end+.35)break;
+     if(v.paused||v.ended||v.currentTime<seg.start-.08||v.currentTime>seg.end+.35||v.seeking||v.playbackRate!==seg.rate)throw Error('Reproducción interrumpida desde el reproductor.');
+     if(v.currentTime>last+.01){last=v.currentTime;lastProgress=Date.now();}else if(Date.now()-lastProgress>15000)throw Error('La grabación dejó de avanzar.');
+     await delayMulti();
+    }
+    v.pause();run.ready=false;
+   }
+  }catch(e){error=val(e.message||e);}
+  if(s.multi!==run)return false;
+  finishMulti(win,s,run);status(s,error?`Montaje detenido: ${error}`:'Previsualización multipartido terminada.',!!error);return !error;
+ }
  function timelinePosition(win,s){const plan=selected(s,s.source?.match),row=timelineLayout(plan?.segments)[s.segmentIndex],seg=plan?.segments?.[s.segmentIndex],v=media(win),diag=win.v780Diagnostics?.()||{};
-  if(!row||!seg||sourceMatchId(seg,s.matchId)!==s.matchId||!v||!contextOk(win,s)||!win.VC_VIDEO_REVIEW_API?.loaded?.()||diag.mediaType!=='local'||val(diag.match)!==s.matchId||!diag.sourceKey||(seg.sourceKey&&diag.sourceKey!==seg.sourceKey)||!Number.isFinite(v.currentTime)||v.currentTime<seg.start-.01||v.currentTime>seg.end+.01)return null;
+  if(!row||!seg||!displayedSegment(win,s,seg)||!v||(!s.multi&&!contextOk(win,s))||!win.VC_VIDEO_REVIEW_API?.loaded?.()||diag.mediaType!=='local'||val(diag.match)!==sourceMatchId(seg,s.matchId)||!diag.sourceKey||(seg.sourceKey&&diag.sourceKey!==seg.sourceKey)||!Number.isFinite(v.currentTime)||v.currentTime<seg.start-.01||v.currentTime>seg.end+.01)return null;
   return row.start+clamp((v.currentTime-seg.start)/seg.rate,0,row.duration);
  }
  function updateTimelinePosition(win,s){const el=s.root?.querySelector('#vc19317-timeline-position');if(!el)return;const pos=timelinePosition(win,s);el.textContent=pos===null?'Posición no disponible':`Posición del montaje: ${mm(pos)}`;}
@@ -153,7 +217,7 @@
  function contextOk(win,s){return s.root?.isConnected&&s.matchId&&String(win.document.getElementById('v780-match')?.value)===String(s.matchId)}
  function status(s,msg,error=false){const el=s.root?.querySelector('#vc19317-status');if(el){el.textContent=msg;el.dataset.error=error?'1':'0'}}
  async function commit(win,s,fn){
-  const match=s.source?.match;if(!match||s.busy||s.exporting||!contextOk(win,s))return false;s.saveFailed=false;
+  const match=s.source?.match;if(!match||s.busy||s.exporting||s.multi||!contextOk(win,s))return false;s.saveFailed=false;
   const current=arr(bridge(win).getMatches?.()).find(x=>String(x.id)===s.matchId);
   if(current&&current!==match){status(s,'El partido cambió desde que abriste el montaje. Actualiza Análisis antes de guardar.',true);return false;}
   const old=match.videoMontages==null?null:copy(match.videoMontages),previousUpdated=match.updatedAt,hadUpdated=Object.prototype.hasOwnProperty.call(match,'updatedAt'),next=old==null?[]:copy(old);
@@ -178,14 +242,14 @@
   const dpr=Math.min(2,win.devicePixelRatio||1),box=can.getBoundingClientRect();if(box.width<1||box.height<1)return;
   const w=Math.max(1,Math.round(box.width*dpr)),h=Math.max(1,Math.round(box.height*dpr));if(can.width!==w||can.height!==h){can.width=w;can.height=h;}
   const ctx=can.getContext('2d');if(!ctx)return;ctx.clearRect(0,0,w,h);
-  const seg=selected(s,s.source.match)?.segments?.[s.segmentIndex];if(!seg||sourceMatchId(seg,s.matchId)!==s.matchId)return;
+  const seg=selected(s,s.source.match)?.segments?.[s.segmentIndex];if(!seg||!displayedSegment(win,s,seg))return;
   drawShapes(ctx,seg.annotations,w,h);drawCaption(ctx,seg.caption,w,h);
   if(s.pen?.points?.length>1)drawShapes(ctx,[s.pen],w,h);
  }
  function overlay(win,s){const frame=win.document.getElementById('v780-video-frame');if(!frame)return;
   s.mask?.remove();const can=win.document.createElement('canvas');can.id='vc19317-drawing-surface';can.setAttribute('aria-label','Editor de dibujos sobre vídeo');frame.append(can);s.mask=can;
   const pointer=(e)=>{const rect=can.getBoundingClientRect();return {x:clamp((e.clientX-rect.left)/Math.max(rect.width,1)),y:clamp((e.clientY-rect.top)/Math.max(rect.height,1))}};
-  const down=e=>{if(s.tool==='off'||s.exporting||!selected(s,s.source.match)?.segments?.[s.segmentIndex]||sourceMatchId(selected(s,s.source.match).segments[s.segmentIndex],s.matchId)!==s.matchId)return;
+  const down=e=>{if(s.tool==='off'||s.exporting||s.multi||!selected(s,s.source.match)?.segments?.[s.segmentIndex]||sourceMatchId(selected(s,s.source.match).segments[s.segmentIndex],s.matchId)!==s.matchId)return;
    e.preventDefault();can.setPointerCapture?.(e.pointerId);const p=pointer(e);
    s.pen={kind:s.tool,color:s.color,points:[p],text:s.tool==='text'?s.drawText:''};
    if(s.tool==='text'&&!val(s.pen.text)){status(s,'Escribe primero un texto para colocarlo en la pista.',true);s.pen=null;return;}
@@ -203,14 +267,14 @@
   can.addEventListener('pointerdown',down);can.addEventListener('pointermove',move);can.addEventListener('pointerup',up);can.addEventListener('pointercancel',()=>{s.pen=null;previewOverlay(win,s)});
   syncPointer(s);previewOverlay(win,s);
  }
- function syncPointer(s){if(s.mask){s.mask.style.pointerEvents=s.tool==='off'?'none':'auto';s.mask.style.cursor=s.tool==='off'?'default':'crosshair'}}
+ function syncPointer(s){if(s.mask){s.mask.style.pointerEvents=s.tool==='off'||s.multi?'none':'auto';s.mask.style.cursor=s.tool==='off'||s.multi?'default':'crosshair'}}
  function refresh(win,s){const root=s.root,match=s.source?.match;if(!root||!match||!root.isConnected)return;
   const plan=selected(s,match),list=getList(match),catalog=groupCatalog(win,match),rallies=arr(s.source?.projection?.base?.rallies);
   const library=root.querySelector('#vc19317-library');if(library)library.innerHTML=list.map(p=>`<button class="${p.id===s.id?'active':''}" data-vc19317-act="pick" data-id="${esc(p.id)}"><b>${esc(p.name)}</b><small>${p.segments.length} clips</small></button>`).join('')||'<p class="vc19317-note">No hay montajes guardados.</p>';
   const name=root.querySelector('#vc19317-name');if(name&&win.document.activeElement!==name)name.value=plan?.name||'';
   const counter=root.querySelector('#vc19317-count');if(counter)counter.textContent=`${list.length} guardados`;
   const sources=root.querySelector('#vc19317-sources');if(sources)sources.innerHTML=`<label>Rally de este análisis<select id="vc19317-source-rally"><option value="">Seleccionar rally</option>${rallies.slice(-150).reverse().filter(r=>r.nativeId!=null).map(r=>`<option value="${esc(r.key)}">Set ${r.set} · Rally ${r.index} (${r.contacts.length} contactos)</option>`).join('')}</select></label><button data-vc19317-act="add-rally">Añadir rally seleccionado</button><label>Clip del catálogo<select id="vc19317-source-clip"><option value="">Seleccionar clip</option>${catalog.map((c,i)=>`<option value="${i}">${esc(c.label)} · ${mm(c.start)}–${mm(c.end)}</option>`).join('')}</select></label><button data-vc19317-act="add-clip">Añadir clip seleccionado</button>`;
-  const foreign=root.querySelector('#vc19317-foreign-montages');if(foreign){const entries=foreignMontages(bridge(win).getMatches?.(),s.matchId),previous=foreign.querySelector('select')?.value||'';foreign.innerHTML=`<label>Montaje de otro partido<select id="vc19317-foreign-plan"><option value="">Seleccionar montaje</option>${entries.map(({match,plan})=>`<option value="${esc(JSON.stringify([val(match.id),val(plan.id)]))}">${esc(sourceLabel(match))} · ${esc(plan.name)} (${plan.segments.length})</option>`).join('')}</select></label><button type="button" data-vc19317-act="import-foreign"${!plan||!entries.length?' disabled':''}>Añadir clips de otro partido</button><p class="vc19317-note">Composición multipartido por referencias. Revisión por partido; exportación de vídeo continuo pendiente.</p>`;const select=foreign.querySelector('select');if(select&&[...select.options].some(o=>o.value===previous))select.value=previous;}
+  const foreign=root.querySelector('#vc19317-foreign-montages');if(foreign){const entries=foreignMontages(bridge(win).getMatches?.(),s.matchId),previous=foreign.querySelector('select')?.value||'';foreign.innerHTML=`<label>Montaje de otro partido<select id="vc19317-foreign-plan"><option value="">Seleccionar montaje</option>${entries.map(({match,plan})=>`<option value="${esc(JSON.stringify([val(match.id),val(plan.id)]))}">${esc(sourceLabel(match))} · ${esc(plan.name)} (${plan.segments.length})</option>`).join('')}</select></label><button type="button" data-vc19317-act="import-foreign"${!plan||!entries.length?' disabled':''}>Añadir clips de otro partido</button><p class="vc19317-note">Reproducción continua de grabaciones registradas recuperables; los archivos externos requieren apertura manual. Exportación multipartido pendiente.</p>`;const select=foreign.querySelector('select');if(select&&[...select.options].some(o=>o.value===previous))select.value=previous;}
   const pending=root.querySelector('#vc19317-search-selection');if(pending){const p=s.pendingSearch;pending.hidden=!p;pending.innerHTML=p?`<p class="vc19317-note">Búsqueda preparada: ${p.rows.length} contactos · ${p.excluded} excluidos. Carga la fuente registrada y selecciona un montaje.</p><button type="button" data-vc19317-act="import-search"${plan?'':' disabled'}>Incorporar búsqueda</button><button type="button" data-vc19317-act="discard-search">Descartar selección</button>`:'';}
   const playlist=root.querySelector('#vc19317-playlist');if(playlist){const current=playlist.value;playlist.innerHTML='<option value="">Elegir playlist</option>'+arr(match.clipPlaylists).map(p=>`<option value="${esc(p.id)}">${esc(p.name)} (${arr(p.entries).length})</option>`).join('');playlist.value=[...playlist.options].some(o=>o.value===current)?current:'';}
   const sequence=root.querySelector('#vc19317-sequence');if(sequence){sequence.innerHTML=arr(plan?.segments).map((seg,i)=>`<div class="vc19317-clip ${s.segmentIndex===i?'active':''}" data-index="${i}"><button data-vc19317-act="select" data-index="${i}" class="vc19317-seg-name"><strong>${i+1}. ${esc(seg.label)}</strong><small>${sourceMatchId(seg,s.matchId)!==s.matchId?esc(sourceLabel(uniqueMatch(bridge(win).getMatches?.(),sourceMatchId(seg,s.matchId))))+' · ':''}${mm(seg.start)}–${mm(seg.end)} · ${seg.rate.toFixed(1)}× · ${mm((seg.end-seg.start)/seg.rate)} · ${seg.annotations.length} dibujos</small></button><div class="vc19317-clip-buttons"><button title="Subir" data-vc19317-act="up" data-index="${i}" ${i===0?'disabled':''}>↑</button><button title="Bajar" data-vc19317-act="down" data-index="${i}" ${i===plan.segments.length-1?'disabled':''}>↓</button><button title="Duplicar" data-vc19317-act="duplicate" data-index="${i}">Duplicar</button><button title="Eliminar" data-vc19317-act="remove" data-index="${i}">Quitar</button></div></div>`).join('')||'<p class="vc19317-note">Todavía no hay clips. Añade rallies, clips o una playlist.</p>';}
@@ -240,15 +304,15 @@
   if(!s.exporting)win.v780StopPlaylist?.();video.pause();video.currentTime=clamp(at,segment.start,Math.min(segment.end,video.duration));video.playbackRate=segment.rate;
   if(autoplay){video.play().catch(()=>status(s,'El navegador bloqueó la reproducción automática.',true))}return true;
  }
- function tick(win,s){if(!contextOk(win,s)){cancel(win,s);return;}
+ function tick(win,s){if(s.multi){previewOverlay(win,s);updateTimelinePosition(win,s);return;}if(!contextOk(win,s)){cancel(win,s);return;}
   previewOverlay(win,s);if(s.exporting)return;updateTimelinePosition(win,s);
   if(!s.previewing)return;const seg=selected(s,s.source.match)?.segments?.[s.segmentIndex],v=media(win);if(!seg||!v){stopPreview(win,s);return}
   if(sourceMatchId(seg,s.matchId)!==s.matchId||(seg.sourceKey&&win.v780Diagnostics?.()?.sourceKey!==seg.sourceKey)){stopPreview(win,s);status(s,'La fuente de vídeo cambió.',true);return;}
   if(v.currentTime>=seg.end-.07){if(s.previewAll){const plan=selected(s,s.source.match);if(s.segmentIndex+1<plan.segments.length){s.segmentIndex++;if(!seek(win,s,plan.segments[s.segmentIndex],{autoplay:true}))stopPreview(win,s);refresh(win,s);return;}}stopPreview(win,s);status(s,'Previsualización terminada.');}
  }
- function stopPreview(win,s){s.previewing=false;s.previewAll=false;media(win)?.pause()}
+ function stopPreview(win,s){if(s.multi){finishMulti(win,s,s.multi);return;}s.previewing=false;s.previewAll=false;media(win)?.pause()}
  function cancel(win,s){s.exportAbort=true;if(s.previewing)stopPreview(win,s);try{if(s.exportRecorder&&s.exportRecorder.state!=='inactive')s.exportRecorder.stop()}catch(_){};s.exportStream?.getTracks().forEach(t=>t.stop());}
- function cleanup(win){const s=getState(win);cancel(win,s);s.mask?.remove();s.mask=null;s.root=null;s.source=null;s.matchId='';s.pen=null;}
+ function cleanup(win){const s=getState(win);if(s.multi)finishMulti(win,s,s.multi,{restore:false,repaint:false});cancel(win,s);s.mask?.remove();s.mask=null;s.root=null;s.source=null;s.matchId='';s.pen=null;}
  function mount(win,root,ctx,projection){const s=getState(win);s.root=root;s.source={match:ctx.match,projection};s.matchId=String(ctx.match.id);
   if(s.pendingSearch&&(s.pendingSearch.matchId!==s.matchId||s.pendingSearch.sourceKey!==val(ctx.match.video?.sourceKey)))s.pendingSearch=null;
   if(!getList(ctx.match).some(m=>m.id===s.id)){s.id=getList(ctx.match)[0]?.id||'';s.segmentIndex=0;}
@@ -364,6 +428,7 @@
  }
  async function click(win,button){const s=getState(win),root=s.root,action=button?.dataset?.vc19317Act;if(!root||action===undefined)return false;
   const match=s.source?.match,plan=selected(s,match),index=Number(button.dataset.index),catalog=groupCatalog(win,match),rallies=arr(s.source.projection.base.rallies);
+  if(s.multi&&action!=='stop'){status(s,'Detén la reproducción multipartido antes de editar o cambiar de fuente.',true);return true;}
   if(s.exporting&&!['cancel-export'].includes(action)){status(s,'Termina o cancela la exportación antes de modificar el montaje.',true);return true;}
   const persist=async fn=>{const ok=await commit(win,s,fn);if(ok)refresh(win,s);return ok;};
   switch(action){
@@ -427,10 +492,10 @@
     if(await modifySegment(win,s,seg=>{seg.start=start;seg.end=end;seg.rate=rate;}))status(s,'Corte y velocidad guardados.');break;}
    case 'undo':await modifySegment(win,s,seg=>{if(!seg.annotations.length)return false;seg.annotations.pop();});break;
    case 'clear-annotations':await modifySegment(win,s,seg=>{if(!seg.annotations.length)return false;seg.annotations=[];});break;
-   case 'preview':case 'play-all':{if(!plan?.segments.length){status(s,'Añade algún clip antes de reproducir.',true);break;}stopPreview(win,s);s.previewing=true;s.previewAll=action==='play-all';
+   case 'preview':case 'play-all':{if(!plan?.segments.length){status(s,'Añade algún clip antes de reproducir.',true);break;}const indices=action==='play-all'?plan.segments.map((_,i)=>i):[s.segmentIndex];if(indices.some(i=>plan.segments[i]&&sourceMatchId(plan.segments[i],s.matchId)!==s.matchId)){await playMulti(win,s,plan,indices);break;}stopPreview(win,s);s.previewing=true;s.previewAll=action==='play-all';
     if(action==='play-all')s.segmentIndex=0;const seg=plan.segments[s.segmentIndex];if(!seek(win,s,seg,{autoplay:true})){stopPreview(win,s);break;}refresh(win,s);break;}
    case 'prev':case 'next':if(plan?.segments.length){s.segmentIndex=clamp(s.segmentIndex+(action==='prev'?-1:1),0,plan.segments.length-1);stopPreview(win,s);refresh(win,s);seek(win,s,plan.segments[s.segmentIndex]);}break;
-   case 'stop':stopPreview(win,s);break;
+   case 'stop':{const multi=!!s.multi;stopPreview(win,s);if(multi)status(s,'Reproducción multipartido detenida.');break;}
    case 'export-json':try{if(!contextOk(win,s)||s.busy)throw Error('El contexto del partido ha cambiado.');const manifest=synthesisManifest(match,plan);download(win,JSON.stringify(manifest,null,2),safeName(plan.name)+'.json','application/json');status(s,'Síntesis de referencias exportada (sin vídeo).');}catch(e){status(s,val(e.message),true);}break;
    case 'export-csv':if(plan)download(win,edlCSV(plan,s.matchId),safeName(plan.name)+'.csv','text/csv;charset=utf-8');break;
    case 'export':await exportVideo(win,s);break;
@@ -438,7 +503,7 @@
    case 'cancel-export':cancel(win,s);status(s,'Cancelando exportación.');break;
   }return true;
  }
- async function change(win,target){const s=getState(win),key=target?.dataset?.vc19317Input;if(!s.root||key===undefined)return false;
+ async function change(win,target){const s=getState(win),key=target?.dataset?.vc19317Input;if(!s.root||key===undefined)return false;if(s.multi){status(s,'Detén la reproducción multipartido antes de modificar el montaje.',true);return true;}
   if(key==='timeline-zoom'){const zoom=Number(target.value);if(!s.exporting&&[1,2,4].includes(zoom)){s.timelineZoom=zoom;refresh(win,s);}}
   else if(key==='tool'){s.tool=target.value;syncPointer(s);}
   else if(key==='color')s.color=/^#[a-f0-9]{6}$/i.test(target.value)?target.value:'#ffae46';
@@ -447,5 +512,5 @@
   return true;
  }
  function render(){return {html:makeScreen(),rallies:null};}
- return Object.freeze({VERSION,MAX_SEGMENTS,MAX_MONTAGES,stageSearch,resolveSearchSegments,sourceMatchId,registeredSource,foreignMontages,importForeignMontage,validateSegment,validateShape,validateMontage,totalDuration,timelineLayout,timelineTarget,rallyRef,sourceForRally,sourceForClip,resolvePlaylist,groupCatalog,drawShapes,edlCSV,render,mount,unmount,click,change,getState,prepExport,exportProfile,synthesisManifest,waitSeek,exportContext});
+ return Object.freeze({VERSION,MAX_SEGMENTS,MAX_MONTAGES,stageSearch,resolveSearchSegments,sourceMatchId,registeredSource,foreignMontages,importForeignMontage,multiPlan,playMulti,validateSegment,validateShape,validateMontage,totalDuration,timelineLayout,timelineTarget,rallyRef,sourceForRally,sourceForClip,resolvePlaylist,groupCatalog,drawShapes,edlCSV,render,mount,unmount,click,change,getState,prepExport,exportProfile,synthesisManifest,waitSeek,exportContext});
 });
