@@ -10,6 +10,7 @@ const VERSION='16.3.2';
 const byId=id=>document.getElementById(id);
 const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let busy=false,menuOpen=false,changed=0,lastDurationMs=0,lastError='',renderCount=0,saveCount=0;
+let skippedCloudSwitches=0;
 let lastSaveMs=0,lastRestoreMs=0,lastRenderMs=0,studioSwitches=0;
 const valid=id=>typeof EQUIPOS!=='undefined'&&Object.prototype.hasOwnProperty.call(EQUIPOS,id);
 const active=()=>String(typeof equipoActivo==='undefined'?'':equipoActivo);
@@ -145,14 +146,27 @@ function switchSync(target,fromUi=false){
     persistOutgoingTeam();lastSaveMs=performance.now()-checkpoint;
     checkpoint=performance.now();restoreIncoming(target);lastRestoreMs=performance.now()-checkpoint;
     // Broadcast only after the canonical state belongs to the new team.
-    try{window.MatchState?.touch?.('team:changed',{teamId:target,source:VERSION})}catch(err){console.warn('Team Switch Pro: MatchState',err)}
+    try{
+      const state=window.MatchState;
+      if(typeof state?.touch==='function')state.touch('team:changed',{teamId:target,source:VERSION});
+      else state?.sync?.('team:changed');
+    }catch(err){console.warn('Team Switch Pro: MatchState',err)}
     try{window.dispatchEvent(new CustomEvent('vc:teamchange',{detail:{teamId:target,previousTeamId:previous,version:VERSION}}))}catch(_){ }
     const renderStart=performance.now();refreshActiveView();lastRenderMs=performance.now()-renderStart;
     paintSelection();changed++;
     lastDurationMs=performance.now()-start;
     const indicator=byId('save-indicator');if(indicator)indicator.textContent='✓ '+teamName(target)+' · equipo activo';
-    // Preserve existing cloud scheduler, without replacing its implementation.
-    try{invoke('programarSubidaCloud')}catch(err){console.warn('Team Switch Pro: cloud scheduling',err)}
+    // The original CAS owner alone can prove navigation left the cloud
+    // payload unchanged. Fall back to the original scheduler if unavailable.
+    let unchanged=false;
+    try{unchanged=window.VC_V962_CLOUD_EFFICIENT?.skipUnchangedTeamSwitch?.()===true}
+    catch(err){console.warn('Team Switch Pro: cloud comparison',err)}
+    if(unchanged){
+      skippedCloudSwitches++;
+      if(indicator)indicator.textContent='✓ '+teamName(target)+' · sin cambios para sincronizar';
+    }else{
+      try{invoke('programarSubidaCloud')}catch(err){console.warn('Team Switch Pro: cloud scheduling',err)}
+    }
     return true;
   }catch(err){
     // If a disk write fails before the switch, leave the original team untouched.
@@ -222,5 +236,5 @@ window.v11SetTeam=id=>{void selectFromUi(id);return true};
 // They call the updated v11SetTeam global, so both legacy controls still work.
 function boot(){buildUi();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
-window.VC_TEAM_SWITCH_PRO={version:VERSION,switchNow:switchSync,select:selectFromUi,diagnostics:()=>({version:VERSION,activeTeam:active(),changes:changed,lastDurationMs:Math.round(lastDurationMs),lastSaveMs:Math.round(lastSaveMs),lastRestoreMs:Math.round(lastRestoreMs),lastRenderMs:Math.round(lastRenderMs),studioSwitches,saved:saveCount,viewRenders:renderCount,busy,lastError})};
+window.VC_TEAM_SWITCH_PRO={version:VERSION,switchNow:switchSync,select:selectFromUi,diagnostics:()=>({version:VERSION,activeTeam:active(),changes:changed,lastDurationMs:Math.round(lastDurationMs),lastSaveMs:Math.round(lastSaveMs),lastRestoreMs:Math.round(lastRestoreMs),lastRenderMs:Math.round(lastRenderMs),studioSwitches,saved:saveCount,skippedCloudSwitches,viewRenders:renderCount,busy,lastError})};
 })();

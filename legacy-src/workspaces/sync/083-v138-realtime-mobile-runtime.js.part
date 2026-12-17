@@ -180,7 +180,7 @@ function connectRealtime(){if(!cloudConnected()){disconnectRealtime();return fal
 function poll(){clearTimeout(pollTimer);const delay=active()?POLL_ACTIVE_MS:POLL_IDLE_MS;pollTimer=setTimeout(async()=>{if(document.visibilityState==='visible'&&cloudConnected()&&now()-lastPullAt>=delay)await syncRemote('safety');poll()},delay)}
 function hardenTouch(){if(!isMobile())return;document.documentElement.classList.add('v138-touch');document.querySelectorAll('[onclick]:not(button):not(input):not(select):not(textarea):not(a):not(summary)').forEach(el=>{if(!el.hasAttribute('role'))el.setAttribute('role','button');if(!el.hasAttribute('tabindex'))el.tabIndex=0})}
 async function resumeSync(reason='resume'){try{if((typeof cloudClient==='undefined'||!cloudClient||typeof cloudUser==='undefined'||!cloudUser)&&typeof window.actualizarEstadoCloud==='function')await window.actualizarEstadoCloud()}catch(_){}connectRealtime();setTimeout(()=>syncRemote(reason),300);render()}
-function boot(){installStateMeta();ensureUI();hardenTouch();touchMeta('device-start');try{window.MatchState?.subscribe?.(d=>{render();if(!fastApplying&&window.VC_SYNC_RECEIVING_CLOUD!==true)window.VC_V962_CLOUD_EFFICIENT?.markDirty?.('matchstate')})}catch(_){};
+function boot(){installStateMeta();ensureUI();hardenTouch();touchMeta('device-start');try{window.MatchState?.subscribe?.(d=>{render();if(d?.reason!=='team:changed'&&!fastApplying&&window.VC_SYNC_RECEIVING_CLOUD!==true)window.VC_V962_CLOUD_EFFICIENT?.markDirty?.('matchstate')})}catch(_){};
  // Record the origin of every persistent local edit before the next CAS upload.
  // This metadata is diagnostic only; the CAS timestamp remains authoritative.
  let seenRevision=0;

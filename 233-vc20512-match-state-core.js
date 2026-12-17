@@ -105,7 +105,7 @@ async function switchFromUi(id){
 
 const MatchState={
   version:VERSION,schema:'vc.match-state/13.0',list,getById:byId,getActive:active,getSet:setOf,getSnapshot:snapshot,isReadonly,
-  select,mutate,subscribe,sync,get revision(){return revision},get lastReason(){return lastReason},
+  select,mutate,subscribe,sync,touch:emit,get revision(){return revision},get lastReason(){return lastReason},
   diagnostics:()=>({version:VERSION,schema:'vc.match-state/13.0',revision,lastReason,activeId:Number(active()?.id)||null,readonly:isReadonly(),matches:list().length,signature:signature()})
 };
 window.MatchState=MatchState;window.VC_MATCH_STATE=MatchState;
@@ -124,7 +124,7 @@ function boot(){
   document.body.classList.add('v130-match-state');lastSignature=signature();ensureReadonlyBanner();refreshReadonly();
   /* v900 is already the central professional render point; use it to detect legacy mutations without changing their logic. */
   try{const base=window.v900Render;if(typeof base==='function'&&!base.__v130){const wrapped=function(...args){const out=base.apply(this,args);queueMicrotask(()=>sync('workspace-render'));return out};wrapped.__v130=true;window.v900Render=wrapped}}catch(_){}
-  try{const teamBase=window.cambiarEquipo;if(typeof teamBase==='function'&&!teamBase.__v130){const wrapped=function(...args){const out=teamBase.apply(this,args);queueMicrotask(()=>emit('team:changed'));return out};wrapped.__v130=true;window.cambiarEquipo=wrapped}}catch(_){}
+  try{const teamBase=window.cambiarEquipo;if(typeof teamBase==='function'&&!teamBase.__v130){const wrapped=function(...args){const out=teamBase.apply(this,args);queueMicrotask(()=>sync('team:changed'));return out};wrapped.__v130=true;window.cambiarEquipo=wrapped}}catch(_){}
   refreshProfessionalUi();emit('boot');
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();

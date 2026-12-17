@@ -21,7 +21,7 @@ const baseApply=window.aplicarEstadoCloud;
 if(typeof baseApply==='function'){const wrapped=function(state){const out=baseApply.apply(this,arguments);mergeActivity(state?.v154Activity);return out};window.aplicarEstadoCloud=wrapped;try{aplicarEstadoCloud=wrapped}catch(_){}}
 const baseSchedule=window.programarSubidaCloud;
 if(typeof baseSchedule==='function'){const wrapped=function(){record(document.querySelector('.view.active')?.id||'entrenamiento','Solicitud de guardado local');return baseSchedule.apply(this,arguments)};window.programarSubidaCloud=wrapped;try{programarSubidaCloud=wrapped}catch(_){}}
-try{window.MatchState?.subscribe?.(e=>{const r=String(e?.reason||'Acción de partido');if(!/^(boot|init|startup|migration|subscribe)/i.test(r))record('scouting',r)})}catch(_){ }
+try{window.MatchState?.subscribe?.(e=>{const r=String(e?.reason||'Acción de partido');if(r!=='team:changed'&&!/^(boot|init|startup|migration|subscribe)/i.test(r))record('scouting',r)})}catch(_){ }
 function peers(){const d=window.VC_DEVICE_SYNC?.diagnostics?.()||{};return {online:d.realtimeState==='SUBSCRIBED',people:Array.isArray(d.presencePeers)?d.presencePeers:[],state:d.realtimeState||'no disponible'}}
 function ensureUI(){
   if(!$('vc154-presence-button')){

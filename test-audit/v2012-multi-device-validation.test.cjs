@@ -91,7 +91,7 @@ function device(server,{local=state(0),stamp='',noApplier=false,throwsOnApply=fa
  return {api:win.VC_V962_CLOUD_EFFICIENT,journal:j,win,read:()=>clone(current),
   edit:v=>{current=state(v);win.VC_V962_CLOUD_EFFICIENT.markDirty('edit')},
   replaceState:s=>{current=clone(s);win.VC_V962_CLOUD_EFFICIENT.markDirty('scouting-test')},
-  getBaseline:()=>clone(baseline),switchAccount:id=>{env.cloudUser=id?{id}:null;}};
+  replaceWithoutDirty:s=>{current=clone(s)},setOnline:v=>{env.navigator.onLine=v},getBaseline:()=>clone(baseline),switchAccount:id=>{env.cloudUser=id?{id}:null;}};
 }
 
 test('successful and failed reads produce distinct telemetry; errors do not claim a delivered version',async()=>{
@@ -338,4 +338,51 @@ test('V21.21.19: changing account during journal ACK does not clear pending dirt
  assert.equal(d.api.diagnostics().dirty,true);
  assert.equal(d.api.diagnostics().pendingAccountMismatch,true);
  assert.equal(d.api.diagnostics().lastConfirmedWriteStamp,'');
+});
+
+test('V21.21.20: unchanged navigation after authenticated pull is read-only, even with envelope and device metadata changes',async()=>{
+ const initial={...state(7),bibliotecaCompartida:[{id:1}],v138SyncMeta:{deviceId:'other'},v154Activity:[{id:'activity'}]};
+ const server=new CasServer({state:initial,updated_at:'2026-11-16T10:00:00.000Z'});
+ const d=device(server);
+ await d.api.sync({reason:'passive',allowWrite:false,pullOnly:true});
+ const changed={...d.read(),updatedAt:'2026-12-17T10:00:00.000Z',v138SyncMeta:{deviceId:'local',activeMatchId:17}};
+ d.replaceWithoutDirty(changed);
+ for(let i=0;i<5;i++)assert.equal(d.api.skipUnchangedTeamSwitch(),true);
+ assert.equal(d.api.diagnostics().unchangedTeamSwitches,5);
+ assert.equal(d.api.diagnostics().dirty,false);
+ assert.equal(d.api.diagnostics().localRevision,0);
+ assert.equal(server.writes,0);
+ assert.equal((await d.journal.inspect('same-user')).pendingCount,0);
+});
+test('V21.21.20: sporting edits, nested timestamps, deleted IDs, configurations, activity and array order never qualify as navigation',async()=>{
+ const initial={...state(7),bibliotecaCompartida:[{id:1},{id:2}],bibliotecaBorrados:[],v154Activity:[],options:{test:1}};
+ const server=new CasServer({state:initial,updated_at:'2026-11-16T10:00:00.000Z'}),d=device(server);
+ await d.api.sync({reason:'passive',allowWrite:false,pullOnly:true});
+ for(const change of [s=>s.equiposData.cadete.jugadores[0].value++,s=>s.equiposData.cadete.jugadores[0].updatedAt='new',s=>s.bibliotecaBorrados.push(1),s=>s.options.test++,s=>s.v154Activity.push({id:'new'}),s=>s.bibliotecaCompartida.reverse()]){
+  const edited=clone(initial);change(edited);d.replaceWithoutDirty(edited);assert.equal(d.api.skipUnchangedTeamSwitch(),false);
+ }
+ d.replaceWithoutDirty({...initial,equiposData:{cadete:{scoutingMatches:[],jugadores:[{value:7,number:7,id:'p1'}]}}});
+ assert.equal(d.api.skipUnchangedTeamSwitch(),true,'object key order is not data');
+});
+test('V21.21.20: no baseline, offline, new account, dirty revision, in-flight CAS and failed read retain scheduling',async()=>{
+ const server=new CasServer({state:state(7),updated_at:'2026-11-16T10:00:00.000Z'}),d=device(server);
+ assert.equal(d.api.skipUnchangedTeamSwitch(),false);
+ await d.api.sync({reason:'passive',allowWrite:false,pullOnly:true});
+ d.setOnline(false);assert.equal(d.api.skipUnchangedTeamSwitch(),false);d.setOnline(true);
+ d.switchAccount('different-user');assert.equal(d.api.skipUnchangedTeamSwitch(),false);d.switchAccount('same-user');
+ d.edit(8);assert.equal(d.api.skipUnchangedTeamSwitch(),false);
+ server.beforeUpdate=async()=>assert.equal(d.api.skipUnchangedTeamSwitch(),false);
+ await d.api.sync({reason:'manual',bypassBackoff:true});assert.equal(d.api.skipUnchangedTeamSwitch(),true);
+ server.failRead={code:'NETWORK',message:'offline'};
+ await d.api.sync({reason:'manual',allowWrite:false,pullOnly:true,bypassBackoff:true});assert.equal(d.api.skipUnchangedTeamSwitch(),false);
+});
+test('V21.21.20: independent diagnostic read of a newer stamp or failed read invalidates navigation evidence',async()=>{
+ const server=new CasServer({state:state(7),updated_at:'2026-11-16T10:00:00.000Z'}),d=device(server);
+ await d.api.sync({reason:'passive',allowWrite:false,pullOnly:true});
+ assert.equal(d.api.skipUnchangedTeamSwitch(),true);
+ server.row.updated_at='2026-11-16T10:00:01.000Z';
+ await d.api.readOnlyRemoteSnapshot();assert.equal(d.api.skipUnchangedTeamSwitch(),false);
+ await d.api.sync({reason:'passive',allowWrite:false,pullOnly:true});assert.equal(d.api.skipUnchangedTeamSwitch(),true);
+ server.failRead={code:'NETWORK',message:'offline'};
+ await assert.rejects(d.api.readOnlyRemoteSnapshot());assert.equal(d.api.skipUnchangedTeamSwitch(),false);
 });

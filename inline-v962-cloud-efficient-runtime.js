@@ -22,6 +22,9 @@ let lastWriteAt=Number(localStorage.getItem('v962_last_write_at'))||0;
 let lastRemoteStamp=localStorage.getItem(REMOTE_STAMP_KEY)||'';
 let reads=Number(sessionStorage.getItem('v962_reads'))||0,writes=Number(sessionStorage.getItem('v962_writes'))||0,skippedWrites=Number(sessionStorage.getItem('v962_skipped_writes'))||0;
 let failureCount=0,lastSyncError='',conflictCount=0,lastConfirmedRevision=-1,lastWriteConflict=null;
+// Session-only exact content of a successful cloud read or acknowledged CAS.
+// Do not persist a second copy, expose its content, or use it for conflict resolution.
+let switchBaseline=null,unchangedTeamSwitches=0;
 let lastProtectedRemoteStamp='',lastProtectedLocalRevision=-1,lastProtectedAccountId='';
 /* V20.1: error backoff and manual-review states. This does NOT replace the CAS writer. */
 let retryAt=0,consecutiveFailures=0,blockedReason='',blockedCategory='',lastErrorCode='',lastFailureAt=0;
@@ -74,6 +77,30 @@ function markDirty(reason='change'){
  try{window.VC_SYNC_2011_JOURNAL?.noteDirty?.({accountId:dirtyAccount||(connected()?String(cloudUser.id):''),revision:localRevision,getState:localState,isStillDirty:()=>dirty});}catch(err){console.warn('V20.1.1 journal scheduling',err)}
  scheduleDirty(reason);emitSyncState();return true;
 }
+// Omit the volatile envelope timestamp and device presence telemetry. Preserve array order,
+// nested timestamps, deleted IDs, configuration and all other payload fields.
+function teamSwitchContent(state){
+ if(!state||typeof state!=='object'||!state.equiposData)throw Error('Missing club state');
+ const {updatedAt,v138SyncMeta,...content}=state;
+ return JSON.stringify(content,(_,value)=>value&&typeof value==='object'&&!Array.isArray(value)
+   ?Object.fromEntries(Object.keys(value).sort().map(key=>[key,value[key]])):value);
+}
+function rememberSwitchBaseline(state,account,stamp){
+ switchBaseline=null;
+ if(!stamp)return;
+ try{switchBaseline={account,stamp,content:teamSwitchContent(state)}}catch(_){/* comparison unavailable: retain normal save */}
+}
+function skipUnchangedTeamSwitch(){
+ // A dirty or in-flight revision must still advance if navigation flushes data.
+ // No account, no reference, no network or uncertain comparison: never skip.
+ if(!dirty&&!syncPromise&&!blockedReason&&!lastSyncError&&navigator.onLine!==false&&connected()&&
+    switchBaseline?.account===String(cloudUser.id)&&switchBaseline.stamp===lastRemoteStamp){
+   try{
+     if(teamSwitchContent(localState())===switchBaseline.content){unchangedTeamSwitches++;return true;}
+   }catch(_){/* fall through to the existing protected scheduler */}
+ }
+ return false;
+}
 function scheduleDirty(reason='change'){
  if(!dirty||!connected()||blockedReason||(dirtyAccount&&dirtyAccount!==String(cloudUser.id)))return;
  clearTimeout(dirtyTimer);
@@ -93,10 +120,11 @@ async function readRemote(expectedUserId){
       malformed.code='VC2012_READ_INVALID';throw malformed;
     }
     if(response.error)throw response.error;
-  }catch(err){lastReadSucceeded=false;lastReadErrorAt=Date.now();throw err;}
+  }catch(err){switchBaseline=null;lastReadSucceeded=false;lastReadErrorAt=Date.now();throw err;}
   reads++;persistCounters();lastReadAt=Date.now();
   lastObservedRemoteStamp=String(response?.data?.updated_at||'');
   lastObservedAccountId=String(expectedUserId);lastReadSucceeded=!!response?.data?.state;
+  if(switchBaseline&&(switchBaseline.account!==lastObservedAccountId||switchBaseline.stamp!==lastObservedRemoteStamp||!lastReadSucceeded))switchBaseline=null;
   try{localStorage.setItem('v962_last_read_at',String(lastReadAt))}catch(_){}
   return response?.data||null;
  }
@@ -247,7 +275,10 @@ async function sync({reason='auto',manual=false,allowWrite=true,pullOnly=false,b
           try{window.VC2033_LIVE_SYNC?.remoteApplied?.({stamp,reason})}catch(err){console.warn('V20.3.3 view update',err)}
         }
         mustWrite=allowWrite&&!pullOnly&&(dirty||!remote?.state||wasConflict);
-        if(!mustWrite){skippedWrites++;break}
+        if(!mustWrite){
+          if(!dirty)rememberSwitchBaseline(remote?.state,expectedUserId,stamp);
+          skippedWrites++;break;
+        }
         const snapshotRevision=localRevision;
         const state=localState();
         if(!state){const missing=new Error('No hay estado local para crear una copia durable; subida cancelada.');missing.code='VC2011_JOURNAL';throw missing;}
@@ -284,7 +315,7 @@ async function sync({reason='auto',manual=false,allowWrite=true,pullOnly=false,b
         try{window.VC_DEVICE_SYNC?.notifyWorkspaceChanged?.({stamp:result.stamp,revision:snapshotRevision,reason});}catch(_){}
         /* A user can edit while the HTTP request is in flight. Never clear
            the dirty flag unless the exact revision sent was acknowledged. */
-        if(localRevision===snapshotRevision){setDirty(false)}
+        if(localRevision===snapshotRevision){setDirty(false);rememberSwitchBaseline(state,expectedUserId,result.stamp)}
         else{if(!dirty)dirtySince=Date.now();setDirty(true)}
         break;
       }
@@ -304,6 +335,7 @@ async function sync({reason='auto',manual=false,allowWrite=true,pullOnly=false,b
       if(manual)alert(dirty?'Se han recibido cambios, pero quedan modificaciones por subir.':confirmed?'Datos fusionados y confirmados por la nube.':remoteApplied?'Cambios recibidos de la nube.':'Nube comprobada. No había cambios pendientes.');
       return remoteApplied||confirmed;
     }catch(err){
+      switchBaseline=null;
       failureCount++;consecutiveFailures++;lastFailureAt=Date.now();
       lastSyncError=String(err?.message||err||'Error de sincronización');lastErrorCode=String(err?.code||err?.status||'').slice(0,32);
       const policy=errorPolicy(err);
@@ -390,5 +422,5 @@ function deviceEvidence(){
   lastAppliedAccountId:applied?account:'',lastConfirmedWriteStamp:written,
   validationReady:!!(account&&lastLocalVersionAccountId===account&&navigator.onLine!==false&&!dirty&&!syncPromise&&!blockedReason&&!lastSyncError&&lastReadSucceeded&&observed&&observed===lastRemoteStamp&&(observed===applied||observed===written))};
 }
-window.VC_V962_CLOUD_EFFICIENT={version:VERSION,markDirty,sync,forceSync,verifyRecord,compareCurrentRecord,readOnlyRemoteSnapshot,getAccountId:()=>connected()?String(cloudUser.id):'',diagnostics:()=>({version:VERSION,connected:connected(),dirty,dirtySince:dirtySince||null,localRevision,lastConfirmedRevision,...deviceEvidence(),lastReadErrorAt:lastReadErrorAt||null,conflictCount,lastWriteConflict,syncing:!!syncPromise,lastReadAt:lastReadAt||null,lastWriteAt:lastWriteAt||null,readsThisSession:reads,writesThisSession:writes,skippedWritesThisSession:skippedWrites,passiveIntervalSeconds:PASSIVE_INTERVAL_MS/1000,scoutingQuietSeconds:QUIET_SCOUT_MS/1000,scoutingMaxBatchSeconds:MAX_DIRTY_SCOUT_MS/1000,failureCount,lastSyncError:lastSyncError||null,pendingAccountMismatch:!!(dirty&&dirtyAccount&&connected()&&dirtyAccount!==String(cloudUser.id)),retryAt:retryAt||null,consecutiveFailures,blockedReason,blockedCategory,lastErrorCode,lastFailureAt:lastFailureAt||null,protectionAvailable:!!window.VC_V179_SYNC_SAFETY?.beforeRemoteApply,durableJournalLoaded:!!window.VC_SYNC_2011_JOURNAL,fastRealtime:false,confirmedRealtime:true,compareAndSet:true})};
+window.VC_V962_CLOUD_EFFICIENT={version:VERSION,markDirty,skipUnchangedTeamSwitch,sync,forceSync,verifyRecord,compareCurrentRecord,readOnlyRemoteSnapshot,getAccountId:()=>connected()?String(cloudUser.id):'',diagnostics:()=>({version:VERSION,connected:connected(),dirty,dirtySince:dirtySince||null,localRevision,lastConfirmedRevision,...deviceEvidence(),lastReadErrorAt:lastReadErrorAt||null,conflictCount,lastWriteConflict,syncing:!!syncPromise,lastReadAt:lastReadAt||null,lastWriteAt:lastWriteAt||null,readsThisSession:reads,writesThisSession:writes,skippedWritesThisSession:skippedWrites,unchangedTeamSwitches,passiveIntervalSeconds:PASSIVE_INTERVAL_MS/1000,scoutingQuietSeconds:QUIET_SCOUT_MS/1000,scoutingMaxBatchSeconds:MAX_DIRTY_SCOUT_MS/1000,failureCount,lastSyncError:lastSyncError||null,pendingAccountMismatch:!!(dirty&&dirtyAccount&&connected()&&dirtyAccount!==String(cloudUser.id)),retryAt:retryAt||null,consecutiveFailures,blockedReason,blockedCategory,lastErrorCode,lastFailureAt:lastFailureAt||null,protectionAvailable:!!window.VC_V179_SYNC_SAFETY?.beforeRemoteApply,durableJournalLoaded:!!window.VC_SYNC_2011_JOURNAL,fastRealtime:false,confirmedRealtime:true,compareAndSet:true})};
 })();

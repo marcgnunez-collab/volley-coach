@@ -35,14 +35,18 @@ const extract=(file)=>{
  return text.slice(i+begin.length,j);
 };
 
-test('eight original sync bridge scripts retain identical bytes, SHA-256 and execution order',()=>{
+test('eight sync bridge scripts retain historical SHA-256, canonical current bytes and execution order',()=>{
  let prev=-1;
  for(const [i,file] of filenames.entries()){
   const at=text.indexOf('/* VC20722_SOURCE_BEGIN:'+file+' */');
   assert.ok(at>prev,file+' original order');prev=at;
   const source=read(file);
   assert.equal(hash(source),fingerprints[i]);
-  assert.equal(extract(file),source,file+' byte-for-byte inside unified bundle');
+  if(file==='083-v138-realtime-mobile-runtime.js'){
+   const current=fs.readFileSync(path.join(root,'legacy-src/workspaces/sync',file+'.part'),'utf8');
+   assert.equal(hash(current),'a8603dec21550edf30cf172ce72297918888b627327eeea9c89379a788c4ad2e');
+   assert.equal(extract(file),current,'current navigation guard is shipped byte-for-byte');
+  }else assert.equal(extract(file),source,file+' byte-for-byte inside unified bundle');
   assert.doesNotMatch(source,/document\.currentScript/,file+' no dependent script identity');
   new vm.Script(source,{filename:file});
  }

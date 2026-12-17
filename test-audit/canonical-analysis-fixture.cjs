@@ -99,6 +99,13 @@ function readSource(root,name,additionalSource){
  if(name==='025-v710-video-analysis-module.js'&&source.bundle==='026-v720-clip-studio-module.js'&&source.prefix==='VC20710'){
   body=require('./fixtures/training-video-historic.cjs').restoreHistoricTrainingVideo(body);
  }
+ // V21.21.20: the live subscriber distinguishes navigation from mutation.
+ // Restore only the approved expression for the immutable V20.7.22 fixture.
+ if(name==='083-v138-realtime-mobile-runtime.js'){
+  const active="if(d?.reason!=='team:changed'&&!fastApplying&&window.VC_SYNC_RECEIVING_CLOUD!==true)";
+  if(body.split(active).length!==2)throw Error('Unexpected change in approved realtime navigation guard');
+  body=body.replace(active,'if(!fastApplying&&window.VC_SYNC_RECEIVING_CLOUD!==true)');
+ }
  body=require('./fixtures/dv229-historical.cjs').workspace(name,body);
  const digest=createHash('sha256').update(body).digest('hex');
  if(digest!==expected)throw Error('Bundled source checksum changed: '+name);
