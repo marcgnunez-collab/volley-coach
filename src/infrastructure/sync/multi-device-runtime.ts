@@ -3,7 +3,7 @@
  * No CAS, IndexedDB mutation, scouting command or timer-driven storage write.
  */
 import {reportDeviceValidation,parseDeviceValidation,compareDeviceValidation,
- MULTI_DEVICE_SCHEMA,MULTI_DEVICE_VERSION,type DeviceReportInput} from './multi-device-validation';
+ MULTI_DEVICE_SCHEMA,MULTI_DEVICE_VERSION,MAX_EVIDENCE_AGE_MS,type DeviceReportInput} from './multi-device-validation';
 
 interface SyncDiagnosticPort{
  readonly diagnostics?:()=>unknown;
@@ -53,7 +53,14 @@ export function mountMultiDevicePanel(win:DeviceWindow):Readonly<DevicePanelMoun
  };
  let panel:HTMLElement|null=null,owned=false,disposed=false,busy=false,peer:unknown=null,feedback='';
  let observer:MutationObserver|null=null;
- let refreshPending=false,fileSequence=0;
+ let refreshPending=false,fileSequence=0,peerAccount='',expiryTimer:number|null=null;
+ const activeAccount=()=>win.VC_V962_CLOUD_EFFICIENT?.getAccountId?.()||'';
+ const clearExpiry=()=>{if(expiryTimer!==null){win.clearTimeout?.(expiryTimer);expiryTimer=null;}};
+ const clearForeignPeer=()=>{
+  if(!peerAccount||peerAccount===activeAccount())return;
+  peer=null;peerAccount='';fileSequence++;clearExpiry();feedback='La cuenta ha cambiado. Selecciona un informe nuevo del otro dispositivo.';
+  const status=$('vc2012-feedback');if(status){status.textContent=feedback;status.dataset.status='idle';}
+ };
  const record=(value:unknown):Record<string,unknown>=>value&&typeof value==='object'?value as Record<string,unknown>:{};
  const getCurrent=async()=>{
   const port=win.VC_V962_CLOUD_EFFICIENT;
@@ -64,18 +71,20 @@ export function mountMultiDevicePanel(win:DeviceWindow):Readonly<DevicePanelMoun
    {pendingCount:null,lastError:'Diario sin comprobar'};
   const after=record(port?.diagnostics?.());
   const stable=!!account&&port===win.VC_V962_CLOUD_EFFICIENT&&account===port?.getAccountId?.()&&
-   ['localRevision','dirty','syncing','connected','blockedReason','lastObservedRemoteStamp','lastAppliedRemoteStamp','lastConfirmedWriteStamp','lastReadAt','validationReady'].every(key=>cloud[key]===after[key]);
+   ['localRevision','dirty','syncing','connected','blockedReason','lastObservedRemoteStamp','lastAppliedRemoteStamp','lastConfirmedWriteStamp','lastReadAt','lastReadErrorAt','lastSyncError','pendingAccountMismatch','validationReady'].every(key=>cloud[key]===after[key]);
   return reportDeviceValidation({cloud:{...after,validationReady:stable&&after.validationReady===true},device,
    journal:stable?journal:{pendingCount:null,lastError:'Estado cambiado durante la lectura'}});
  };
  const render=async()=>{
   if(disposed)return;
+  clearForeignPeer();
   if(busy){refreshPending=true;return;}
   if(!ensure())return;
   busy=true;
   try{
    const current=await getCurrent();
    if(disposed)return;
+   clearForeignPeer();clearExpiry();
    const put=(id:string,value:string)=>{
     const el=$(id);if(el&&el.textContent!==value)el.textContent=value;
    };
@@ -84,13 +93,28 @@ export function mountMultiDevicePanel(win:DeviceWindow):Readonly<DevicePanelMoun
    put('vc2012-uploaded',current.lastConfirmedWriteStamp||'Sin subida confirmada');
    put('vc2012-evidence',current.validationReady&&current.pendingJournal===0&&!current.journalError?'Lectura reciente · pendiente de comparar':'Sin evidencia suficiente');
    put('vc2012-pending',current.pendingJournal===null?'Sin comprobar':String(current.pendingJournal));
-   const result=peer?compareDeviceValidation(current,peer):null;
+   const parsedPeer=peer?parseDeviceValidation(peer):null;
+   const result=parsedPeer?compareDeviceValidation(current,parsedPeer,Date.now()):null;
    const status=$('vc2012-feedback');
    if(status){status.textContent=result?result.message:feedback||'Sin comparación. No se han modificado datos.';
     status.dataset.status=result?.status||'idle';}
+   // One deadline, only while evidence is fresh. Never poll or write to the cloud.
+   if(current.validationReady){
+    const deadline=Math.min(current.lastReadAt,result?.status==='matched'&&parsedPeer?parsedPeer.lastReadAt:Infinity)+MAX_EVIDENCE_AGE_MS;
+    const delay=Math.max(1,deadline-Date.now()+1);
+    expiryTimer=win.setTimeout(()=>{
+     expiryTimer=null;
+     const evidence=$('vc2012-evidence');if(evidence)evidence.textContent='Evidencia caducada';
+     const resultNode=$('vc2012-feedback');if(resultNode?.dataset.status==='matched'){
+      resultNode.dataset.status='unproven';resultNode.textContent='La evidencia ha caducado. Descarga informes nuevos.';
+     }
+     void render();
+    },delay);
+   }
   }catch(_){
-   if(!disposed){const status=$('vc2012-feedback');
-    if(status)status.textContent='No se pudo leer el estado de validación. Comprueba la conexión y el diario.';}
+   if(!disposed){clearExpiry();const status=$('vc2012-feedback');
+    if(status){status.textContent='No se pudo leer el estado de validación. Comprueba la conexión y el diario.';status.dataset.status='unproven';}
+    const evidence=$('vc2012-evidence');if(evidence)evidence.textContent='Sin evidencia suficiente';}
   }finally{busy=false;if(refreshPending){refreshPending=false;void render();}}
  };
  const onRefresh=()=>void render();
@@ -101,7 +125,7 @@ export function mountMultiDevicePanel(win:DeviceWindow):Readonly<DevicePanelMoun
    if(disposed)return;
    const url=URL.createObjectURL(new Blob([content],{type:'application/json'}));
    const link=doc.createElement('a');link.href=url;
-   link.download='volley-coach-validacion-dispositivo-v21.21.19.json';
+   link.download='volley-coach-validacion-dispositivo-v21.21.23.json';
    doc.body.append(link);link.click();link.remove();
    win.setTimeout(()=>URL.revokeObjectURL(url),5000);
    feedback='Informe descargado. Conserva una copia en cada dispositivo.';
@@ -113,10 +137,12 @@ export function mountMultiDevicePanel(win:DeviceWindow):Readonly<DevicePanelMoun
   if(disposed)return;
   const file=(event.target as HTMLInputElement|null)?.files?.[0];
   if(!file)return;
-  const sequence=++fileSequence;peer=null;
+  const sequence=++fileSequence;peer=null;peerAccount=activeAccount();
+  const status=$('vc2012-feedback');if(status){status.dataset.status='idle';status.textContent='Comprobando informe…';}
+  if(!peerAccount){feedback='Conecta la cuenta antes de comparar informes.';void render();return;}
   if(file.size>65536){feedback='Archivo demasiado grande para un informe de validación.';void render();return;}
   feedback='Leyendo informe del otro dispositivo…';void render();
-  try{const parsed=parseDeviceValidation(await file.text());if(disposed||sequence!==fileSequence)return;peer=parsed;feedback='Informe del segundo dispositivo cargado para comparar.';}
+  try{const parsed=parseDeviceValidation(await file.text());if(disposed||sequence!==fileSequence)return;if(peerAccount!==activeAccount()){clearForeignPeer();void render();return;}peer=parsed;feedback='Informe del segundo dispositivo cargado para comparar.';}
   catch(_){if(disposed||sequence!==fileSequence)return;peer=null;feedback='El archivo no es un informe de validación compatible.';}
   void render();
  };
@@ -129,8 +155,8 @@ export function mountMultiDevicePanel(win:DeviceWindow):Readonly<DevicePanelMoun
   if(!container)return false;
   panel=node('section');panel.id='vc2012-multi-validation';
   panel.className='vc2012-validation';
-  panel.innerHTML=`<div class="vc2012-heading"><div><small>V21.21.19 · VALIDACIÓN PC + MÓVIL</small><h3>Comprobar la entrega entre dispositivos</h3></div><span>Solo lectura</span></div>
-    <p>Supabase debe confirmar el envío y el otro dispositivo debe aplicar la misma versión. Realtime conectado no demuestra la recepción. La lectura debe ser reciente y corresponder a la cuenta activa.</p>
+  panel.innerHTML=`<div class="vc2012-heading"><div><small>V21.21.23 · VALIDACIÓN PC + MÓVIL</small><h3>Comprobar la entrega entre dispositivos</h3></div><span>Solo lectura</span></div>
+    <p>Supabase debe confirmar el envío y el otro dispositivo debe aplicar la misma versión. Realtime conectado no demuestra la recepción. La lectura debe ser reciente y corresponder a la cuenta activa. La evidencia caduca a los dos minutos.</p>
     <div class="vc2012-versions"><div><span>Última versión vista en la nube</span><b id="vc2012-observed">—</b></div><div><span>Última versión procesada aquí</span><b id="vc2012-applied">—</b></div><div><span>Última versión subida aquí</span><b id="vc2012-uploaded">—</b></div><div><span>Diario local pendiente</span><b id="vc2012-pending">—</b></div></div>
     <p>Estado de evidencia: <b id="vc2012-evidence">—</b></p>
     <p class="vc2012-instructions">1. Usa un scouting de prueba. 2. Edita y sincroniza en PC. 3. Abre el mismo partido en móvil y comprueba la edición. 4. Espera una lectura confirmada (o sincroniza de nuevo) y descarga un informe en cada dispositivo en menos de dos minutos. 5. Importa aquí el del otro dispositivo para comparar las versiones.</p>
@@ -162,6 +188,8 @@ export function mountMultiDevicePanel(win:DeviceWindow):Readonly<DevicePanelMoun
   }
   win.addEventListener('vc200:sync-state',onStatus);
   win.addEventListener('vc2011:journal',onStatus);
+  win.addEventListener('focus',onStatus);
+  doc.addEventListener('visibilitychange',onStatus);
   doc.addEventListener('click',onDocumentClick,true);
  };
  let bootPending=false;
@@ -171,11 +199,13 @@ export function mountMultiDevicePanel(win:DeviceWindow):Readonly<DevicePanelMoun
  const mounted:Readonly<DevicePanelMount>=Object.freeze({
   version:'20.5.21',readOnly:true,refresh:render,
   dispose(){
-   if(disposed)return;disposed=true;
+   if(disposed)return;disposed=true;clearExpiry();
    if(bootPending)doc.removeEventListener('DOMContentLoaded',start);
    observer?.disconnect();observer=null;
    win.removeEventListener('vc200:sync-state',onStatus);
    win.removeEventListener('vc2011:journal',onStatus);
+   win.removeEventListener('focus',onStatus);
+   doc.removeEventListener('visibilitychange',onStatus);
    doc.removeEventListener('click',onDocumentClick,true);
    $('vc2012-refresh')?.removeEventListener('click',onRefresh);
    $('vc2012-export')?.removeEventListener('click',onExportClick);
