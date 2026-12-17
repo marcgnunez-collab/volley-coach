@@ -1424,3 +1424,19 @@ body.v11-shell.vc-design-v1.vc17-shell :is(#v11-sidebar,#v11-topbar,#vc17-contex
   body.v11-shell.vc-design-v1.vc17-shell #vc17-context .vc17-context-link {min-height:40px!important}
 }
 /* VC21220_WORKSPACE_SHELL_END */
+
+/* VC21221_COMMAND_NAV_BEGIN */
+body.v11-shell.vc-design-v1.vc17-shell #vc17-command .vc17-command-box{background:var(--vc-shell-panel);border:1px solid var(--vc-shell-border);border-radius:4px;color:var(--vc-shell-text);padding:12px;gap:8px;box-shadow:0 12px 40px #0006}
+body.v11-shell.vc-design-v1.vc17-shell #vc17-command .vc17-command-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+body.v11-shell.vc-design-v1.vc17-shell #vc17-command label{font-size:14px;color:var(--vc-shell-text);font-weight:650}
+body.v11-shell.vc-design-v1.vc17-shell #vc17-command input{background:var(--vc-shell-base);color:var(--vc-shell-text);border-color:var(--vc-shell-border);border-radius:3px;min-height:36px;font-size:13px}
+body.v11-shell.vc-design-v1.vc17-shell #vc17-command input::placeholder{color:var(--vc-shell-muted)}
+body.v11-shell.vc-design-v1.vc17-shell #vc17-command .vc17-command-close{background:var(--vc-shell-control);color:var(--vc-shell-text);border:1px solid var(--vc-shell-border);border-radius:3px;min-width:36px;min-height:36px}
+body.v11-shell.vc-design-v1.vc17-shell #vc17-command #vc17-command-results button{background:var(--vc-shell-header)!important;border:1px solid var(--vc-shell-border)!important;border-radius:3px!important;padding:7px 10px!important;min-height:34px!important}
+body.v11-shell.vc-design-v1.vc17-shell #vc17-command #vc17-command-results :is(strong,small){color:var(--vc-shell-text)}
+body.v11-shell.vc-design-v1.vc17-shell #vc17-command #vc17-command-results button[aria-selected="true"]{background:var(--vc-shell-active)!important}
+body.v11-shell.vc-design-v1.vc17-shell #vc17-command #vc17-command-results button[aria-selected="true"] :is(strong,small){color:var(--vc-shell-active-text)}
+body.v11-shell.vc-design-v1.vc17-shell #vc17-command .vc17-command-box>p{color:var(--vc-shell-muted);font-size:11px}
+body.v11-shell.vc-design-v1.vc17-shell #vc17-command :is(input,button):focus-visible{outline:2px solid #a4d5ff;outline-offset:1px}
+@media (max-width:860px){body.v11-shell.vc-design-v1.vc17-shell #vc17-command #vc17-command-results button{min-height:44px!important}}
+/* VC21221_COMMAND_NAV_END */

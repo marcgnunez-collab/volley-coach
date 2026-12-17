@@ -35,6 +35,27 @@ function resolveRoute(raw){
  const mode=canonical?.mode||(['scouting','scout-workspace-v900','coding','codificacion','scouting-pro'].includes(target)?'visual':null);
  return {view,group:VIEW_GROUP[view]||'home',mode};
 }
+// V21.22.1: one searchable catalogue, derived from the native route registry.
+function searchDestinations(query){
+ const norm=value=>cleanString(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ const term=norm(query),words=term.split(' ').filter(Boolean),seen=new Set();
+ const keywords={'scout-match-mode':'codificacion codificacio volley coach vc1 rally partido directo codes',
+  'scout-analysis':'setter distribution colocador col·locador estadisticas analisi worksheet zonas direcciones',
+  'scout-video-hub':'live delay clips montaje video review', 'vc155-bench':'banquillo banqueta bench',
+  'scout-safe':'backup copia seguridad recuperacio', 'v11-reports':'report informe informes',
+  'jugadores':'jugadors roster plantilla', 'entrenamiento':'entrenament sesion training'};
+ const list=[];
+ for(const g of GROUPS){
+  for(const [id,label] of g.items.length?g.items:[[g.defaultView,g.label]]){
+   if(seen.has(id))continue;seen.add(id);
+   const title=norm(label),hay=norm(label+' '+g.label+' '+(keywords[id]||''));
+   if(!words.every(w=>hay.includes(w)))continue;
+   const rank=!term?0:title===term?0:title.startsWith(term)?1:words.every(w=>title.includes(w))?2:3;
+   list.push({id,label,group:g.label,rank});
+  }
+ }
+ return list.sort((a,b)=>a.rank-b.rank).map(({id,label,group})=>({id,label,group}));
+}
 function navTitle(id){for(const g of GROUPS){if(g.defaultView===id)return g.label;const found=g.items.find(x=>x[0]===id);if(found)return found[1]}return 'Área de trabajo'}
 function cloudSummary(raw){
  const text=cleanString(raw)||'Nube sin comprobar';
@@ -125,7 +146,7 @@ function makeDashboard(doc){
 }
 function makeSearch(doc){
  const dlg=doc.createElement('div');dlg.id='vc17-command';dlg.hidden=true;
- dlg.innerHTML=`<div class="vc17-command-shade" data-vc17-dismiss></div><div class="vc17-command-box" role="dialog" aria-modal="true" aria-label="Buscar sección"><label for="vc17-command-input">Ir a una sección</label><input id="vc17-command-input" autocomplete="off" placeholder="Entrenamiento, partido, análisis…"/><div id="vc17-command-results" role="listbox"></div><p>Esc para cerrar · Enter para abrir el primer resultado</p></div>`;
+ dlg.innerHTML=`<div class="vc17-command-shade" data-vc17-dismiss></div><div class="vc17-command-box" role="dialog" aria-modal="true" aria-label="Buscar sección"><div class="vc17-command-heading"><label for="vc17-command-input">Ir a una sección</label><button type="button" class="vc17-command-close" data-vc17-dismiss aria-label="Cerrar búsqueda">×</button></div><input id="vc17-command-input" role="combobox" aria-autocomplete="list" aria-controls="vc17-command-results" aria-expanded="false" autocomplete="off" placeholder="Entrenamiento, partido, análisis…"/><div id="vc17-command-results" role="listbox" aria-label="Secciones disponibles"></div><p>↑ ↓ Seleccionar · Enter Abrir · Esc Cerrar</p></div>`;
  doc.body.appendChild(dlg);
 }
 function useNavigationModel(model){
@@ -148,7 +169,7 @@ function mount(root){
   if(!doc.getElementById('v11-sidebar')||!doc.getElementById('dashboard'))return;
   makeSidebar(doc);makeTopbar(doc);makeContext(doc);makeDashboard(doc);makeSearch(doc);
   doc.body.classList.add('vc17-shell');
-  let activeView=doc.querySelector('.view.active')?.id||'dashboard',openGroup=resolveRoute(activeView).group,searchLastFocus=null;
+  let activeView=doc.querySelector('.view.active')?.id||'dashboard',openGroup=resolveRoute(activeView).group,searchLastFocus=null,searchIndex=-1;
   const $=id=>doc.getElementById(id);
   function closeMenu(){doc.getElementById('v11-sidebar')?.classList.remove('open');$('v11-sidebar-overlay')?.classList.remove('open');doc.querySelector('.v11-menu-toggle')?.setAttribute('aria-expanded','false')}
   function activate(view,preferredGroup){
@@ -224,9 +245,16 @@ function mount(root){
    if(team==='infantil'||team==='cadete')teamSelect.value=team;
    else{const name=s.team.toLowerCase();if(name.includes('infantil'))teamSelect.value='infantil';if(name.includes('cadete'))teamSelect.value='cadete'}
   }
-  function openSearch(){const el=$('vc17-command');if(!el)return;searchLastFocus=doc.activeElement;el.hidden=false;drawSearch('');const input=$('vc17-command-input');if(input){input.value='';input.focus()}}
-  function closeSearch(){const el=$('vc17-command');if(!el||el.hidden)return;el.hidden=true;searchLastFocus?.focus?.();searchLastFocus=null;}
-  function drawSearch(q){const result=$('vc17-command-results');if(!result)return;const term=cleanString(q).toLocaleLowerCase('es');const candidates=GROUPS.flatMap(g=>g.items.length?g.items.map(([id,label])=>({id,label,group:g.label})):[{id:g.defaultView,label:g.label,group:'Inicio'}]).filter(x=>!term||`${x.label} ${x.group}`.toLocaleLowerCase('es').includes(term)).slice(0,12);result.replaceChildren(...candidates.map(x=>{const b=doc.createElement('button');b.type='button';b.dataset.vc17Link=x.id;b.innerHTML=`<strong>${escapeHTML(x.label)}</strong><small>${escapeHTML(x.group)}</small>`;return b}));if(!candidates.length)result.textContent='No se ha encontrado esa sección.'}
+  function openSearch(){const el=$('vc17-command');if(!el||!el.hidden)return;searchLastFocus=doc.activeElement;el.hidden=false;const input=$('vc17-command-input');if(input){input.value='';input.setAttribute('aria-expanded','true');drawSearch('');input.focus()}}
+  function closeSearch(){const el=$('vc17-command');if(!el||el.hidden)return;el.hidden=true;const input=$('vc17-command-input');input?.setAttribute('aria-expanded','false');input?.removeAttribute('aria-activedescendant');searchIndex=-1;const focus=searchLastFocus?.isConnected?searchLastFocus:$('vc17-search-open');focus?.focus?.();searchLastFocus=null;}
+  function searchOptions(){return Array.from($('vc17-command-results')?.querySelectorAll('[role="option"]')||[])}
+  function selectSearch(index,scroll=false){
+   const options=searchOptions(),input=$('vc17-command-input');searchIndex=options.length?Math.max(0,Math.min(index,options.length-1)):-1;
+   options.forEach((b,i)=>b.setAttribute('aria-selected',String(i===searchIndex)));
+   if(searchIndex<0)input?.removeAttribute('aria-activedescendant');
+   else{const selected=options[searchIndex];input?.setAttribute('aria-activedescendant',selected.id);if(scroll)selected.scrollIntoView?.({block:'nearest'});}
+  }
+  function drawSearch(q){const result=$('vc17-command-results');if(!result)return;const candidates=searchDestinations(q);result.replaceChildren(...candidates.map((x,i)=>{const b=doc.createElement('button');b.type='button';b.id='vc17-command-option-'+i;b.tabIndex=-1;b.setAttribute('role','option');b.dataset.vc17Link=x.id;b.innerHTML=`<strong>${escapeHTML(x.label)}</strong><small>${escapeHTML(x.group)}</small>`;return b}));if(!candidates.length)result.textContent='No se ha encontrado esa sección.';selectSearch(0);}
   doc.addEventListener('click',event=>{
    const btn=event.target.closest?.('[data-vc17-main],[data-vc17-view],[data-vc17-link],[data-vc17-close],[data-vc17-cloud],[data-vc17-dismiss],#vc17-sync-button,#vc1741-devices-button,#vc17-search-open,#vc17-refresh');if(!btn)return;
    if(btn.matches('[data-vc17-dismiss]'))return closeSearch();
@@ -244,10 +272,17 @@ function mount(root){
   $('vc17-team-select')?.addEventListener('change',e=>{const id=e.target.value;if(typeof root.v11SetTeam==='function')root.v11SetTeam(id);else root.cambiarEquipo?.(id);updateAll()});
   $('vc17-command-input')?.addEventListener('input',e=>drawSearch(e.target.value));
   doc.addEventListener('keydown',e=>{
-   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openSearch();return}
-   if(e.key==='Escape'){closeSearch();closeMenu();return}
-   if(e.key==='Enter'&&!$('vc17-command')?.hidden&&doc.activeElement?.id==='vc17-command-input'){e.preventDefault();$('vc17-command-results')?.querySelector('button')?.click()}
-  });
+   const open=!$('vc17-command')?.hidden;
+   if(!e.isComposing&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();e.stopImmediatePropagation();openSearch();return}
+   if(!open){if(e.key==='Escape'){closeSearch();closeMenu();}return;}
+   // Modal owns its keys; do not let Enter or arrows reach live scouting.
+   e.stopImmediatePropagation();if(e.isComposing||e.keyCode===229)return;
+   if(e.key==='Escape'){e.preventDefault();closeSearch();return;}
+   if(e.key==='Tab'){e.preventDefault();const input=$('vc17-command-input'),close=$('vc17-command')?.querySelector('.vc17-command-close');(doc.activeElement===input?close:input)?.focus();return;}
+   if(doc.activeElement?.id!=='vc17-command-input')return;
+   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();selectSearch(searchIndex+(e.key==='ArrowDown'?1:-1),true);return;}
+   if(e.key==='Enter'){e.preventDefault();searchOptions()[searchIndex]?.click();}
+  },true);
   doc.querySelector('.v11-menu-toggle')?.addEventListener('click',()=>{const open=doc.getElementById('v11-sidebar')?.classList.contains('open');doc.querySelector('.v11-menu-toggle')?.setAttribute('aria-expanded',String(!!open))});
   const baseShow=root.showView;
   if(typeof baseShow==='function'&&!baseShow.__vc17){
@@ -280,5 +315,5 @@ function mount(root){
  };
  if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',begin,{once:true});else begin();
 }
-return {get GROUPS(){return GROUPS},get VIEW_GROUP(){return VIEW_GROUP},useNavigationModel,resolveRoute,navTitle,cloudSummary,statusFromDOM,presenceCount,escapeHTML,mount};
+return {get GROUPS(){return GROUPS},get VIEW_GROUP(){return VIEW_GROUP},useNavigationModel,resolveRoute,navTitle,cloudSummary,statusFromDOM,presenceCount,escapeHTML,searchDestinations,mount};
 });
