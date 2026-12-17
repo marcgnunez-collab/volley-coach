@@ -1480,3 +1480,36 @@ body.v11-shell.vc-design-v1 #scout-match-mode #v112-video-drawer[data-vc223-floa
  body.v11-shell.vc-design-v1.vc17-shell #scout-video-hub.vc183-ready[data-vc183-screen="revision"] #vc183-timeline .vc183-marker-row{min-height:44px!important}
 }
 /* VC21224_UNIFIED_TABLES_END */
+
+/* VC21300_CODE_ASSISTANT_BEGIN */
+body.v11-shell.vc-design-v1 #vc21711-extensions{box-sizing:border-box;width:min(900px,96vw)!important;max-width:96vw!important;max-height:85dvh!important;padding:0!important;border:1px solid #34465b!important;border-radius:3px!important;background:#f2f5f9!important;color:#26384c!important;font-size:12px!important;overflow:auto!important}
+body.v11-shell.vc-design-v1 #vc21711-extensions *{box-sizing:border-box}
+body.v11-shell.vc-design-v1 #vc21711-extensions .vc-code-assistant-title,body.v11-shell.vc-design-v1 #vc21711-extensions .vc-code-assistant-footer{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#1c2c40!important;color:#e8eef6!important}
+body.v11-shell.vc-design-v1 #vc21711-extensions .vc-code-assistant-title{justify-content:space-between;min-height:36px}
+body.v11-shell.vc-design-v1 #vc21711-extensions h2{color:#e8eef6!important;font-size:14px!important;margin:0!important;line-height:1.3}
+body.v11-shell.vc-design-v1 #vc21711-extensions kbd,body.v11-shell.vc-design-v1 #vc21711-extensions footer span{color:#a4b5cb;font-size:11px}
+body.v11-shell.vc-design-v1 #vc21711-extensions .vc-code-assistant-body{display:grid;gap:8px;padding:10px 12px}
+body.v11-shell.vc-design-v1 #vc21711-extensions .vc-code-original{font-size:13px;font-weight:600;margin:0;color:#26384c;overflow-wrap:anywhere}
+body.v11-shell.vc-design-v1 #vc21711-extensions .vc-code-groups{display:grid;grid-template-columns:222fr 270fr 222fr 144fr;gap:6px;min-width:0}
+body.v11-shell.vc-design-v1 #vc21711-extensions .vc-code-options{display:grid;grid-template-columns:1fr 1fr 1.07fr;gap:6px;min-width:0}
+body.v11-shell.vc-design-v1 #vc21711-extensions section{min-width:0;border:1px solid #ced7e2;background:#fff;margin:0;padding:0}
+body.v11-shell.vc-design-v1 #vc21711-extensions h3{margin:0!important;padding:5px 6px!important;background:#1c2c40;color:#e8eef6!important;font-size:11px!important;line-height:1.3;font-weight:600;border-radius:0!important}
+body.v11-shell.vc-design-v1 #vc21711-extensions .vc-code-slots{display:flex;gap:3px;padding:4px;min-width:0;min-height:52px;align-items:stretch}
+body.v11-shell.vc-design-v1 #vc21711-extensions .vc-code-slot{display:flex;flex-direction:column;justify-content:space-between;gap:2px;flex:1;min-width:0;padding:3px;background:#f2f5f9;border:1px solid #ced7e2;font-family:ui-monospace,monospace;font-size:15px;font-weight:600;line-height:1.25;color:#26384c}
+body.v11-shell.vc-design-v1 #vc21711-extensions .vc-code-slot-label{font-family:inherit;font-weight:400;font-size:9px;white-space:nowrap}
+body.v11-shell.vc-design-v1 #vc21711-extensions .vc-code-slots label{display:flex!important;flex-direction:column!important;gap:1px!important;margin:0!important;min-width:0;width:100%;font-size:9px;color:#26384c!important}
+body.v11-shell.vc-design-v1 #vc21711-extensions #vc21711-custom{min-height:26px!important;height:26px!important;padding:2px 4px!important;border-radius:0!important;border:1px solid #ced7e2!important;background:#f2f5f9!important;font-family:ui-monospace,monospace;font-size:15px!important;color:#26384c!important;width:100%!important;min-width:0!important}
+body.v11-shell.vc-design-v1 #vc21711-extensions .vc-code-options select{display:block;width:100%!important;min-width:0!important;height:172px!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:#fff!important;color:#26384c!important;font-size:11px!important;box-shadow:none!important}
+body.v11-shell.vc-design-v1 #vc21711-extensions .vc-code-options option{padding:5px 6px;color:#26384c;background:#fff}
+body.v11-shell.vc-design-v1 #vc21711-extensions .vc-code-options option:nth-child(even){background:#f2f5f9}
+body.v11-shell.vc-design-v1 #vc21711-extensions .vc-code-options option:checked{background:#ced7e2;color:#26384c;font-weight:600}
+body.v11-shell.vc-design-v1 #vc21711-extensions #vc21711-extension-status{border:1px solid #ced7e2;background:#fff;color:#26384c;padding:9px;margin:0;font:600 13px/1.35 ui-monospace,monospace;overflow-wrap:anywhere;min-height:36px}
+body.v11-shell.vc-design-v1 #vc21711-extensions .vc-code-assistant-footer{justify-content:flex-end;flex-wrap:wrap;min-height:46px}
+body.v11-shell.vc-design-v1 #vc21711-extensions .vc-code-assistant-footer span{margin-right:auto}
+body.v11-shell.vc-design-v1 #vc21711-extensions .vc-code-assistant-footer button{min-height:28px!important;border-radius:3px!important;padding:4px 12px!important;background:#25364c!important;color:#e8eef6!important;border:1px solid #34465b!important;font-size:12px!important;box-shadow:none!important;text-transform:none!important}
+body.v11-shell.vc-design-v1 #vc21711-extensions #vc21711-apply{background:#367ce1!important;color:#050b12!important;min-width:180px}
+body.v11-shell.vc-design-v1 #vc21711-extensions button:disabled{opacity:.55;cursor:not-allowed}
+body.v11-shell.vc-design-v1 #vc21711-extensions :is(button,input,select):focus-visible{outline:2px solid #367ce1!important;outline-offset:1px}
+@media (max-width:780px){body.v11-shell.vc-design-v1 #vc21711-extensions .vc-code-groups{grid-template-columns:1fr 1fr}body.v11-shell.vc-design-v1 #vc21711-extensions .vc-code-options{grid-template-columns:1fr}body.v11-shell.vc-design-v1 #vc21711-extensions .vc-code-options select{height:140px!important}}
+@media (max-width:440px){body.v11-shell.vc-design-v1 #vc21711-extensions .vc-code-groups{grid-template-columns:1fr}body.v11-shell.vc-design-v1 #vc21711-extensions .vc-code-assistant-footer button{min-height:44px!important}body.v11-shell.vc-design-v1 #vc21711-extensions #vc21711-apply{min-width:0}}
+/* VC21300_CODE_ASSISTANT_END */
