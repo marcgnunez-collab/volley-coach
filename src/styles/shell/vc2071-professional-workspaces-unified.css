@@ -1440,3 +1440,11 @@ body.v11-shell.vc-design-v1.vc17-shell #vc17-command .vc17-command-box>p{color:v
 body.v11-shell.vc-design-v1.vc17-shell #vc17-command :is(input,button):focus-visible{outline:2px solid #a4d5ff;outline-offset:1px}
 @media (max-width:860px){body.v11-shell.vc-design-v1.vc17-shell #vc17-command #vc17-command-results button{min-height:44px!important}}
 /* VC21221_COMMAND_NAV_END */
+
+/* VC21222_WORKSPACE_PROFILES_BEGIN */
+body.v11-shell.vc-design-v1 #scout-match-mode #vc2147-profiles{gap:4px;max-width:100%;min-width:0}
+body.v11-shell.vc-design-v1 #scout-match-mode #vc2147-profiles :is(select,input){background:var(--vc-shell-header,#1c2c40)!important;color:var(--vc-shell-text,#e8eef6)!important;border:1px solid var(--vc-shell-border,#34465b)!important;border-radius:3px!important;font-size:12px!important;min-height:30px!important;max-width:190px;min-width:0}
+body.v11-shell.vc-design-v1 #scout-match-mode #vc2147-profiles input{width:160px;padding:4px 7px!important}
+body.v11-shell.vc-design-v1 #scout-match-mode #vc2147-profiles [hidden]{display:none!important}
+body.v11-shell.vc-design-v1 #scout-match-mode #vc2147-profiles [role=status]{max-width:220px;color:var(--vc-shell-text,#e8eef6);overflow-wrap:anywhere}
+/* VC21222_WORKSPACE_PROFILES_END */

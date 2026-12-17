@@ -140,14 +140,58 @@
  const profileSlots=['1','2','3'];
  function normalizeLayoutSlots(raw){const result={};for(const slot of profileSlots){const v=raw?.[slot];if(v&&typeof v==='object'&&!Array.isArray(v)&&floatNames.every(name=>v[name]&&typeof v[name]==='object'))result[slot]=normalizeFloating(v);}return result;}
  function buildFloatingPreset(name){const v=floatDefaults();if(name==='coding'){v.players.hidden=true;v.history.hidden=true;v.court.width=290;v.score.width=240;}else if(name==='review'){v.court.hidden=true;v.players.hidden=true;v.history.hidden=false;v.history.width=410;v.score.width=240;}else if(name!=='standard')return null;return v;}
- function mountLayoutProfiles(tools,drawer){const d=doc(),group=d.createElement('span');group.id='vc2147-profiles';group.setAttribute('role','group');group.setAttribute('aria-label','Perfiles de ventanas');
-  group.innerHTML='<select aria-label="Distribución de ventanas"><option value="standard">Completa</option><option value="coding">Codificación</option><option value="review">Revisión</option><option value="1">Perfil 1</option><option value="2">Perfil 2</option><option value="3">Perfil 3</option></select><button type="button" data-vc2147-load>Aplicar</button><button type="button" data-vc2147-save>Guardar</button><span role="status" aria-live="polite"></span>';
-  const select=group.querySelector('select'),save=group.querySelector('[data-vc2147-save]'),status=group.querySelector('[role=status]');
-  const readSlots=()=>{try{return normalizeLayoutSlots(JSON.parse(root.localStorage.getItem(FLOAT_PROFILES_KEY)||'null'));}catch(_){return {};}};
-  function updateSave(){save.disabled=!profileSlots.includes(select.value);status.textContent='';}
-  select.addEventListener('change',updateSave);updateSave();
-  group.querySelector('[data-vc2147-load]').addEventListener('click',()=>{if(!drawer.hasAttribute('data-vc223-float'))return;const next=buildFloatingPreset(select.value)??readSlots()[select.value];if(!next){status.textContent='Perfil vacío.';return;}videoOnlySnapshot=null;floating=normalizeFloating(next);front='score';updateVideoOnlyButton();placeStudioPanel();saveFloating();status.textContent='Distribución aplicada.';});
-  save.addEventListener('click',()=>{if(!drawer.hasAttribute('data-vc223-float')||!profileSlots.includes(select.value))return;const slots=readSlots();if(slots[select.value]&&!root.confirm('¿Sustituir el perfil de ventanas seleccionado?'))return;slots[select.value]=normalizeFloating(videoOnlySnapshot??floating);try{root.localStorage.setItem(FLOAT_PROFILES_KEY,JSON.stringify(slots));status.textContent='Perfil guardado en este dispositivo.';}catch(_){status.textContent='No se pudo guardar el perfil.';}});
+ // Backward-compatible named profiles: the original slot still contains panel geometry.
+ function profileName(value){
+  const name=typeof value==='string'?value.normalize('NFC').trim().replace(/\s+/g,' '):'';
+  if(!name||name.length>48||/[\u0000-\u001f\u007f]/.test(name))throw Error('Nombre de perfil no válido (1–48 caracteres).');
+  return name;
+ }
+ function readWorkspaceProfiles(store){
+  if(typeof store?.getItem!=='function')throw Error('Almacenamiento local no disponible.');
+  const raw=store.getItem(FLOAT_PROFILES_KEY);if(raw===null)return {};
+  const data=JSON.parse(raw);if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Perfiles no válidos.');
+  const slots=normalizeLayoutSlots(data),out={};
+  for(const slot of Object.keys(data)){
+   if(!Object.hasOwn(slots,slot)||floatNames.some(name=>Array.isArray(data[slot][name])))throw Error('Perfil guardado no válido.');
+   out[slot]={name:Object.hasOwn(data[slot],'name')?profileName(data[slot].name):'Perfil '+slot,layout:slots[slot]};
+  }
+  return out;
+ }
+ function persistWorkspaceProfiles(store,profiles){
+  if(typeof store?.setItem!=='function')throw Error('Almacenamiento local no disponible.');
+  const data={};for(const slot of profileSlots)if(profiles[slot])data[slot]={...profiles[slot].layout,name:profiles[slot].name};
+  store.setItem(FLOAT_PROFILES_KEY,JSON.stringify(data));
+ }
+ function writeWorkspaceProfile(store,slot,name,layout){
+  if(!profileSlots.includes(slot))throw Error('Selecciona un perfil personal.');
+  const profiles=readWorkspaceProfiles(store),label=profileName(name),key=label.toLocaleLowerCase('es');
+  if(Object.entries(profiles).some(([id,p])=>id!==slot&&p.name.toLocaleLowerCase('es')===key))throw Error('Ya existe un perfil con ese nombre.');
+  if(!normalizeLayoutSlots({[slot]:layout})[slot]||floatNames.some(n=>Array.isArray(layout[n])))throw Error('Distribución no válida.');
+  profiles[slot]={name:label,layout:normalizeFloating(layout)};persistWorkspaceProfiles(store,profiles);return profiles[slot];
+ }
+ function deleteWorkspaceProfile(store,slot){
+  if(!profileSlots.includes(slot))throw Error('Selecciona un perfil personal.');
+  const profiles=readWorkspaceProfiles(store);if(!profiles[slot])return false;
+  delete profiles[slot];persistWorkspaceProfiles(store,profiles);return true;
+ }
+ function mountLayoutProfiles(tools,drawer){const d=doc(),group=d.createElement('span');group.id='vc2147-profiles';group.setAttribute('role','group');group.setAttribute('aria-label','Perfiles de ventanas VC1');
+  group.innerHTML='<select aria-label="Distribución de ventanas"><option value="standard">Completa</option><option value="coding">Codificación</option><option value="review">Revisión</option><option value="1">Perfil 1 · vacío</option><option value="2">Perfil 2 · vacío</option><option value="3">Perfil 3 · vacío</option></select><input type="text" maxlength="48" aria-label="Nombre del perfil" placeholder="Nombre del perfil" hidden><button type="button" data-vc2147-load>Aplicar</button><button type="button" data-vc2147-save>Guardar</button><button type="button" data-vc2147-rename>Renombrar</button><button type="button" data-vc2147-delete>Eliminar</button><span role="status" aria-live="polite"></span>';
+  const select=group.querySelector('select'),input=group.querySelector('input'),load=group.querySelector('[data-vc2147-load]'),save=group.querySelector('[data-vc2147-save]'),rename=group.querySelector('[data-vc2147-rename]'),remove=group.querySelector('[data-vc2147-delete]'),status=group.querySelector('[role=status]');
+  const store=()=>root.localStorage,enabled=()=>drawer.hasAttribute('data-vc223-float');
+  const read=()=>readWorkspaceProfiles(store());
+  function refresh(message=''){
+   const slot=select.value,personal=profileSlots.includes(slot);input.hidden=save.hidden=rename.hidden=remove.hidden=!personal;
+   try{const profiles=read(),p=profiles[slot];for(const option of select.options)if(profileSlots.includes(option.value))option.textContent=profiles[option.value]?.name??('Perfil '+option.value+' · vacío');
+    input.value=personal?(p?.name??'Perfil '+slot):'';load.disabled=personal&&!p;save.disabled=!personal;rename.disabled=!personal||!p;remove.disabled=!personal||!p;status.textContent=message||(personal?(p?'Guardado en este dispositivo.':'Perfil vacío.'): 'Distribución predefinida.');
+   }catch(_){input.value='';load.disabled=personal;save.disabled=rename.disabled=remove.disabled=true;status.textContent='No se pueden leer los perfiles. No se modificarán.';}
+  }
+  function change(action){try{action();}catch(err){status.textContent=String(err?.message||err);}}
+  input.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')e.preventDefault();});
+  select.addEventListener('change',()=>refresh());refresh();
+  load.addEventListener('click',()=>{if(!enabled())return;change(()=>{const next=buildFloatingPreset(select.value)??read()[select.value]?.layout;if(!next){refresh('Perfil vacío.');return;}videoOnlySnapshot=null;floating=normalizeFloating(next);front='score';updateVideoOnlyButton();placeStudioPanel();saveFloating();refresh('Distribución aplicada.');});});
+  save.addEventListener('click',()=>{if(!enabled()||!profileSlots.includes(select.value))return;change(()=>{const slot=select.value,p=read()[slot];if(p&&!root.confirm('¿Sustituir el perfil de ventanas seleccionado?'))return;writeWorkspaceProfile(store(),slot,input.value,videoOnlySnapshot??floating);refresh('Perfil guardado en este dispositivo.');});});
+  rename.addEventListener('click',()=>{if(!enabled())return;change(()=>{const slot=select.value,p=read()[slot];if(!p){refresh('Perfil vacío.');return;}writeWorkspaceProfile(store(),slot,input.value,p.layout);refresh('Nombre actualizado.');});});
+  remove.addEventListener('click',()=>{if(!enabled())return;change(()=>{const slot=select.value;if(!profileSlots.includes(slot)||!read()[slot]||!root.confirm('¿Eliminar este perfil? No cambia la disposición actual.'))return;deleteWorkspaceProfile(store(),slot);refresh('Perfil eliminado.');});});
   tools.append(group);
  }
  let floating=floatDefaults(),floatingLoaded=false,front='score',videoOnlySnapshot=null,scoreAnchor=null,historyAnchor=null,builderAnchor=null;
@@ -537,5 +581,5 @@
   return true;
  }
  function diagnostics(){return {version:VERSION,active:active(),desktop:desktop(),leftHidden:desktop()&&leftHidden(),settings:{...settings},mounted:!!byId('vc20241-workspace-controls'),hasVideo:!!byId('v800-video-frame'),hasCode:!!byId('v113-video-code'),hasCourt:!!byId('vc1613-board'),hasOriginalScore:!!byId('v800-score-us'),changesScouting:false,changesSync:false}}
- return {VERSION,normalize,boot,inject,sync,setLeftHidden,setRight,cycleRight,toggleMax,setSourceOpen,setElite,setPanelWidth,setPreset,projectTimeline,projectStudioCodes,studioCodeRef,openStudioCode,studioVideo,reviewRef,reviewWindow,reviewSequence,startReviewSequence,nextCodeIndex,focusCodeList,renderTimeline,focusCode,clampPanel,normalizeFloating,normalizeLayoutSlots,buildFloatingPreset,calibrateCourt,projectCourt,courtToken,locateCourt,videoImageRect,diagnostics};
+ return {VERSION,normalize,boot,inject,sync,setLeftHidden,setRight,cycleRight,toggleMax,setSourceOpen,setElite,setPanelWidth,setPreset,projectTimeline,projectStudioCodes,studioCodeRef,openStudioCode,studioVideo,reviewRef,reviewWindow,reviewSequence,startReviewSequence,nextCodeIndex,focusCodeList,renderTimeline,focusCode,clampPanel,normalizeFloating,normalizeLayoutSlots,buildFloatingPreset,readWorkspaceProfiles,writeWorkspaceProfile,deleteWorkspaceProfile,calibrateCourt,projectCourt,courtToken,locateCourt,videoImageRect,diagnostics};
 });

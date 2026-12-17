@@ -296,5 +296,6 @@
  "vc212122-protected-recovery.test.cjs",
  "vc212123-device-evidence.test.cjs",
  "vc21220-professional-shell.test.cjs",
- "vc21221-professional-navigation.test.cjs"
+ "vc21221-professional-navigation.test.cjs",
+ "vc21222-workspace-profiles.test.cjs"
 ]
