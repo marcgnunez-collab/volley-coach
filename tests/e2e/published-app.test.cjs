@@ -3,7 +3,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const {serve,launch,delay}=require('./chromium.cjs');
+const {serve,launch,delay,expectFullscreen}=require('./chromium.cjs');
 const root=path.resolve(__dirname,'../..');
 const site=path.join(root,'dist');
 const ready=`document.readyState==='complete'&&typeof window.VC_SCOUT_VIDEO_BRIDGE?.createProMatch==='function'&&typeof window.v121AwardPoint==='function'&&typeof window.v121UndoRally==='function'&&typeof window.v11Navigate==='function'&&typeof window.VC_RALLY_WRITER_20555?.create==='function'`;
@@ -191,14 +191,11 @@ test('published app: create match, register a real quick code, award and undo a 
   // is a compatibility fallback, not the native studio's default click path.
   const sameNodes=`['v800-live-video','v113-video-code','vc1613-board','vc212-code-history'].every((id,i)=>document.getElementById(id)===window.__vc2171Nodes[i]&&document.querySelectorAll('#'+id).length===1)`;
   await evaluate(`(()=>{window.__vc2171Nodes=['v800-live-video','v113-video-code','vc1613-board','vc212-code-history'].map(id=>document.getElementById(id));window.__vc2171Nodes[1].value='7A#';window.__vc2171Nodes[1].dispatchEvent(new Event('input',{bubbles:true}));return true})()`);
-  // CDP grants the transient user activation required by the Fullscreen API.
-  const fullClick=async()=>{const result=await command('Runtime.evaluate',{expression:"document.getElementById('vc2171-full').click();true",userGesture:true,returnByValue:true});assert.ok(!result.exceptionDetails,JSON.stringify(result.exceptionDetails));};
-  await fullClick();
-  await until(`document.fullscreenElement===document.documentElement&&document.getElementById('vc2171-full').getAttribute('aria-pressed')==='true'`);
+  // Native input provides transient activation in the foreground page.
+  await expectFullscreen(browser,'#vc2171-full',true);
   assert.equal(await evaluate(`(${sameNodes})&&!document.getElementById('v112-video-drawer').hasAttribute('data-vc223-float')&&document.getElementById('v113-video-code').value==='7A#'`),true,'Unified fullscreen preserves native controls and draft');
   assert.deepEqual(await evaluate(state),initial,'Fullscreen cannot change match state');
-  await fullClick();
-  await until(`!document.fullscreenElement&&document.getElementById('vc2171-full').getAttribute('aria-pressed')==='false'`);
+  await expectFullscreen(browser,'#vc2171-full',false);
   for(const layout of ['complete','video','court','codes','dv4']){
    await evaluate(`document.getElementById('vc2171-layout-${layout}').click();true`);
    await until(`document.getElementById('v112-video-drawer').dataset.vc2171Layout==='${layout}'`);

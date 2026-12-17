@@ -51,7 +51,7 @@ test('match event history combines real change and workflow records, deduplicate
 });
 
 test('Chromium: one collapsible source menu reuses native actions and clears stale match projections',{timeout:60000},async()=>{
- const {launch}=require('../e2e/chromium.cjs');
+ const {launch,clickNative}=require('../e2e/chromium.cjs');
  const {STYLE_SOURCES}=require('../../scripts/publication-policy.mjs');
  const {readIndexHtml}=require('../../scripts/html-source.mjs');
  const styles=[...readIndexHtml(root).matchAll(/<link\b[^>]*rel="stylesheet"[^>]*href="\.\/([^"?]+)\?[^\"]*"/g)].map(m=>fs.readFileSync(path.join(root,STYLE_SOURCES[m[1]]),'utf8'));
@@ -67,7 +67,9 @@ test('Chromium: one collapsible source menu reuses native actions and clears sta
   assert.equal(await evaluate(`document.getElementById('vc21207-source-menu').open`),false);
   assert.equal(await evaluate(`fixture.native.checkVisibility()`),false);
   assert.equal(await evaluate(`document.getElementById('vc217-dvw')===fixture.native&&fixture.native.parentElement.id==='vc2171-sources'&&document.querySelectorAll('#vc217-dvw').length===1`),true);
-  await evaluate(`document.getElementById('vc21207-source-summary').click()`);
+  await evaluate(`document.getElementById('vc21207-source-summary').addEventListener('click',e=>{fixture.trustedClick=e.isTrusted&&navigator.userActivation.isActive},{once:true});true`);
+  await clickNative(browser,'#vc21207-source-summary');
+  assert.equal(await evaluate('fixture.trustedClick'),true);
   assert.equal(await evaluate(`document.getElementById('vc21207-source-menu').open`),true);
   assert.equal(await evaluate(`fixture.native.checkVisibility()`),true);
   await evaluate(`fixture.native.click()`);assert.equal(await evaluate('fixture.imports'),1);

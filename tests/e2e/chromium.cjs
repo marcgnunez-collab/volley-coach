@@ -51,4 +51,21 @@ async function launch(){
   return {command,evaluate,until,events,close};
  }catch(e){close();throw e;}
 }
-module.exports={serve,launch,delay};
+// Use the visible native control and genuine CDP mouse input. Never mock
+// the Fullscreen API or bypass hit testing to make a publication test pass.
+async function clickNative(browser,selector){
+ const {command,evaluate,until}=browser,query=JSON.stringify(selector);
+ await command('Page.bringToFront');await until('document.hasFocus()&&!document.hidden',10000);
+ await evaluate(`(()=>{const el=document.querySelector(${query});if(!el)throw Error('Missing click target');el.scrollIntoView({block:'center',inline:'center'});return true;})()`);
+ const point=await until(`(()=>{const el=document.querySelector(${query});if(!el||el.disabled)return false;const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;return r.width>0&&r.height>0&&el.contains(document.elementFromPoint(x,y))?{x,y}:false;})()`,10000);
+ await command('Input.dispatchMouseEvent',{type:'mouseMoved',...point});
+ await command('Input.dispatchMouseEvent',{type:'mousePressed',...point,button:'left',buttons:1,clickCount:1});
+ await command('Input.dispatchMouseEvent',{type:'mouseReleased',...point,button:'left',buttons:0,clickCount:1});
+}
+async function expectFullscreen(browser,selector,enter){
+ const query=JSON.stringify(selector);
+ await browser.evaluate(`(()=>{window.__vcFullEvents=[];const log=e=>{if(window.__vcFullEvents.length<20)window.__vcFullEvents.push({type:e.type,target:e.target.id||e.target.tagName,full:document.fullscreenElement?.tagName||null,trusted:e.isTrusted,activation:navigator.userActivation.isActive})};document.addEventListener('fullscreenchange',log,{capture:true});document.addEventListener('fullscreenerror',log,{capture:true});document.querySelector(${query})?.addEventListener('click',log,{capture:true,once:true});return true;})()`);
+ try{await clickNative(browser,selector);await browser.until(`document.fullscreenElement===${enter?'document.documentElement':'null'}&&document.querySelector(${query}).getAttribute('aria-pressed')==='${enter}'`);}
+ catch(error){const diagnostic=await browser.evaluate(`({fullscreen:document.fullscreenElement?.tagName||null,enabled:document.fullscreenEnabled,focus:document.hasFocus(),hidden:document.hidden,pressed:document.querySelector(${query})?.getAttribute('aria-pressed'),status:document.getElementById('vc2171-status')?.textContent,events:window.__vcFullEvents})`).catch(e=>String(e));throw Error('Native fullscreen: '+JSON.stringify(diagnostic),{cause:error});}
+}
+module.exports={serve,launch,delay,clickNative,expectFullscreen};
