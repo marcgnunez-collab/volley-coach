@@ -9,12 +9,12 @@ export const DESKTOP_PANELS=Object.freeze({
  scouting:Object.freeze({selector:'#v113-video-code',area:'code'})
 });
 export const DESKTOP_LAYOUTS=Object.freeze([
- ['dv4','Scouting DV4'],['desktop','Professional Desktop'],['complete','Vídeo + scout'],
+ ['dv4','Scouting DV4'],['desktop','Professional Desktop'],['floating','Escritorio personalizable'],['complete','Vídeo + scout'],
  ['video','Vídeo'],['court','Pista'],['codes','Códigos']
 ].map(Object.freeze));
 export function resolveDesktopLayout(value){
  const selected=DESKTOP_LAYOUTS.some(([id])=>id===value)?value:'dv4';
- return {selected,native:selected==='desktop'?'dv4':selected,desktop:selected==='desktop'};
+ return {selected,native:['desktop','floating'].includes(selected)?'dv4':selected,desktop:selected==='desktop'};
 }
 export function desktopSplit(value){
  // The native panel-width controller retains ownership of user adjustments.

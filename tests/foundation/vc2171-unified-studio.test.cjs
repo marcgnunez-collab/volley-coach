@@ -83,6 +83,17 @@ test('Chromium: one collapsible source menu reuses native actions and clears sta
   assert.match(await evaluate(`getComputedStyle(document.getElementById('v112-video-drawer')).gridTemplateAreas`),/video video video video control/);
   await evaluate(`(()=>{const s=document.getElementById('vc2173-layout-select');s.value='dv4';s.dispatchEvent(new Event('change',{bubbles:true}));return true})()`);
   assert.equal(await evaluate(`document.getElementById('v112-video-drawer').hasAttribute('data-vc124-desktop')`),false);
+  await evaluate(`(()=>{const s=document.getElementById('vc2173-layout-select');s.value='floating';s.dispatchEvent(new Event('change',{bubbles:true}));return true})()`);
+  await until(`document.getElementById('v112-video-drawer').hasAttribute('data-vc25-floating')`);
+  assert.equal(await evaluate(`document.getElementById('test-native-video')===fixture.video&&document.getElementById('v113-video-code')===fixture.input&&fixture.input.value==='7AH#'`),true);
+  assert.equal(await evaluate(`document.querySelectorAll('[data-vc25-header=video]').length`),1);
+  await evaluate(`document.querySelector('[data-vc25-header=video] button[aria-label^=Cerrar]').click()`);
+  assert.equal(await evaluate(`fixture.video.closest('[data-vc25-panel]').hasAttribute('data-vc25-hidden')`),true);
+  await evaluate(`document.querySelector('[data-vc25-restore=video]').click()`);
+  assert.equal(await evaluate(`fixture.video.closest('[data-vc25-panel]').hasAttribute('data-vc25-hidden')`),false);
+  await evaluate(`(()=>{const h=document.querySelector('[data-vc25-header=video]');const before=parseInt(h.style.getPropertyValue('--vc25-x'));h.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}));return parseInt(h.style.getPropertyValue('--vc25-x'))>before})()` ).then(v=>assert.equal(v,true));
+  await evaluate(`(()=>{const s=document.getElementById('vc2173-layout-select');s.value='dv4';s.dispatchEvent(new Event('change',{bubbles:true}));return true})()`);
+  assert.equal(await evaluate(`!document.querySelector('[data-vc25-panel]')&&!document.querySelector('[data-vc25-header]')&&fixture.video===document.getElementById('test-native-video')`),true);
   await evaluate(`fixture.match=null`);
   await until(`document.querySelector('#vc2171-match-head').dataset.unavailable==='true'&&[...document.querySelectorAll('#vc2171-match-commands button')].every(b=>b.disabled)`);
   assert.equal(await evaluate(`document.querySelector('#vc2171-match-head').textContent`),'Sin partido disponible');
@@ -98,3 +109,5 @@ test('Chromium: one collapsible source menu reuses native actions and clears sta
 });
 
 test('professional desktop resolves to the same native studio and exposes stable panel identities',async()=>{const {DESKTOP_PANELS,DESKTOP_LAYOUTS,resolveDesktopLayout,desktopSplit}=await import('../../src/features/scouting/workspace/desktop-layout.mjs');assert.deepEqual(resolveDesktopLayout('desktop'),{selected:'desktop',native:'dv4',desktop:true});assert.deepEqual(resolveDesktopLayout('__proto__'),{selected:'dv4',native:'dv4',desktop:false});assert.equal(new Set(DESKTOP_LAYOUTS.map(x=>x[0])).size,DESKTOP_LAYOUTS.length);assert.equal(new Set(Object.values(DESKTOP_PANELS).map(x=>x.selector)).size,4);assert.deepEqual(['compact','standard','wide'].map(desktopSplit),[30,35,42]);assert.ok(Object.isFrozen(DESKTOP_PANELS));assert.match(css,/'video video video video control' 'video video video video history'/);});
+
+test('native floating geometry validates stored states and stays within the desktop',async()=>{const {defaultFloatingLayout,fitFloatingRect,decodeFloatingLayout,floatingRect}=await import('../../src/features/scouting/workspace/floating-desktop.mjs');const b={w:1200,h:650};const a=defaultFloatingLayout(b);assert.deepEqual(Object.keys(a),['video','scoreboard','codes','scouting']);for(const v of Object.values(a))assert.ok(v.rect.x+v.rect.w<=b.w&&v.rect.y+v.rect.h<=b.h);assert.deepEqual(fitFloatingRect({x:999,y:-30,w:900,h:600},{w:500,h:300}),{x:0,y:0,w:500,h:300});assert.deepEqual(decodeFloatingLayout('invalid',b),a);const narrow=defaultFloatingLayout({w:600,h:310});assert.ok(narrow.video.rect.x+narrow.video.rect.w<=narrow.scoreboard.rect.x);assert.ok(narrow.scoreboard.rect.y+narrow.scoreboard.rect.h<=narrow.codes.rect.y);const c=decodeFloatingLayout(JSON.stringify({version:1,windows:{video:{rect:{x:25,y:50,w:450,h:300},mode:'min',dock:'bad',z:999999}}}),b);assert.equal(c.video.mode,'min');assert.equal(c.video.dock,'float');assert.equal(c.video.z,3);assert.deepEqual(floatingRect({...c.video,max:true},b,[280,160]),{x:0,y:0,w:1200,h:650});});
