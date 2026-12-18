@@ -42,7 +42,7 @@ test('canonical state factory regenerates exactly; reversing only the 134 state 
  assert.equal(generateSession(root),true);
  assert.equal(rewriteSession(root,source),source);
  assert.throws(()=>rewriteSession(root,source.replace(BEGIN,'/* damaged */')),/boundary/);
- assert.equal(digest(old),'39f8cc2999920104fb7efd42535ad536075bb17a92c2b615ddd2a00b7541a6e2');
+ assert.equal(digest(old),'5e4a998102551525500d9ee5bde86c641c1169d38cd4bb14be96ebac4eb2afc5');
  assert.doesNotMatch(source,/\blet scouting(?:Matches|ActiveId)\s*=/);
  assert.match(JSON.parse(read('package.json')).scripts.prebuild,/verify-generated\.mjs/);assert.ok(require('node:fs').readFileSync(require('node:path').resolve(__dirname,'../../scripts/verify-generated.mjs'),'utf8').includes('generate-scout-session.mjs'));
 });

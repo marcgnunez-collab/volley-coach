@@ -129,7 +129,7 @@ export function saveScoutProLineup(patch,{scoutActive,SCOUT_POS,scoutNormalizeLi
     scoutV6107SyncOpponentLineup(m);
     scoutV690EnsureMatch(m);
     const set=scoutSet(m);
-    if(set&&!scoutArr(set.rallies).length&&!m.workflow?.setLineups?.[String(m.currentSet)]){
+    if(set&&!scoutArr(set.rallies).length){
       m.workflow.setLineups[String(m.currentSet)]={
         baseLineup:scoutClone(m.baseLineup),lineup:scoutClone(m.lineup),
         lineupRoles:scoutClone(m.lineupRoles),libero:scoutClone(m.libero),
