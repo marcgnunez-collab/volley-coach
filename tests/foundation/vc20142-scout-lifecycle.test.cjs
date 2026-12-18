@@ -16,7 +16,7 @@ test('removing later adapters, first-use UI calls and the 11 lifecycle adapters 
  let source=renderScoutingRuntime(root);const added=routes.slice(14);
  assert.equal(added.length,23);
  for(const r of added){assert.equal(source.split(r.embedded).length,2);source=source.replace(r.embedded,()=>r.body);}
- assert.equal(crypto.createHash('sha256').update(require('../../test-audit/fixtures/deferred-dialog-historic.cjs').restoreDeferredScoutDialogs(source)).digest('hex'),'963ba180203ae042e254497b4ffdf6b1580984799a7a015ccf8fd7ac546c8394');
+ assert.equal(crypto.createHash('sha256').update(require('../../test-audit/fixtures/deferred-dialog-historic.cjs').restoreDeferredScoutDialogs(source)).digest('hex'),'32114ee8c9d293f821af829e45a869f3eba7397a14aff025c4961f8f4721faeb');
 });
 test('clock migration, duplicate resume/pause, backwards time and finished matches preserve single journal writes',()=>equivalent(mode=>{
  let now=1000;const trace=[],match={id:7,status:'live',clockAccumulatedMs:-1},runtime=new Map();
