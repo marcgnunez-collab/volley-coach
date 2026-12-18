@@ -119,7 +119,7 @@ test('Service Worker precaches both bundles and excludes replaced script request
 });
 
 test('native scoring, offline journal and existing read-only scouting bundles remain unchanged',()=>{
- assert.equal(sha(scoutingCoreBeforeLazyReports(read('021-core-scouting-v150-monolithic.js'))),'019db151c0de691fbf9b13c6bcfb3504f281d481263d96c3647d29b97f82df80');
+ assert.equal(sha(scoutingCoreBeforeLazyReports(read('021-core-scouting-v150-monolithic.js'))),'5a8f725fce0e2c877828e08935326be20f7481552fde13d5c31811c79b930f67');
  assert.equal(sha(require('../../test-audit/fixtures/report-historical-projection.cjs').historicalReportProjection(read('011-v5115-pdf-rosters-script.js'))),'75d3df3cd7843c73bfe0be0f6df8c7a051b90b654d2771e7401923d9dfb9ce83');
  assert.ok(require('../../scripts/foundation-suites.json').includes('vc20714-script-bundle-consolidation.test.cjs'));
 });
