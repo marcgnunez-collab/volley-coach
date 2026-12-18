@@ -360,10 +360,19 @@ test('VC1 §§4.2–4.7 · match sheet, roster, lineup, keyboard, historical edi
    window.B=VC_SCOUT_VIDEO_BRIDGE;window.el=id=>document.getElementById(id);
    window.q=s=>document.querySelector(s);
    jugadoresEquipo.splice(0,jugadoresEquipo.length,...Array.from({length:8},(_,i)=>({id:9001+i,number:i+1,name:'Jugador '+(i+1),position:'Receptor'})));
+   window.matchSetupCount=B.getMatches().length;
    v119OpenNewMatch();el('v119-new-opponent').value='Costa Verde';q('[data-sheet=city]').value='Granollers';
    el('v119-new-serving').value='opponent';q('#v119-new-match-modal .primary').click();return true;
   })()`);
+  await until("el('vc-match-colors')?.open");
+  assert.equal(await ev("B.getMatches().length===matchSetupCount&&!el('v119-new-match-modal').classList.contains('open')"),true);
+  await ev(`q('#vc-match-colors [data-side="ours"] [data-color-value="#2463eb"]').click();el('vc-colors-back').click();true`);
+  assert.equal(await ev("el('v119-new-match-modal').classList.contains('open')&&q('[data-sheet=city]').value==='Granollers'&&B.getMatches().length===matchSetupCount"),true);
+  await ev(`q('#v119-new-match-modal .primary').click();true`);await until("el('vc-match-colors')?.open");
+  assert.equal(await ev("q('[data-sheet=oursColor]').value"),'#101580');
+  await ev(`q('#vc-match-colors [data-side="ours"] [data-color-value="#2463eb"]').click();q('#vc-match-colors [data-side="opponent"] [data-color-value="#16803c"]').click();el('vc-colors-accept').click();el('vc-colors-accept').click();true`);
   await until("el('vc-match-roster')?.open");
+  assert.deepEqual(await ev("[B.getMatches().length-matchSetupCount,B.getActive().scoutSheet.oursColor,B.getActive().scoutSheet.opponentColor,B.getCurrentSet(B.getActive()).scoreUs,B.getCurrentSet(B.getActive()).scoreOpponent]"),[1,'#2463eb','#16803c',0,0]);
   const id=await ev(`(()=>{
    const dlg=el('vc-match-roster');
    dlg.querySelector('footer [data-side="opponent"]').click();

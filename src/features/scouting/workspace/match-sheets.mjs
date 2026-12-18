@@ -1,4 +1,6 @@
 import {installLineupCourt} from './starting-court.mjs';
+import {createMatchColorStage} from './match-setup-colors.mjs';
+import {validateMatchRoster} from './match-setup-validation.mjs';
 const numberOf=s=>String(s||'').match(/^#?\s*(\d{1,2})(?:\D|$)/)?.[1];
 const roles=['Receptor','Colocador','Central','Opuesto','Líbero','Universal'];
 const copy=v=>JSON.parse(JSON.stringify(v));
@@ -37,8 +39,14 @@ export function installMatchSheets(win){
    field('Tipo','kind','select',['Liga','Copa','Torneo','Amistoso','Entrenamiento']),field('Reglamento','rules','select',['Pista · rally point','Playa','Otro']));
  const linked=make('div','','vc-sheet-link');linked.append(native('linked'),native('serving'),native('rotation'));
  for(const title of ['','Equipo','Entrenador/a','Asistente','Color'])teams.append(make('b',title));
- let editing=null,signature='',owner='',rosterMatch=null,side='ours',working=null,selection=new Set(),dirty=false;
+ let editing=null,signature='',owner='',activeAtOpen=null,rosterMatch=null,side='ours',working=null,selection=new Set(),dirty=false;
  const own=field('Local','home');get(own,'home').readOnly=true;
+ const contextValid=()=>bridge().getTeamId()===owner&&(editing?
+  bridge().getActive()===editing&&guard(editing)===signature:
+  (bridge().getActive()?.id??null)===activeAtOpen);
+ const colors=createMatchColorStage(win,{modal,make,button,field,get,contextValid,stale,
+  names:()=>({ours:get(own,'home').value,opponent:$('v119-new-opponent').value.trim()}),
+  create:()=>win.v119CreateMatch()});
  function choose(which){
   const db=make('dialog','','vc-sheet-dialog vc-team-db');const ours=which==='ours';
   const names=ours?[bridge().teamName()]:[...new Set([...(bridge().getMatches()||[]).map(m=>m.opponent),
@@ -50,7 +58,7 @@ export function installMatchSheets(win){
  }
  for(const s of ['ours','opponent']){
   const pick=button('…',()=>choose(s));pick.title='Seleccionar equipo';pick.setAttribute('aria-label',pick.title);
-  teams.append(pick,s==='ours'?own:native('opponent'),field('Entrenador',s+'Coach'),field('Asistente',s+'Assistant'),field('Camiseta',s+'Color','color'));
+  teams.append(pick,s==='ours'?own:native('opponent'),field('Entrenador',s+'Coach'),field('Asistente',s+'Assistant'),colors.preview(s));
  }
  for(const [label,key,type] of [['Árbitros','officials'],['Espectadores','crowd','number'],['Recaudación','receipts'],['Ciudad','city'],['Pabellón','hall'],['Analista','scout'],['Hora de fin','end','time']])where.append(field(label,key,type));
  const manual=field('Editar acta manual','manual','checkbox');
@@ -78,24 +86,28 @@ export function installMatchSheets(win){
  }
  grid.append(when,info,teams,where,score,linked,comments);wrap.replaceChildren(grid);
  modal.classList.add('vc-sheet');
- modal.querySelector('h2').textContent='Ficha del partido';
+ modal.querySelector('h2').textContent='Match Notes · Ficha del partido';
  const ok=footer.querySelector('.primary');ok.textContent='Aceptar';
+ const editColors=button('Colores',()=>{if(valid())colors.edit();},'vc-notes-colors');
+ editColors.hidden=true;footer.prepend(editColors);
  footer.prepend(button('Comentarios',()=>{comments.hidden=!comments.hidden;if(!comments.hidden)get(comments,'comments').focus();},'vc-comments'));
  function prepare(m){
-  editing=m;owner=bridge().getTeamId();signature=m?guard(m):'';
+  editing=m;owner=bridge().getTeamId();signature=m?guard(m):'';activeAtOpen=bridge().getActive()?.id??null;
+  editColors.hidden=!m;
   const auto=results(m);
-  fill(grid,{kind:'Liga',rules:'Pista · rally point',oursColor:'#101580',opponentColor:'#dd141c',...m?.scoutSheet,home:bridge().teamName()});
+  fill(grid,{kind:'Liga',rules:'Pista · rally point',...m?.scoutSheet,home:bridge().teamName()});
   auto();comments.hidden=true;linked.hidden=!!m;
   if(m){$('v119-new-opponent').value=m.opponent;$('v119-new-date').value=m.date||'';$('v119-new-competition').value=m.competition||'';}
+  colors.reset(m?.scoutSheet);
  }
- function valid(){if(bridge().getTeamId()!==owner){stale();return false;}
+ function valid(){if(!contextValid()){stale();return false;}
   for(const item of grid.querySelectorAll('input'))if(!item.reportValidity())return false;
   return true;
  }
- modal.vcNew=()=>prepare(null);modal.vcBeforeCreate=valid;
+ modal.vcNew=()=>prepare(null);modal.vcBeforeCreate=()=>!editing&&valid()&&colors.beforeCreate();
  modal.vcNotes=m=>{if(!m||m.dvImport||m.status==='finished')return false;prepare(m);modal.classList.add('open');return true;};
  function saveSheet(m){
-  const patch=read(grid);
+  const patch={...read(grid),...colors.values()};
   m.scoutSheet={...m.scoutSheet,...patch};
   m.date=$('v119-new-date').value||m.date;m.competition=$('v119-new-competition').value.trim();m.opponent=$('v119-new-opponent').value.trim();
   bridge().save();bridge().render();
@@ -107,10 +119,10 @@ export function installMatchSheets(win){
   if(!valid()||!$('v119-new-opponent').value.trim())return;
   saveSheet(editing);win.v119CloseNewMatch();
  },true);
- modal.vcCreated=m=>{if(m!==bridge().getActive())return stale();saveSheet(m);win.v11Navigate?.('match');win.vc52SetMode?.('video');openRoster(m,'ours',true);};
+ modal.vcCreated=m=>{if(m!==bridge().getActive())return stale();saveSheet(m);openRoster(m,'ours',true);};
 
  const roster=make('dialog','','vc-sheet-dialog vc-roster');roster.id='vc-match-roster';d.body.append(roster);
- const heading=make('h2','Lista de jugadores'),teamName=make('h3'),table=make('table'),list=make('div','','vc-roster-list');
+ const heading=make('h2','Players List · Lista de jugadores'),teamName=make('h3'),table=make('table'),list=make('div','','vc-roster-list');
  const form=make('div','','vc-roster-fields'),note=make('p','','vc-sheet-message');
  note.setAttribute('role','status');
  const column=make('div','','vc-roster-main'),pane=make('div','','vc-roster-body'),foot=make('footer'),tools=make('div','','vc-roster-tools');
@@ -176,6 +188,10 @@ export function installMatchSheets(win){
  function finish(){
   if(!current())return stale();
   if(working.ours.some(p=>!p.id)){note.textContent='Actualiza la base de datos para poder registrar jugadores propios nuevos.';return;}
+  if(roster.dataset.start==='true'){
+   const error=validateMatchRoster(working,bridge().getPlayers());
+   if(error){note.textContent=error;return;}
+  }
   if(dirty||!rosterMatch.scoutSheet?.rosters){
    rosterMatch.scoutSheet={...rosterMatch.scoutSheet,rosters:copy(working)};
    bridge().save();bridge().render();

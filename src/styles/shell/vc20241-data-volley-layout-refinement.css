@@ -1292,6 +1292,28 @@ body.v11-shell :is(#v119-lineup-modal,#v119-new-match-modal).vc-sheet .v119-moda
 }
 body.v11-shell :is(#v119-lineup-modal,#v119-new-match-modal).vc-sheet .v119-modal-foot button.primary,body.v11-shell dialog#vc-match-roster button.vc-yes{background:#087920!important;min-width:100px!important}
 body.v11-shell #v119-new-match-modal.vc-sheet .v119-modal-foot button.vc-comments{background:#861770!important;margin-right:auto}
+/* VC1 V21.25.1: original Match Notes + independent color step. */
+body.v11-shell #v119-new-match-modal .vc-notes-colors[hidden]{display:none!important}
+.vc-color-preview{width:24px;height:20px;margin:auto;border:1px solid #5b6270;box-shadow:inset 0 0 0 1px #ffffff66;border-radius:2px}
+dialog#vc-match-colors{width:min(600px,96vw)!important;background:#d3d5d9!important}
+dialog#vc-match-colors>h2{background:#101f36!important}
+.vc-color-body{padding:12px;display:grid;gap:8px;min-width:0}
+.vc-color-intro{font:12px Arial,sans-serif;margin:0;color:#25354a}
+.vc-color-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.vc-color-team{min-width:0;background:#eff1f4;border:1px solid #919aa6;padding:10px;display:grid;justify-items:center;gap:8px;align-content:start}
+.vc-color-team>small{font:bold 10px Arial,sans-serif;color:#465469;letter-spacing:.08em}
+.vc-color-team>h3{margin:0!important;color:#12243a!important;font:700 13px Arial,sans-serif!important;overflow-wrap:anywhere;max-width:100%;text-align:center}
+.vc-color-shirt{width:76px;height:67px;clip-path:polygon(25% 0,39% 0,43% 10%,57% 10%,61% 0,75% 0,100% 20%,85% 43%,76% 34%,76% 100%,24% 100%,24% 34%,15% 43%,0 20%);filter:drop-shadow(0 1px 1px #18283a60);box-shadow:inset 0 0 0 2px #14243c35}
+.vc-color-palette{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;width:min(180px,100%)}
+body.v11-shell dialog#vc-match-colors .vc-color-swatch{display:block!important;width:100%!important;min-width:0!important;height:27px!important;min-height:0!important;padding:0!important;border:1px solid #64748b!important;border-radius:2px!important;box-shadow:none!important;background-color:var(--vc-color,transparent)!important;background-image:none!important}
+body.v11-shell dialog#vc-match-colors .vc-color-swatch[aria-pressed=true]{outline:2px solid #1262d8;outline-offset:1px}
+body.v11-shell dialog#vc-match-colors label{display:flex!important;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;margin:0!important;padding:0!important;border:0!important;background:none!important;font:12px Arial,sans-serif!important;color:#17283f!important}
+body.v11-shell dialog#vc-match-colors input[type=color]{width:32px!important;min-width:0!important;height:24px!important;padding:1px!important;background:#fff!important;border:1px solid #64748b!important}
+.vc-color-hex{font:11px monospace;color:#34455d;min-width:50px}
+.vc-color-warning{min-height:15px;margin:0;font:12px Arial,sans-serif;color:#8a3d08}
+.vc-color-foot{display:flex;justify-content:flex-end;gap:6px;padding:10px;background:#c4c6ca}
+body.v11-shell dialog#vc-match-colors .vc-color-foot .vc-yes{background:#1262d8!important;color:white!important;min-width:100px!important}
+@media(max-width:420px){.vc-color-body{padding:8px}.vc-color-cards{gap:6px}.vc-color-team{padding:7px;gap:6px}.vc-color-shirt{width:62px;height:55px}.vc-color-palette{gap:4px}body.v11-shell dialog#vc-match-colors .vc-color-swatch{height:24px!important}}
 .vc-roster-body{display:grid;grid-template-columns:minmax(0,1fr) 215px;gap:10px;padding:12px}
 .vc-roster-main{min-width:0}.vc-roster-fields{display:grid;align-content:start;gap:8px}
 body.v11-shell #vc-match-roster h3{margin:0 0 8px;padding:6px;color:white!important;text-align:center;font-size:15px}
