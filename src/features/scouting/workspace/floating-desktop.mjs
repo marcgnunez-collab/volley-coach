@@ -18,7 +18,7 @@ export function fitFloatingRect(rect,bounds,min=[240,100]){
  return {x:Math.round(clamp(finite(rect?.x,0),0,W-w)),y:Math.round(clamp(finite(rect?.y,0),0,H-h)),w:Math.round(w),h:Math.round(h)};
 }
 export function defaultFloatingLayout(b){
- const W=b.w,H=b.h,g=6,right=Math.max(330,Math.round(W*.35)),left=W-right-g,mid=Math.round(H*.42),bottom=80;
+ const W=b.w,H=b.h,g=6,right=clamp(Math.round(W*.35),280,Math.max(280,W-286)),left=W-right-g,mid=clamp(Math.round(H*.42),150,Math.max(150,H-136)),bottom=80;
  const specs={video:{x:0,y:0,w:left,h:H-bottom-g},scoreboard:{x:left+g,y:0,w:right,h:mid},codes:{x:left+g,y:mid+g,w:right,h:H-mid-g},scouting:{x:0,y:H-bottom,w:left,h:bottom}};
  return Object.fromEntries(IDS.map((id,i)=>[id,{rect:fitFloatingRect(specs[id],b,DEFS[id].min),mode:'open',dock:'float',max:false,z:i}]));
 }
@@ -35,6 +35,7 @@ export function decodeFloatingLayout(raw,b){
   defaults[id].max=v.max===true;
   defaults[id].z=clamp(finite(v.z,defaults[id].z),0,10000);
  }
+ IDS.slice().sort((a,b)=>defaults[a].z-defaults[b].z).forEach((id,i)=>defaults[id].z=i);
  return defaults;
 }
 export function floatingRect(state,bounds,min){
@@ -106,7 +107,7 @@ export function createFloatingDesktop(win,{drawer,toolbar}){
   render();
  }
  function sync(wanted){
-  const b=bounds(),on=!!wanted&&b.w>=600&&b.h>=260;
+  const b=bounds(),on=!!wanted&&b.w>=600&&b.h>=310;
   if(on!==enabled){
    enabled=on;drawer.toggleAttribute('data-vc25-floating',on);rail.hidden=!on;
    if(on){if(!states){let raw=null;try{raw=win.localStorage.getItem(KEY);}catch{}states=decodeFloatingLayout(raw,b);}}
