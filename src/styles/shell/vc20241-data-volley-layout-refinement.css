@@ -1493,3 +1493,13 @@ body.v11-shell #scout-match-mode #v800-shell #v112-video-drawer #vc212-code-hist
 @media(max-width:760px){
  body.v11-shell.vc2171-unified #scout-match-mode #v800-shell #v112-video-drawer #vc212-code-history #vc212-code-list{min-height:180px!important}
 }
+
+/* V21.24.0: approved video-first desktop, opt-in. The original DV4 grid is
+ * retained as the rollback and narrow-screen layout. No media node is moved. */
+@media(min-width:1200px){
+body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout-match-mode #v800-shell[data-vc52-mode=video] #v112-video-drawer[data-studio-native]:not(.vc1644-theater)[data-vc2171-layout=dv4][data-vc124-desktop]{grid-template-columns:58px minmax(0,1fr) 62px 66px minmax(330px,var(--vc21719-history,var(--vc124-scout-width,35%)))!important;grid-template-areas:'toolbar toolbar toolbar toolbar toolbar' 'video video video video control' 'video video video video history' 'own code rival undo history' 'status status status status status'!important}
+body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout-match-mode #v800-shell[data-vc52-mode=video] #v112-video-drawer[data-studio-native]:not(.vc1644-theater)[data-vc2171-layout=dv4][data-vc124-desktop] #vc2171-match-control{min-width:0!important;overflow:auto!important}
+body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout-match-mode #v800-shell[data-vc52-mode=video] #v112-video-drawer[data-studio-native]:not(.vc1644-theater)[data-vc2171-layout=dv4][data-vc124-desktop] #vc2171-match-commands{overflow-x:auto;max-width:100%}
+body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout-match-mode #v800-shell[data-vc52-mode=video] #v112-video-drawer[data-studio-native]:not(.vc1644-theater)[data-vc2171-layout=dv4][data-vc124-desktop] #vc2171-roster-grid{grid-template-columns:minmax(0,1fr) minmax(85px,.85fr) minmax(0,1fr)}
+body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout-match-mode #v800-shell[data-vc52-mode=video] #v112-video-drawer[data-studio-native]:not(.vc1644-theater)[data-vc2171-layout=dv4][data-vc124-desktop] #vc212-code-history{min-height:0!important}
+}
