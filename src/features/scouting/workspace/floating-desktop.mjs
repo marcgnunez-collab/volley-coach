@@ -72,19 +72,19 @@ export function createFloatingDesktop(win,{drawer,toolbar}){
   const max=button('□','Maximizar '+def.title,()=>{states[id].max=!states[id].max;raise(id);render();save();});
   header.append(name,dock,button('−','Minimizar '+def.title,()=>setMode(id,'min')),max,button('×','Cerrar '+def.title,()=>setMode(id,'closed')));
   const resize=make('div','');resize.className='vc25-window-resize';resize.dataset.vc25Resize=id;resize.setAttribute('aria-hidden','true');
-  const front=()=>{if(enabled&&states[id].mode==='open'){raise(id);render();}};
+  const front=()=>{if(enabled&&states[id].mode==='open'){const prev=states[id].z;raise(id);render();if(states[id].z!==prev)save();}};
   node.addEventListener('pointerdown',front,true);node.dataset.vc25Panel=id;
   entries.set(id,{node,header,resize,dock,max,front,inert:node.hasAttribute('inert')});
   drawer.append(header,resize);
   function start(e,kind){
    if(!enabled||gesture||e.button!==0||!e.isPrimary||e.target.closest?.('button,select,option')||states[id].max||kind==='resize'&&states[id].dock!=='float')return;
-   const b=bounds(),s=states[id],r=floatingRect(s,b,def.min);gesture={id,kind,pointer:e.pointerId,x:e.clientX,y:e.clientY,r,old:{...s,rect:{...s.rect}},handle:e.currentTarget};
-   raise(id);s.dock='float';s.rect=r;gesture.handle.setPointerCapture(e.pointerId);e.preventDefault();render();
+   const b=bounds(),s=states[id],r=floatingRect(s,b,def.min);gesture={id,kind,pointer:e.pointerId,x:e.clientX,y:e.clientY,r,moved:false,old:{...s,rect:{...s.rect}},handle:e.currentTarget};
+   raise(id);gesture.handle.setPointerCapture(e.pointerId);e.preventDefault();render();
   }
   header.addEventListener('pointerdown',e=>start(e,'move'));resize.addEventListener('pointerdown',e=>start(e,'resize'));
   for(const el of [header,resize]){
-   el.addEventListener('pointermove',e=>{if(gesture?.pointer!==e.pointerId||gesture.id!==id)return;const g=gesture,dx=e.clientX-g.x,dy=e.clientY-g.y,b=bounds(),r=g.r;states[id].rect=fitFloatingRect(g.kind==='move'?{...r,x:r.x+dx,y:r.y+dy}:{...r,w:Math.min(b.w-r.x,r.w+dx),h:Math.min(b.h-r.y,r.h+dy)},b,def.min);render();});
-   for(const event of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(event,e=>{if(gesture?.pointer!==e.pointerId||gesture.id!==id)return;const g=gesture;gesture=null;if(event==='pointercancel')states[id]=g.old;render();save();});
+   el.addEventListener('pointermove',e=>{if(gesture?.pointer!==e.pointerId||gesture.id!==id)return;const g=gesture,dx=e.clientX-g.x,dy=e.clientY-g.y;if(!g.moved){if(Math.hypot(dx,dy)<3)return;g.moved=true;states[id].dock='float';states[id].rect=g.r;}const b=bounds(),r=g.r;states[id].rect=fitFloatingRect(g.kind==='move'?{...r,x:r.x+dx,y:r.y+dy}:{...r,w:Math.min(b.w-r.x,r.w+dx),h:Math.min(b.h-r.y,r.h+dy)},b,def.min);render();});
+   for(const event of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(event,e=>{if(gesture?.pointer!==e.pointerId||gesture.id!==id)return;const g=gesture;gesture=null;if(event==='pointercancel')states[id]=g.old;render();if(g.moved||states[id].z!==g.old.z)save();});
   }
   header.addEventListener('keydown',e=>{if(e.target!==header||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)||states[id].max)return;e.preventDefault();e.stopPropagation();const b=bounds(),r=floatingRect(states[id],b,def.min);states[id].dock='float';states[id].rect=fitFloatingRect({...r,x:r.x+(e.key==='ArrowRight'?12:e.key==='ArrowLeft'?-12:0),y:r.y+(e.key==='ArrowDown'?12:e.key==='ArrowUp'?-12:0)},b,def.min);raise(id);render();save();});
  }
@@ -98,7 +98,8 @@ export function createFloatingDesktop(win,{drawer,toolbar}){
    geometry(e.header,{x,y,w:r.w,h:HEADER},z+1);
    geometry(e.node,{x,y:y+HEADER,w:r.w,h:Math.max(1,r.h-HEADER)},z);
    geometry(e.resize,{x:x+r.w-14,y:y+r.h-14,w:14,h:14},z+2);
-   e.dock.value=s.dock;e.max.textContent=s.max?'❐':'□';e.max.title=e.max.getAttribute('aria-label');e.max.setAttribute('aria-pressed',String(s.max));
+   const maxLabel=(s.max?'Restaurar ':'Maximizar ')+DEFS[id].title;
+   e.dock.value=s.dock;e.max.textContent=s.max?'❐':'□';e.max.title=maxLabel;e.max.setAttribute('aria-label',maxLabel);e.max.setAttribute('aria-pressed',String(s.max));
   }
  }
  function refresh(){
