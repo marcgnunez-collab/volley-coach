@@ -11,6 +11,10 @@ export function writeScoutUndo({scoutActive,scoutSet,window,scoutNormalizeLineup
 export function writeScoutPoint(winner,{scoutActive,scoutSet,window,vcEnsureProMatch,scoutV6107SyncOpponentLineup,vcApplyAutoLibero,scoutEnsureRallyStart,scoutCurrentRallySnapshot,scoutClone,scoutV6107NextRotation,scoutNow,scoutElapsed,scoutV20557SelectRecord,vcRotateBase,scoutRotateTeamLineup,scoutArr,scoutResetLiveRally,scoutSetHasWinner,scoutSetsScore,V6107_VERSION,scoutSave}){
   const m=scoutActive(),s=scoutSet(m);
   if(!m||!s||m.status==='finished'||s.finished)return;
+  if(!m.dvImport&&m.scoutSheet){
+    const ids=['p1','p2','p3','p4','p5','p6'].map(p=>Number(m.baseLineup?.ours?.[p]||m.lineup?.ours?.[p])||null).filter(Boolean);
+    if(ids.length!==6||new Set(ids).size!==6){window.alert?.('Confirma primero la alineación inicial de seis jugadores distintos (P1–P6).');window.scoutOpenLineup?.();return;}
+  }
   if(typeof window.scoutV680ValidateBeforePoint==='function'&&!window.scoutV680ValidateBeforePoint(m))return;
   vcEnsureProMatch(m);scoutV6107SyncOpponentLineup(m);vcApplyAutoLibero(m,false);scoutEnsureRallyStart(m);
   const before=m.liveRally.startSnapshot||scoutCurrentRallySnapshot(m),
