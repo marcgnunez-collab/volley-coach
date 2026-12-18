@@ -38,9 +38,12 @@ export function installLineupCourt(win,{make,button,nameOf,numberOf}){
    }
   }
   function assign(s,n,p){
-   if(!n||!p||!p.number||/l[ií]bero/i.test(p.role)||s==='ours'&&[$('v119-lineup-libero')?.value,$('v16027-second-libero')?.value].includes(String(p.id)))return;
-   const other=six.find(i=>+number(s,i)===+p.number);
-   if(other&&other!==n){feedback.textContent='Ese dorsal ya está en P'+other;return;}
+   if(!n){feedback.textContent='Los 6 puestos están ocupados. Arrastra sobre una casilla o pulsa Supr para liberar una.';return;}
+   if(!p||!p.number){feedback.textContent='Asigna un dorsal válido en la lista de jugadores.';return;}
+   if(/l[ií]bero/i.test(p.role)){feedback.textContent='El líbero no puede ocupar P1–P6.';return;}
+   if(s==='ours'&&[$('v119-lineup-libero')?.value,$('v16027-second-libero')?.value].includes(String(p.id))){feedback.textContent='Ese jugador está configurado como líbero.';return;}
+   const other=six.find(i=>s==='ours'?target(s,i).value===String(p.id):+number(s,i)===+p.number);
+   if(other&&other!==n){feedback.textContent='Ese '+(s==='ours'?'jugador':'dorsal')+' ya está en P'+other;return;}
    target(s,n).value=value(s,p);
    if(s==='opponent')$('v119-rival-role-p'+n).value=p.role||'';
    if(/colocador|setter/i.test(p.role))rotation(s).value=String(n);
@@ -98,12 +101,12 @@ export function installLineupCourt(win,{make,button,nameOf,numberOf}){
     field.append(cell);
    }
    const arrows=make('div','','vc-start-arrows');
-   for(const dir of [-1,1])arrows.append(button(dir===1?'↻':'↺',()=>{
+   for(const dir of [-1,1]){const label=dir===1?'Rotar adelante':'Rotar atrás',b=button(dir===1?'↻':'↺',()=>{
     for(const fields of [six.map(i=>target(s,i)),...(s==='opponent'?[six.map(i=>$('v119-rival-role-p'+i))]:[])]){
      const old=fields.map(f=>f.value);fields.forEach((f,i)=>{f.value=old[(i+dir+6)%6];});
     }
     rotation(s).value=String((+rotation(s).value+5-dir)%6+1);win.v119RefreshCentrals?.();paint();
-   }));
+   });b.title=label;b.setAttribute('aria-label',label);arrows.append(b);}
    half.append(field,arrows);cells.append(half);
   }
   cells.append(feedback);
@@ -114,7 +117,12 @@ export function installLineupCourt(win,{make,button,nameOf,numberOf}){
    if(JSON.stringify(m.scoutSheet?.rosters)!==original){win.alert('Vuelve a abrir la alineación. La convocatoria ha cambiado.');return false;}
    const rival=six.map(n=>number('opponent',n)).filter(Boolean).map(Number);
    if(new Set(rival).size!==rival.length){win.alert('Hay dorsales rivales repetidos.');return false;}
-   if(rosters&&six.some(n=>!ours.some(p=>String(p.id)===target('ours',n).value))){win.alert('Revisa los seis jugadores convocados.');return false;}
+   const ownIds=six.map(n=>target('ours',n).value).filter(Boolean);
+   if(ownIds.length!==6||new Set(ownIds).size!==6){win.alert('Asigna seis jugadores distintos en tu alineación inicial (P1–P6).');return false;}
+   if(ownIds.some(id=>/l[ií]bero/i.test(ours.find(p=>String(p.id)===id)?.role||''))){win.alert('Un líbero no puede ocupar P1–P6 en la alineación inicial.');return false;}
+   if(rosters&&ownIds.some(id=>!ours.some(p=>String(p.id)===id))){win.alert('Revisa los seis jugadores convocados.');return false;}
+   const rivalLib=six.find(n=>/l[ií]bero/i.test($('v119-rival-role-p'+n)?.value||''));
+   if(rivalLib){win.alert('El líbero rival no puede ocupar P'+rivalLib+' en la alineación inicial.');return false;}
    return true;
   };
  };
