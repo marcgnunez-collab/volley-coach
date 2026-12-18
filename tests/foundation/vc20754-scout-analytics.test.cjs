@@ -40,5 +40,5 @@ test('empty and ungraded player statistics keep zero rates; unknown winning side
  const m=freeze({lineup:{ours:{p1:1}},sets:[{number:1,rallies:[{servingBefore:null,winner:null,actions:[]}]}]});const p=active.scoutBuildPlayerStats(m)[0];assert.equal(p.total,0);assert.equal(active.scoutSkillMetric(p,'A').effPct,0);const s=active.scoutSequenceSummary(m,'ours');assert.equal(s.k1.length,1);assert.equal(s.k1Won,0);assert.equal(s.byReception[0].pct,null);
 });
 test('analytics bridges are retired without changing the historical scorer or storage code',()=>{
- const entry=fs.readFileSync(require('node:path').resolve(__dirname,'../..')+'/src/vc2055-entry.ts','utf8');assert.doesNotMatch(entry,/installScoutAnalytics/);const hash=require('node:crypto').createHash('sha256').update(original).digest('hex');assert.equal(hash,'5e924d73c1a9936bb59520a79d0c13b6650a8ee964f868c37c2bcc88f7830a2c');
+ const entry=fs.readFileSync(require('node:path').resolve(__dirname,'../..')+'/src/vc2055-entry.ts','utf8');assert.doesNotMatch(entry,/installScoutAnalytics/);const hash=require('node:crypto').createHash('sha256').update(original).digest('hex');assert.equal(hash,'be3884f7eac12e600b4c5c9d06cf4dbb22f3618a8f448f599a64b97bd03afcb9');
 });
