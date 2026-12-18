@@ -1,3 +1,4 @@
+import {DESKTOP_LAYOUTS,resolveDesktopLayout,desktopSplit} from './desktop-layout.mjs';
 import {createScoutingBar} from './scouting-bar.mjs';
 import {createStudioPanelSizing} from './studio-panel-sizing.mjs';
 import {createTrajectoryPanel} from './trajectory-panel.mjs';
@@ -28,7 +29,7 @@ export function installUnifiedStudio(win){
  const d=win.document,$=id=>d.getElementById(id),view=$('scout-match-mode'),drawer=$('v112-video-drawer');
  if(!view||!drawer||drawer.dataset.vc2171Installed)return false;
  drawer.dataset.vc2171Installed='true';
- let layout='dv4',width='standard',scheduled=false,fullRequested=false,zonesOpen=false,changingLayout=false,videoFocus=false;
+ let layout='dv4',selectedLayout='dv4',width='standard',scheduled=false,fullRequested=false,zonesOpen=false,changingLayout=false,videoFocus=false;
  const anchors=new Map();
  const active=()=>view.classList.contains('active')&&drawer.hasAttribute('data-studio-native')&&!drawer.classList.contains('vc1644-theater');
  const make=(tag,text,id)=>{const el=d.createElement(tag);el.textContent=text;if(id)el.id=id;return el;};
@@ -40,10 +41,10 @@ export function installUnifiedStudio(win){
  const sourceDetails=()=>{const settings=$('vc54-video-settings');if(settings){settings.open=true;settings.querySelector('summary')?.focus();}else win.VC_DV_LAYOUT_20241?.setSourceOpen?.(true);};
  const file=btn('Archivo','vc2171-file',()=>{const input=$('v802-local-file');if(input)input.click();else sourceDetails();});
  const camera=btn('Cámara / fuentes','vc2171-camera',sourceDetails);
- const variants=[['dv4','Scouting DV4'],['complete','Vídeo + scout'],['video','Vídeo'],['court','Pista'],['codes','Códigos']];
+ const variants=DESKTOP_LAYOUTS;
  const nativeZoneTab=()=>$('vc212-court-tabs')?.querySelector('button[data-studio-court="zones"]');
  function setLayout(next){
-  zonesOpen=false;videoFocus=false;layout=studioLayout(next);
+  zonesOpen=false;videoFocus=false;const resolved=resolveDesktopLayout(next);selectedLayout=resolved.selected;layout=studioLayout(resolved.native);
   // Selecting a preset may reset the legacy tab, but must never open the
   // on-demand DV4 zone overlay. Explicit legacy court shortcuts still work.
   if(['dv4','court','complete'].includes(layout)&&drawer.dataset.studioCourt==='codes'){
@@ -235,11 +236,11 @@ export function installUnifiedStudio(win){
  function restoreActions(){for(const [el,anchor] of anchors){if(anchor.parentNode){anchor.replaceWith(el);}else el.remove();}anchors.clear();}
  function sync(){const on=active();d.body.classList.toggle('vc2171-unified',on);bar.hidden=!on;panelSizing.sync(on&&layout==='dv4'&&!videoFocus&&!zonesOpen);
   if(!on||layout!=='dv4')barLayout(false);
-  if(!on){sourceMenu.open=false;trajectory.close();restoreActions();drawer.removeAttribute('data-vc2172-zones');drawer.removeAttribute('data-vc2173-focus');return;}
+  if(!on){sourceMenu.open=false;trajectory.close();restoreActions();drawer.removeAttribute('data-vc2172-zones');drawer.removeAttribute('data-vc2173-focus');drawer.removeAttribute('data-vc124-desktop');drawer.style.removeProperty('--vc124-scout-width');return;}
   if(layout!=='dv4'||!zonesOpen)trajectory.close();trajectoryButton.hidden=layout!=='dv4';
-  drawer.dataset.vc2171Layout=layout;drawer.dataset.vc2171Width=width;layoutSelect.value=layout;
+  drawer.dataset.vc2171Layout=layout;drawer.dataset.vc2171Width=width;layoutSelect.value=selectedLayout;drawer.toggleAttribute('data-vc124-desktop',selectedLayout==='desktop');if(selectedLayout==='desktop'){const split=desktopSplit(width)+'%';if(drawer.style.getPropertyValue('--vc124-scout-width')!==split)drawer.style.setProperty('--vc124-scout-width',split);}else drawer.style.removeProperty('--vc124-scout-width');
   drawer.toggleAttribute('data-vc2172-zones',layout==='dv4'&&zonesOpen);drawer.toggleAttribute('data-vc2173-focus',layout==='dv4'&&videoFocus);focusVideo.hidden=layout!=='dv4';focusVideo.setAttribute('aria-pressed',String(videoFocus));const focusLabel=videoFocus?'Restaurar pista':'Ampliar vídeo';if(focusVideo.textContent!==focusLabel)focusVideo.textContent=focusLabel;const zoneLabel=zonesOpen?'Alineaciones':'Zonas';if(zoneToggle.textContent!==zoneLabel)zoneToggle.textContent=zoneLabel;zoneToggle.setAttribute('aria-pressed',String(zonesOpen));fit();
-  for(const b of layouts.querySelectorAll('[data-layout]'))b.setAttribute('aria-pressed',String(b.dataset.layout===layout));
+  for(const b of layouts.querySelectorAll('[data-layout]'))b.setAttribute('aria-pressed',String(b.dataset.layout===selectedLayout));
   const isFull=!!d.fullscreenElement,fullLabel=isFull?'Salir · Esc':'Pantalla completa';if(full.textContent!==fullLabel)full.textContent=fullLabel;full.setAttribute('aria-pressed',String(isFull));
   mountActions();renderControl();fit();
  }

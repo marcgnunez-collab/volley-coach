@@ -76,6 +76,13 @@ test('Chromium: one collapsible source menu reuses native actions and clears sta
   await evaluate(`fixture.native.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))`);
   assert.equal(await evaluate(`!document.getElementById('vc21207-source-menu').open&&document.activeElement.id==='vc21207-source-summary'`),true);
   assert.equal(await evaluate(`fixture.install(window)`),false);
+  await command('Emulation.setDeviceMetricsOverride',{width:1600,height:900,deviceScaleFactor:1,mobile:false});
+  await evaluate(`(()=>{const s=document.getElementById('vc2173-layout-select');s.value='desktop';s.dispatchEvent(new Event('change',{bubbles:true}));return true})()`);
+  assert.equal(await evaluate(`document.getElementById('v112-video-drawer').hasAttribute('data-vc124-desktop')&&document.getElementById('vc2173-layout-select').value==='desktop'`),true);
+  assert.equal(await evaluate(`document.getElementById('test-native-video')===fixture.video&&document.getElementById('v113-video-code')===fixture.input&&fixture.input.value==='7AH#'`),true);
+  assert.match(await evaluate(`getComputedStyle(document.getElementById('v112-video-drawer')).gridTemplateAreas`),/video video video video control/);
+  await evaluate(`(()=>{const s=document.getElementById('vc2173-layout-select');s.value='dv4';s.dispatchEvent(new Event('change',{bubbles:true}));return true})()`);
+  assert.equal(await evaluate(`document.getElementById('v112-video-drawer').hasAttribute('data-vc124-desktop')`),false);
   await evaluate(`fixture.match=null`);
   await until(`document.querySelector('#vc2171-match-head').dataset.unavailable==='true'&&[...document.querySelectorAll('#vc2171-match-commands button')].every(b=>b.disabled)`);
   assert.equal(await evaluate(`document.querySelector('#vc2171-match-head').textContent`),'Sin partido disponible');
@@ -89,3 +96,5 @@ test('Chromium: one collapsible source menu reuses native actions and clears sta
   assert.equal(await evaluate(`document.querySelectorAll('#vc21207-source-menu').length===1&&document.querySelectorAll('#vc217-dvw').length===1&&!document.getElementById('vc21207-source-menu').open`),true);
  }finally{browser?.close();}
 });
+
+test('professional desktop resolves to the same native studio and exposes stable panel identities',async()=>{const {DESKTOP_PANELS,DESKTOP_LAYOUTS,resolveDesktopLayout,desktopSplit}=await import('../../src/features/scouting/workspace/desktop-layout.mjs');assert.deepEqual(resolveDesktopLayout('desktop'),{selected:'desktop',native:'dv4',desktop:true});assert.deepEqual(resolveDesktopLayout('__proto__'),{selected:'dv4',native:'dv4',desktop:false});assert.equal(new Set(DESKTOP_LAYOUTS.map(x=>x[0])).size,DESKTOP_LAYOUTS.length);assert.equal(new Set(Object.values(DESKTOP_PANELS).map(x=>x.selector)).size,4);assert.deepEqual(['compact','standard','wide'].map(desktopSplit),[30,35,42]);assert.ok(Object.isFrozen(DESKTOP_PANELS));assert.match(css,/'video video video video control' 'video video video video history'/);});
