@@ -362,7 +362,7 @@ test('VC1 §§4.2–4.7 · match sheet, roster, lineup, keyboard, historical edi
    jugadoresEquipo.splice(0,jugadoresEquipo.length,...Array.from({length:8},(_,i)=>({id:9001+i,number:i+1,name:'Jugador '+(i+1),position:'Receptor'})));
    window.matchSetupCount=B.getMatches().length;
    v119OpenNewMatch();el('v119-new-opponent').value='Costa Verde';q('[data-sheet=city]').value='Granollers';
-   el('v119-new-serving').value='opponent';q('#v119-new-match-modal .primary').click();return true;
+   el('v119-new-serving').value='ours';q('#v119-new-match-modal .primary').click();return true;
   })()`);
   await until("el('vc-match-colors')?.open");
   assert.equal(await ev("B.getMatches().length===matchSetupCount&&!el('v119-new-match-modal').classList.contains('open')"),true);
@@ -397,9 +397,12 @@ test('VC1 §§4.2–4.7 · match sheet, roster, lineup, keyboard, historical edi
    const serve=el('vc21305-lineup-serve'),mode=el('vc21305-lineup-mode');
    mode.click();const same=serve===el('vc21305-lineup-serve')&&serve.checkVisibility();mode.click();
    for(let i=1;i<=6;i++)q('[data-side="opponent"][data-shirt="'+(i+9)+'"]').click();
-   serve.value='ours';
-   return [notSaved,same,await v119SaveLineup()];
-  })()`),[true,true,true]);
+   // 10.5/ below is rival #10 serving to our #5. Select the rival
+   // in Starting Players, independently of the initial Match Notes value.
+   serve.value='opponent';
+   const saved=await v119SaveLineup(),active=B.getActive(),current=B.getCurrentSet(active);
+   return [notSaved,same,saved,active.servingTeam,active.workflow?.setLineups?.[String(current.number)]?.servingTeam];
+  })()`),[true,true,true,'opponent','opponent']);
   await until("el('vc2171-dual-court')?.querySelectorAll('button').length===12&&!el('v112-video-drawer').hasAttribute('data-vc-start-pending')");
   assert.deepEqual(await ev(`(()=>{
    const input=el('v113-video-code');input.focus();input.value='10.5/ 2#37';input.dispatchEvent(new Event('input',{bubbles:true}));

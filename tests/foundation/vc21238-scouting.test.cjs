@@ -15,6 +15,9 @@ test('§4.7 · only interpret the bare pair with a known server and actual recei
  const {initialPair}=await sequence(),m={servingTeam:'opponent',lineup:{ours:{p1:99},opponent:{p1:'#10 Rival'}}},players=[{id:99,number:5}];
  assert.equal(initialPair('10.5/',m,players),'a10S.5/');
  for(const token of ['*10.5/','10.3/','4.5/','10.5B#'])assert.equal(initialPair(token,m,players),null);
+ // A change of first serve changes which shorthand pair is legal.
+ m.servingTeam='ours';assert.equal(initialPair('10.5/',m,players),null);
+ assert.equal(initialPair('5.10/',m,players),'*5S.10/');
 });
 test('§4.7 · validate the whole line before writing and never replay interrupted registrations',async()=>{
  const {registerSequence}=await sequence();
