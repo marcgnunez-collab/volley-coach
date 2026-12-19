@@ -5,12 +5,13 @@ export function installLineupCourt(win,{make,button,nameOf,numberOf}){
  modal.vcCourt=(m,players)=>{
   const panel=$('vc21305-lineup-roster'),grid=modal.querySelector('.v119-lineup-grid');
   const sides=['ours','opponent'],rosters=m.scoutSheet?.rosters,original=JSON.stringify(rosters);
-  const six=[1,2,3,4,5,6];
+  const six=[1,2,3,4,5,6],set=m.sets?.find(s=>String(s.number)===String(m.currentSet));
+  const initial=!m.dvImport&&!set?.finished&&!Number(set?.scoreUs)&&!Number(set?.scoreOpponent)&&!set?.rallies?.length&&!m.liveRally?.actions?.length;
   const ours=rosters?.ours||players.map(p=>({...p,role:p.role||p.position}));
   const away=rosters?.opponent||win.VC_SCOUT_VIDEO_BRIDGE.rivalTeams?.().find(t=>t.name===m.opponent)?.players||[];
-  const cells=make('div','','vc-start-center'),columns=[],feedback=make('small','','vc-start-feedback');
+  const cells=make('div','','vc-start-center'),columns=[],feedback=make('small','','vc-start-feedback'),setterStatus=make('div','','vc-start-setters');
   panel.classList.add('vc-start');panel.replaceChildren();
-  modal.classList.add('vc-sheet');modal.querySelector('h2').textContent='Alineación inicial · Set '+m.currentSet;
+  modal.classList.add('vc-sheet');modal.querySelector('h2').textContent='Starting Players · Set '+m.currentSet;
   // Keep the original presets and libero controls accessible in their own foldouts.
   for(const [id,title] of [['v136-lineup-presetbar','Plantillas del equipo'],['v16027-dual-setup','Opciones de líberos y centrales']]){
    const node=$(id);if(!node||node.closest('details'))continue;
@@ -36,6 +37,7 @@ export function installLineupCourt(win,{make,button,nameOf,numberOf}){
     const n=six.find(n=>Number(number(b.dataset.side,n))===+b.dataset.shirt);
     b.setAttribute('aria-pressed',String(!!n));b.lastChild.textContent=n?'P'+n:'';
    }
+   setterStatus.textContent='Colocador local · P'+rotation('ours').value+'   |   Colocador rival · P'+rotation('opponent').value;
   }
   function assign(s,n,p){
    if(!n){feedback.textContent='Los 6 puestos están ocupados. Arrastra sobre una casilla o pulsa Supr para liberar una.';return;}
@@ -109,13 +111,17 @@ export function installLineupCourt(win,{make,button,nameOf,numberOf}){
    });b.title=label;b.setAttribute('aria-label',label);arrows.append(b);}
    half.append(field,arrows);cells.append(half);
   }
-  cells.append(feedback);
+  const setup=make('div','','vc-start-setup'),serveLabel=make('label','','vc-start-serve'),serve=make('select');
+  serve.id='vc21305-lineup-serve';serve.setAttribute('aria-label','Equipo que inicia al saque');
+  serve.append(new win.Option('Saque local','ours'),new win.Option('Saque visitante','opponent'));serve.value=m.servingTeam==='opponent'?'opponent':'ours';serve.disabled=!initial;
+  serveLabel.append(make('span','Primer saque'),serve);setup.append(setterStatus,serveLabel);$('vc21305-start-setup')?.remove();setup.id='vc21305-start-setup';panel.before(setup);cells.append(feedback);
   panel.append(columns[0],cells,columns[1]);
   $('vc21305-lineup-tools').querySelector('span').textContent='Selecciona, arrastra o teclea el dorsal. Flechas para moverte. Espacio marca al colocador. Supr libera la casilla.';
   modal.onchange=paint;grid.oninput=paint;paint();
   modal.vcCheck=()=>{
    if(JSON.stringify(m.scoutSheet?.rosters)!==original){win.alert('Vuelve a abrir la alineación. La convocatoria ha cambiado.');return false;}
    const rival=six.map(n=>number('opponent',n)).filter(Boolean).map(Number);
+   if(m.scoutSheet&&initial&&(rival.length!==6||rival.some(n=>!n))){win.alert('Debes asignar exactamente seis jugadores rivales.');return false;}
    if(new Set(rival).size!==rival.length){win.alert('Hay dorsales rivales repetidos.');return false;}
    const ownIds=six.map(n=>target('ours',n).value).filter(Boolean);
    if(ownIds.length!==6||new Set(ownIds).size!==6){win.alert('Asigna seis jugadores distintos en tu alineación inicial (P1–P6).');return false;}
@@ -123,6 +129,7 @@ export function installLineupCourt(win,{make,button,nameOf,numberOf}){
    if(rosters&&ownIds.some(id=>!ours.some(p=>String(p.id)===id))){win.alert('Revisa los seis jugadores convocados.');return false;}
    const rivalLib=six.find(n=>/l[ií]bero/i.test($('v119-rival-role-p'+n)?.value||''));
    if(rivalLib){win.alert('El líbero rival no puede ocupar P'+rivalLib+' en la alineación inicial.');return false;}
+   if(!['ours','opponent'].includes(serve.value)){win.alert('Selecciona el equipo que inicia al saque.');return false;}
    return true;
   };
  };

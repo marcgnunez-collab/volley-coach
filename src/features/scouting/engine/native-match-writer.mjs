@@ -86,6 +86,15 @@ export function saveScoutProLineup(patch,{scoutActive,SCOUT_POS,scoutNormalizeLi
     if(ids.filter(Boolean).length!==6||new Set(ids).size!==6){
       throw new Error('Debes asignar seis jugadores distintos.');
     }
+    const activeSet=scoutSet(m);
+    const initial=activeSet&&!activeSet.finished&&!scoutArr(activeSet.rallies).length&&!Number(activeSet.scoreUs)&&!Number(activeSet.scoreOpponent)&&!scoutArr(m.liveRally?.actions).length;
+    if(m.scoutSheet&&!m.dvImport&&initial){
+      const rivalNumbers=SCOUT_POS.map(p=>Number(String(patch.opponent?.[p]||'').trim().match(/^#?\s*(\d{1,2})(?:\D|$)/)?.[1])||0);
+      if(rivalNumbers.some(n=>!n)||new Set(rivalNumbers).size!==6)throw Error('Debes asignar seis jugadores rivales distintos.');
+      if(ids.some(id=>/l[ií]bero/i.test(vcPlayerRole(id)))||SCOUT_POS.some(p=>/l[ií]bero/i.test(patch.opponentRoles?.[p]||'')))throw Error('El líbero no puede ocupar una posición rotacional.');
+      if(!['ours','opponent'].includes(patch.servingTeam??m.servingTeam))throw Error('Confirma el primer saque.');
+      if(![patch.rotationNo,patch.opponentRotationNo].every(v=>Number.isInteger(Number(v))&&Number(v)>=1&&Number(v)<=6))throw Error('Confirma ambos colocadores.');
+    }
     const libId=Number(patch.liberoId)||null;
     if(libId&&ids.includes(libId))throw new Error('El líbero no puede ocupar una posición rotacional.');
     const mode=['central','phase'].includes(patch.liberoMode)?patch.liberoMode:'single';
@@ -109,6 +118,7 @@ export function saveScoutProLineup(patch,{scoutActive,SCOUT_POS,scoutNormalizeLi
     m.lineupRoles=nextRoles;
     m.rotationNo=Math.min(6,Math.max(1,Number(patch.rotationNo)||1));
     m.opponentRotationNo=Math.min(6,Math.max(1,Number(patch.opponentRotationNo)||1));
+    if(initial&&['ours','opponent'].includes(patch.servingTeam))m.servingTeam=patch.servingTeam;
     m.libero=scoutNormalizeLibero(m.libero);
     m.libero.playerId=libId;
     m.libero.secondPlayerId=mode!=='single'?otherId:null;
@@ -129,11 +139,11 @@ export function saveScoutProLineup(patch,{scoutActive,SCOUT_POS,scoutNormalizeLi
     scoutV6107SyncOpponentLineup(m);
     scoutV690EnsureMatch(m);
     const set=scoutSet(m);
-    if(set&&!scoutArr(set.rallies).length&&!m.workflow?.setLineups?.[String(m.currentSet)]){
+    if(set&&!scoutArr(set.rallies).length&&(!m.workflow?.setLineups?.[String(m.currentSet)]||(m.scoutSheet&&!m.dvImport&&initial))){
       m.workflow.setLineups[String(m.currentSet)]={
         baseLineup:scoutClone(m.baseLineup),lineup:scoutClone(m.lineup),
         lineupRoles:scoutClone(m.lineupRoles),libero:scoutClone(m.libero),
-        rotationNo:m.rotationNo,opponentRotationNo:m.opponentRotationNo,savedAt:scoutNow()
+        rotationNo:m.rotationNo,opponentRotationNo:m.opponentRotationNo,...(m.scoutSheet?{servingTeam:m.servingTeam}:{}),savedAt:scoutNow()
       };
     }
     scoutSave(false);

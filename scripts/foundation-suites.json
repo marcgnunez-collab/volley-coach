@@ -307,5 +307,6 @@
  "vc21304-code-menu.test.cjs",
  "vc21305-lineup-workspace.test.cjs",
  "vc21306-substitution-workspace.test.cjs",
- "vc21251-match-setup.test.cjs"
+ "vc21251-match-setup.test.cjs",
+ "vc21252-match-start-gate.test.cjs"
 ]

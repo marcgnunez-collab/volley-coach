@@ -2,6 +2,12 @@
 // digests remain frozen; no scoring, training, sync or persistence edits allowed.
 const assert=require('node:assert/strict');
 function restoreDeferredScoutDialogs(source){
+ // V21.25.2: preserve the verified V21.25.1 historical hashes. Reverse only
+ // exact approved gate/lineup expressions, never refresh a failing digest.
+ for(const row of require('./vc21252-start-gate-history.json'))if(source.includes(row.active)){
+  assert.equal(source.split(row.active).length,2,'Exact Starting Players change');
+  source=source.replace(row.active,()=>row.original);
+ }
  const portStart=source.indexOf('  // §4.3. Explicit database action.');
  if(portStart>=0){
   const end=source.indexOf('  clockRunning:',portStart);

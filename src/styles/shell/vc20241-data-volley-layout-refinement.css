@@ -1544,3 +1544,12 @@ body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout
 body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout-match-mode #v800-shell[data-vc52-mode=video] #v112-video-drawer#v112-video-drawer[data-studio-native][data-vc25-floating]:not(.vc1644-theater) #vc25-window-rail span{color:#f1ce7b;font-size:11px;white-space:nowrap}
 body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout-match-mode #v800-shell[data-vc52-mode=video] #v112-video-drawer#v112-video-drawer[data-studio-native][data-vc25-floating]:not(.vc1644-theater) #v113-video-code-status{position:absolute!important;inset:auto 6px 33px 6px!important;max-height:20px!important;overflow:auto!important}
 #vc25-window-rail[hidden],.vc25-window-header[hidden],.vc25-window-resize[hidden]{display:none!important}
+
+/* V21.25.2 · Starting Players is the real start gate. */
+body.v11-shell #scout-match-mode #v112-video-drawer[data-vc-start-pending] .v113-video-code-row{opacity:.52!important}
+body.v11-shell #scout-match-mode #v112-video-drawer[data-vc-start-pending] .v113-video-code-row :is(input,button:not(.vc-bar-move):not(.vc-bar-detach)){cursor:not-allowed!important}
+body.v11-shell #scout-match-mode #v112-video-drawer[data-vc-start-pending] #vc-start-lineup{opacity:1!important;cursor:pointer!important;background:#087920!important;color:white!important;border:1px solid #045d18!important;font-weight:700!important}
+#v119-lineup-modal .vc-start-setup{display:grid;gap:4px;padding:5px;background:#d6d9db;border:1px solid #8a929d;color:#142135;font:11px Arial,sans-serif}
+#v119-lineup-modal .vc-start-setters{text-align:center;font-weight:700}
+#v119-lineup-modal .vc-start-serve{display:flex;align-items:center;justify-content:center;gap:6px;margin:0}
+body.v11-shell #v119-lineup-modal .vc-start-serve select{min-height:25px!important;background:white!important;color:#142135!important;border:1px solid #7e8795!important;border-radius:0!important;padding:2px 6px!important}

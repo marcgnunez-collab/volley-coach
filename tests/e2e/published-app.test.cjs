@@ -386,13 +386,21 @@ test('VC1 §§4.2–4.7 · match sheet, roster, lineup, keyboard, historical edi
    return B.getActive().id;
   })()`);
   await until("el('vc-start-lineup')&&B.getActive().scoutSheet.rosters.opponent.length===6");
-  assert.equal(await ev(`(()=>{
+  assert.deepEqual(await ev(`(async()=>{const m=B.getActive(),set=B.getCurrentSet(m),before=[m.liveRally.actions.length,set.scoreUs];
+   el('v113-video-code').value='1S#';el('v113-video-code').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));await v121AwardPoint('ours');
+   return [before,m.liveRally.actions.length,set.scoreUs,el('v112-video-drawer').hasAttribute('data-vc-start-pending')];})()`),[[0,0],0,0,true]);
+  assert.deepEqual(await ev(`(async()=>{
    el('vc-start-lineup').click();
-   for(const side of ['ours','opponent'])for(let i=1;i<=6;i++)
-    q('[data-side="'+side+'"][data-shirt="'+(side==='ours'?i:i+9)+'"]').click();
-   return v119SaveLineup();
-  })()`),true);
-  await until("el('vc2171-dual-court')?.querySelectorAll('button').length===12");
+   for(let i=1;i<=6;i++)q('[data-side="ours"][data-shirt="'+i+'"]').click();
+   await v119SaveLineup();
+   const m=B.getActive(),set=B.getCurrentSet(m),notSaved=!m.workflow?.setLineups?.[String(set.number)];
+   const serve=el('vc21305-lineup-serve'),mode=el('vc21305-lineup-mode');
+   mode.click();const same=serve===el('vc21305-lineup-serve')&&serve.checkVisibility();mode.click();
+   for(let i=1;i<=6;i++)q('[data-side="opponent"][data-shirt="'+(i+9)+'"]').click();
+   serve.value='ours';
+   return [notSaved,same,await v119SaveLineup()];
+  })()`),[true,true,true]);
+  await until("el('vc2171-dual-court')?.querySelectorAll('button').length===12&&!el('v112-video-drawer').hasAttribute('data-vc-start-pending')");
   assert.deepEqual(await ev(`(()=>{
    const input=el('v113-video-code');input.focus();input.value='10.5/ 2#37';input.dispatchEvent(new Event('input',{bubbles:true}));
    input.setSelectionRange(input.value.length,input.value.length);

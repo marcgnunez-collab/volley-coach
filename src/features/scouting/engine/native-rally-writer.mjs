@@ -12,8 +12,8 @@ export function writeScoutPoint(winner,{scoutActive,scoutSet,window,vcEnsureProM
   const m=scoutActive(),s=scoutSet(m);
   if(!m||!s||m.status==='finished'||s.finished)return;
   if(!m.dvImport&&m.scoutSheet){
-    const ids=['p1','p2','p3','p4','p5','p6'].map(p=>Number(m.baseLineup?.ours?.[p]||m.lineup?.ours?.[p])||null).filter(Boolean);
-    if(ids.length!==6||new Set(ids).size!==6){window.alert?.('Confirma primero la alineación inicial de seis jugadores distintos (P1–P6).');window.scoutOpenLineup?.();return;}
+    const gate=window.VC_MATCH_START_GATE_21252?.(m,s);
+    if(!gate?.ready){window.alert?.(gate?.reason||'Confirma Starting Players antes de adjudicar puntos.');window.scoutOpenLineup?.();return false;}
   }
   if(typeof window.scoutV680ValidateBeforePoint==='function'&&!window.scoutV680ValidateBeforePoint(m))return;
   vcEnsureProMatch(m);scoutV6107SyncOpponentLineup(m);vcApplyAutoLibero(m,false);scoutEnsureRallyStart(m);

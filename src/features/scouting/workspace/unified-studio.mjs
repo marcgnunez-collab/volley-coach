@@ -1,3 +1,4 @@
+import {matchStartGate} from './match-start-gate.mjs';
 import {createFloatingDesktop} from './floating-desktop.mjs';
 import {DESKTOP_LAYOUTS,resolveDesktopLayout,desktopSplit} from './desktop-layout.mjs';
 import {createScoutingBar} from './scouting-bar.mjs';
@@ -124,7 +125,7 @@ export function installUnifiedStudio(win){
   const tool=btn(icon,null,()=>action==='save'?run('save'):quickCommand(action));
   tool.title=title;tool.setAttribute('aria-label',title);sideTools.append(tool);
  }
- function teamTools(host,side,snap){
+ function teamTools(host,side,snap,startReady=true){
   const own=side==='ours',prefix=own?'':'a',container=make('div','','');
   container.className='vc-team-tools';
   const sub=btn('C '+(snap.counts?.[side]??0),null,()=>{
@@ -144,7 +145,7 @@ export function installUnifiedStudio(win){
   }
   const time=own?timeoutOwn:timeoutRival;
   for(const [b,t] of [[sub,'Sustituciones'],[time,'Tiempo muerto'],[serve,'Asignar primer saque'],[setter,'Definir colocador'],[left,'Rotar hacia atrás'],[right,'Rotar hacia delante']]){
-   b.title=t+(own?' · Local':' · Visitante');b.setAttribute('aria-label',b.title);b.disabled=!snap.canChange;container.append(b);
+   b.title=t+(own?' · Local':' · Visitante');b.setAttribute('aria-label',b.title);b.disabled=!snap.canChange||!startReady;container.append(b);
   }
   host.prepend(container);
  }
@@ -177,7 +178,7 @@ export function installUnifiedStudio(win){
  });
 
  function clearControl(){
-  barLayout(false);shownSnapshot=null;lastControl='';drawer.removeAttribute('data-vc2171-control-ready');
+  barLayout(false);shownSnapshot=null;lastControl='';if(drawer.dataset.vcStartReason===status.textContent)status.textContent='';drawer.removeAttribute('data-vc2171-control-ready');drawer.removeAttribute('data-vc-start-pending');drawer.removeAttribute('data-vc-start-reason');$('v113-video-code')?.removeAttribute('aria-disabled');
   if(controlHead.dataset.unavailable!=='true'){controlHead.dataset.unavailable='true';controlHead.replaceChildren(make('span','Sin partido disponible'));ownList.replaceChildren();rivalList.replaceChildren();court.replaceChildren();}
   for(const b of commandRail.querySelectorAll('button'))b.disabled=true;
  }
@@ -196,9 +197,12 @@ export function installUnifiedStudio(win){
    const timeouts=matchEventRows(m).filter(e=>String(e.set)===snap.set);const ownTimeouts=timeouts.filter(e=>e.type==='timeout_ours').length,rivalTimeouts=timeouts.filter(e=>e.type==='timeout_opponent').length;
    const identity=JSON.stringify([bridge?.getTeamId?.(),snap.id]);
    if(identity!==courtMatch){inverted=false;horizontal=false;courtMatch=identity;}
-   const flip=inverted!==(Number(snap.set)%2===0);
+   const flip=inverted!==(Number(snap.set)%2===0),start=historical?{ready:true,reason:''}:matchStartGate(m,bridge?.getCurrentSet?.(m));
+   const priorReason=drawer.dataset.vcStartReason;
+   drawer.toggleAttribute('data-vc-start-pending',!start.ready);drawer.dataset.vcStartReason=start.reason||'';
+   const draft=$('v113-video-code');if(draft)draft.setAttribute('aria-disabled',String(!start.ready));
    barLayout(layout==='dv4',flip);
-   const payload=JSON.stringify([sheet?.oursColor,sheet?.opponentColor,snap.counts,horizontal,flip,ownTimeouts,rivalTimeouts,setCounts,snap.id,snap.set,snap.score,snap.serving,snap.rotation,snap.opponentRotation,snap.ours,snap.opponent,snap.closed,snap.canChange,ownName,rivalName,ownRoster,rivalRoster]);
+   const payload=JSON.stringify([sheet?.oursColor,sheet?.opponentColor,snap.counts,horizontal,flip,ownTimeouts,rivalTimeouts,setCounts,snap.id,snap.set,snap.score,snap.serving,snap.rotation,snap.opponentRotation,snap.ours,snap.opponent,snap.closed,snap.canChange,start.ready,start.reason,ownName,rivalName,ownRoster,rivalRoster]);
    if(payload===lastControl){const clockEl=controlHead.querySelector('.vc2171-set small');if(clockEl&&clockEl.textContent!==clock)clockEl.textContent=clock;return;}lastControl=payload;
    const team=(name,side,rotation,score,sets)=>{const h=make('div','','');h.className='vc2171-team-head '+side;h.append(make('strong',name),make('b',score),make('small',`${sets} · P${rotation} · T ${side==='own'?ownTimeouts:rivalTimeouts} · ${snap.serving==='Sin confirmar'?'Saque sin confirmar':snap.serving===(side==='own'?'Propio':'Rival')?'Saque':'Recepción'}`));return h;};
    const parts=snap.score.split(' – '),home=team(ownName,'own',snap.rotation,parts[0]||'—',setCounts[0]),away=team(rivalName,'rival',snap.opponentRotation,parts[1]||'—',setCounts[1]);
@@ -212,17 +216,21 @@ export function installUnifiedStudio(win){
     if(libero)li.dataset.libero='true';const number=make('b',p.number||'—');if(libero)number.textContent+='L';
     const name=make('span',p.name||'—');name.title=p.name||'—';li.append(number,name);if(position)li.append(make('small',position.isLib?'L':position.pos.toUpperCase()));ul.append(li);}if(!list.length)ul.append(make('li','Sin jugadores identificados'));host.append(ul);ul.scrollTop=scroll;};
    roster(ownList,ownRoster,snap.ours,'PLANTILLA PROPIA');roster(rivalList,rivalRoster,snap.opponent,historical?'PLANTILLA RIVAL':'RIVAL EN PISTA');
-   teamTools(ownList,'ours',snap);teamTools(rivalList,'opponent',snap);
-   const half=(rows,side,order,rotation)=>{const h=make('div','');h.className='vc2171-half '+side;for(const pos of order){const r=rows.find(p=>p.pos===pos),team=side==='own'?'ours':'opponent',cell=btn('',null,()=>openPlayer(snap,team,pos));cell.className='vc2171-player';cell.dataset.side=team;cell.dataset.position=pos;cell.disabled=!!historical||!courtChangeKind(snap,snap,team,pos,api()?.canOpenChange);cell.setAttribute('aria-label',`${r?.number||'Sin jugador'} · ${pos.toUpperCase()} · ${r?.isLib?'Gestionar líbero':'Preparar sustitución'}`);cell.dataset.serving=String(pos==='p1'&&snap.serving===(team==='ours'?'Propio':'Rival'));
+   teamTools(ownList,'ours',snap,start.ready);teamTools(rivalList,'opponent',snap,start.ready);
+   const half=(rows,side,order,rotation)=>{const h=make('div','');h.className='vc2171-half '+side;for(const pos of order){const r=rows.find(p=>p.pos===pos),team=side==='own'?'ours':'opponent',cell=btn('',null,()=>openPlayer(snap,team,pos));cell.className='vc2171-player';cell.dataset.side=team;cell.dataset.position=pos;cell.disabled=!start.ready||!!historical||!courtChangeKind(snap,snap,team,pos,api()?.canOpenChange);cell.setAttribute('aria-label',`${r?.number||'Sin jugador'} · ${pos.toUpperCase()} · ${r?.isLib?'Gestionar líbero':'Preparar sustitución'}`);cell.dataset.serving=String(pos==='p1'&&snap.serving===(team==='ours'?'Propio':'Rival'));
    cell.dataset.setter=String(pos==='p'+rotation);cell.dataset.libero=String(!!r?.isLib);cell.title=`${pos.toUpperCase()} · ${r?.name||'Sin asignar'}`;cell.append(make('b',r?.number||'—'),make('small',pos.toUpperCase()));h.append(cell);}return h;};
    const first=horizontal?['p5','p4','p6','p3','p1','p2']:['p1','p6','p5','p2','p3','p4'];
    const draw=(away,order)=>away?half(snap.opponent,'rival',order,snap.opponentRotation):half(snap.ours,'own',order,snap.rotation);
    court.replaceChildren(draw(flip,first),make('div','RED'),draw(!flip,[...first].reverse()));
    court.children[1].className='vc2171-net';
-   if(!snap.ours.some(r=>r.id)&&!historical&&snap.canChange){
-    const start=btn('▦   Alineación','vc-start-lineup',()=>run('lineup'));court.replaceChildren(start);
+   if(!historical&&!snap.closed&&(!start.ready||!snap.ours.some(r=>r.id)&&snap.canChange)){
+    const openStart=btn('▦   Starting Players','vc-start-lineup',()=>run('lineup'));openStart.title=start.reason;court.replaceChildren(openStart);
+    if(!start.ready)status.textContent=start.reason;
+   }else if(priorReason&&status.textContent===priorReason)status.textContent='';
+   for(const b of commandRail.querySelectorAll('button')){
+    if(!start.ready&&b.id!=='vc2171-cmd-lineup'&&b!==eventsButton){b.disabled=true;continue;}
+    if(b===trajectoryButton)b.disabled=!snap.id||snap.closed||!!historical;else if(b===zoneToggle)b.disabled=false;else b.disabled=!snap.id||((snap.closed||!snap.canChange||!!historical)&&b!==eventsButton&&!b.id.endsWith('-control'));
    }
-   for(const b of commandRail.querySelectorAll('button'))if(b===trajectoryButton)b.disabled=!snap.id||snap.closed||!!historical;else if(b===zoneToggle)b.disabled=false;else b.disabled=!snap.id||((snap.closed||!snap.canChange||!!historical)&&b!==eventsButton&&!b.id.endsWith('-control'));
    timeoutOwn.textContent='T '+ownTimeouts;timeoutRival.textContent='T '+rivalTimeouts;
   }catch(_){clearControl();}
  }

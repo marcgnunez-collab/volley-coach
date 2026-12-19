@@ -194,7 +194,8 @@ window.v119SaveLineup=function(){
       liberoMode:dual.mode,secondLiberoId:dual.secondLiberoId,firstCentralId:dual.firstCentralId,secondCentralId:dual.secondCentralId,
       centralIds:[...document.querySelectorAll('#v119-centrals-options input:checked')].map(el=>Number(el.value)),
       rotationNo:Number($('v119-lineup-rotation')?.value)||1,
-      opponentRotationNo:Number($('v119-lineup-rival-rotation')?.value)||1
+      opponentRotationNo:Number($('v119-lineup-rival-rotation')?.value)||1,
+      servingTeam:$('vc21305-lineup-serve')?.disabled?m.servingTeam:($('vc21305-lineup-serve')?.value||m.servingTeam)
     });
     v119CloseLineup();
     try{window.v900Render?.();window.v800Render?.()}catch(_){}

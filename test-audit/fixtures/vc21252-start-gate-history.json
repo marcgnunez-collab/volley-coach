@@ -1,0 +1,26 @@
+[
+  {
+    "active": "if(!m.dvImport&&m.scoutSheet){const gate=window.VC_MATCH_START_GATE_21252?.(m,s);if(!gate?.ready){alert(gate?.reason||'Confirma Starting Players antes de registrar códigos.');return false}}",
+    "original": "if(!m.dvImport&&m.scoutSheet){const ids=['p1','p2','p3','p4','p5','p6'].map(p=>Number(m.baseLineup?.ours?.[p]||m.lineup?.ours?.[p])||null).filter(Boolean);if(ids.length!==6||new Set(ids).size!==6){alert('Confirma la alineación inicial de seis jugadores distintos (P1–P6) antes de registrar códigos.');return false}}"
+  },
+  {
+    "active": "  if(!m.dvImport&&m.scoutSheet){\n    const gate=window.VC_MATCH_START_GATE_21252?.(m,s);\n    if(!gate?.ready){window.alert?.(gate?.reason||'Confirma Starting Players antes de adjudicar puntos.');window.scoutOpenLineup?.();return false;}\n  }\n",
+    "original": "  if(!m.dvImport&&m.scoutSheet){\n    const ids=['p1','p2','p3','p4','p5','p6'].map(p=>Number(m.baseLineup?.ours?.[p]||m.lineup?.ours?.[p])||null).filter(Boolean);\n    if(ids.length!==6||new Set(ids).size!==6){window.alert?.('Confirma primero la alineación inicial de seis jugadores distintos (P1–P6).');window.scoutOpenLineup?.();return;}\n  }\n"
+  },
+  {
+    "active": "    const activeSet=scoutSet(m);\n    const initial=activeSet&&!activeSet.finished&&!scoutArr(activeSet.rallies).length&&!Number(activeSet.scoreUs)&&!Number(activeSet.scoreOpponent)&&!scoutArr(m.liveRally?.actions).length;\n    if(m.scoutSheet&&!m.dvImport&&initial){\n      const rivalNumbers=SCOUT_POS.map(p=>Number(String(patch.opponent?.[p]||'').trim().match(/^#?\\s*(\\d{1,2})(?:\\D|$)/)?.[1])||0);\n      if(rivalNumbers.some(n=>!n)||new Set(rivalNumbers).size!==6)throw Error('Debes asignar seis jugadores rivales distintos.');\n      if(ids.some(id=>/l[ií]bero/i.test(vcPlayerRole(id)))||SCOUT_POS.some(p=>/l[ií]bero/i.test(patch.opponentRoles?.[p]||'')))throw Error('El líbero no puede ocupar una posición rotacional.');\n      if(!['ours','opponent'].includes(patch.servingTeam??m.servingTeam))throw Error('Confirma el primer saque.');\n      if(![patch.rotationNo,patch.opponentRotationNo].every(v=>Number.isInteger(Number(v))&&Number(v)>=1&&Number(v)<=6))throw Error('Confirma ambos colocadores.');\n    }\n",
+    "original": ""
+  },
+  {
+    "active": "    if(initial&&['ours','opponent'].includes(patch.servingTeam))m.servingTeam=patch.servingTeam;\n    m.libero=scoutNormalizeLibero(m.libero);",
+    "original": "    m.libero=scoutNormalizeLibero(m.libero);"
+  },
+  {
+    "active": "if(set&&!scoutArr(set.rallies).length&&(!m.workflow?.setLineups?.[String(m.currentSet)]||(m.scoutSheet&&!m.dvImport&&initial)))",
+    "original": "if(set&&!scoutArr(set.rallies).length&&!m.workflow?.setLineups?.[String(m.currentSet)])"
+  },
+  {
+    "active": "...(m.scoutSheet?{servingTeam:m.servingTeam}:{}),savedAt:scoutNow()",
+    "original": "savedAt:scoutNow()"
+  }
+]

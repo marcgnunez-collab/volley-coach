@@ -2,6 +2,7 @@ import {installFormulaPanel} from './features/analytics/formula-profiles/formula
 /** Vite-only metadata entry. The classic script order and data flows are intact. */
 import {buildIdentity} from './vc2054-build-contract';
 import {installProConsole} from './features/scouting/workspace/pro-console.mjs';
+import {matchStartGate} from './features/scouting/workspace/match-start-gate.mjs';
 import {installUnifiedStudio} from './features/scouting/workspace/unified-studio.mjs';
 
 import {installPreciseCourt} from './features/scouting/workspace/precise-court-panel.mjs';
@@ -11,6 +12,8 @@ const identity=buildIdentity(import.meta.env.PROD?'vite-production':'vite-develo
 // A DOM metadata marker allows the build to be distinguished from the
 // compatible source deployment without touching scoring, scouting or storage.
 if(typeof document!=='undefined'){
+ // Expose the same pure gate to the canonical classic mutation writers.
+ Object.assign(window,{VC_MATCH_START_GATE_21252:matchStartGate});
  const marker=document.createElement('meta');
  marker.name='vc-build-identity';
  marker.content=`${identity.version}:${identity.environment}`;
