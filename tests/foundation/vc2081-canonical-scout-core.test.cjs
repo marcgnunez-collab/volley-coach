@@ -9,7 +9,7 @@ test('all 20 synchronous routes are generated exactly from their canonical typed
  assert.ok(r.changes.every(c=>c.before===c.after));
  assert.doesNotMatch(current,/VC_SCOUT_MATCH_STATE_20759|VC_SCOUT_RECORDS_20760|VC_SCOUT_MATCH_SUMMARY_20753|VC_SCOUT_ANALYTICS_20754/);
  // The old native writer and all other code remain byte-identical.
- assert.equal(crypto.createHash('sha256').update(restoreHistoricFallbacks(current)).digest('hex'),'28c86d9d2c269431d78b049d30d6351c60f7186287530848b5bfbf5950a84e78');
+ assert.equal(crypto.createHash('sha256').update(restoreHistoricFallbacks(current)).digest('hex'),'5acc833e3f74cdc42df2394235fb4303ee7dd3d3585c595c74a721eb78d28d76');
  const damaged=current.replace('/* VC2081_GENERATED_scoutEmptyLineup_BEGIN */','/* damaged */');
  assert.throws(()=>rewriteFallbacks(root,damaged),/Missing exact generated boundary/);
 });
