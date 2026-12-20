@@ -1,3 +1,4 @@
+import {matchManagementAvailability} from './match-control-summary.mjs';
 import {matchStartGate} from './match-start-gate.mjs';
 import {createFloatingDesktop} from './floating-desktop.mjs';
 import {DESKTOP_LAYOUTS,resolveDesktopLayout,desktopSplit} from './desktop-layout.mjs';
@@ -90,7 +91,7 @@ export function installUnifiedStudio(win){
  let shownSnapshot=null,quickGuard=null;
  // Keep the new shortcut confirmation tied to the match/lineup that was shown.
  const snapshotKey=s=>s?JSON.stringify([win.VC_SCOUT_VIDEO_BRIDGE?.getTeamId?.(),s.id,s.set,s.score,s.rotation,s.opponentRotation,s.serving,s.canChange,s.ours,s.opponent,s.counts]):'';
- function armGuard(modalId,snap){const modal=$(modalId);if(!modal?.classList.contains('open'))return false;quickGuard={modalId,key:snapshotKey(snap)};return true;}
+ function armGuard(modalId,snap){const modal=$(modalId);if(!modal?.classList.contains('open'))return false;/* The native substitution session refreshes after each confirmed change. */if(modalId==='v120-changes-modal'){quickGuard=null;return true;}quickGuard={modalId,key:snapshotKey(snap)};return true;}
  function guardQuickWrite(e){if(!quickGuard)return;const modal=$(quickGuard.modalId);if(!modal?.classList.contains('open')){quickGuard=null;return;}
   const target=e.target?.closest?.('button,input');if(!target||!modal.contains(target))return;
   const isWrite=e.type==='change'?target.id==='v120-libero-auto':target.matches('#v120-register-change,button[onclick="v120SaveEvent()"],button[onclick="v120LiberoEnter()"],button[onclick="v120LiberoExit()"]');if(!isWrite)return;
@@ -111,6 +112,7 @@ export function installUnifiedStudio(win){
  }
 
  for(const [caption,action] of [['Alineación','lineup'],['Cambios / líberos','changes'],['Rotaciones','rotation'],['Tiempos / eventos','event'],['Control completo','control']]){const b=btn(caption,'vc2171-cmd-'+action,()=>run(action));commandRail.append(b);}
+  let managementIndex=0;for(const [caption,action] of [['Cerrar set','finishset'],['Siguiente set','newset'],['Resultado','result']]){const b=btn(caption,'vc25-cmd-'+action,()=>{const {m}=current(),set=win.VC_SCOUT_VIDEO_BRIDGE?.getCurrentSet?.(m),ready=matchStartGate(m,set).ready;if(matchManagementAvailability(m,set,ready)[action])run(action);});b.dataset.vc25Management=action;commandRail.insertBefore(b,commandRail.children[managementIndex++]||null);}
  const trajectory=createTrajectoryPanel(win,{current,active:()=>active()&&layout==='dv4'&&zonesOpen});
  const zoneToggle=btn('Zonas','vc2172-zones',()=>setZones(!zonesOpen));commandRail.append(zoneToggle);
  const trajectoryButton=btn('Trayectoria','vc2176-open',()=>{if(layout!=='dv4')return;if(trajectory.isOpen()){trajectory.close();return;}setZones(true);if(!trajectory.open())status.textContent='Selector de zonas no disponible. Reintenta.';});commandRail.append(trajectoryButton);
@@ -205,7 +207,7 @@ export function installUnifiedStudio(win){
    drawer.toggleAttribute('data-vc-start-pending',!start.ready);drawer.dataset.vcStartReason=start.reason||'';
    const draft=$('v113-video-code');if(draft)draft.setAttribute('aria-disabled',String(!start.ready));
    barLayout(layout==='dv4',flip);
-   const payload=JSON.stringify([sheet?.oursColor,sheet?.opponentColor,snap.counts,horizontal,flip,ownTimeouts,rivalTimeouts,setCounts,snap.id,snap.set,snap.score,snap.serving,snap.rotation,snap.opponentRotation,snap.ours,snap.opponent,snap.closed,snap.canChange,start.ready,start.reason,ownName,rivalName,ownRoster,rivalRoster]);
+   const payload=JSON.stringify([sheet?.oursColor,sheet?.opponentColor,snap.counts,horizontal,flip,ownTimeouts,rivalTimeouts,setCounts,snap.id,snap.set,snap.score,snap.serving,snap.rotation,snap.opponentRotation,snap.ours,snap.opponent,snap.closed,snap.canChange,snap.pending,m.status,m.resultComplete,start.ready,start.reason,ownName,rivalName,ownRoster,rivalRoster]);
    if(payload===lastControl){const clockEl=controlHead.querySelector('.vc2171-set small');if(clockEl&&clockEl.textContent!==clock)clockEl.textContent=clock;return;}lastControl=payload;
    const team=(name,side,rotation,score,sets)=>{const h=make('div','','');h.className='vc2171-team-head '+side;h.append(make('strong',name),make('b',score),make('small',`${sets} · P${rotation} · T ${side==='own'?ownTimeouts:rivalTimeouts} · ${snap.serving==='Sin confirmar'?'Saque sin confirmar':snap.serving===(side==='own'?'Propio':'Rival')?'Saque':'Recepción'}`));return h;};
    const parts=snap.score.split(' – '),home=team(ownName,'own',snap.rotation,parts[0]||'—',setCounts[0]),away=team(rivalName,'rival',snap.opponentRotation,parts[1]||'—',setCounts[1]);
@@ -230,7 +232,9 @@ export function installUnifiedStudio(win){
     const openStart=btn('▦   Starting Players','vc-start-lineup',()=>run('lineup'));openStart.title=start.reason;court.replaceChildren(openStart);
     if(!start.ready)status.textContent=start.reason;
    }else if(priorReason&&status.textContent===priorReason)status.textContent='';
+   const availability=matchManagementAvailability(m,bridge?.getCurrentSet?.(m),start.ready);
    for(const b of commandRail.querySelectorAll('button')){
+    if(b.dataset.vc25Management){b.disabled=!availability[b.dataset.vc25Management];continue;}
     if(!start.ready&&b.id!=='vc2171-cmd-lineup'&&b!==eventsButton){b.disabled=true;continue;}
     if(b===trajectoryButton)b.disabled=!snap.id||snap.closed||!!historical;else if(b===zoneToggle)b.disabled=false;else b.disabled=!snap.id||((snap.closed||!snap.canChange||!!historical)&&b!==eventsButton&&!b.id.endsWith('-control'));
    }

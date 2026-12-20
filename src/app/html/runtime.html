@@ -1,7 +1,7 @@
 <!-- V20.7.6 · Seven immutable exercise catalogs load in the same synchronous slot before the native core. -->
 <script id="vc2076-training-catalog-data" src="./vc2076-training-catalog-data.js?v=20.7.6" data-vc-module="true"></script>
 <script id="vc20101-training-menu" src="./vc20101-training-menu.js?v=20.10.3" data-vc-module="true"></script>
-<script id="core-training-v150-monolithic" src="./002-core-training-v150-monolithic.js?v=20.7.6&amp;rev=21.25.4" data-vc-module="true"></script>
+<script id="core-training-v150-monolithic" src="./002-core-training-v150-monolithic.js?v=20.7.6&amp;rev=21.25.5" data-vc-module="true"></script>
 
 
 <script id="players-pro-v2-script" src="./003-players-pro-v2-script.js?v=16.0.2.1" data-vc-module="true"></script>
@@ -39,7 +39,7 @@
 
 <script id="vc59-pwa-update-guard" src="./inline-v20746-08-vc59-pwa-update-guard.js?v=20.7.46"></script>
 \n<script id="planning-match-v5112-script" src="./inline-v20746-09-planning-match-v5112-script.js?v=20.7.46"></script>\n
-<script id="v5115-pdf-rosters-script" src="./011-v5115-pdf-rosters-script.js?v=16.0.2.1&amp;rev=21.25.4" data-vc-module="true"></script>
+<script id="v5115-pdf-rosters-script" src="./011-v5115-pdf-rosters-script.js?v=16.0.2.1&amp;rev=21.25.5" data-vc-module="true"></script>
 
 
 <script id="v5116-pdf-summary-patch" src="./012-v5116-pdf-summary-patch.js?v=19.1.0" data-vc-module="true"></script>
@@ -150,7 +150,7 @@
 <div id="scout-export-status" class="scout-export-status hidden">Preparando archivo…</div>
 
 <script id="vc2095-scout-workspace" src="./vc2095-scout-workspace.js?v=20.9.5" data-vc-module="true"></script>
-<script id="core-scouting-v150-monolithic" src="./021-core-scouting-v150-monolithic.js?v=20.7.0&amp;rev=21.25.4" data-vc-module="true"></script>
+<script id="core-scouting-v150-monolithic" src="./021-core-scouting-v150-monolithic.js?v=20.7.0&amp;rev=21.25.5" data-vc-module="true"></script>
 
 
 
@@ -680,7 +680,7 @@
 
 <div id="v120-changes-modal" class="v120-modal" onclick="if(event.target===this)v120CloseChanges()">
   <div class="v120-modal-card">
-    <div class="v120-modal-head"><div><span class="pro-kicker">GESTIÓN DE PISTA · SCOUTING PRO</span><h2>Cambios y líbero</h2><p>Registra sustituciones y controla el líbero directamente sobre el estado actual del partido.</p></div><button class="close" onclick="v120CloseChanges()">Cerrar ×</button></div>
+    <div class="v120-modal-head"><div><h2>Cambios y líbero</h2><p>Registra sustituciones y controla el líbero directamente sobre el estado actual del partido.</p></div><button class="close" onclick="v120CloseChanges()">Cerrar ×</button></div>
     <div id="v120-change-context" class="v120-context"></div>
     <div class="v120-modal-body">
       <div class="v120-tabbar"><button id="v120-change-tab-sub" class="active" onclick="v120ChangeTab('sub')">Sustitución</button><button id="v120-change-tab-lib" onclick="v120ChangeTab('lib')">Líbero</button></div>
@@ -712,8 +712,8 @@
 
 <div id="v120-event-modal" class="v120-modal" onclick="if(event.target===this)v120CloseEvent()">
   <div class="v120-modal-card compact">
-    <div class="v120-modal-head"><div><span class="pro-kicker">EVENTO · SCOUTING PRO</span><h2>Registrar evento</h2><p>Queda vinculado al marcador, rotaciones y tiempo de vídeo cuando esté disponible.</p></div><button class="close" onclick="v120CloseEvent()">Cerrar ×</button></div>
-    <div id="v120-event-context" class="v120-context"></div>
+    <div class="v120-modal-head"><div><h2 id="v120-event-title">Registrar evento</h2><p>Queda vinculado al marcador, rotaciones y tiempo de vídeo cuando esté disponible.</p></div><button class="close" onclick="v120CloseEvent()">Cerrar ×</button></div>
+    <div id="v120-event-context" class="v120-context"></div><p id="v120-event-summary" class="vc25-admin-summary" hidden></p>
     <div class="v120-modal-body">
       <div class="v120-event-types" id="v120-event-types">
         <button data-type="timeout_ours" onclick="v120PickEvent(this)">Tiempo nuestro<small>Timeout</small></button><button data-type="timeout_opponent" onclick="v120PickEvent(this)">Tiempo rival<small>Timeout</small></button><button data-type="challenge_ours" onclick="v120PickEvent(this)">Challenge nuestro<small>Revisión</small></button><button data-type="challenge_opponent" onclick="v120PickEvent(this)">Challenge rival<small>Revisión</small></button><button data-type="card" onclick="v120PickEvent(this)">Tarjeta<small>Sanción</small></button><button data-type="injury" onclick="v120PickEvent(this)">Lesión<small>Atención</small></button><button data-type="interruption" onclick="v120PickEvent(this)">Interrupción<small>Partido</small></button><button data-type="note" class="active" onclick="v120PickEvent(this)">Nota táctica<small>Staff</small></button>
@@ -722,29 +722,29 @@
       <div class="v120-form-grid"><label><span>Equipo / jugador</span><input id="v120-event-subject" placeholder="Opcional · #7 Marc"></label><label><span>Categoría</span><select id="v120-event-category"><option>Táctica</option><option>Rotación</option><option>Bloqueo</option><option>Recepción</option><option>Ataque</option><option>Rival</option><option>Arbitraje</option></select></label><label class="wide"><span>Nota</span><textarea id="v120-event-note" placeholder="Qué ha ocurrido o qué quiere recordar el staff"></textarea></label></div>
       <div class="v120-history"><h4>EVENTOS RECIENTES</h4><div id="v120-event-history" class="v120-history-list"></div></div>
     </div>
-    <div class="v120-modal-foot"><button onclick="v120CloseEvent()">Cancelar</button><button class="primary" onclick="v120SaveEvent()">Guardar evento</button></div>
+    <div class="v120-modal-foot"><button onclick="v120CloseEvent()">Cancelar</button><button id="v120-event-save" class="primary" onclick="v120SaveEvent()">Guardar evento</button></div>
   </div>
 </div>
 
 <div id="v120-finish-set-modal" class="v120-modal" onclick="if(event.target===this)v120CloseFinishSet()">
   <div class="v120-modal-card compact">
-    <div class="v120-modal-head"><div><span class="pro-kicker">SET · SCOUTING PRO</span><h2 id="v120-finish-title">Finalizar set</h2><p>Cierra el marcador sin crear acciones ni rallies ficticios.</p></div><button class="close" onclick="v120CloseFinishSet()">Cerrar ×</button></div>
+    <div class="v120-modal-head"><div><h2 id="v120-finish-title">Finalizar set</h2><p>Cierra el marcador sin crear acciones ni rallies ficticios.</p></div><button class="close" onclick="v120CloseFinishSet()">Cerrar ×</button></div>
     <div id="v120-finish-context" class="v120-context"></div>
-    <div class="v120-modal-body"><div id="v120-finish-warning" class="v120-notice"></div><div class="v120-score-grid"><label><span id="v120-finish-us-label">Nuestro equipo</span><input id="v120-finish-us" type="number" min="0" max="99"></label><div class="sep">–</div><label><span id="v120-finish-op-label">Rival</span><input id="v120-finish-op" type="number" min="0" max="99"></label></div><div id="v120-finish-set-list" class="v120-set-list"></div><div class="v120-notice"><strong>Se conserva la trazabilidad.</strong> Las estadísticas continuarán usando únicamente rallies y acciones realmente registrados.</div></div>
+    <div class="v120-modal-body"><div id="v120-finish-warning" class="v120-notice"></div><div class="v120-score-grid"><label><span id="v120-finish-us-label">Nuestro equipo</span><input id="v120-finish-us" type="number" min="0" max="99"></label><div class="sep">–</div><label><span id="v120-finish-op-label">Rival</span><input id="v120-finish-op" type="number" min="0" max="99"></label></div><label class="vc25-duration"><span>Duración oficial (min, opcional)</span><input id="v120-finish-duration" type="number" min="0" max="240" step="1"><small>Vacío: usar el tiempo observado del set.</small></label><div id="v120-finish-set-list" class="v120-set-list"></div><div class="v120-notice"><strong>Se conserva la trazabilidad.</strong> Las estadísticas continuarán usando únicamente rallies y acciones realmente registrados.</div></div>
     <div class="v120-modal-foot"><button onclick="v120CloseFinishSet()">Cancelar</button><button class="success" onclick="v120FinishSet()">Finalizar set</button></div>
   </div>
 </div>
 
 <div id="v120-result-modal" class="v120-modal" onclick="if(event.target===this)v120CloseFinalResult()">
   <div class="v120-modal-card compact">
-    <div class="v120-modal-head"><div><span class="pro-kicker">CIERRE DE PARTIDO · SCOUTING PRO</span><h2 id="v120-result-title">Resultado final</h2><p>El resultado oficial y las estadísticas técnicas permanecen separados.</p></div><button class="close" onclick="v120CloseFinalResult()">Cerrar ×</button></div>
+    <div class="v120-modal-head"><div><h2 id="v120-result-title">Resultado final</h2><p>El resultado oficial y las estadísticas técnicas permanecen separados.</p></div><button class="close" onclick="v120CloseFinalResult()">Cerrar ×</button></div>
     <div id="v120-result-context" class="v120-context"></div>
     <div class="v120-modal-body"><div id="v120-result-recorded" class="v120-notice"></div><div class="v120-score-grid"><label><span id="v120-result-us-label">Nuestro equipo</span><input id="v120-result-us" type="number" min="0" max="5"></label><div class="sep">–</div><label><span id="v120-result-op-label">Rival</span><input id="v120-result-op" type="number" min="0" max="5"></label></div><div id="v120-result-set-list" class="v120-set-list"></div><div class="v120-notice"><strong>Finalizar no inventa datos.</strong> El resultado se utilizará en resumen, análisis, PDF y competición; los porcentajes seguirán saliendo del scouting real.</div></div>
     <div class="v120-modal-foot"><button onclick="v120CloseFinalResult()">Cancelar</button><button onclick="v120SaveFinalResult(false)">Guardar resultado</button><button class="success" onclick="v120SaveFinalResult(true)">Finalizar → Análisis</button></div>
   </div>
 </div>
 
-<script id="v120-native-management-script" src="./070-v120-native-management-script.js?v=16.0.2.8&amp;rev=21.23.6" data-vc-module="true"></script>
+<script id="v120-native-management-script" src="./070-v120-native-management-script.js?v=16.0.2.8&amp;rev=21.25.5" data-vc-module="true"></script>
 
 
 
@@ -1011,7 +1011,7 @@
 <!-- V19.3.10: Six professional analysis workspaces, original application data and tools -->
 <link rel="stylesheet" href="./vc19311-professional-screens.css?v=19.3.11">
 <link rel="stylesheet" href="./inline-styles-05.css?v=20.7.37">
-<link rel="stylesheet" href="./vc19312-video-scoreboard.css?v=19.3.12"><script id="vc19312-video-scoreboard" src="./193-vc19312-video-scoreboard.js?v=19.3.14&amp;rev=21.25.4" defer data-vc-module="true"></script>
+<link rel="stylesheet" href="./vc19312-video-scoreboard.css?v=19.3.12"><script id="vc19312-video-scoreboard" src="./193-vc19312-video-scoreboard.js?v=19.3.14&amp;rev=21.25.5" defer data-vc-module="true"></script>
 <link rel="stylesheet" href="./vc193131-scout-scoreboard-pro.css?v=19.3.13.1">
 <link rel="stylesheet" href="./vc2071-video-editor-unified.css?v=20.7.1">
 <link rel="stylesheet" href="./vc19316-smart-scouting.css?v=19.3.16">
@@ -1054,8 +1054,8 @@
 <script id="vc2023-professional-scouting-workspace" src="./215-vc2023-professional-scouting-workspace.js?v=20.2.4&amp;rev=21.23.9" defer data-vc-module="true"></script>
 
 <!-- V20.2.4.1 · Left navigation collapse and video-first professional scouting layout -->
-<link rel="stylesheet" href="./vc20241-data-volley-layout-refinement.css?v=20.7.2&amp;rev=21.25.4">
-<script id="vc20241-data-volley-layout" src="./216-vc20241-data-volley-layout-refinement.js?v=20.7.2&amp;rev=21.25.4" defer data-vc-module="true"></script>
+<link rel="stylesheet" href="./vc20241-data-volley-layout-refinement.css?v=20.7.2&amp;rev=21.25.5">
+<script id="vc20241-data-volley-layout" src="./216-vc20241-data-volley-layout-refinement.js?v=20.7.2&amp;rev=21.25.5" defer data-vc-module="true"></script>
 
 <!-- V20.2.5 · Rally Review Pro: floating review, native editor, verified video timecodes. -->
 <link rel="stylesheet" href="./vc2025-rally-review-pro.css?v=20.2.5">

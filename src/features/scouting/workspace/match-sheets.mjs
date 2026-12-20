@@ -1,3 +1,4 @@
+import {observedSetDuration,observedPartials} from './match-control-summary.mjs';
 import {installLineupCourt} from './starting-court.mjs';
 import {createMatchColorStage} from './match-setup-colors.mjs';
 import {validateMatchRoster} from './match-setup-validation.mjs';
@@ -78,7 +79,8 @@ export function installMatchSheets(win){
    const n=Number(inp.dataset.sheet.at(-1)),set=m?.sets?.find(s=>+s.number===n);
    if(inp.type==='checkbox')inp.checked=n===5;
    else if(inp.dataset.sheet.startsWith('result'))inp.value=set?set.scoreUs+'–'+set.scoreOpponent:'';
-   else if(inp.dataset.sheet.startsWith('duration')){const ms=Date.parse(set?.endedAt)-Date.parse(set?.startedAt);inp.value=ms>=0?Math.round(ms/60000):'';}
+   else if(inp.dataset.sheet.startsWith('duration'))inp.value=observedSetDuration(set)??'';
+   else if(inp.dataset.sheet.startsWith('partial'))inp.value=observedPartials(set).map(s=>s.us+'–'+s.opponent).join(' / ');
    else inp.value='';
   }};
   get(manual,'manual').onchange=auto;

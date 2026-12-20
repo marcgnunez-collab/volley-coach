@@ -17,7 +17,7 @@
   ],
   "replacements": [
     {
-      "active": "070-v120-native-management-script.js?v=16.0.2.8&amp;rev=21.23.6",
+      "active": "070-v120-native-management-script.js?v=16.0.2.8&amp;rev=21.25.5",
       "original": "070-v120-native-management-script.js?v=16.0.2.8",
       "count": 1
     },
@@ -80,8 +80,16 @@
     "<p>En la consola: escribe E con dorsal y valoración, elige K y pulsa Aplicar K. La llamada táctica no es la fase del juego. K1+3A admite colocador único tras recepción, defensa o freeball. K aislada sin valoración requiere un valor predeterminado configurado. No genera puntos ni duplica E.</p>"
   ],
   "studioReplacements": [
-    {"active": "        <select id=\"live-delay-camera\"><option value=\"\">Cámara predeterminada</option></select>\n        <button type=\"button\" class=\"ghost\" id=\"live-delay-camera-refresh\">Actualizar cámaras</button>\n        <small id=\"live-delay-camera-note\" role=\"status\">Selecciona la cámara antes de iniciar. Para cambiarla, finaliza REC y detén la captura.</small>", "original": "        <select id=\"live-delay-camera\"></select>", "count": 1},
-    {"active": "        <div><small>Resolución LIVE decodificada</small><b id=\"live-delay-pro-live-size\">—</b></div>\n        <div><small>Resolución Delay decodificada</small><b id=\"live-delay-pro-delay-size\">—</b></div>\n        <div><small>FPS LIVE (estimados)</small><b id=\"live-delay-pro-live-fps\">—</b></div>\n        <div><small>Caudal de fragmentos Delay</small><b id=\"live-delay-pro-throughput\">—</b></div>\n        <div><small>Fotogramas perdidos Delay (%)</small><b id=\"live-delay-pro-drop-rate\">—</b></div>\n", "original": "", "count": 1},
+    {
+      "active": "        <select id=\"live-delay-camera\"><option value=\"\">Cámara predeterminada</option></select>\n        <button type=\"button\" class=\"ghost\" id=\"live-delay-camera-refresh\">Actualizar cámaras</button>\n        <small id=\"live-delay-camera-note\" role=\"status\">Selecciona la cámara antes de iniciar. Para cambiarla, finaliza REC y detén la captura.</small>",
+      "original": "        <select id=\"live-delay-camera\"></select>",
+      "count": 1
+    },
+    {
+      "active": "        <div><small>Resolución LIVE decodificada</small><b id=\"live-delay-pro-live-size\">—</b></div>\n        <div><small>Resolución Delay decodificada</small><b id=\"live-delay-pro-delay-size\">—</b></div>\n        <div><small>FPS LIVE (estimados)</small><b id=\"live-delay-pro-live-fps\">—</b></div>\n        <div><small>Caudal de fragmentos Delay</small><b id=\"live-delay-pro-throughput\">—</b></div>\n        <div><small>Fotogramas perdidos Delay (%)</small><b id=\"live-delay-pro-drop-rate\">—</b></div>\n",
+      "original": "",
+      "count": 1
+    },
     {
       "active": "        <div><small>SCOUTING</small><h3>Registra el partido</h3><p>Scouting Studio: partido, vídeo, rotaciones y codificación Data Volley.</p></div>\n",
       "original": "        <div><small>SCOUTING</small><h3>Registra el partido</h3><p>Scouting Pro, Modo Partido, rotaciones y codificación DataVolley.</p></div>\n",
@@ -130,6 +138,46 @@
     {
       "active": "      <span>DATA SHEET</span><h3>Match Report</h3>\n      <p>Hoja oficial, FIVB P2, Play by Play, secuencias y composición de impresión.</p>\n      <button class=\"ghost\" onclick=\"scoutOpenMatchReport()\">Abrir Match Report</button>\n",
       "original": "      <span>DATA SHEET</span><h3>PDF hoja oficial</h3>\n      <p>Formato compacto con rendimiento individual y resumen estadístico del partido.</p>\n      <button class=\"ghost\" onclick=\"return scoutV752ExportOfficialPDF()\">Generar hoja oficial</button>\n",
+      "count": 1
+    },
+    {
+      "active": "<h2 id=\"v120-event-title\">Registrar evento</h2>",
+      "original": "<h2>Registrar evento</h2>",
+      "count": 1
+    },
+    {
+      "active": "<p id=\"v120-event-summary\" class=\"vc25-admin-summary\" hidden></p>",
+      "original": "",
+      "count": 1
+    },
+    {
+      "active": "<button id=\"v120-event-save\" class=\"primary\" onclick=\"v120SaveEvent()\">",
+      "original": "<button class=\"primary\" onclick=\"v120SaveEvent()\">",
+      "count": 1
+    },
+    {
+      "active": "<label class=\"vc25-duration\"><span>Duración oficial (min, opcional)</span><input id=\"v120-finish-duration\" type=\"number\" min=\"0\" max=\"240\" step=\"1\"><small>Vacío: usar el tiempo observado del set.</small></label>",
+      "original": "",
+      "count": 1
+    },
+    {
+      "active": "<h2>Cambios y líbero</h2>",
+      "original": "<span class=\"pro-kicker\">GESTIÓN DE PISTA · SCOUTING PRO</span><h2>Cambios y líbero</h2>",
+      "count": 1
+    },
+    {
+      "active": "<h2>Registrar evento</h2>",
+      "original": "<span class=\"pro-kicker\">EVENTO · SCOUTING PRO</span><h2>Registrar evento</h2>",
+      "count": 1
+    },
+    {
+      "active": "<h2 id=\"v120-finish-title\">Finalizar set</h2>",
+      "original": "<span class=\"pro-kicker\">SET · SCOUTING PRO</span><h2 id=\"v120-finish-title\">Finalizar set</h2>",
+      "count": 1
+    },
+    {
+      "active": "<h2 id=\"v120-result-title\">Resultado final</h2>",
+      "original": "<span class=\"pro-kicker\">CIERRE DE PARTIDO · SCOUTING PRO</span><h2 id=\"v120-result-title\">Resultado final</h2>",
       "count": 1
     }
   ]

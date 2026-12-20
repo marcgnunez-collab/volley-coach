@@ -1630,3 +1630,36 @@ body.v11-shell #scout-match-mode #v112-video-drawer[data-vc-start-pending] #vc-s
 #v119-lineup-modal .vc-start-setters{text-align:center;font-weight:700}
 #v119-lineup-modal .vc-start-serve{display:flex;align-items:center;justify-content:center;gap:6px;margin:0}
 body.v11-shell #v119-lineup-modal .vc-start-serve select{min-height:25px!important;background:white!important;color:#142135!important;border:1px solid #7e8795!important;border-radius:0!important;padding:2px 6px!important}
+
+/* VC1 21.25.5 · native match administration, one modal and one writer per operation. */
+body.v11-shell :is(#v120-changes-modal,#v120-event-modal,#v120-finish-set-modal,#v120-result-modal) .v120-modal-card{background:#161b22!important;color:#e6edf3!important;border:1px solid #3b526e!important;border-radius:8px!important;max-height:90dvh;overflow:auto;box-shadow:0 12px 42px #0008!important}
+body.v11-shell :is(#v120-changes-modal,#v120-event-modal,#v120-finish-set-modal,#v120-result-modal) .v120-modal-head{background:linear-gradient(180deg,#244e86,#142b49)!important;color:#fff!important;padding:9px 14px!important;border-bottom:1px solid #48668a!important}
+body.v11-shell :is(#v120-changes-modal,#v120-event-modal,#v120-finish-set-modal,#v120-result-modal) .v120-modal-head h2{color:#fff!important;font-size:15px!important;margin:0!important}
+body.v11-shell :is(#v120-changes-modal,#v120-event-modal,#v120-finish-set-modal,#v120-result-modal) .v120-modal-head p{font-size:11px!important;color:#d5e3f3!important;margin:3px 0 0!important}
+body.v11-shell :is(#v120-changes-modal,#v120-event-modal,#v120-finish-set-modal,#v120-result-modal) .v120-context{background:#101820!important;color:#e6edf3!important;border-bottom:1px solid #36465c!important;padding:8px 14px!important;font:600 12px/1.3 system-ui!important}
+body.v11-shell :is(#v120-changes-modal,#v120-event-modal,#v120-finish-set-modal,#v120-result-modal) .v120-modal-body{background:#161b22!important;padding:12px!important;color:#e6edf3!important}
+body.v11-shell :is(#v120-changes-modal,#v120-event-modal,#v120-finish-set-modal,#v120-result-modal) :is(.v120-notice,.v120-history,.v120-history-row,.v120-pane,.v120-modal-foot){background:#202b39!important;color:#e6edf3!important;border-color:#3a506b!important}
+body.v11-shell :is(#v120-changes-modal,#v120-event-modal,#v120-finish-set-modal,#v120-result-modal) :is(label,small,h3,h4,time,b,strong){color:inherit!important}
+body.v11-shell :is(#v120-changes-modal,#v120-event-modal,#v120-finish-set-modal,#v120-result-modal) :is(input:not([type=checkbox]),select,textarea){background:#101820!important;color:#e6edf3!important;border:1px solid #465d79!important;border-radius:4px!important;min-width:0!important}
+body.v11-shell :is(#v120-changes-modal,#v120-event-modal,#v120-finish-set-modal,#v120-result-modal) button:not(.primary):not(.success){background:#293a50!important;color:#e6edf3!important;border:1px solid #465d79!important;border-radius:4px!important}
+body.v11-shell :is(#v120-changes-modal,#v120-event-modal,#v120-finish-set-modal,#v120-result-modal) button:is(.active,[aria-pressed=true],.primary,.success){background:#225bb2!important;color:white!important;border-color:#5586c9!important}
+body.v11-shell :is(#v120-event-modal,#v120-finish-set-modal,#v120-result-modal) .v120-modal-card.compact{width:min(490px,calc(100vw - 24px))!important}
+#v120-event-summary{margin:8px 12px 0;padding:8px 10px;background:#1f3b5f;color:#e6edf3;border-left:3px solid #5b9ef1;font-weight:650}
+#v120-event-summary[hidden]{display:none!important}
+#v120-finish-set-modal .vc25-duration{display:grid;grid-template-columns:1fr 100px;align-items:center;gap:6px;margin:12px 0;padding:8px;border:1px solid #3d526b;border-radius:5px}
+#v120-finish-set-modal .vc25-duration small{grid-column:1/-1;color:#b9c9dd!important;font-size:11px}
+#v120-finish-set-modal .v120-score-grid input,#v120-result-modal .v120-score-grid input{font:800 28px/1.3 ui-monospace,monospace!important;text-align:center}
+#vc2171-match-commands button[data-vc25-management]{border-color:#5481b5!important;background:#d7e7fa!important;color:#173c6d!important}
+#vc2171-match-commands button[data-vc25-management]:disabled{opacity:.42}
+#vc220-audit{background:#161b22!important;border:1px solid #3b526e!important;border-radius:7px!important;box-shadow:0 12px 42px #0008!important}
+#vc220-audit header{background:linear-gradient(180deg,#244e86,#142b49)!important}
+#vc220-audit article{background:#202b39!important}
+@media(max-width:600px){#v120-finish-set-modal .vc25-duration{grid-template-columns:1fr 80px}body.v11-shell :is(#v120-changes-modal,#v120-event-modal,#v120-finish-set-modal,#v120-result-modal) .v120-modal-card{max-width:calc(100vw - 16px)!important}}
+body.v11-shell.vc-design-v1 #v120-changes-modal [data-vc-sub-workspace]>*{background:#202b39!important;color:#e6edf3!important;border-color:#3a506b!important}
+body.v11-shell.vc-design-v1 #v120-changes-modal [data-vc-sub-workspace] button{background:#293a50!important;color:#e6edf3!important;border-color:#465d79!important}
+body.v11-shell.vc-design-v1 #v120-changes-modal [data-vc-sub-workspace] button[aria-pressed=true]{background:#225bb2!important;color:#fff!important;border-color:#5586c9!important}
+body.v11-shell.vc-design-v1 #v120-changes-modal [data-vc-sub-workspace] :is(p,small){color:#e6edf3!important}
+body.v11-shell #v120-finish-set-modal .v120-notice.bad{border-left:3px solid #ef7777!important;color:#ffd2d2!important}
+body.v11-shell #v120-finish-set-modal .v120-notice.warn{border-left:3px solid #f1bf65!important;color:#ffe1a5!important}
+
+body.v11-shell #scout-match-mode #v112-video-drawer #vc2171-match-control #vc2171-match-commands{justify-content:flex-start!important}
