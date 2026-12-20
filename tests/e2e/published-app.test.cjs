@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const {serve,launch,delay,expectFullscreen}=require('./chromium.cjs');
+const codeListContract=require('./code-list-contract.cjs');
 const root=path.resolve(__dirname,'../..');
 const site=path.join(root,'dist');
 const ready=`document.readyState==='complete'&&typeof window.VC_SCOUT_VIDEO_BRIDGE?.createProMatch==='function'&&typeof window.v121AwardPoint==='function'&&typeof window.v121UndoRally==='function'&&typeof window.v11Navigate==='function'&&typeof window.VC_RALLY_WRITER_20555?.create==='function'`;
@@ -211,7 +212,10 @@ test('published app: create match, register a real quick code, award and undo a 
   const action=await evaluate(state);assert.ok(action.code,'Native parser must retain the recorded code');
   await evaluate(`document.querySelector('#vc212-court-tabs button[data-studio-court="codes"]').click();true`);
   await until(`document.querySelectorAll('#vc212-code-list .vc212-code-row').length===1`);
-  assert.equal(await evaluate(`[...document.querySelectorAll('.vc2173-code-columns>span')].map(x=>x.textContent).join(' ')==='Código ps rd S *z az Timecode F Tiempo'&&document.querySelector('.vc212-code-row')?.children.length===9`),true,'Professional code table contains code, context and time columns');
+  const columns=await evaluate(`[...document.querySelectorAll('#vc212-code-list .vc2173-code-columns>span')].map(x=>[x.textContent,x.title])`);
+  assert.deepEqual(columns.map(([name])=>name),codeListContract.columns,'Professional code column order and labels');
+  assert.ok(columns.every(([,title])=>title.trim().length>0),'Each column explains its meaning');
+  assert.deepEqual(await evaluate(`Array.from(document.querySelector('.vc212-code-row').children,x=>x.tagName)`),['CODE',...Array(codeListContract.columns.length-1).fill('SPAN')],'Professional code row retains all nine cells');
   assert.equal(await evaluate(`(()=>{const row=document.querySelector('#vc212-code-list .vc212-code-row');row.click();return row.getAttribute('aria-pressed')==='true'&&!!document.getElementById('vc212-code-detail').textContent;})()`),true);
   assert.equal(await evaluate(`(()=>{const input=document.getElementById('vc212-code-search');input.value='NO_SUCH_CONTACT';input.dispatchEvent(new Event('input',{bubbles:true}));const empty=document.querySelectorAll('#vc212-code-list .vc212-code-row').length===0;input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));return empty&&document.querySelectorAll('#vc212-code-list .vc212-code-row').length===1;})()`),true);
   assert.deepEqual(await evaluate(state),action,'Code list filters and selection must not modify match state');
@@ -417,10 +421,12 @@ test('VC1 §§4.2–4.7 · match sheet, roster, lineup, keyboard, historical edi
   await until("B.getCurrentSet(B.getActive()).scoreUs===1&&q('.vc212-code-row:last-of-type')");
   const time=await ev("B.getActive().sets[0].rallies[0].actions[2].scoutMs");
   assert.deepEqual(await ev(`(()=>{
-   const row=q('.vc212-code-row:last-of-type'),cols=el('vc212-code-info');
+   const row=q('.vc212-code-row:last-of-type'),cols=el(${JSON.stringify(codeListContract.toggleId)});
+   if(!row||!cols)throw Error('Missing native code row or columns toggle');
+   const context=[...row.querySelectorAll('span')],code=row.querySelector('code');
    row.click();const ready=!el('vc-code-insert').disabled;
-   cols.click();const compact=el('vc212-code-history').hasAttribute('data-simple')&&getComputedStyle(row.querySelector('span')).display==='none';
-   cols.click();const full=!el('vc212-code-history').hasAttribute('data-simple')&&getComputedStyle(row.querySelector('span')).display!=='none';
+   cols.click();const compact=el('vc212-code-history').hasAttribute('data-simple')&&cols.getAttribute('aria-pressed')==='false'&&context.length===${codeListContract.columns.length-1}&&context.every(x=>getComputedStyle(x).display==='none')&&getComputedStyle(code).display!=='none';
+   cols.click();const full=!el('vc212-code-history').hasAttribute('data-simple')&&cols.getAttribute('aria-pressed')==='true'&&context.every(x=>getComputedStyle(x).display!=='none');
    return [ready,compact,full,B.getCurrentSet(B.getActive()).scoreUs];
   })()`),[true,true,true,1]);
 

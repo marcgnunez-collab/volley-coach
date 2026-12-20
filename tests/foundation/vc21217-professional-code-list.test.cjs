@@ -22,3 +22,16 @@ test('open rally reads its recorded starting rotation rather than current mutabl
  assert.deepEqual(rows.map(r=>[r.team,r.rotation]),[['ours',2],['opponent',4]]);
  assert.ok(rows.every(r=>pure.studioCodeRef(m,r)===null));assert.equal(JSON.stringify(m),before);
 });
+
+// Catch an outdated browser expectation during unit CI, before launching Chromium.
+test('published code list and E2E contract agree on all nine column labels and native columns control',()=>{
+ const contract=require('../e2e/code-list-contract.cjs'),source=fs.readFileSync(file,'utf8');
+ const definition=source.match(/columns\.className='vc2173-code-columns';for\(const \[name,title\] of (\[.*?\])\)\{/);
+ assert.ok(definition,'Native column definitions must exist');
+ const columns=Array.from(vm.runInNewContext(definition[1]),pair=>Array.from(pair));
+ assert.deepEqual(columns.map(([name])=>name),contract.columns);
+ assert.equal(columns.length,9);assert.ok(columns.every(([,title])=>title.trim()));
+ assert.equal(source.split(`id="${contract.toggleId}"`).length-1,1,'One native columns button');
+ assert.ok(source.includes(`id="${contract.toggleId}" aria-pressed="true"`),'Expanded columns are the default');
+ assert.ok(source.includes(`byId('${contract.toggleId}').onclick=()=>byId('${contract.toggleId}').setAttribute('aria-pressed',String(!history.toggleAttribute('data-simple')))`),'The control toggles compact mode and its accessible state');
+});
