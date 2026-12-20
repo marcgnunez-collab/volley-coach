@@ -9,7 +9,7 @@ export const DESKTOP_PANELS=Object.freeze({
  scouting:Object.freeze({selector:'#v113-video-code',area:'code'})
 });
 export const DESKTOP_LAYOUTS=Object.freeze([
- ['dv4','Scouting DV4'],['desktop','Professional Desktop'],['floating','Escritorio personalizable'],['complete','Vídeo + scout'],
+ ['desktop','Escritorio profesional'],['dv4','Scouting clásico'],['floating','Escritorio personalizable'],['complete','Vídeo + scout'],
  ['video','Vídeo'],['court','Pista'],['codes','Códigos']
 ].map(Object.freeze));
 export function resolveDesktopLayout(value){
@@ -18,5 +18,5 @@ export function resolveDesktopLayout(value){
 }
 export function desktopSplit(value){
  // The native panel-width controller retains ownership of user adjustments.
- return value==='compact'?30:value==='wide'?42:35;
+ return value==='compact'?30:value==='wide'?42:value==='balanced'?50:value==='scout'?65:35;
 }

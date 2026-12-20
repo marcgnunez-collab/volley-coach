@@ -1,15 +1,15 @@
 /** Session-only presentation settings. No match state, storage or media writes. */
 const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
 export const historyPresets=Object.freeze({compact:25,standard:31,wide:36});
-export function panelDimensions(preference,availableHeight){
+export function panelDimensions(preference,availableHeight,maxWidth=42){
  const width=preference?.history, row=preference?.control;
  const h=Number.isFinite(availableHeight)?Math.max(480,availableHeight):580;
  return {
-  history:Number.isFinite(width)?`${clamp(Math.round(width),25,42)}%`:null,
+  history:Number.isFinite(width)?`${clamp(Math.round(width),25,maxWidth)}%`:null,
   control:Number.isFinite(row)?`${clamp(Math.round(row),170,Math.max(170,Math.min(300,Math.floor(h*.38))))}px`:null
  };
 }
-export function createStudioPanelSizing(win,{drawer,active,preset,fit}){
+export function createStudioPanelSizing(win,{drawer,active,preset,fit,desktop=()=>false,desktopWidth=()=>35}){
  const d=win.document;let preference={history:null,control:null},viewport=null;
  // A modal can scroll the underlying page when focus moves. Restore the
  // opening viewport before fitting the native grid; never keep modal geometry.
@@ -26,7 +26,7 @@ export function createStudioPanelSizing(win,{drawer,active,preset,fit}){
  const hint=make('p','');hint.setAttribute('role','status');
  const actions=make('div');actions.className='vc21719-panel-actions';const reset=make('button','Restablecer'),close=make('button','Listo');reset.type=close.type='button';actions.append(reset,close);dialog.append(heading,description,history.row,control.row,hint,actions);d.body.append(dialog);
  function update(height){
-  const sizes=panelDimensions(preference,height);
+  const sizes=panelDimensions(preference,height,desktop()?65:42);
   for(const [key,value] of [['--vc21719-history',sizes.history],['--vc21719-control',sizes.control]]){
    if(value===null){if(drawer.style.getPropertyValue(key))drawer.style.removeProperty(key);}
    else if(drawer.style.getPropertyValue(key)!==value)drawer.style.setProperty(key,value);
@@ -36,7 +36,7 @@ export function createStudioPanelSizing(win,{drawer,active,preset,fit}){
    hint.textContent=sizes.control&&parseInt(sizes.control)<Number(control.input.value)?'La altura se limita para conservar espacio para el vídeo.':'';
   }
  }
- function refresh(){history.input.value=String(preference.history??historyPresets[preset()]??31);const rect=d.getElementById('vc2171-match-control')?.getBoundingClientRect();control.input.value=String(preference.control??clamp(Math.round((rect?.height||220)/5)*5,170,300));fit();}
+ function refresh(){history.input.max=desktop()?'65':'42';history.input.value=String(preference.history??(desktop()?desktopWidth():historyPresets[preset()]??31));const rect=d.getElementById('vc2171-match-control')?.getBoundingClientRect();control.input.value=String(preference.control??clamp(Math.round((rect?.height||220)/5)*5,170,300));fit();}
  button.addEventListener('click',()=>{if(!active()||dialog.open)return;viewport={x:win.scrollX||0,y:win.scrollY||0};dialog.showModal();refresh();});
  history.input.addEventListener('input',()=>{if(!active())return;preference.history=Number(history.input.value);fit();});
  control.input.addEventListener('input',()=>{if(!active())return;preference.control=Number(control.input.value);fit();});

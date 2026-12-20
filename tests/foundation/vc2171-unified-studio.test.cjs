@@ -111,3 +111,42 @@ test('Chromium: one collapsible source menu reuses native actions and clears sta
 test('professional desktop resolves to the same native studio and exposes stable panel identities',async()=>{const {DESKTOP_PANELS,DESKTOP_LAYOUTS,resolveDesktopLayout,desktopSplit}=await import('../../src/features/scouting/workspace/desktop-layout.mjs');assert.deepEqual(resolveDesktopLayout('desktop'),{selected:'desktop',native:'dv4',desktop:true});assert.deepEqual(resolveDesktopLayout('__proto__'),{selected:'dv4',native:'dv4',desktop:false});assert.equal(new Set(DESKTOP_LAYOUTS.map(x=>x[0])).size,DESKTOP_LAYOUTS.length);assert.equal(new Set(Object.values(DESKTOP_PANELS).map(x=>x.selector)).size,4);assert.deepEqual(['compact','standard','wide'].map(desktopSplit),[30,35,42]);assert.ok(Object.isFrozen(DESKTOP_PANELS));assert.match(css,/'video video video video control' 'video video video video history'/);});
 
 test('native floating geometry validates stored states and stays within the desktop',async()=>{const {defaultFloatingLayout,fitFloatingRect,decodeFloatingLayout,floatingRect}=await import('../../src/features/scouting/workspace/floating-desktop.mjs');const b={w:1200,h:650};const a=defaultFloatingLayout(b);assert.deepEqual(Object.keys(a),['video','scoreboard','codes','scouting']);for(const v of Object.values(a))assert.ok(v.rect.x+v.rect.w<=b.w&&v.rect.y+v.rect.h<=b.h);assert.deepEqual(fitFloatingRect({x:999,y:-30,w:900,h:600},{w:500,h:300}),{x:0,y:0,w:500,h:300});assert.deepEqual(decodeFloatingLayout('invalid',b),a);const narrow=defaultFloatingLayout({w:600,h:310});assert.ok(narrow.video.rect.x+narrow.video.rect.w<=narrow.scoreboard.rect.x);assert.ok(narrow.scoreboard.rect.y+narrow.scoreboard.rect.h<=narrow.codes.rect.y);const c=decodeFloatingLayout(JSON.stringify({version:1,windows:{video:{rect:{x:25,y:50,w:450,h:300},mode:'min',dock:'bad',z:999999}}}),b);assert.equal(c.video.mode,'min');assert.equal(c.video.dock,'float');assert.equal(c.video.z,3);assert.deepEqual(floatingRect({...c.video,max:true},b,[280,160]),{x:0,y:0,w:1200,h:650});});
+
+test('professional video docking only accepts an open native scouting delay dialog',async()=>{
+ const {canDockDelay}=await import('../../src/features/scouting/workspace/studio-video-console.mjs');
+ assert.equal(canDockDelay(true,'delay','scouting',true),true);
+ for(const args of [[false,'delay','scouting',true],[true,'live','scouting',true],[true,'local','scouting',true],[true,'delay','training',true],[true,'delay','scouting',false]])assert.equal(canDockDelay(...args),false);
+ const {desktopSplit}=await import('../../src/features/scouting/workspace/desktop-layout.mjs');
+ assert.deepEqual(['standard','balanced','scout'].map(desktopSplit),[35,50,65]);
+ const {panelDimensions}=await import('../../src/features/scouting/workspace/studio-panel-sizing.mjs');
+ assert.equal(panelDimensions({history:65},650).history,'42%');
+ assert.equal(panelDimensions({history:65},650,65).history,'65%');
+ assert.match(source,/selectedLayout='desktop'/);
+ assert.match(css,/'video video video video code' 'video video video video status'/);
+});
+
+test('Chromium: native Delay console docks one player, switches perspective and restores without stopping capture',{timeout:60000},async()=>{
+ const {launch}=require('../e2e/chromium.cjs');const b=await launch();
+ try{
+  const code=fs.readFileSync(path.join(root,'src/features/scouting/workspace/studio-video-console.mjs'),'utf8');
+  const url='data:text/javascript;base64,'+Buffer.from(code).toString('base64');
+  await b.evaluate(`(async()=>{
+   document.body.innerHTML='<div id="v112-video-drawer"><div class="v112-video-card"><div class="v800-card-head"></div><details><div class="v116-source-selector"><div class="v116-source-tabs"><button id="v802-source-live" class="active">Live</button><button id="v802-source-delay">Delay</button></div></div></details><div id="v800-video-frame"><video id="native-local"></video></div></div></div><div id="origin"><div id="live-delay-modal"><div class="live-delay-card"><div class="live-delay-grid"><section><video id="live-delay-live"></video></section><section><video id="live-delay-delayed"></video></section></div><div class="live-delay-controls"></div></div></div></div>';
+   const el=id=>document.getElementById(id);let stopped=0,context='scouting';window.stopLiveDelay=()=>stopped++;
+   window.liveDelayDiagnostics=()=>({context});const modal=el('live-delay-modal'),video=el('live-delay-delayed'),tabs=el('v802-source-delay').parentNode;
+   const {createStudioVideoConsole}=await import(${JSON.stringify(url)});
+   const api=createStudioVideoConsole(window,el('v112-video-drawer'));
+   window.fixture={api,modal,video,tabs,stopped:()=>stopped,changeContext:c=>{context=c},delay:()=>{el('v802-source-live').classList.remove('active');el('v802-source-delay').classList.add('active');modal.classList.add('open');api.sync(true)},live:()=>{el('v802-source-delay').classList.remove('active');el('v802-source-live').classList.add('active');api.sync(true)}};
+   api.sync(true);fixture.delay();return true;
+  })()`);
+  assert.equal(await b.evaluate("fixture.modal.hasAttribute('data-vc25-delay-docked')&&fixture.modal.closest('.v112-video-card')!==null&&fixture.video===document.getElementById('live-delay-delayed')&&document.querySelectorAll('#live-delay-delayed').length===1"),true);
+  await b.evaluate("document.querySelector('.vc25-delay-views [data-view=pip]').click()");
+  assert.equal(await b.evaluate("fixture.modal.dataset.vc25DelayView"),'pip');
+  await b.evaluate("fixture.live()");
+  assert.equal(await b.evaluate("fixture.modal.parentNode.id==='origin'&&!fixture.modal.classList.contains('open')&&fixture.stopped()===0&&fixture.video===document.getElementById('live-delay-delayed')"),true);
+  await b.evaluate("fixture.delay();fixture.api.sync(false)");
+  assert.equal(await b.evaluate("fixture.modal.parentNode.id==='origin'&&fixture.tabs.closest('details')!==null&&fixture.stopped()===0"),true);
+  await b.evaluate("fixture.changeContext('training');fixture.delay()");
+  assert.equal(await b.evaluate("fixture.modal.parentNode.id==='origin'&&fixture.modal.classList.contains('open')"),true);
+ }finally{b.close();}
+});
