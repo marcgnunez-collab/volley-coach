@@ -12,6 +12,17 @@ async function mount(b){
  await b.evaluate(`(()=>{document.body.className='v11-shell vc-design-v1';for(const css of ${JSON.stringify(styles)}){const s=document.createElement('style');s.textContent=css;document.head.append(s)}document.body.innerHTML='<section id="scout-match-mode" class="active"><div id="v800-shell" data-vc52-mode="video"><div id="v112-video-drawer" data-studio-native><input id="v113-video-code"><section id="vc212-code-history">'+${JSON.stringify(history)}+'</section></div></div></section>';document.getElementById('scout-match-mode').style.setProperty('display','block','important');document.getElementById('v112-video-drawer').style.setProperty('display','block','important');document.getElementById('vc212-code-history').style.cssText='display:grid!important;gap:6px;max-width:460px;background:#172435;padding:8px;color:#e8eef6';const root=window,doc=()=>document,byId=id=>document.getElementById(id),studioActive=()=>true,focusCode=()=>{byId('v113-video-code').focus();return true};let studioHistorySignature='';let team='one';const m={id:1,currentSet:1,sets:[{number:1,rallies:[{id:2,winner:'ours',actions:[{id:3,team:'opponent',skill:'A',evaluation:'#',code:'a07AH#'},{id:4,team:'ours',skill:'D',evaluation:'+',code:'*08DH+'}]}]}],liveRally:{actions:[{id:5,team:'ours',skill:'S',evaluation:'+',code:'*08SH+'}]}};window.VC_SCOUT_VIDEO_BRIDGE={getActive:()=>m,getTeamId:()=>team};window.v680ParseCode=code=>({action:{code,team:code.startsWith('A')?'opponent':'ours',skill:'D',evaluation:'+'}});${editor}\n${segment}\nrenderStudioHistory(m);window.fixture={m,refresh:()=>renderStudioHistory(m),switchTeam:()=>{team='two'}};return true})()`);
 }
 test('Chromium: context actions select the exact row; Insert stages before it, Escape returns to console, stale selections are blocked',{timeout:60000},async()=>{const b=await launch();try{await mount(b);const ev=s=>b.evaluate(s);const original=await ev('JSON.stringify(fixture.m)');
+ assert.equal(await ev("document.getElementById('vc-code-insert').disabled"),true);
+ await ev("document.getElementById('vc-code-add').click()");
+ assert.equal(await ev('document.activeElement.id'),'v113-video-code');
+ await ev("document.getElementById('vc212-code-team').value='opponent';fixture.refresh()");
+ assert.equal(await ev("document.querySelectorAll('.vc212-code-row').length"),1);
+ await ev("document.getElementById('vc-code-reset').click()");
+ assert.equal(await ev("document.querySelectorAll('.vc212-code-row').length"),3);
+ await ev("document.querySelectorAll('.vc212-code-row')[1].click();document.getElementById('vc-code-insert').click()");
+ assert.equal(await ev("document.activeElement.matches('[data-vc19315-new]')"),true);
+ await ev('VC_SCOUTING_EDITOR_19315.close()');assert.equal(await ev('JSON.stringify(fixture.m)'),original);
+
  await ev(`document.querySelectorAll('.vc212-code-row')[1].dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:300,clientY:120}))`);
  assert.equal(await ev("document.getElementById('vc21304-code-menu')?.matches(':popover-open')"),true);
  assert.equal(await ev("document.querySelector('.vc212-code-row[aria-pressed=true] code').textContent"),'*08DH+');

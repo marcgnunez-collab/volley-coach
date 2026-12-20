@@ -416,6 +416,14 @@ test('VC1 §§4.2–4.7 · match sheet, roster, lineup, keyboard, historical edi
   await ev("v121AwardPoint('ours');true");
   await until("B.getCurrentSet(B.getActive()).scoreUs===1&&q('.vc212-code-row:last-of-type')");
   const time=await ev("B.getActive().sets[0].rallies[0].actions[2].scoutMs");
+  assert.deepEqual(await ev(`(()=>{
+   const row=q('.vc212-code-row:last-of-type'),cols=el('vc212-code-info');
+   row.click();const ready=!el('vc-code-insert').disabled;
+   cols.click();const compact=el('vc212-code-history').hasAttribute('data-simple')&&getComputedStyle(row.querySelector('span')).display==='none';
+   cols.click();const full=!el('vc212-code-history').hasAttribute('data-simple')&&getComputedStyle(row.querySelector('span')).display!=='none';
+   return [ready,compact,full,B.getCurrentSet(B.getActive()).scoreUs];
+  })()`),[true,true,true,1]);
+
   await ev(`q('.vc212-code-row:last-of-type').click();el('vc-code-court').click();el('vc214-edit-contact').click();true`);
   await until("q('.vc-edit-wizards button:last-child')&&!el('vc19315-modal').hidden");
   assert.equal(await ev(`(()=>{

@@ -25,7 +25,7 @@ export function mountHistoricalAssistant(win,modal,work){
   const head=node('header',dialog.getAttribute('aria-label')),body=node('div'),groups=node('div'),options=node('div'),foot=node('footer');
   const status=node('p'),classic=node('input'),controls={},lists={};let plain=!!original&&!initial,code='';
   classic.value=raw;classic.maxLength=100;classic.setAttribute('aria-label','Código en modo clásico');
-  status.setAttribute('role','status');head.append(button('×',()=>dialog.close()));
+  status.setAttribute('role','status');status.className='vc-wizard-preview';head.append(button('×',()=>dialog.close()));
   body.className='vc-wizard-main';groups.className='vc-wizard-fields';options.className='vc-wizard-options';
   const base=initial||{head:'*  AH#',skill:'A',grade:'#'};
   function field(group,k,label,value,choices,max=1){
@@ -40,9 +40,9 @@ export function mountHistoricalAssistant(win,modal,work){
   field(main,'team','Eq.',base.head[0],['*','a']);field(main,'number','N.º',base.head.slice(1,3).trim(),null,2);
   field(main,'skill','Fund.',base.skill,'SREABDF');field(main,'type','Tipo',base.head[4],'HMQTUNO~');field(main,'grade','Val.',base.grade,'#+!-=/');
   const adv=section('Avanzado');
-  for(const [k,t] of [['combo','Comb.'],['target','Obj.'],['origin','Ini.'],['dest','Fin'],['subzone','Sub.']])field(adv,k,t,base[k],null,k==='combo'?2:1);
+  for(const [k,t] of [['combo','Combo'],['target','Obj.'],['origin','Origen'],['dest','Destino'],['subzone','Subzona']])field(adv,k,t,base[k],null,k==='combo'?2:1);
   const extended=section('Extendido');
-  for(const [k,t] of [['subtype','Golpe'],['players','Jug.'],['special','Esp.']]){
+  for(const [k,t] of [['subtype','Golpe'],['players','Bloqueo'],['special','Especial']]){
    field(extended,k,t,base[k],['']);const list=node('select');list.size=7;list.setAttribute('aria-label',t);
    list.onchange=()=>{controls[k].value=list.value;render();};lists[k]=list;options.append(list);
   }

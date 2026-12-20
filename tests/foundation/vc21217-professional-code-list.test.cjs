@@ -13,3 +13,12 @@ test('professional table retains historical rotation and exact or unlinked video
  const before=JSON.stringify(m),rows=pure.projectStudioCodes(m,'all');
  assert.deepEqual(rows.map(x=>[x.rotation,x.videoTime,x.dvVideoTime]),[[null,null,null],[3,null,0],[2,12,null],[null,null,null]]);assert.equal(JSON.stringify(m),before);
 });
+
+test('open rally reads its recorded starting rotation rather than current mutable lineup; historical editing is unavailable',()=>{
+ const m=fixture();m.rotationNo=6;m.opponentRotationNo=5;
+ m.liveRally.startSnapshot={rotationBefore:2,opponentRotationBefore:4};
+ m.liveRally.actions.push({id:24,team:'opponent',skill:'A',evaluation:'#',code:'a10AH#'});
+ const before=JSON.stringify(m),rows=pure.projectStudioCodes(m,'current').filter(r=>r.rally===null);
+ assert.deepEqual(rows.map(r=>[r.team,r.rotation]),[['ours',2],['opponent',4]]);
+ assert.ok(rows.every(r=>pure.studioCodeRef(m,r)===null));assert.equal(JSON.stringify(m),before);
+});

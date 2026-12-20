@@ -1441,76 +1441,86 @@ body.v11-shell #v119-lineup-modal.vc-sheet .v119-modal-card .v119-modal-foot but
 body.v11-shell #scout-match-mode #v800-shell #v112-video-drawer[data-vc-bar] #v113-video-code-panel .v113-video-code-row button{min-width:0!important}
 #scout-match-mode #v800-shell #v112-video-drawer #vc2171-match-control :is(#vc2171-match-head,#vc2171-roster-grid,#vc2171-match-commands){margin-left:30px!important}
 body.v11-shell #scout-match-mode #v112-video-drawer #vc2171-match-control #vc2171-roster-rival .vc-team-tools button:nth-child(n+3){background:#d5d9de!important}
-/* §4.5 – Code sheet */
+/* V21.25.3 – VC1 code workspace. One native list; dense, scrollable columns. */
 body.v11-shell #scout-match-mode #v800-shell #v112-video-drawer[data-vc2171-layout=dv4] #vc212-code-history#vc212-code-history{
- background:#b9bdc2!important;color:#141822!important;gap:4px!important;border-radius:0!important;border:1px solid #676e79!important;padding:5px!important
+ background:#14263c!important;color:#eaf3ff!important;gap:6px!important;border-radius:8px!important;border:1px solid #405977!important;padding:7px!important
 }
-#scout-match-mode #v800-shell #v112-video-drawer[data-vc2171-layout=dv4] #vc212-code-history#vc212-code-history>header{background:#090c12;color:white!important;padding:5px;text-align:center}
-#scout-match-mode #v800-shell #v112-video-drawer[data-vc2171-layout=dv4] #vc212-code-history#vc212-code-history header *{color:white!important}
-body.v11-shell #scout-match-mode #v800-shell #v112-video-drawer[data-vc2171-layout=dv4] #vc212-code-history#vc212-code-history :is(input,select,button:not(.vc212-code-row):not([role=menuitem])){
- border-radius:0!important;border:1px solid #747a84!important;color:#181d2b!important;background:#f8f9fa!important;font:12px Arial,sans-serif!important;padding:3px!important;min-width:0!important
+body.v11-shell.vc2171-unified #scout-match-mode #v800-shell #v112-video-drawer[data-vc2171-layout=dv4] #vc212-code-history#vc212-code-history>header{
+ background:#14263c!important;padding:6px 3px!important;flex:none;border-bottom:1px solid #405977;gap:4px
 }
-#scout-match-mode #v800-shell #v112-video-drawer[data-vc2171-layout=dv4] #vc212-code-history#vc212-code-history :is(p,.vc217-keyhint){color:#1b2b42!important}
-#scout-match-mode #v800-shell #v112-video-drawer[data-vc2171-layout=dv4] #vc212-code-history#vc212-code-history #vc212-code-list{background:white!important;padding:0!important;border:1px solid #686d75!important;overflow:auto!important}
-#scout-match-mode #v800-shell #v112-video-drawer #vc212-code-list .vc212-code-group{color:#4a5260!important;background:#edf0f3!important;font-size:10px;padding:2px}
-#vc212-code-list .vc-code-auto{background:#ffe192;color:#212337;width:51%;text-align:left;font:700 11px/17px monospace;padding-left:4px}
-body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout-match-mode #v800-shell[data-vc52-mode=video] #v112-video-drawer[data-studio-native]:not(.vc1644-theater) #vc212-code-history #vc212-code-list :is(.vc212-code-row,.vc2173-code-columns){
- display:grid!important;grid-template-columns:minmax(97px,1fr) 14px 14px 12px 14px 14px 47px 11px 43px!important;gap:1px!important;padding:2px 3px!important;min-width:282px!important;text-align:center;font-size:10px!important;
- border:0!important;border-radius:0!important;align-items:center!important
+#scout-match-mode #vc212-code-history header *{color:#eaf3ff!important}
+body.v11-shell #scout-match-mode #v800-shell #v112-video-drawer #vc212-code-history#vc212-code-history :is(input,select,button:not(.vc212-code-row):not([role=menuitem])){
+ border-radius:5px!important;border:1px solid #506989!important;color:#eaf3ff!important;background:#213953!important;font:600 11px/1.3 system-ui,sans-serif!important;padding:5px 6px!important;min-width:0!important;min-height:30px!important;white-space:normal
 }
-#scout-match-mode #vc212-code-history #vc212-code-list .vc2173-code-columns{background:#474d54!important;color:white!important}
-body.v11-shell #scout-match-mode #v800-shell #v112-video-drawer[data-vc2171-layout=dv4] #vc212-code-history#vc212-code-history #vc212-code-list .vc212-code-row{background:white!important;color:#12153e!important}
-body.v11-shell #scout-match-mode #v800-shell #v112-video-drawer[data-vc2171-layout=dv4] #vc212-code-history#vc212-code-history #vc212-code-list .vc212-code-row:hover{background:#ecf0ff!important}
-body.v11-shell #scout-match-mode #v800-shell #v112-video-drawer[data-vc2171-layout=dv4] #vc212-code-history#vc212-code-history #vc212-code-list .vc212-code-row[aria-pressed=true]{background:#c2bfff!important}
-#scout-match-mode #vc212-code-history #vc212-code-list .vc212-code-row code{font:600 11px/1.1 monospace!important;background:transparent!important;text-align:left!important;color:#171c69!important}
-#scout-match-mode #vc212-code-history #vc212-code-list .vc212-code-row[data-team=opponent] code{color:#9e151d!important}
-#vc212-code-history .vc-code-actions{display:grid;grid-template-columns:repeat(4,1fr);gap:2px}
+body.v11-shell #scout-match-mode #v800-shell #v112-video-drawer #vc212-code-history#vc212-code-history #vc-code-add{
+ background:#1763d4!important;border-color:#5094ff!important;color:white!important
+}
+#vc212-code-history :is(.vc-code-primary,.vc-code-secondary,.vc-code-actions){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;flex:none}
+#vc212-code-history .vc-code-primary{grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr))}
+#vc212-code-history button:disabled{opacity:.45}
+#vc212-code-history button[aria-pressed=true]:not(.vc212-code-row){box-shadow:inset 0 0 0 1px #65a6ff}
+#vc212-code-history #vc212-code-search::placeholder{color:#b4cbe0!important}
+#vc212-code-history #vc212-code-detail{background:#20364f;color:#eaf3ff!important;border-radius:5px;padding:7px;min-height:34px}
+#vc212-code-history .vc217-keyhint{color:#a7bfd8!important}
+body.v11-shell #scout-match-mode #v800-shell #v112-video-drawer[data-vc2171-layout=dv4] #vc212-code-history#vc212-code-history #vc212-code-list{background:#f4f7fb!important;padding:0!important;border:1px solid #405977!important;border-radius:5px;overflow:auto!important;gap:0!important;min-height:112px!important}
+#scout-match-mode #vc212-code-list .vc212-code-group{display:flex;justify-content:space-between;align-items:center;gap:5px;color:#dbe9fc!important;background:#2c4664!important;padding:5px 7px!important;font:600 10px/1.3 system-ui,sans-serif}
+#scout-match-mode #vc212-code-list .vc212-code-group strong{color:inherit!important;font-size:10px;text-align:right}
+#scout-match-mode #vc212-code-list .vc212-code-group[data-winner=pending]{background:#1b5782!important}
+#vc212-code-list .vc-code-auto{background:#dce8f8;color:#284461;width:100%;text-align:left;font:700 11px/20px ui-monospace,monospace;padding-left:7px}
+body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout-match-mode #v800-shell[data-vc52-mode=video] #v112-video-drawer[data-studio-native]:not(.vc1644-theater) #vc212-code-history #vc212-code-list :is(.vc212-code-row,.vc2173-code-columns),
+#scout-match-mode #vc212-code-history #vc212-code-list :is(.vc212-code-row,.vc2173-code-columns){
+ display:grid!important;grid-template-columns:minmax(120px,1fr) 24px 24px 24px 34px 34px 55px 20px 55px!important;gap:2px!important;padding:4px 5px!important;min-width:400px!important;text-align:center;font-size:10px!important;
+ border:0!important;border-radius:0!important;align-items:center!important;white-space:nowrap;min-height:27px!important
+}
+#scout-match-mode #vc212-code-history #vc212-code-list .vc2173-code-columns{background:#29435f!important;color:white!important;text-align:center;font-weight:700}
+#scout-match-mode #vc212-code-history #vc212-code-list .vc2173-code-columns span:first-child{text-align:left}
+body.v11-shell #scout-match-mode #v800-shell #v112-video-drawer[data-vc2171-layout=dv4] #vc212-code-history#vc212-code-history #vc212-code-list .vc212-code-row{background:#f7faff!important;color:#172d46!important;box-shadow:inset 0 -1px #e3eaf3!important}
+body.v11-shell #scout-match-mode #v800-shell #v112-video-drawer[data-vc2171-layout=dv4] #vc212-code-history#vc212-code-history #vc212-code-list .vc212-code-row:nth-of-type(even){background:#eaf0f8!important}
+body.v11-shell #scout-match-mode #v800-shell #v112-video-drawer[data-vc2171-layout=dv4] #vc212-code-history#vc212-code-history #vc212-code-list .vc212-code-row[aria-pressed=true]{background:#c9e2ff!important;outline:2px solid #2478d8!important;outline-offset:-2px}
+#scout-match-mode #vc212-code-history #vc212-code-list .vc212-code-row code{font:600 11px/1.2 ui-monospace,monospace!important;background:transparent!important;text-align:left!important;color:#1357a4!important;white-space:normal;overflow-wrap:anywhere}
+#scout-match-mode #vc212-code-history #vc212-code-list .vc212-code-row[data-team=opponent] code{color:#9e394b!important}
 #vc212-code-history #vc-code-rotation:not([hidden]){display:flex;align-items:center;justify-content:center;gap:10px;font:12px monospace;overflow:auto;flex:none}
 #vc-code-rotation button{display:block;margin:8px 0}
-#vc-code-rotation .vc-small-court,#vc-history-wizard .vc-small-court{position:relative;display:grid;grid-template-columns:repeat(3,1fr);align-items:center;justify-items:center;width:78px;height:144px;flex:none;background:linear-gradient(#999 49%,#191919 49% 51%,#e0e0e0 51%);border:1px solid white}
-.vc-small-court b{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#151678;color:white}
-.vc-small-court b:nth-child(n+7){background:#cf131c}
+#vc-code-rotation .vc-small-court,#vc-history-wizard .vc-small-court{position:relative;display:grid;grid-template-columns:repeat(3,1fr);align-items:center;justify-items:center;width:78px;height:144px;flex:none;background:linear-gradient(#d5e7fb 49%,#567394 49% 51%,#e9edf4 51%);border:1px solid #92abc5}
+.vc-small-court b{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#1759ad;color:white}
+.vc-small-court b:nth-child(n+7){background:#b94a60}
 .vc-small-court svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-body.v11-shell #vc19315-modal .vc19315-dialog>header,body.v11-shell #vc-history-wizard header{background:#0b0e13!important;color:white!important;display:flex;justify-content:space-between;align-items:center;padding:6px 12px;font:bold 14px Arial}
+body.v11-shell #vc19315-modal .vc19315-dialog>header,body.v11-shell #vc-history-wizard header{background:#162e4a!important;color:white!important;display:flex;justify-content:space-between;align-items:center;padding:10px 14px;font:700 14px system-ui,sans-serif}
 body.v11-shell #vc19315-modal .vc19315-dialog>header :is(h2,p,small,button){color:white!important;background:transparent!important}
 body.v11-shell #vc19315-modal .vc-edit-wizards{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
-body.v11-shell #vc-history-wizard{width:min(900px,96vw);padding:0;max-height:92dvh;background:#ededed;color:#101827;border:1px solid #515965;overflow:auto;font:13px Arial;color-scheme:light}
+body.v11-shell #vc-history-wizard{width:min(820px,96vw);padding:0;max-height:92dvh;background:#f2f6fb;color:#172c48;border:1px solid #617d9d;border-radius:12px;box-shadow:0 20px 70px #11243e55;overflow:auto;font:13px system-ui,sans-serif;color-scheme:light}
 #vc-history-wizard::backdrop{background:#10182b80}
-#vc-history-wizard .vc-wizard-main{display:grid;grid-template-columns:minmax(0,1fr) 165px;gap:12px;padding:12px}
-#vc-history-wizard .vc-wizard-main aside{grid-area:1/2/5/3;display:grid;justify-items:center;gap:6px;border:1px solid #609bd0;padding-bottom:6px}
-#vc-history-wizard .vc-wizard-fields{display:grid;grid-template-columns:5fr 4fr 3fr 2fr;gap:6px}
-#vc-history-wizard .vc-wizard-fields section{display:grid;grid-template-rows:22px auto;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-content:start;min-width:0}
-body.v11-shell #vc-history-wizard h3{margin:0!important;padding:4px 0!important;font:bold 11px Arial!important;background:#153ccc!important;color:white!important;text-align:center;width:100%;height:22px}
-body.v11-shell #vc-history-wizard section:first-child h3{background:#831623!important}
-body.v11-shell #vc-history-wizard section:last-child h3{background:#595b61!important}
-#vc-history-wizard label{display:flex;flex:1;min-width:0;flex-direction:column;align-items:center;font-size:10px;margin-top:3px}
-#vc-history-wizard .vc-wizard-options{display:grid;grid-template-columns:1fr 1.15fr 1.4fr;gap:6px}
-body.v11-shell #vc-history-wizard :is(input,select){width:100%!important;min-width:0!important;background:white!important;color:#101827!important;border-radius:0!important;border:1px solid #696f79!important;font:12px Arial!important;padding:2px!important}
+#vc-history-wizard .vc-wizard-main{display:grid;grid-template-columns:minmax(0,1fr) 160px;gap:10px;padding:14px}
+#vc-history-wizard .vc-wizard-main aside{grid-area:1/2/5/3;display:grid;align-content:start;justify-items:center;gap:9px;border:1px solid #c9d7e8;border-radius:8px;padding:9px;background:white}
+#vc-history-wizard .vc-wizard-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#vc-history-wizard .vc-wizard-fields section{display:grid;grid-template-rows:auto auto;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-content:start;min-width:0;border:1px solid #c9d7e8;background:white;border-radius:8px;padding:8px;gap:4px}
+body.v11-shell #vc-history-wizard h3{margin:0!important;padding:4px 0!important;font:700 12px system-ui,sans-serif!important;background:transparent!important;color:#23486d!important;text-align:left;width:100%}
+#vc-history-wizard label{display:flex;flex:1;min-width:0;flex-direction:column;align-items:flex-start;font-size:10px;gap:4px}
+#vc-history-wizard .vc-wizard-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+body.v11-shell #vc-history-wizard :is(input,select){width:100%!important;min-width:0!important;background:white!important;color:#172c48!important;border-radius:5px!important;border:1px solid #aebfd3!important;padding:5px!important;font:12px system-ui,sans-serif!important}
+#vc-history-wizard .vc-wizard-fields :is(input,select){min-height:32px;text-align:center}
+#vc-history-wizard .vc-wizard-options select{font-size:11px!important}
+#vc-history-wizard .vc-wizard-preview{margin:0;padding:10px;background:#dce9fb;border:1px solid #a9c5e8;border-radius:6px;color:#173c6d;font:600 13px ui-monospace,monospace;overflow-wrap:anywhere}
 #vc-history-wizard [hidden]{display:none!important}
-#vc-history-wizard footer{display:flex;gap:6px;padding:8px;justify-content:flex-end}
-body.v11-shell #vc-history-wizard button{min-width:0!important;background:#515865!important;color:white!important;border:1px solid white!important;font:12px Arial!important;padding:6px 10px!important;border-radius:0!important}
+#vc-history-wizard footer{display:flex;gap:6px;padding:10px 14px;justify-content:flex-end;border-top:1px solid #c9d7e8}
+body.v11-shell #vc-history-wizard button{min-width:0!important;background:#e6edf6!important;color:#183656!important;border:1px solid #b6c8dd!important;border-radius:6px!important;font:600 12px system-ui,sans-serif!important;padding:8px 10px!important}
 #vc-history-wizard footer button:first-child{margin-right:auto}
-body.v11-shell #vc-history-wizard footer button:nth-child(2){background:#137727!important;min-width:100px!important}
+body.v11-shell #vc-history-wizard footer button:nth-child(2){background:#1763d4!important;color:white!important;min-width:100px!important}
 body.v11-shell #vc-history-wizard button:disabled{opacity:.5}
-@media(max-width:850px){
- #vc-history-wizard .vc-wizard-main{display:flex;flex-direction:column}
- #vc-history-wizard .vc-wizard-fields{grid-template-columns:1fr 1fr}
- #vc-history-wizard .vc-wizard-options{grid-template-columns:1fr}
-}
 #vc-history-wizard .vc-wizard-fields section>h3{grid-row:1;grid-column:1/-1}
 #vc-history-wizard .vc-wizard-fields section:nth-child(-n+2){grid-template-columns:repeat(5,minmax(0,1fr))}
 #vc-history-wizard .vc-wizard-fields section:nth-child(3){grid-template-columns:repeat(3,minmax(0,1fr))}
 #vc-history-wizard .vc-wizard-fields section:last-child{grid-template-columns:minmax(0,1fr)}
-#vc-history-wizard .vc-wizard-fields label{flex:1 1 0%}
-body.v11-shell #vc-history-wizard .vc-wizard-fields select{appearance:none;text-align:center;cursor:pointer}
-body.v11-shell #vc-history-wizard .vc-wizard-fields input{text-align:center}
-body.v11-shell.vc2171-unified #scout-match-mode #v800-shell #v112-video-drawer[data-vc2171-layout=dv4] #vc212-code-history#vc212-code-history>header{background:#090c12!important;padding:5px!important;flex:none}
-body.v11-shell #scout-match-mode #v800-shell #v112-video-drawer #vc212-code-history #vc212-code-search::placeholder{color:#4b5560!important}
-#vc212-code-history .vc-code-actions{grid-template-columns:repeat(5,minmax(0,1fr))}
-body.v11-shell #scout-match-mode #v800-shell #v112-video-drawer[data-vc2171-layout=dv4] #vc212-code-history#vc212-code-history .vc-code-actions button{font-size:11px!important;text-transform:none!important}
-body.v11-shell #scout-match-mode #v800-shell #v112-video-drawer #vc212-code-history #vc212-code-list .vc212-code-row{text-transform:none!important}
-body.v11-shell #scout-match-mode #v800-shell #v112-video-drawer #vc212-code-history[data-simple] #vc212-code-list :is(.vc212-code-row,.vc2173-code-columns)>span:not(:first-child){display:none!important}
-body.v11-shell #scout-match-mode #v800-shell #v112-video-drawer #vc212-code-history[data-simple] #vc212-code-list code{grid-column:1/-1}
+body.v11-shell #scout-match-mode #v800-shell #v112-video-drawer #vc212-code-history[data-simple] #vc212-code-list :is(.vc212-code-row,.vc2173-code-columns){
+ grid-template-columns:minmax(0,1fr)!important;min-width:0!important
+}
+#vc212-code-history[data-simple] #vc212-code-list .vc212-code-row>span,#vc212-code-history[data-simple] #vc212-code-list .vc2173-code-columns>span:not(:first-child){display:none!important}
+body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout-match-mode #v800-shell[data-vc52-mode=video] #v112-video-drawer[data-studio-native]:not(.vc1644-theater) #vc212-code-history[data-simple] #vc212-code-list :is(.vc212-code-row,.vc2173-code-columns){grid-template-columns:minmax(0,1fr)!important;min-width:0!important}
+@media(max-width:700px){
+ #vc-history-wizard .vc-wizard-main{display:flex;flex-direction:column}
+ #vc-history-wizard .vc-wizard-fields,#vc-history-wizard .vc-wizard-options{grid-template-columns:1fr}
+ #vc-history-wizard .vc-wizard-main aside{justify-items:center}
+}
 #v119-lineup-modal #vc21305-lineup-roster .vc-start-six button[data-next=true]:before{content:'➜';color:yellow;margin-right:5px}
 @media(max-width:760px){
  body.v11-shell.vc2171-unified #scout-match-mode #v800-shell #v112-video-drawer #vc212-code-history #vc212-code-list{min-height:180px!important}
