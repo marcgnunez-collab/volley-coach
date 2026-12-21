@@ -3,7 +3,7 @@
  * Layout preferences are local to the browser, never part of a match.
  */
 const KEY='vc1.scout.desktop.v1',LIBRARY_KEY='vc1.scout.compositions.v1',HEADER=30;
-export const FLOATING_PRESETS=Object.freeze([['video','Vídeo prioritario'],['balanced','Equilibrado'],['scout','Scouting sin vídeo'],['codes','Edición de códigos'],['only-video','Solo vídeo']].map(Object.freeze));
+export const FLOATING_PRESETS=Object.freeze([['match','Match Control'],['video','Vídeo prioritario'],['balanced','Equilibrado'],['scout','Scouting sin vídeo'],['codes','Edición de códigos'],['only-video','Solo vídeo']].map(Object.freeze));
 const DEFS=Object.freeze({
  video:{selector:'.v112-video-card',title:'Vídeo · Live & Delay',min:[280,160]},
  scoreboard:{selector:'#vc2171-match-control',title:'Control del partido',min:[280,150]},
@@ -95,11 +95,11 @@ export function fitFloatingRect(rect,bounds,min=[240,100]){
  const w=clamp(finite(rect?.w,W),Math.min(min[0],W),W),h=clamp(finite(rect?.h,H),Math.min(min[1],H),H);
  return {x:Math.round(clamp(finite(rect?.x,0),0,W-w)),y:Math.round(clamp(finite(rect?.y,0),0,H-h)),w:Math.round(w),h:Math.round(h)};
 }
-export function defaultFloatingLayout(b,preset='video'){
+export function defaultFloatingLayout(b,preset='match'){
  const W=Math.max(1,b.w),H=Math.max(1,b.h),g=8;
- const fraction=(preset==='balanced'||preset==='scout') ? .5 : preset==='codes' ? .56 : .47;
+ const fraction=(preset==='balanced'||preset==='scout') ? .5 : preset==='codes' ? .56 : preset==='match' ? .48 : .47;
  const right=clamp(Math.round(W*fraction),280,Math.max(280,W-280-g)),left=W-right-g;
- const mid=clamp(Math.round((H-g)*.57),150,Math.max(150,H-130-g)),bottom=74;
+ const mid=clamp(Math.round((H-g)*(preset==='match'?.46:.57)),150,Math.max(150,H-130-g)),bottom=74;
  const specs={video:{x:0,y:0,w:left,h:H-bottom-g},scoreboard:{x:left+g,y:0,w:right,h:mid},codes:{x:left+g,y:mid+g,w:right,h:H-mid-g},scouting:{x:0,y:H-bottom,w:left,h:bottom}};
  if(preset==='scout'){specs.scoreboard={...specs.video};specs.codes={x:left+g,y:0,w:right,h:H};}
  if(preset==='only-video')specs.video={x:0,y:0,w:W,h:H};
@@ -161,7 +161,9 @@ export function createFloatingDesktop(win,{drawer,toolbar}){
  const restoreButtons=new Map();
  for(const id of IDS){const b=button(DEFS[id].title,'Abrir '+DEFS[id].title,()=>{if(!states||!entries.has(id))return;openWindow(id);});b.dataset.vc25Restore=id;rail.append(b);restoreButtons.set(id,b);}
  const openCompositions=button('Composiciones','Guardar o cargar composiciones',showCompositions);
- rail.append(openCompositions,status);drawer.append(rail);
+ const matchControl=button('Match Control','Aplicar distribución Match Control (conserva las composiciones guardadas)',()=>applyPreset('match'));
+ matchControl.id='vc25-match-preset';
+ rail.append(matchControl,openCompositions,status);drawer.append(rail);
  const dialog=make('dialog');dialog.id='vc25-compositions';dialog.setAttribute('aria-label','Composiciones del escritorio');
  const heading=make('header');heading.append(make('strong','Composiciones del escritorio'),button('×','Cerrar composiciones',()=>dialog.close()));
  const preset=make('select');preset.setAttribute('aria-label','Composición predefinida');

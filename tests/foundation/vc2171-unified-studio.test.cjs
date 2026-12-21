@@ -86,6 +86,8 @@ test('Chromium: one collapsible source menu reuses native actions and clears sta
   await evaluate(`(()=>{const s=document.getElementById('vc2173-layout-select');s.value='floating';s.dispatchEvent(new Event('change',{bubbles:true}));return true})()`);
   await until(`document.getElementById('v112-video-drawer').hasAttribute('data-vc25-floating')`);
   assert.equal(await evaluate(`document.getElementById('test-native-video')===fixture.video&&document.getElementById('v113-video-code')===fixture.input&&fixture.input.value==='7AH#'`),true);
+  await evaluate(`document.getElementById('vc25-match-preset').click()`);
+  assert.equal(await evaluate(`(()=>{const a=document.querySelector('[data-vc25-header=scoreboard]'),b=document.querySelector('[data-vc25-header=codes]');return ['x','w'].every(k=>a.style.getPropertyValue('--vc25-'+k)===b.style.getPropertyValue('--vc25-'+k))})()`),true);
   assert.equal(await evaluate(`document.querySelectorAll('[data-vc25-header=video]').length`),1);
   assert.equal(await evaluate(`document.querySelectorAll('[data-vc25-header]').length===4&&document.querySelectorAll('[data-vc25-panel]').length===4`),true);
   assert.equal(await evaluate(`(()=>{const h=[...document.querySelectorAll('[data-vc25-header]')].map(e=>{const p=k=>parseInt(e.style.getPropertyValue('--vc25-'+k));return {x:p('x'),y:p('y'),w:p('w'),h:p('h')+parseInt(document.querySelector('[data-vc25-panel='+e.dataset.vc25Header+']').style.getPropertyValue('--vc25-h'))}});return h.every((r,i)=>h.slice(i+1).every(s=>r.x+r.w<=s.x||s.x+s.w<=r.x||r.y+r.h<=s.y||s.y+s.h<=r.y))})()`),true);
@@ -172,7 +174,7 @@ test('professional floating mode is default, and only a valid explicit choice is
  for(const id of ['desktop','dv4','floating','video','complete','court','codes'])assert.equal(preferredDesktopLayout({getItem:key=>key===DESKTOP_MODE_KEY?id:null}),id);
  assert.equal(preferredDesktopLayout({getItem:()=> '__proto__'}),'floating');
 });
-test('all five compositions use non-overlapping in-bounds windows, with appropriate visible tools',async()=>{
+test('all six compositions use non-overlapping in-bounds windows, with appropriate visible tools',async()=>{
  const {defaultFloatingLayout,FLOATING_PRESETS}=await import('../../src/features/scouting/workspace/floating-desktop.mjs');
  for(const b of [{w:600,h:310},{w:760,h:420},{w:1130,h:510},{w:1550,h:820}]){
   for(const [preset] of FLOATING_PRESETS){const states=defaultFloatingLayout(b,preset),open=Object.values(states).filter(s=>s.mode==='open').map(s=>s.rect);
@@ -279,4 +281,16 @@ test('maximized desktop shows only one panel without changing other window modes
  assert.equal(JSON.stringify(states),before);
  states.video.max=false;
  assert.deepEqual(visibleFloatingWindows(states),['video','scoreboard','scouting']);
+});
+
+test('Match Control is the default, with aligned full-height right column and more code-list room',async()=>{
+ const {defaultFloatingLayout,FLOATING_PRESETS}=await import('../../src/features/scouting/workspace/floating-desktop.mjs');
+ const b={w:1300,h:480},layout=defaultFloatingLayout(b);
+ assert.equal(FLOATING_PRESETS[0][0],'match');
+ assert.deepEqual(layout,defaultFloatingLayout(b,'match'));
+ const control=layout.scoreboard.rect,codes=layout.codes.rect,video=layout.video.rect;
+ assert.equal(control.x,codes.x);assert.equal(control.w,codes.w);
+ assert.equal(codes.y+codes.h,b.h);assert.equal(control.y+control.h+8,codes.y);
+ assert.ok(codes.h>defaultFloatingLayout(b,'video').codes.rect.h);
+ assert.ok(video.w>control.w);
 });

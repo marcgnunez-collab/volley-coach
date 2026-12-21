@@ -447,6 +447,18 @@ test('VC1 §§4.2–4.7 · match sheet, roster, lineup, keyboard, historical edi
    q('[data-vc19315-cmd="close"]').click();
    return [onlyWizard,returned,staged,B.getActive().sets[0].rallies[0].actions.length,B.getCurrentSet(B.getActive()).scoreUs];
   })()`),[true,true,true,3,1]);
+  // Accepting the assistant directly prepares the same native insertion, without a second Add confirmation or durable mutation.
+  await ev("el('vc-code-insert').click();true");
+  await until("el('vc19315-modal').hasAttribute('data-vc-history-quick')&&!el('vc19315-modal').hidden");
+  assert.deepEqual(await ev(`(()=>{
+   const modal=el('vc19315-modal'),input=q('[data-vc19315-new]');
+   input.value='*02AH#';input.dispatchEvent(new Event('input',{bubbles:true}));
+   q('.vc-edit-wizards button:first-child').click();
+   q('#vc-history-wizard footer button:nth-child(2)').click();
+   const staged=!el('vc-history-wizard')&&!modal.hasAttribute('data-vc-history-quick')&&modal.querySelectorAll('.vc19315-action').length===4;
+   q('[data-vc19315-cmd="close"]').click();
+   return [staged,B.getActive().sets[0].rallies[0].actions.length,B.getCurrentSet(B.getActive()).scoreUs];
+  })()`),[true,3,1]);
   await ev(`q('.vc212-code-row:last-of-type').click();el('vc-code-court').click();el('vc214-edit-contact').click();true`);
   await until("q('.vc-edit-wizards button:last-child')&&!el('vc19315-modal').hidden");
   assert.equal(await ev(`(()=>{

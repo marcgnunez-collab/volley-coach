@@ -65,7 +65,7 @@ La V21.23.6 disponía de VER, LIST, aLIST, LINEUP, T, aT, C y aC. El resto del c
 
 ## V21.25.7 · Flujo de edición histórico (4.5.2)
 
-- Insertar en un contacto de un rally cerrado abre primero la entrada reducida del editor nativo; su asistente sustituye visualmente esta ventana. Aceptar el asistente devuelve el código a la entrada. Aceptar la entrada prepara la inserción antes del contacto seleccionado; Guardar y recalcular es la única confirmación de persistencia. Cancelar descarta el borrador sin alterar marcador, rotaciones ni acciones originales.
+- Insertar en un contacto de un rally cerrado abre primero la entrada reducida del editor nativo; su asistente sustituye visualmente esta ventana. Aceptar el asistente devolvía el código a la entrada (cambiado en V21.25.9). Aceptar la entrada prepara la inserción antes del contacto seleccionado; Guardar y recalcular es la única confirmación de persistencia. Cancelar descarta el borrador sin alterar marcador, rotaciones ni acciones originales.
 - El asistente de modificación tampoco se superpone al editor de rally. Se restaura su foco y visibilidad al salir; las referencias al partido y al contacto siguen controladas por el editor original.
 - Composiciones con más espacio para el control del partido en anchura y la lista de códigos en altura; no se sustituyen las composiciones existentes. Si el almacenamiento permanente está bloqueado, las preferencias se conservan en la pestaña cuando sessionStorage está disponible; no se toca el diario del partido.
 - No se acredita equivalencia completa de DV4. Quedan por contrastar, entre otros, las llamadas abreviadas del colocador, la inserción en rally activo, los automatismos de códigos y los intercambios DVW completos. La prueba E2E de edición cubre ahora la transición y la cancelación, y requiere Chromium real.
@@ -75,3 +75,10 @@ La V21.23.6 disponía de VER, LIST, aLIST, LINEUP, T, aT, C y aC. El resto del c
 - Paneles nativos con controles de equipo en cuadrícula, accesos del partido en una fila, cabeceras compactas y listas desplazables independientemente. La composición «Vídeo prioritario» reserva más altura y anchura al control; las composiciones existentes no se reemplazan. Maximizar muestra solo la ventana seleccionada sin cerrar ni recrear los demás paneles.
 - IndexedDB aislado para las preferencias de escritorio (`vc1-desktop-preferences-v1`), con migración de las preferencias anteriores y copia de seguridad local o de sesión cuando el navegador no permite acceso durable. La interfaz solo confirma almacenamiento permanente tras una transacción confirmada (o escritura local correcta). No se modifica la base de datos de partidos, grabaciones, nube o recuperación.
 - No se cambia el motor de scouting ni se acredita equivalencia completa de DV4. Pendiente comprobar la distribución visual y persistencia real de Chromium, especialmente en pantallas pequeñas.
+
+## V21.25.9 · Match Control integrado
+
+- Composición Match Control en el gestor nativo, seleccionable directamente desde la barra de ventanas y predeterminada en instalaciones nuevas. Control y códigos alineados en una columna; mayor altura para el historial. Las distribuciones personalizadas previamente almacenadas no se reemplazan sin una elección explícita.
+- Superficies de lectura de jugadores y códigos, cabeceras, acciones y pista inspiradas en el prototipo propio VC1, con nodos, referencias y controladores reales. No se integra el simulador ni se crea otro motor de partido.
+- En la inserción histórica, aceptar el asistente prepara el nuevo contacto directamente en el borrador nativo. Cancelar descarta el borrador y guardar/recalcular sigue siendo la única escritura persistente. El asistente de inserción muestra la rotación histórica del rally elegido y puede abrir Zonas tras preparar el borrador. El rally activo conserva su mecanismo de scouting.
+- Pendiente validar visualmente con Chromium y en pista. No acredita paridad funcional total.

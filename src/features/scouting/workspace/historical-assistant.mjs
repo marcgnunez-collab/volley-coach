@@ -134,24 +134,33 @@ export function mountHistoricalAssistant(win,modal,work){
   });
   const ok=button('Aceptar',()=>{
    render();if(ok.disabled)return;
+   const stageInsert=input===fresh&&work.insertBefore&&modal.hasAttribute('data-vc-history-quick');
    input.value=code;input.dispatchEvent(new win.Event('input',{bubbles:true}));dismiss();
+   // A confirmed wizard replaces the Add step, using the same native draft
+   // insertion command. Saving and recalculation remain a separate action.
+   if(stageInsert&&!modal.hidden&&input.isConnected)modal.querySelector('[data-vc19315-cmd="insert-before"]')?.click();
   });
   const aside=node('aside');aside.append(node('h3','Rotación y dirección'));
-  if(source){
+  if(source||input===fresh&&work.insertBefore){
    const mini=node('div');mini.className='vc-small-court';
-   const rally=match.sets.find(s=>+s.number===+work.ref.set)?.rallies?.[work.ref.rallyIndex];
-   const roster=match.scoutSheet?.rosters?.ours||win.VC_SCOUT_VIDEO_BRIDGE.getPlayers();
+   const rally=match?.sets?.find(s=>+s.number===+work.ref?.set)?.rallies?.[work.ref?.rallyIndex];
+   const roster=match?.scoutSheet?.rosters?.ours||win.VC_SCOUT_VIDEO_BRIDGE.getPlayers?.()||[];
    for(const side of ['ours','opponent'])for(const i of side==='ours'?[1,6,5,2,3,4]:[4,3,2,5,6,1]){
     const id=rally?.lineupBefore?.[side]?.['p'+i];
     const n=side==='ours'?roster.find(p=>String(p.id)===String(id))?.number:String(id).match(/^#?(\d{1,2})\b/)?.[1];
     mini.append(node('b',n||'·'));
    }
-   win.VC_PRECISE_COURT_21718.trace(mini,source);
-   aside.append(mini,button('Editar en Zonas',()=>{
+   if(source)win.VC_PRECISE_COURT_21718.trace(mini,source);
+   aside.append(mini);
+   if(source)aside.append(button('Editar en Zonas',()=>{
     if(!valid())return;
     if(code!==raw&&(!initial||code!==buildExtensionDraft(initial,{}))){status.textContent='Acepta el código antes de editar la trayectoria.';return;}
     dismiss();modal.querySelector('[data-vc19315-tab="zonas"]')?.click();
    }));
+   else aside.append(button('Preparar y editar zonas',()=>{
+    ok.click();
+    if(!modal.hidden&&!work.insertBefore&&work.draft[work.selected]!==item)modal.querySelector('[data-vc19315-tab="zonas"]')?.click();
+   }),node('p','Rotación del rally seleccionado. Las coordenadas se preparan en el editor nativo.'));
   }else aside.append(node('p','Confirma la inserción antes de editar coordenadas.'));
   classic.oninput=render;foot.append(mode,ok,button('Cancelar',()=>dismiss()));
   body.append(groups,classic,options,status,aside);dialog.append(head,body,foot);d.body.append(dialog);
