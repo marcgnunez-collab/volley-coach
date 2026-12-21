@@ -7,6 +7,7 @@ import {createStudioPanelSizing} from './studio-panel-sizing.mjs';
 import {createStudioVideoConsole} from './studio-video-console.mjs';
 import {createStudioDvrDeck} from './studio-dvr-deck.mjs';
 import {createTrajectoryPanel} from './trajectory-panel.mjs';
+import {createSeasonWindow} from './season-matches.mjs';
 /** Single native scouting surface. Presentation only: keep video, input, court,
  * history and all existing registration/save handlers mounted and unchanged. */
 export function studioLayout(value){return ['dv4','complete','video','court','codes'].includes(value)?value:'dv4';}
@@ -43,7 +44,11 @@ export function installUnifiedStudio(win){
  const bar=make('div','','vc2171-toolbar');bar.setAttribute('role','toolbar');bar.setAttribute('aria-label','Scouting Studio · espacio de trabajo');
  const sources=make('div','','vc2171-sources'),layouts=make('div','','vc2171-layouts');
  const sourceMenu=make('details','','vc21207-source-menu'),sourceSummary=make('summary','Partido y fuentes','vc21207-source-summary');sourceMenu.append(sourceSummary,sources);
- const open=btn('Abrir','vc2171-open',()=>win.v122OpenMatchSwitcher?.()),create=btn('Nuevo','vc2171-new',()=>win.scoutOpenNewMatch?.());sources.append(open,create);
+ // V21.26.1 · My Season lists started and finished scoutings; opening one returns to this studio.
+ const season=createSeasonWindow(win,{onOpened:()=>{win.setTimeout(()=>{if(!view.classList.contains('active'))win.VC17_WORKSPACE?.route?.('scout-match-mode','matches');},60);}});
+ win.VC_SEASON_MATCHES=Object.freeze({open:()=>season.open(),saveAndOpen:()=>season.saveAndOpen()});
+ const seasonButton=btn('My Season','vc-season-open-menu',()=>{sourceMenu.open=false;season.open();});
+ const open=btn('Abrir','vc2171-open',()=>win.v122OpenMatchSwitcher?.()),create=btn('Nuevo','vc2171-new',()=>win.scoutOpenNewMatch?.());sources.append(seasonButton,open,create);
  const sourceDetails=()=>{if(floating.isEnabled())floating.open('video');const settings=$('vc54-video-settings');if(settings){settings.open=true;settings.querySelector('summary')?.focus();}else win.VC_DV_LAYOUT_20241?.setSourceOpen?.(true);};
  const file=btn('Archivo','vc2171-file',()=>{if(floating.isEnabled())floating.open('video');const input=$('v802-local-file');if(input)input.click();else sourceDetails();});
  const camera=btn('Cámara / fuentes','vc2171-camera',sourceDetails);
@@ -91,8 +96,9 @@ export function installUnifiedStudio(win){
   const b=btn(caption,null,()=>{if(selectedLayout!=='floating')setLayout('floating');if(zonesOpen||videoFocus){zonesOpen=false;videoFocus=false;sync();}if(floating.applyPreset(key)){for(const x of presetGroup.children)x.setAttribute('aria-pressed',String(x===b));}});
   b.dataset.preset=key;b.title=title;b.setAttribute('aria-pressed','false');presetGroup.append(b);
  }
+ const saveScouting=btn('Guardar scouting','vc-save-scouting',()=>{void season.saveAndOpen();});saveScouting.title='Guardar el scouting y ver la lista de la temporada';
  const dvrOptions=btn('Opciones DVR','vc-hdr-dvr-options',()=>{$('v802-live-delay-btn')?.click();});dvrOptions.title='Abrir Live Delay: cámara, búfer y calidad';
- title.after(liveGroup,hdrScore);layouts.prepend(presetGroup);layouts.append(dvrOptions);
+ title.after(liveGroup,hdrScore);layouts.prepend(presetGroup);layouts.append(dvrOptions,saveScouting);
  function serveFromBar(side){const now=current();if(!now.snap?.canChange||now.m?.dvImport)return;quickCommand(side==='ours'?'S':'aS');}
  function refreshHeader(){
   let g=null;try{g=win.liveDelayDiagnostics?.();}catch{}

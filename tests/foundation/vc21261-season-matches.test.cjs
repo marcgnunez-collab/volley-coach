@@ -1,0 +1,22 @@
+// V21.26.1 · My Season list of started and finished scoutings.
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+test('groups started and finished scoutings, newest first',async()=>{
+ const {seasonMatchGroups}=await import('../../src/features/scouting/workspace/season-matches.mjs');
+ const sets=[{number:1,finished:true,scoreUs:25,scoreOpponent:20,rallies:[{actions:[{},{}]}]},{number:2,scoreUs:4,scoreOpponent:6,rallies:[{actions:[{}]}]}];
+ const g=seasonMatchGroups([
+  {id:1,opponent:'A',status:'finished',updatedAt:'2026-12-01',sets:[{number:1,finished:true,scoreUs:20,scoreOpponent:25}]},
+  {id:2,opponent:'B',status:'live',currentSet:2,updatedAt:'2026-12-20',sets,liveRally:{actions:[{}]}},
+  {id:3,opponent:'C',status:'live',updatedAt:'2026-12-10'},null
+ ],2);
+ assert.deepEqual(g.started.map(r=>r.id),[2,3]);
+ assert.deepEqual(g.finished.map(r=>r.id),[1]);
+ const b=g.started[0];
+ assert.equal(b.active,true);assert.equal(b.set,2);assert.equal(b.score,'4–6');assert.equal(b.sets,'1–0');assert.equal(b.actions,4);
+ assert.equal(g.finished[0].sets,'0–1');assert.equal(g.started[1].active,false);
+});
+test('empty or missing list gives empty groups',async()=>{
+ const {seasonMatchGroups,humanDate}=await import('../../src/features/scouting/workspace/season-matches.mjs');
+ assert.deepEqual(seasonMatchGroups(undefined,null),{started:[],finished:[]});
+ assert.equal(humanDate('2026-12-21'),'21/12/2026');assert.equal(humanDate(''),'—');
+});

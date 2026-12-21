@@ -48,35 +48,36 @@ export function createStudioDvrDeck(win,drawer){
  const call=(name,...args)=>{const fn=win[name];if(typeof fn!=='function')return false;try{return fn(...args);}catch{return false;}};
  const goLive=()=>{call('liveDelaySetDelay',1);call('liveDelayReturn');};
  const deck=make('section','vc-dvr-deck');deck.id='vc-dvr-deck';deck.setAttribute('aria-label','Consola DVR y delay');deck.hidden=true;
- // Row 1: delay presets and buffer
- const row1=make('div','vc-dvr-row'),presets=make('div','vc-dvr-group');presets.append(make('span','vc-dvr-label','DELAY:'));
- presets.append(button('EN DIRECTO','Volver al mínimo retraso del motor (1 s)',goLive,'is-live'));
+ // V21.26.1 · two compact rows so the video keeps the space.
+ // Row 1: delay presets, fine offset, Smart Time and buffer.
+ const row1=make('div','vc-dvr-row'),presets=make('div','vc-dvr-group');presets.append(make('span','vc-dvr-label','DELAY'));
+ presets.append(button('EN DIRECTO','Volver al directo (retraso mínimo del motor, 1 s)',goLive,'is-live'));
  for(const n of DVR_DELAYS)presets.append(button('-'+n+'s','Delay de '+n+' segundos',()=>{call('liveDelaySetDelay',n);call('liveDelayReturn');}));
- const buffer=make('span','vc-dvr-buffer');row1.append(presets,buffer);
- // Row 2: fine offset and Smart Time
- const row2=make('div','vc-dvr-row'),offsetLabel=make('span','vc-dvr-offset'),slider=make('input');
+ const buffer=make('span','vc-dvr-buffer');
+ const offsetLabel=make('span','vc-dvr-offset'),slider=make('input');
  slider.type='range';slider.min='1';slider.max='45';slider.step='0.5';slider.value='1';slider.setAttribute('aria-label','Retraso fino');
- let sliding=false;slider.addEventListener('input',()=>{sliding=true;offsetLabel.textContent='Offset: '+fmtSeconds(slider.value);});
+ let sliding=false;slider.addEventListener('input',()=>{sliding=true;offsetLabel.textContent=fmtSeconds(slider.value);});
  slider.addEventListener('change',()=>{sliding=false;call('liveDelaySetDelay',Number(slider.value));call('liveDelayReturn');});
- const smartWrap=make('label','vc-dvr-smart'),smartSelect=make('select');smartSelect.setAttribute('aria-label','Smart Time');
+ const smartWrap=make('label','vc-dvr-smart'),smartSelect=make('select');smartSelect.setAttribute('aria-label','Smart Time');smartWrap.title='Smart Time: margen previo al saltar a un código';
  for(const n of SMART_TIMES){const o=make('option','',(n?n.toFixed(1):'0.0')+'s');o.value=String(n);smartSelect.append(o);}smartSelect.value=String(smart);
  smartSelect.addEventListener('change',()=>{smart=Number(smartSelect.value);write(SMART_KEY,smart);});
- smartWrap.append(make('span','','Smart Time:'),smartSelect);row2.append(offsetLabel,slider,smartWrap);
- // Timeline with code markers
+ smartWrap.append(make('span','','Smart'),smartSelect);
+ const fine=make('div','vc-dvr-group vc-dvr-fine');fine.title='Offset: retraso fino';fine.append(offsetLabel,slider);
+ row1.append(presets,fine,smartWrap,buffer);
+ // Row 2: transport, timeline with code markers and speed.
  const line=make('div','vc-dvr-timeline'),fill=make('div','vc-dvr-fill'),markers=make('div','vc-dvr-markers'),head=make('div','vc-dvr-playhead');
- line.title='Clic para saltar dentro del búfer';line.append(fill,markers,head);
+ const hint=make('p','vc-dvr-hint','Inicia Live Delay (fuente DELAY) para usar el DVR');
+ line.title='Clic para saltar dentro del búfer. La cámara y REC no se controlan desde aquí.';line.append(fill,markers,head,hint);
  line.addEventListener('click',e=>{if(e.target.closest('.vc-dvr-marker'))return;const r=line.getBoundingClientRect();if(r.width)call('liveDelaySeekFraction',(e.clientX-r.left)/r.width);});
- // Transport
- const row4=make('div','vc-dvr-row'),transport=make('div','vc-dvr-group');
- const play=button('⏸ Pausar','Pausar o reanudar la revisión',()=>call('liveDelayTogglePause'),'is-play');
+ const row4=make('div','vc-dvr-row vc-dvr-transport'),transport=make('div','vc-dvr-group');
+ const play=button('⏸','Pausar o reanudar la revisión',()=>call('liveDelayTogglePause'),'is-play');
  transport.append(button('-10s','Retroceder 10 s',()=>call('liveDelayJump',-10)),button('-5s','Retroceder 5 s',()=>call('liveDelayJump',-5)),button('-1f','Fotograma anterior',()=>call('liveDelayFrameStep',-1)),play,
   button('+1f','Fotograma siguiente',()=>call('liveDelayFrameStep',1)),button('+5s','Avanzar 5 s',()=>call('liveDelayJump',5)),button('+10s','Avanzar 10 s',()=>call('liveDelayJump',10)));
  const right=make('div','vc-dvr-group'),speed=make('select');speed.setAttribute('aria-label','Velocidad de revisión');
  for(const n of [.25,.5,1,1.5,2]){const o=make('option','',n.toFixed(n<1?2:1)+'x');o.value=String(n);speed.append(o);}speed.value='1';
  speed.addEventListener('change',()=>{if(call('liveDelaySetReviewSpeed',Number(speed.value))!==true)speed.value='1';});
- right.append(speed,button('● VOLVER A DIRECTO','Volver al directo (retraso mínimo)',goLive,'is-live'));row4.append(transport,right);
- const hint=make('p','vc-dvr-hint','Inicia Live Delay (fuente DELAY) para usar el DVR. La cámara y REC no se controlan desde aquí.');
- deck.append(row1,row2,line,row4,hint);
+ right.append(speed,button('● DIRECTO','Volver al directo (retraso mínimo)',goLive,'is-live'));row4.append(transport,line,right);
+ deck.append(row1,row4);
  // Scouting bar: Directo / Delay mark target
  const mark=make('div','vc-mark-target');mark.setAttribute('role','group');mark.setAttribute('aria-label','Tiempo del código');
  const markLive=button('Directo','Marcar con el tiempo del directo',()=>setTarget('live')),markDelay=button('Delay','Marcar con el tiempo del vídeo retrasado',()=>setTarget('delay'));
@@ -97,12 +98,12 @@ export function createStudioDvrDeck(win,drawer){
   for(const b of deck.querySelectorAll('button,select,input'))if(b!==smartSelect)b.disabled=!running;
   deck.toggleAttribute('data-running',running);hint.hidden=running;
   const lag=Number(g?.actualDelay),max=Number(g?.maxBufferSeconds)||45;
-  buffer.textContent=`Buffer: ${fmtSeconds(g?.buffered||0)} / ${Math.round(max)}s · ${g?.actualCameraSettings?.frameRate?Math.round(g.actualCameraSettings.frameRate)+' FPS':'— FPS'}`;
+  buffer.textContent=`${fmtSeconds(g?.buffered||0)} / ${Math.round(max)}s · ${g?.actualCameraSettings?.frameRate?Math.round(g.actualCameraSettings.frameRate)+' FPS':'— FPS'}`;buffer.title='Búfer DVR';
   markDelay.textContent='Delay ('+(running&&Number.isFinite(lag)?'-'+lag.toFixed(1):'-0.0')+'s)';
-  slider.max=String(Math.max(2,Math.round(max)));if(!sliding){slider.value=String(Math.max(1,Number(g?.delaySeconds)||1));offsetLabel.textContent='Offset: '+fmtSeconds(running&&Number.isFinite(lag)?lag:0);}
+  slider.max=String(Math.max(2,Math.round(max)));if(!sliding){slider.value=String(Math.max(1,Number(g?.delaySeconds)||1));offsetLabel.textContent=fmtSeconds(running&&Number.isFinite(lag)?lag:0);}
   const span=available?Math.max(.001,t.end-t.start):0;
   fill.style.width=(available?100:0)+'%';head.style.left=(available?((t.current-t.start)/span)*100:100)+'%';
-  play.textContent=available&&t.playing===false?'▶ Reproducir':'⏸ Pausar';
+  {const paused=available&&t.playing===false;play.textContent=paused?'▶':'⏸';play.title=paused?'Reproducir':'Pausar';play.setAttribute('aria-label',play.title);}
   const rate=String(t.speed||1);if([...speed.options].some(o=>o.value===rate))speed.value=rate;
   let rec=null;try{rec=win.vcRecordingDiagnostics?.();}catch{}
   const list=available&&rec?.active?codeMarkers(Number(rec.elapsedMs||0)/1000,span):[];

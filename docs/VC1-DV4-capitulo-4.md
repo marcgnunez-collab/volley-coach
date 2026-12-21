@@ -91,3 +91,10 @@ La V21.23.6 disponía de VER, LIST, aLIST, LINEUP, T, aT, C y aC. El resto del c
 - Barra de scouting: selector Directo / Delay y botones Ext y Cmd. En Delay, el código enviado desde la barra toma el tiempo de grabación menos el retraso real; el núcleo congelado de scouting no se modifica.
 - Barra del estudio: estado LIVE/DELAY/REC, búfer DVR, marcador compacto con indicador de saque, composiciones Match Control, 50/50, Vídeo 65/35, Scout 35/65 y Solo Vídeo, y Opciones DVR. «Vídeo prioritario» pasa a 65/35. La cabecera general de la app adopta el degradado azul del prototipo solo dentro del scouting.
 - Pendiente: validación con cámara real y Live Delay en pista, modos Dual/PiP y telestrador del prototipo dentro de la consola, y el contenido completo del menú DV4 (se conserva el menú actual con el estilo del prototipo).
+
+## V21.26.1 · Guardar scouting, My Season y consola DVR compacta
+
+- Botón «Guardar scouting» en la barra del estudio: guarda con el flujo existente (`v117ProSave`) y abre My Season. My Season también está en «Partido y fuentes».
+- My Season lista los scoutings del equipo activo en dos tablas, En curso y Acabados, con fecha, rival, competición, set y marcador, sets y acciones, y el botón New Match del prototipo. «Abrir» activa un scouting en curso con el escritor nativo `activateMatch` y vuelve al estudio; el abierto aparece como «Volver». Un partido acabado no se reabre (el motor no lo permite): su botón lleva a Análisis.
+- Consola DVR en dos filas: delays, offset, Smart y búfer arriba; transporte, línea de tiempo, velocidad y Directo abajo. El aviso de Live Delay va dentro de la línea de tiempo. Unos 54 px de alto en lugar de cinco filas.
+- Nota: el selector clásico «Abrir» (`v119SwitchMatch`) no encuentra partidos porque lee una lista global que el núcleo ya no expone; se deja sin tocar por la paridad de bytes de ese archivo protegido.

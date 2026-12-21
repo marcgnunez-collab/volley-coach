@@ -9,18 +9,18 @@
     "classicGlobalNames": 755,
     "initialLocalAssetCount": 189,
     "initialLocalGzipBytes": 2177000,
-    "totalStylesheetBytes": 1819000,
+    "totalStylesheetBytes": 1827000,
     "assembledHtmlBytes": 381448
   },
   "dist": {
     "rootClassicFiles": 156,
     "rootClassicBytes": 6692500,
-    "rootCssBytes": 1766000,
+    "rootCssBytes": 1774000,
     "indexBytes": 399074,
     "classicGlobalNames": 1325,
     "initialLocalAssetCount": 209,
     "initialLocalGzipBytes": 2892000,
-    "totalStylesheetBytes": 1766000,
+    "totalStylesheetBytes": 1774000,
     "assembledHtmlBytes": 399212
   }
 }
