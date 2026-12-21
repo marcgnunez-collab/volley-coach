@@ -354,7 +354,9 @@ function v857StampVideo(action){
   try{
     const d=typeof window.vcRecordingDiagnostics==='function'?window.vcRecordingDiagnostics():null;
     if(d?.active){
-      action.videoTime=Math.max(0,Number(d.elapsedMs||0)/1000);
+      // VC1 21.26.0: a code marked while watching Delay refers to that many seconds ago.
+      const lag=Number(window.VC_SCOUT_MARK_TARGET?.offset?.())||0;
+      action.videoTime=Math.max(0,Number(d.elapsedMs||0)/1000-Math.max(0,lag));
       action.videoSource=`recording:${d.source||'live'}`;
       scoutSave(false);
     }

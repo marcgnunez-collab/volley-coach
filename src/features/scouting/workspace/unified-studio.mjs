@@ -5,6 +5,7 @@ import {DESKTOP_LAYOUTS,DESKTOP_MODE_KEY,preferredDesktopLayout,resolveDesktopLa
 import {createScoutingBar} from './scouting-bar.mjs';
 import {createStudioPanelSizing} from './studio-panel-sizing.mjs';
 import {createStudioVideoConsole} from './studio-video-console.mjs';
+import {createStudioDvrDeck} from './studio-dvr-deck.mjs';
 import {createTrajectoryPanel} from './trajectory-panel.mjs';
 /** Single native scouting surface. Presentation only: keep video, input, court,
  * history and all existing registration/save handlers mounted and unchanged. */
@@ -95,6 +96,7 @@ export function installUnifiedStudio(win){
   if(handled)e.preventDefault();
  });
  const videoConsole=createStudioVideoConsole(win,drawer);
+ const dvrDeck=createStudioDvrDeck(win,drawer);
  const api=()=>win.VC_PRO_SCOUTING_WORKSPACE_2023;
  const run=action=>api()?.runAction?.(action);
  const current=()=>{const bridge=win.VC_SCOUT_VIDEO_BRIDGE,m=bridge?.getActive?.();return {m,snap:api()?.controlSnapshot?.(m,m?.dvImport?.nativeRoster||bridge?.getPlayers?.()||[])};};
@@ -307,7 +309,7 @@ export function installUnifiedStudio(win){
  }
  // A single periodic read keeps the projection aligned with native score and rotation.
  // No save, scoring, camera or synchronization calls are made here.
- win.setInterval(()=>{if(!d.hidden){fit();renderControl();videoConsole.sync(active()&&['desktop','floating'].includes(selectedLayout));}},750);
+ win.setInterval(()=>{if(!d.hidden){fit();renderControl();videoConsole.sync(active()&&['desktop','floating'].includes(selectedLayout));dvrDeck.sync(active()&&layout==='dv4'&&selectedLayout==='floating');}},750);
 
  function mountActions(){
   // Reuse the actual V21.7.0 controls, rather than duplicate their handlers.
@@ -315,7 +317,7 @@ export function installUnifiedStudio(win){
   for(const el of [file,camera])if(el.parentElement!==sources)sources.append(el);
  }
  function restoreActions(){for(const [el,anchor] of anchors){if(anchor.parentNode){anchor.replaceWith(el);}else el.remove();}anchors.clear();}
- function sync(){const on=active();videoConsole.sync(on&&['desktop','floating'].includes(selectedLayout));if(!on||selectedLayout!=='floating'||zonesOpen||videoFocus)floating.sync(false);d.body.classList.toggle('vc2171-unified',on);bar.hidden=!on;panelSizing.sync(on&&layout==='dv4'&&selectedLayout!=='floating'&&!videoFocus&&!zonesOpen);
+ function sync(){const on=active();videoConsole.sync(on&&['desktop','floating'].includes(selectedLayout));dvrDeck.sync(on&&layout==='dv4'&&selectedLayout==='floating');if(!on||selectedLayout!=='floating'||zonesOpen||videoFocus)floating.sync(false);d.body.classList.toggle('vc2171-unified',on);bar.hidden=!on;panelSizing.sync(on&&layout==='dv4'&&selectedLayout!=='floating'&&!videoFocus&&!zonesOpen);
   if(!on||layout!=='dv4')barLayout(false);
   if(!on){floating.sync(false);sourceMenu.open=false;trajectory.close();restoreActions();drawer.removeAttribute('data-vc2172-zones');drawer.removeAttribute('data-vc2173-focus');drawer.removeAttribute('data-vc124-desktop');drawer.style.removeProperty('--vc124-scout-width');return;}
   if(layout!=='dv4'||!zonesOpen)trajectory.close();trajectoryButton.hidden=layout!=='dv4';
