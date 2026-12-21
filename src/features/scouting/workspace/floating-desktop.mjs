@@ -11,6 +11,22 @@ const DEFS=Object.freeze({
  scouting:{selector:'.v113-video-code-row',title:'Barra de scouting',min:[280,68]}
 });
 const IDS=Object.keys(DEFS);
+// A blocked/quota-exhausted localStorage must not discard the current layout.
+// Session fallback survives a reload in this tab, not closing the browser.
+const fallbackKey=key=>'vc1.desktop.session.'+key;
+export function readDesktopPreference(win,key){
+ try{const fallback=win.sessionStorage.getItem(fallbackKey(key));if(fallback!==null)return {raw:fallback,scope:'session'};}catch{}
+ try{return {raw:win.localStorage.getItem(key),scope:'local'};}catch{return {raw:null,scope:'memory'};}
+}
+export function writeDesktopPreference(win,key,value){
+ try{
+  win.localStorage.setItem(key,value);
+  try{win.sessionStorage.removeItem(fallbackKey(key));}catch{}
+  return 'local';
+ }catch{
+  try{win.sessionStorage.setItem(fallbackKey(key),value);return 'session';}catch{return 'memory';}
+ }
+}
 const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
 const finite=(v,f)=>Number.isFinite(v)?v:f;
 export function fitFloatingRect(rect,bounds,min=[240,100]){
@@ -20,9 +36,9 @@ export function fitFloatingRect(rect,bounds,min=[240,100]){
 }
 export function defaultFloatingLayout(b,preset='video'){
  const W=Math.max(1,b.w),H=Math.max(1,b.h),g=8;
- const fraction=(preset==='balanced'||preset==='scout') ? .5 : preset==='codes' ? .56 : .39;
+ const fraction=(preset==='balanced'||preset==='scout') ? .5 : preset==='codes' ? .56 : .43;
  const right=clamp(Math.round(W*fraction),280,Math.max(280,W-280-g)),left=W-right-g;
- const mid=clamp(Math.round((H-g)*.52),150,Math.max(150,H-130-g)),bottom=80;
+ const mid=clamp(Math.round((H-g)*.45),150,Math.max(150,H-130-g)),bottom=80;
  const specs={video:{x:0,y:0,w:left,h:H-bottom-g},scoreboard:{x:left+g,y:0,w:right,h:mid},codes:{x:left+g,y:mid+g,w:right,h:H-mid-g},scouting:{x:0,y:H-bottom,w:left,h:bottom}};
  if(preset==='scout'){specs.scoreboard={...specs.video};specs.codes={x:left+g,y:0,w:right,h:H};}
  if(preset==='only-video')specs.video={x:0,y:0,w:W,h:H};
@@ -69,7 +85,7 @@ export function floatingRect(state,bounds,min){
 }
 export function createFloatingDesktop(win,{drawer,toolbar}){
  const d=win.document,entries=new Map();let enabled=false,states=null,gesture=null,stateBounds=null,compositions=[];
- try{compositions=readFloatingCompositions(win.localStorage.getItem(LIBRARY_KEY));}catch{}
+ compositions=readFloatingCompositions(readDesktopPreference(win,LIBRARY_KEY).raw);
  const make=(tag,label='')=>{const el=d.createElement(tag);el.textContent=label;return el;};
  function button(label,title,fn){const b=make('button',label);b.type='button';b.title=title;b.setAttribute('aria-label',title);b.addEventListener('click',fn);return b;}
  const rail=make('nav');rail.id='vc25-window-rail';rail.setAttribute('aria-label','Ventanas del escritorio');rail.hidden=true;
@@ -90,11 +106,11 @@ export function createFloatingDesktop(win,{drawer,toolbar}){
   const n=compositionName(name.value);if(!n){message.textContent='Escribe un nombre.';return;}
   if(compositions.length>=20&&!compositions.some(c=>c.name===n)){message.textContent='Máximo de 20 composiciones. Elimina una primero.';return;}
   const entry={name:n,layout:encodeFloatingLayout(states,stateBounds||bounds())};
-  compositions=[...compositions.filter(c=>c.name!==n),entry];const ok=saveCompositions();
-  refreshCompositions(n);message.textContent=ok?'Composición guardada.':'Guardada solo durante esta sesión.';
+  compositions=[...compositions.filter(c=>c.name!==n),entry];const scope=saveCompositions();
+  refreshCompositions(n);message.textContent=scope==='local'?'Composición guardada.':scope==='session'?'Guardada en esta pestaña; no es permanente.':'Guardada solo en memoria; no sobrevive a una recarga.';
  }));
  const savedRow=make('div');savedRow.append(saved,button('Abrir','Abrir composición guardada',()=>{const item=compositions.find(c=>c.name===saved.value);if(item){replaceLayout(decodeFloatingLayout(item.layout,bounds()));dialog.close();}}),button('Eliminar','Eliminar composición seleccionada',()=>{
-  if(!saved.value)return;compositions=compositions.filter(c=>c.name!==saved.value);const ok=saveCompositions();refreshCompositions();message.textContent=ok?'Composición eliminada.':'Eliminada solo durante esta sesión.';
+  if(!saved.value)return;compositions=compositions.filter(c=>c.name!==saved.value);const scope=saveCompositions();refreshCompositions();message.textContent=scope==='local'?'Composición eliminada.':scope==='session'?'Eliminada en esta pestaña; no es permanente.':'Eliminada solo en memoria.';
  }));
  saved.addEventListener('change',()=>{name.value=saved.value;});
  dialog.append(heading,make('h3','Predeterminadas'),presetRow,make('h3','Mis composiciones'),saveRow,savedRow,message);d.body.append(dialog);
@@ -103,7 +119,7 @@ export function createFloatingDesktop(win,{drawer,toolbar}){
  function refreshCompositions(selected=saved.value){saved.replaceChildren();if(!compositions.length){const empty=make('option','Sin composiciones guardadas');empty.value='';saved.append(empty);}
   for(const c of compositions){const o=make('option',c.name);o.value=c.name;saved.append(o);}if(compositions.some(c=>c.name===selected))saved.value=selected;
  }
- function saveCompositions(){try{win.localStorage.setItem(LIBRARY_KEY,JSON.stringify(compositions));return true;}catch{return false;}}
+ function saveCompositions(){return writeDesktopPreference(win,LIBRARY_KEY,JSON.stringify(compositions));}
  function replaceLayout(next){cancelGesture();states=next;stateBounds=bounds();render();save();}
  function applyPreset(id){if(!enabled||!FLOATING_PRESETS.some(([key])=>key===id))return false;replaceLayout(defaultFloatingLayout(bounds(),id));return true;}
  function openWindow(id){if(!enabled||!states||!entries.has(id))return false;states[id].mode='open';raise(id);render();save();return true;}
@@ -111,7 +127,8 @@ export function createFloatingDesktop(win,{drawer,toolbar}){
  function cancelGesture(){if(!gesture)return;const g=gesture;gesture=null;states[g.id]=g.old;try{if(g.handle.hasPointerCapture(g.pointer))g.handle.releasePointerCapture(g.pointer);}catch{}}
 
  function bounds(){const dr=drawer.getBoundingClientRect(),tr=toolbar.getBoundingClientRect();return {w:Math.max(1,drawer.clientWidth-12),h:Math.max(1,drawer.clientHeight-Math.max(0,tr.bottom-dr.top)-62),left:6,top:Math.max(0,tr.bottom-dr.top)+6};}
- function save(){try{win.localStorage.setItem(KEY,JSON.stringify(encodeFloatingLayout(states,stateBounds||bounds())));status.textContent='';}catch{status.textContent='Preferencias no guardadas';}}
+ function showScope(scope){status.textContent=scope==='local'?'':scope==='session'?'Diseño guardado en esta pestaña':'Diseño no guardado: almacenamiento bloqueado';}
+ function save(){showScope(writeDesktopPreference(win,KEY,JSON.stringify(encodeFloatingLayout(states,stateBounds||bounds()))));}
  function raise(id){if(!states)return;const sorted=IDS.filter(k=>k!==id).sort((a,b)=>states[a].z-states[b].z);[...sorted,id].forEach((k,i)=>states[k].z=i);}
  function prop(el,k,v){if(el.style.getPropertyValue(k)!==v)el.style.setProperty(k,v);}
  function geometry(el,r,z){for(const [k,v] of Object.entries({x:r.x,y:r.y,w:r.w,h:r.h,z}))prop(el,'--vc25-'+k,k==='z'?String(v):v+'px');}
@@ -170,7 +187,7 @@ export function createFloatingDesktop(win,{drawer,toolbar}){
   const b=bounds(),on=!!wanted&&win.innerWidth>=761&&b.w>=600&&b.h>=310;
   if(on!==enabled){
    enabled=on;drawer.toggleAttribute('data-vc25-floating',on);rail.hidden=!on;
-   if(on){if(!states){let raw=null;try{raw=win.localStorage.getItem(KEY);}catch{}states=decodeFloatingLayout(raw,b);stateBounds=b;}}
+   if(on){if(!states){const {raw,scope}=readDesktopPreference(win,KEY);states=decodeFloatingLayout(raw,b);stateBounds=b;showScope(scope);}}
    else{cancelGesture();if(dialog.open)dialog.close();for(const id of IDS)detach(id);}
   }
   if(on)refresh();

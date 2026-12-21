@@ -1,5 +1,19 @@
 import {readExtensionDraft,buildExtensionDraft,extensionOptions,quickContact} from '../engine/code-extensions.mjs';
 
+const sessions=new WeakMap();
+
+// The native editor remains the only owner of the draft. These attributes
+// affect presentation only; closing a wizard never commits a contact.
+export function setHistoricalInsertStep(modal,work,fullTitle){
+ const quick=!!work.insertBefore&&!modal.hidden;
+ modal.toggleAttribute('data-vc-history-quick',quick);
+ const title=modal.querySelector('[data-vc19315-title]');
+ if(title)title.textContent=quick?'Añadir código antes del contacto '+(work.selected+1):fullTitle;
+ const insert=modal.querySelector('[data-vc19315-cmd="insert-before"]');
+ if(insert)insert.textContent=quick?'Aceptar':'Insertar antes';
+ return quick;
+}
+
 /** §4.5.2. Edits the active native input only. Identity checks and the only
  * commit path are still owned by the historical editor. */
 export function mountHistoricalAssistant(win,modal,work){
@@ -12,12 +26,41 @@ export function mountHistoricalAssistant(win,modal,work){
  const current=modal.querySelector('.vc19315-action.selected input');
  const fresh=modal.querySelector('[data-vc19315-new]');
  const insert=fresh?.parentElement;if(!insert)return;
+ let session=sessions.get(modal);
+ if(session?.work!==work){
+  session?.dismiss?.();
+  if(!session){
+   modal.addEventListener('keydown',e=>{
+    if(!modal.hasAttribute('data-vc-history-quick')||modal.hidden||e.key==='Escape')return;
+    // Do not allow the full editor's Alt+grades or Ctrl+Enter save shortcuts
+    // to act on an invisible contact while this insert step is active.
+    e.stopPropagation();
+    if(e.key==='Enter'&&(e.target?.matches?.('[data-vc19315-new]')||e.ctrlKey||e.metaKey)){
+     e.preventDefault();modal.querySelector('[data-vc19315-cmd="insert-before"]')?.click();
+    }
+   });
+  }
+  session={work,title:modal.querySelector('[data-vc19315-title]')?.textContent||'Scouting Editor Pro'};
+  sessions.set(modal,session);
+  // openNative sets insertBefore immediately AFTER the first native render.
+  // Read that intent after the call finishes, before the next browser paint.
+  const owner=session;
+  Promise.resolve().then(()=>{
+   if(sessions.get(modal)===owner&&!modal.hidden&&setHistoricalInsertStep(modal,work,owner.title)){
+    const note=modal.querySelector('[data-vc19315-note]');
+    if(note)note.textContent='Introduce el código o usa el asistente. Aceptar lo prepara; podrás revisar y guardar después.';
+    fresh.focus();
+   }
+  });
+ }
+ setHistoricalInsertStep(modal,work,session.title);
  let launch=modal.querySelector('.vc-edit-wizards');
  if(!launch){launch=node('div');launch.className='vc-edit-wizards';insert.after(launch);}
  const item=work.draft[work.selected],old=work.original?.[item?.originIndex];
  const edit=button('Modificar con asistente',()=>open(current,old));edit.disabled=!current;
  launch.replaceChildren(button('Insertar con asistente',()=>open(fresh,null)),edit);
  function open(input,source){
+  if(!input?.isConnected||modal.hidden||session.dismiss)return;
   const original=input.value,match=win.VC_SCOUT_VIDEO_BRIDGE.getActive(),saved=work.selected;
   const raw=source?.code===original&&source.dvInputCode?source.dvInputCode:original;
   const initial=quickContact(raw)?.base;
@@ -25,7 +68,7 @@ export function mountHistoricalAssistant(win,modal,work){
   const head=node('header',dialog.getAttribute('aria-label')),body=node('div'),groups=node('div'),options=node('div'),foot=node('footer');
   const status=node('p'),classic=node('input'),controls={},lists={};let plain=!!original&&!initial,code='';
   classic.value=raw;classic.maxLength=100;classic.setAttribute('aria-label','Código en modo clásico');
-  status.setAttribute('role','status');status.className='vc-wizard-preview';head.append(button('×',()=>dialog.close()));
+  status.setAttribute('role','status');status.className='vc-wizard-preview';head.append(button('×',()=>dismiss()));
   body.className='vc-wizard-main';groups.className='vc-wizard-fields';options.className='vc-wizard-options';
   const base=initial||{head:'*  AH#',skill:'A',grade:'#'};
   function field(group,k,label,value,choices,max=1){
@@ -91,7 +134,7 @@ export function mountHistoricalAssistant(win,modal,work){
   });
   const ok=button('Aceptar',()=>{
    render();if(ok.disabled)return;
-   input.value=code;input.dispatchEvent(new win.Event('input',{bubbles:true}));dialog.close();input.focus();
+   input.value=code;input.dispatchEvent(new win.Event('input',{bubbles:true}));dismiss();
   });
   const aside=node('aside');aside.append(node('h3','Rotación y dirección'));
   if(source){
@@ -107,13 +150,40 @@ export function mountHistoricalAssistant(win,modal,work){
    aside.append(mini,button('Editar en Zonas',()=>{
     if(!valid())return;
     if(code!==raw&&(!initial||code!==buildExtensionDraft(initial,{}))){status.textContent='Acepta el código antes de editar la trayectoria.';return;}
-    dialog.close();modal.querySelector('[data-vc19315-tab="zonas"]')?.click();
+    dismiss();modal.querySelector('[data-vc19315-tab="zonas"]')?.click();
    }));
   }else aside.append(node('p','Confirma la inserción antes de editar coordenadas.'));
-  classic.oninput=render;foot.append(mode,ok,button('Cancelar',()=>dialog.close()));
+  classic.oninput=render;foot.append(mode,ok,button('Cancelar',()=>dismiss()));
   body.append(groups,classic,options,status,aside);dialog.append(head,body,foot);d.body.append(dialog);
-  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  const previousInert=modal.hasAttribute('inert');
+  const previousAria=modal.getAttribute('aria-hidden');
+  let done=false,observer;
+  function dismiss(){
+   if(done)return;done=true;
+   observer?.disconnect();
+   if(dialog.open)dialog.close();
+   dialog.remove();
+   if(session.dismiss===dismiss){
+    delete session.dismiss;
+    modal.removeAttribute('data-vc-history-suspended');
+    modal.toggleAttribute('inert',previousInert);
+    if(modal.hidden)modal.setAttribute('aria-hidden','true');
+    else if(previousAria===null)modal.removeAttribute('aria-hidden');
+    else modal.setAttribute('aria-hidden',previousAria);
+    if(!modal.hidden&&input.isConnected)input.focus();
+   }
+  }
+  dialog.addEventListener('close',dismiss,{once:true});
+  dialog.addEventListener('cancel',e=>{e.preventDefault();dismiss();});
   dialog.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();ok.click();}};
-  populate(true);render();dialog.showModal();(plain?classic:controls.number).focus();
+  populate(true);render();
+  try{dialog.showModal();}catch{dialog.remove();return;}
+  session.dismiss=dismiss;
+  modal.setAttribute('data-vc-history-suspended','');
+  modal.setAttribute('inert','');
+  modal.setAttribute('aria-hidden','true');
+  observer=new win.MutationObserver(()=>{if(modal.hidden)dismiss();});
+  observer.observe(modal,{attributes:true,attributeFilter:['hidden']});
+  (plain?classic:controls.number).focus();
  }
 }

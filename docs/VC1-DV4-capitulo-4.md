@@ -62,3 +62,10 @@ La V21.23.6 disponía de VER, LIST, aLIST, LINEUP, T, aT, C y aC. El resto del c
 - Selección del contacto histórico en la lista, cuando está visible. La navegación no escribe datos.
 - Mensaje de control para sugerencia de recepción no terminal solo cuando la tabla activa determina una alternativa única; Sí prepara el borrador en el editor original. No aplica cambios silenciosos. Guardar y recalcular sigue siendo explícito.
 - Pendientes: verificación E2E, comprobación visual en Chromium, contraste DV4 real y reglas no ambiguas de corrección. No se acredita equivalencia completa.
+
+## V21.25.7 · Flujo de edición histórico (4.5.2)
+
+- Insertar en un contacto de un rally cerrado abre primero la entrada reducida del editor nativo; su asistente sustituye visualmente esta ventana. Aceptar el asistente devuelve el código a la entrada. Aceptar la entrada prepara la inserción antes del contacto seleccionado; Guardar y recalcular es la única confirmación de persistencia. Cancelar descarta el borrador sin alterar marcador, rotaciones ni acciones originales.
+- El asistente de modificación tampoco se superpone al editor de rally. Se restaura su foco y visibilidad al salir; las referencias al partido y al contacto siguen controladas por el editor original.
+- Composiciones con más espacio para el control del partido en anchura y la lista de códigos en altura; no se sustituyen las composiciones existentes. Si el almacenamiento permanente está bloqueado, las preferencias se conservan en la pestaña cuando sessionStorage está disponible; no se toca el diario del partido.
+- No se acredita equivalencia completa de DV4. Quedan por contrastar, entre otros, las llamadas abreviadas del colocador, la inserción en rally activo, los automatismos de códigos y los intercambios DVW completos. La prueba E2E de edición cubre ahora la transición y la cancelación, y requiere Chromium real.

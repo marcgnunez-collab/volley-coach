@@ -1689,3 +1689,21 @@ body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout
 #vc25-compositions p{margin:8px 0 0;font-size:11px;color:#c6d9ed}
 
 body.v11-shell.vc2171-unified.vc222-native.vc212-studio.vc20241-workspace #scout-match-mode #v800-shell[data-vc52-mode=video] #v112-video-drawer#v112-video-drawer[data-studio-native][data-vc25-floating]:not(.vc1644-theater) :is(#vc2171-cmd-changes,#vc2171-cmd-rotation,#vc2171-cmd-event,#vc25-cmd-finishset,#vc25-cmd-newset,#vc25-cmd-result,#vc2173-video-focus){display:none!important}
+
+/* VC1 21.25.7 — one visible historical editing step, one native draft. */
+#vc19315-modal[data-vc-history-suspended]{display:none!important}
+body.v11-shell #vc19315-modal[data-vc-history-quick] .vc19315-dialog{width:min(490px,calc(100vw - 24px))!important;min-width:0!important}
+#vc19315-modal[data-vc-history-quick] .vc19315-body>:is(.vc19315-help,details,.vc19315-actions,.vc19315-advanced,.vc19315-stats),
+#vc19315-modal[data-vc-history-quick] :is([data-vc19315-cmd="add"],[data-vc19315-cmd="save"],.vc-edit-wizards button:last-child){display:none!important}
+#vc19315-modal[data-vc-history-quick] .vc19315-insert{display:flex!important;flex-wrap:wrap;gap:8px}
+#vc19315-modal[data-vc-history-quick] [data-vc19315-new]{flex:1 1 200px;min-width:0!important;font:600 16px ui-monospace,monospace!important}
+#vc19315-modal[data-vc-history-quick] [data-vc19315-cmd="insert-before"]{background:#1763d4!important;color:white!important}
+#vc19315-modal[data-vc-history-quick] .vc19315-dialog>footer{padding-top:6px}
+#vc19315-modal[data-vc-history-quick] .vc19315-body{padding:12px!important}
+
+/* Keep native controls readable without horizontal scroll inside each team. */
+#scout-match-mode #v112-video-drawer:is([data-vc25-floating],[data-vc124-desktop]) #vc2171-roster-grid .vc-team-tools{flex-wrap:wrap!important;overflow:visible!important;gap:2px!important}
+#scout-match-mode #v112-video-drawer:is([data-vc25-floating],[data-vc124-desktop]) #vc2171-roster-grid .vc-team-tools button{flex:1 0 24px!important;min-width:0!important;padding:2px!important;min-height:20px!important}
+#scout-match-mode #v112-video-drawer[data-vc25-floating] #vc2171-match-commands button{font-size:10px!important;padding:2px 4px!important;min-height:19px!important}
+#scout-match-mode #v112-video-drawer[data-vc25-floating] #vc212-code-history .vc-code-actions button{min-height:22px!important;padding:3px 4px!important;font-size:10px!important}
+#scout-match-mode #v112-video-drawer[data-vc25-floating] #vc212-code-history .vc-code-primary button{min-height:25px!important;padding:3px 5px!important}

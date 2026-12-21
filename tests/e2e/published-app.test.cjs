@@ -430,10 +430,28 @@ test('VC1 §§4.2–4.7 · match sheet, roster, lineup, keyboard, historical edi
    return [ready,compact,full,B.getCurrentSet(B.getActive()).scoreUs];
   })()`),[true,true,true,1]);
 
+  // Insert first opens the compact native step. Its assistant replaces it
+  // visually, and cancelling a staged insertion leaves the stored rally intact.
+  await ev("el('vc-code-insert').click();true");
+  await until("el('vc19315-modal').hasAttribute('data-vc-history-quick')&&!el('vc19315-modal').hidden");
+  assert.deepEqual(await ev(`(()=>{
+   const modal=el('vc19315-modal'),input=q('[data-vc19315-new]');
+   input.value='*02AH#';input.dispatchEvent(new Event('input',{bubbles:true}));
+   q('.vc-edit-wizards button:first-child').click();
+   const wizard=el('vc-history-wizard');
+   const onlyWizard=wizard.open&&getComputedStyle(modal).display==='none'&&modal.hasAttribute('inert');
+   q('#vc-history-wizard footer button:last-child').click();
+   const returned=!modal.hasAttribute('inert')&&getComputedStyle(modal).display!=='none'&&input.value==='*02AH#'&&document.activeElement===input;
+   input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',ctrlKey:true,bubbles:true,cancelable:true}));
+   const staged=!modal.hasAttribute('data-vc-history-quick')&&modal.querySelectorAll('.vc19315-action').length===4;
+   q('[data-vc19315-cmd="close"]').click();
+   return [onlyWizard,returned,staged,B.getActive().sets[0].rallies[0].actions.length,B.getCurrentSet(B.getActive()).scoreUs];
+  })()`),[true,true,true,3,1]);
   await ev(`q('.vc212-code-row:last-of-type').click();el('vc-code-court').click();el('vc214-edit-contact').click();true`);
   await until("q('.vc-edit-wizards button:last-child')&&!el('vc19315-modal').hidden");
   assert.equal(await ev(`(()=>{
    q('.vc-edit-wizards button:last-child').click();
+   if(getComputedStyle(el('vc19315-modal')).display!=='none')throw Error('Historical editor still visible behind wizard');
    const select=q('.vc-wizard-options select:nth-child(2)');select.value='2';select.dispatchEvent(new Event('change'));
    q('#vc-history-wizard footer button:nth-child(2)').click();
    q('[data-vc19315-cmd="save"]').click();return q('.vc-small-court').querySelectorAll('b').length;

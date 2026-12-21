@@ -185,3 +185,33 @@ test('relative layouts retain geometry, visibility, stacking, docking and migrat
  const input=[{name:' Mi composición ',layout:saved},{name:'Mi composición',layout:saved},{name:'',layout:saved},{name:'Invalid',layout:{version:9}}];
  assert.deepEqual(readFloatingCompositions(JSON.stringify(input)),[{name:'Mi composición',layout:saved}]);assert.deepEqual(readFloatingCompositions('no JSON'),[]);assert.equal(compositionName('x'.repeat(60)).length,48);
 });
+
+test('desktop preference storage uses tab fallback when quota blocks local saves, clears it on recovery',async()=>{
+ const {readDesktopPreference,writeDesktopPreference}=await import('../../src/features/scouting/workspace/floating-desktop.mjs');
+ const store=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};};
+ const localStorage=store(),sessionStorage=store(),win={localStorage,sessionStorage};
+ const key='layout';assert.equal(writeDesktopPreference(win,key,'old'),'local');
+ const blocked={localStorage:{getItem:localStorage.getItem,setItem(){throw Error('quota');}},sessionStorage};
+ assert.equal(writeDesktopPreference(blocked,key,'new'),'session');
+ assert.deepEqual(readDesktopPreference(blocked,key),{raw:'new',scope:'session'});
+ assert.equal(writeDesktopPreference(win,key,'recovered'),'local');
+ assert.deepEqual(readDesktopPreference(win,key),{raw:'recovered',scope:'local'});
+ assert.equal(writeDesktopPreference({},key,'not retained'),'memory');
+ assert.deepEqual(readDesktopPreference({},key),{raw:null,scope:'memory'});
+});
+
+test('native insert step changes only presentation and returns to the full editor after staging',async()=>{
+ const {setHistoricalInsertStep}=await import('../../src/features/scouting/workspace/historical-assistant.mjs');
+ const title={textContent:'Editor original'},insert={textContent:'Insertar antes'},attrs=new Set();
+ const modal={hidden:false,toggleAttribute(k,v){if(v)attrs.add(k);else attrs.delete(k);},querySelector(sel){return sel==='[data-vc19315-title]'?title:insert;}};
+ const work={selected:1,insertBefore:true,draft:[{code:'*02AH#'},{code:'*03DH+'}]};
+ const before=JSON.stringify(work);
+ assert.equal(setHistoricalInsertStep(modal,work,'Editor original'),true);
+ assert.equal(attrs.has('data-vc-history-quick'),true);
+ assert.match(title.textContent,/contacto 2/);assert.equal(insert.textContent,'Aceptar');
+ assert.equal(JSON.stringify(work),before);
+ work.insertBefore=false;assert.equal(setHistoricalInsertStep(modal,work,'Editor original'),false);
+ assert.equal(attrs.has('data-vc-history-quick'),false);
+ assert.equal(title.textContent,'Editor original');assert.equal(insert.textContent,'Insertar antes');
+ modal.hidden=true;work.insertBefore=true;assert.equal(setHistoricalInsertStep(modal,work,'Editor original'),false);
+});
