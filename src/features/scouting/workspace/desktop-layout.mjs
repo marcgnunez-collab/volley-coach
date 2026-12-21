@@ -9,9 +9,14 @@ export const DESKTOP_PANELS=Object.freeze({
  scouting:Object.freeze({selector:'#v113-video-code',area:'code'})
 });
 export const DESKTOP_LAYOUTS=Object.freeze([
- ['desktop','Escritorio profesional'],['dv4','Scouting clásico'],['floating','Escritorio personalizable'],['complete','Vídeo + scout'],
+ ['floating','Escritorio profesional'],['desktop','Escritorio acoplado'],['dv4','Scouting compacto'],['complete','Vídeo + scout'],
  ['video','Vídeo'],['court','Pista'],['codes','Códigos']
 ].map(Object.freeze));
+export const DESKTOP_MODE_KEY='vc1.scout.desktop.mode.v2';
+export function preferredDesktopLayout(store){
+ try{const saved=store?.getItem(DESKTOP_MODE_KEY);if(DESKTOP_LAYOUTS.some(([id])=>id===saved))return saved;}catch{}
+ return 'floating';
+}
 export function resolveDesktopLayout(value){
  const selected=DESKTOP_LAYOUTS.some(([id])=>id===value)?value:'dv4';
  return {selected,native:['desktop','floating'].includes(selected)?'dv4':selected,desktop:selected==='desktop'};

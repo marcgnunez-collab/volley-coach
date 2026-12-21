@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const root=path.resolve(__dirname,'../..');
 const source=fs.readFileSync(path.join(root,'src/features/scouting/workspace/unified-studio.mjs'),'utf8');
 const css=fs.readFileSync(path.join(root,'src/styles/shell/vc20241-data-volley-layout-refinement.css'),'utf8');
-test('DV4 is the default studio layout and invalid presets fall back safely',async()=>{
+test('Native compact layout is the safe fallback for invalid presets',async()=>{
  const {studioLayout}=await import('../../src/features/scouting/workspace/unified-studio.mjs');
  for(const name of ['dv4','complete','video','court','codes'])assert.equal(studioLayout(name),name);
  for(const name of [undefined,null,'unknown',{},'__proto__'])assert.equal(studioLayout(name),'dv4');
@@ -62,8 +62,8 @@ test('Chromium: one collapsible source menu reuses native actions and clears sta
   browser=await launch();const {command,evaluate,until}=browser;
   await until(`document.readyState==='complete'&&!!document.body`);
   await command('Emulation.setDeviceMetricsOverride',{width:1150,height:800,deviceScaleFactor:1,mobile:false});
-  const markup='<body class="v11-shell vc-design-v1 vc222-native vc212-studio vc20241-workspace"><main id="v11-main"><section id="scout-match-mode" class="view active"><div id="v800-shell" data-vc52-mode="video"><div id="v800-live"><button id="vc217-dvw">Importar DVW</button><button id="vc217-youtube">YouTube</button><button id="vc217-video-codes">Códigos PRO</button></div><div id="v112-video-drawer" data-studio-native><div class="v112-video-card"><video id="test-native-video"></video></div><input id="v113-video-code" value="7AH#"><section id="vc212-code-history"></section></div></div></section></main></body>';
-  await evaluate(`(async()=>{document.documentElement.innerHTML=${JSON.stringify('<head></head>'+markup)};for(const css of ${JSON.stringify(styles)}){const s=document.createElement('style');s.textContent=css;document.head.appendChild(s);}const main=document.querySelector('#v11-main');main.style.setProperty('position','static','important');main.style.setProperty('margin','0','important');main.style.setProperty('width','100%','important');window.fixture={match:{opponent:'Rival'},snap:{id:'1',set:'1',score:'10 – 9',serving:'Propio',rotation:'1',opponentRotation:'4',ours:[],opponent:[],canChange:true},imports:0};fixture.native=document.getElementById('vc217-dvw');fixture.video=document.getElementById('test-native-video');fixture.input=document.getElementById('v113-video-code');fixture.native.addEventListener('click',()=>fixture.imports++);window.VC_SCOUT_VIDEO_BRIDGE={getActive:()=>fixture.match,getPlayers:()=>[],teamName:()=>'Equipo'};window.VC_PRO_SCOUTING_WORKSPACE_2023={controlSnapshot:()=>fixture.snap};const mod=await import(${JSON.stringify(entry)});window.fixture.install=mod.installUnifiedStudio;return mod.installUnifiedStudio(window);})()`);
+  const markup='<body class="v11-shell vc-design-v1 vc222-native vc212-studio vc20241-workspace"><main id="v11-main"><section id="scout-match-mode" class="view active"><div id="v800-shell" data-vc52-mode="video"><div id="v800-live"><button id="vc217-dvw">Importar DVW</button><button id="vc217-youtube">YouTube</button><button id="vc217-video-codes">Códigos PRO</button></div><div id="v112-video-drawer" data-studio-native><div class="v112-video-card"><video id="test-native-video"></video></div><aside id="v113-video-code-panel"><div class="v113-video-points"><button class="ours">Pts</button><button class="undo">Undo</button><button class="rival">Pts</button></div><div class="v113-video-code-entry"><div class="v113-video-code-row"><input id="v113-video-code" value="7AH#"></div><div id="v113-video-code-status"></div></div></aside><section id="vc212-code-history"></section></div></div></section></main></body>';
+  await evaluate(`(async()=>{document.documentElement.innerHTML=${JSON.stringify('<head></head>'+markup)};for(const css of ${JSON.stringify(styles)}){const s=document.createElement('style');s.textContent=css;document.head.appendChild(s);}const main=document.querySelector('#v11-main');main.style.setProperty('position','static','important');main.style.setProperty('margin','0','important');main.style.setProperty('width','100%','important');const store=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,String(v))}});window.fixture={match:{opponent:'Rival'},snap:{id:'1',set:'1',score:'10 – 9',serving:'Propio',rotation:'1',opponentRotation:'4',ours:[],opponent:[],canChange:true},imports:0};fixture.native=document.getElementById('vc217-dvw');fixture.video=document.getElementById('test-native-video');fixture.input=document.getElementById('v113-video-code');fixture.native.addEventListener('click',()=>fixture.imports++);window.VC_SCOUT_VIDEO_BRIDGE={getActive:()=>fixture.match,getPlayers:()=>[],teamName:()=>'Equipo'};window.VC_PRO_SCOUTING_WORKSPACE_2023={controlSnapshot:()=>fixture.snap};const mod=await import(${JSON.stringify(entry)});window.fixture.install=mod.installUnifiedStudio;return mod.installUnifiedStudio(window);})()`);
   assert.equal(await evaluate(`document.getElementById('vc21207-source-menu').open`),false);
   assert.equal(await evaluate(`fixture.native.checkVisibility()`),false);
   assert.equal(await evaluate(`document.getElementById('vc217-dvw')===fixture.native&&fixture.native.parentElement.id==='vc2171-sources'&&document.querySelectorAll('#vc217-dvw').length===1`),true);
@@ -87,11 +87,20 @@ test('Chromium: one collapsible source menu reuses native actions and clears sta
   await until(`document.getElementById('v112-video-drawer').hasAttribute('data-vc25-floating')`);
   assert.equal(await evaluate(`document.getElementById('test-native-video')===fixture.video&&document.getElementById('v113-video-code')===fixture.input&&fixture.input.value==='7AH#'`),true);
   assert.equal(await evaluate(`document.querySelectorAll('[data-vc25-header=video]').length`),1);
+  assert.equal(await evaluate(`document.querySelectorAll('[data-vc25-header]').length===4&&document.querySelectorAll('[data-vc25-panel]').length===4`),true);
+  assert.equal(await evaluate(`(()=>{const h=[...document.querySelectorAll('[data-vc25-header]')].map(e=>{const p=k=>parseInt(e.style.getPropertyValue('--vc25-'+k));return {x:p('x'),y:p('y'),w:p('w'),h:p('h')+parseInt(document.querySelector('[data-vc25-panel='+e.dataset.vc25Header+']').style.getPropertyValue('--vc25-h'))}});return h.every((r,i)=>h.slice(i+1).every(s=>r.x+r.w<=s.x||s.x+s.w<=r.x||r.y+r.h<=s.y||s.y+s.h<=r.y))})()`),true);
+  // A named composition is local presentation metadata, not a second media or scoring owner.
+  await evaluate(`document.querySelector('#vc25-window-rail button[aria-label="Guardar o cargar composiciones"]').click()`);
+  assert.equal(await evaluate(`document.getElementById('vc25-compositions').open`),true);
+  assert.equal(await evaluate(`(()=>{const d=document.getElementById('vc25-compositions');d.querySelector('input').value='Mi scouting';d.querySelector('button[aria-label="Guardar composición con este nombre"]').click();return JSON.parse(localStorage.getItem('vc1.scout.compositions.v1'))[0].name})()`),'Mi scouting');
+  await evaluate(`document.getElementById('vc25-compositions').close()`);
+
   await evaluate(`document.querySelector('[data-vc25-header=video] button[aria-label^=Cerrar]').click()`);
   assert.equal(await evaluate(`fixture.video.closest('[data-vc25-panel]').hasAttribute('data-vc25-hidden')`),true);
   await evaluate(`document.querySelector('[data-vc25-restore=video]').click()`);
   assert.equal(await evaluate(`fixture.video.closest('[data-vc25-panel]').hasAttribute('data-vc25-hidden')`),false);
   await evaluate(`(()=>{const h=document.querySelector('[data-vc25-header=video]');const before=parseInt(h.style.getPropertyValue('--vc25-x'));h.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}));return parseInt(h.style.getPropertyValue('--vc25-x'))>before})()` ).then(v=>assert.equal(v,true));
+  assert.equal(await evaluate(`JSON.parse(localStorage.getItem('vc1.scout.desktop.v1')).version`),2);
   await evaluate(`(()=>{const s=document.getElementById('vc2173-layout-select');s.value='dv4';s.dispatchEvent(new Event('change',{bubbles:true}));return true})()`);
   assert.equal(await evaluate(`!document.querySelector('[data-vc25-panel]')&&!document.querySelector('[data-vc25-header]')&&fixture.video===document.getElementById('test-native-video')`),true);
   await evaluate(`fixture.match=null`);
@@ -121,7 +130,7 @@ test('professional video docking only accepts an open native scouting delay dial
  const {panelDimensions}=await import('../../src/features/scouting/workspace/studio-panel-sizing.mjs');
  assert.equal(panelDimensions({history:65},650).history,'42%');
  assert.equal(panelDimensions({history:65},650,65).history,'65%');
- assert.match(source,/selectedLayout='desktop'/);
+ assert.match(source,/selectedLayout='floating'/);
  assert.match(css,/'video video video video code' 'video video video video status'/);
 });
 
@@ -149,4 +158,30 @@ test('Chromium: native Delay console docks one player, switches perspective and 
   await b.evaluate("fixture.changeContext('training');fixture.delay()");
   assert.equal(await b.evaluate("fixture.modal.parentNode.id==='origin'&&fixture.modal.classList.contains('open')"),true);
  }finally{b.close();}
+});
+
+test('professional floating mode is default, and only a valid explicit choice is restored',async()=>{
+ const {preferredDesktopLayout,DESKTOP_MODE_KEY}=await import('../../src/features/scouting/workspace/desktop-layout.mjs');
+ assert.equal(preferredDesktopLayout(null),'floating');
+ assert.equal(preferredDesktopLayout({getItem(){throw Error('blocked')}}),'floating');
+ for(const id of ['desktop','dv4','floating','video','complete','court','codes'])assert.equal(preferredDesktopLayout({getItem:key=>key===DESKTOP_MODE_KEY?id:null}),id);
+ assert.equal(preferredDesktopLayout({getItem:()=> '__proto__'}),'floating');
+});
+test('all five compositions use non-overlapping in-bounds windows, with appropriate visible tools',async()=>{
+ const {defaultFloatingLayout,FLOATING_PRESETS}=await import('../../src/features/scouting/workspace/floating-desktop.mjs');
+ for(const b of [{w:600,h:310},{w:760,h:420},{w:1130,h:510},{w:1550,h:820}]){
+  for(const [preset] of FLOATING_PRESETS){const states=defaultFloatingLayout(b,preset),open=Object.values(states).filter(s=>s.mode==='open').map(s=>s.rect);
+   assert.equal(open.length,preset==='scout'?3:preset==='only-video'?1:4);
+   for(const [i,r] of open.entries()){assert.ok(r.x>=0&&r.y>=0&&r.x+r.w<=b.w&&r.y+r.h<=b.h);for(const q of open.slice(i+1))assert.ok(r.x+r.w<=q.x||q.x+q.w<=r.x||r.y+r.h<=q.y||q.y+q.h<=r.y,preset+' overlaps at '+JSON.stringify(b));}
+  }
+ }
+});
+test('relative layouts retain geometry, visibility, stacking, docking and migrate v1 preferences',async()=>{
+ const {defaultFloatingLayout,encodeFloatingLayout,decodeFloatingLayout,readFloatingCompositions,compositionName}=await import('../../src/features/scouting/workspace/floating-desktop.mjs');
+ const a={w:1400,h:700},b={w:1000,h:500};const states=defaultFloatingLayout(a);states.video.rect={x:70,y:35,w:700,h:350};states.codes.mode='min';states.scouting.dock='bottom';states.scoreboard.max=true;
+ const saved=encodeFloatingLayout(states,a),loaded=decodeFloatingLayout(JSON.stringify(saved),b);
+ assert.equal(saved.version,2);assert.deepEqual(loaded.video.rect,{x:50,y:25,w:500,h:250});assert.equal(loaded.codes.mode,'min');assert.equal(loaded.scouting.dock,'bottom');assert.equal(loaded.scoreboard.max,true);
+ assert.deepEqual(decodeFloatingLayout(JSON.stringify({version:1,windows:states}),a),states);
+ const input=[{name:' Mi composición ',layout:saved},{name:'Mi composición',layout:saved},{name:'',layout:saved},{name:'Invalid',layout:{version:9}}];
+ assert.deepEqual(readFloatingCompositions(JSON.stringify(input)),[{name:'Mi composición',layout:saved}]);assert.deepEqual(readFloatingCompositions('no JSON'),[]);assert.equal(compositionName('x'.repeat(60)).length,48);
 });

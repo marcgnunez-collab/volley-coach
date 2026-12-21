@@ -21,7 +21,7 @@
   {name:'Scouting',items:[['home','Scouting con vídeo'],['focus','Enfocar código rápido'],['direct','Código sin vídeo'],['visual','Codificación visual'],['court','Pista interactiva'],['list','Lista profesional de códigos'],['codes','Editor de códigos Pro'],['cheatsheet','Chuleta de códigos'],['macros','Macros Alt+1–8'],['keyboard','Teclado y mandos DV'],['profiles','Perfiles tácticos']]},
   {name:'Revisión',items:[['verify','Verificación de rallies (VER)'],['reviewmode','Revisión del partido'],['history','Historial de contactos'],['advanced','Editor avanzado de contactos'],['rallyedit','Editor de rallies'],['review','Revisión de vídeo'],['videosync','Sincronización profesional'],['note','Nota de vídeo']]},
   {name:'Estadísticas',items:[['statsmode','Datos del partido activo'],['intelligence','Inteligencia táctica (ventana)'],['analysis','Análisis completo']]},
-  {name:'Paneles',items:[['fullscreen','Pantalla completa / flotantes'],['source','Cámara / archivo / Delay'],['delay','Configurar Delay'],['balanced','Vídeo y código equilibrados'],['bigvideo','Vídeo más grande'],['bigcode','Código más grande'],['closeall','Cerrar ventanas auxiliares']]}
+  {name:'Paneles',items:[['desktop','Composiciones del escritorio'],['showvideo','Ventana de vídeo'],['showscore','Control del partido'],['showbar','Barra de scouting'],['fullscreen','Pantalla completa / flotantes'],['source','Cámara / archivo / Delay'],['delay','Configurar Delay'],['balanced','Vídeo y código equilibrados'],['bigvideo','Vídeo más grande'],['bigcode','Código más grande'],['closeall','Cerrar ventanas auxiliares']]}
  ];
  const STUDIO_MODES=Object.freeze({direct:'directo',visual:'visual',reviewmode:'revisar',statsmode:'analizar'});
  const ACTIONS=Object.fromEntries(MENUS.flatMap(m=>m.items));
@@ -722,6 +722,7 @@
   if(action==='apply'){if(!p||text(m?.id)!==profileMatchId||!profileEligible(m)){profileMessage('Selecciona un perfil y un partido aún sin contactos.');return false;}if(!root.confirm('¿Sustituir los catálogos de '+(side==='ours'?'nuestro equipo':'rival')+' por '+p.name+'?'+(useKeyboard?' También se reemplaza el teclado de todo el dispositivo.':'')))return false;if(match()!==m){profileMessage('El partido ha cambiado. Abre de nuevo el gestor.');return false;}const fresh=loadProfiles(store,speed);if(fresh.error||!fresh.profiles.some(x=>JSON.stringify(x)===JSON.stringify(p))){profileMessage('La biblioteca ha cambiado. Vuelve a abrir el gestor.');return false;}const v=applyProfile(store,speed,m,side,p,useKeyboard);profileMessage(v.error||'Perfil aplicado. Los datos deportivos no han cambiado.');return !v.error;}
   let v;if(action==='save'){if(text(m?.id)!==profileMatchId){profileMessage('El partido ha cambiado.');return false;}v=profileSnapshot(byId('vc222-name').value,m,side,speed,useKeyboard?readKeyboard():null);}else if(action==='import'){try{v=validateProfile(JSON.parse(byId('vc222-json').value),speed);}catch(_){v={error:'JSON no válido.'};}}else return false;if(v.error){profileMessage(v.error);return false;}let saved=saveProfile(store,speed,v.profile);if(saved.duplicate&&root.confirm('¿Sustituir el perfil guardado '+v.profile.name+'?'))saved=saveProfile(store,speed,v.profile,true);if(saved.error){profileMessage(saved.error);return false;}openProfiles();profileMessage('Perfil guardado en la biblioteca local.');return true;
  }
+ function requestDesktop(id){const drawer=byId('v112-video-drawer');return typeof root?.CustomEvent==='function'&&typeof drawer?.dispatchEvent==='function'&&!drawer.dispatchEvent(new root.CustomEvent('vc:desktop-command',{detail:id,cancelable:true}));}
  function runAction(id){if(!Object.hasOwn(ACTIONS,id))return false;
   if(!visible())return false;
   if(id==='setup')return openSetup();
@@ -740,15 +741,17 @@
    const control=byId('vc212-full');if(!control){status('Pantalla completa no disponible todavía.');return false;}
    control.click();return true;
   }
-  if(id==='focus')return focusCode();
+  if(id==='focus'){if(ensureHome())requestDesktop(id);return focusCode();}
   if(id==='court')return court();
-  if(id==='list')return ensureHome()&&!!root?.VC_DV_LAYOUT_20241?.focusCodeList?.();
+  if(id==='list'){if(!ensureHome())return false;requestDesktop(id);return !!root?.VC_DV_LAYOUT_20241?.focusCodeList?.();}
   if(id==='history'||id==='intelligence')return openWindow(id);
   if(id==='advanced')return openLatestAdvanced();
   if(id==='closeall')return closeAll();
-  if(['balanced','bigvideo','bigcode'].includes(id))return ensureHome()&&layout(id);
-  if(id==='source'){if(!ensureHome())return false;const details=byId('vc54-video-settings');if(!details)return false;details.open=true;details.scrollIntoView?.({block:'nearest'});return true;}
+  if(['desktop','showvideo','showscore','showbar'].includes(id)){if(!ensureHome())return false;const handled=requestDesktop(id);if(!handled)status('El escritorio flotante necesita una pantalla más grande.');return handled;}
+  if(['balanced','bigvideo','bigcode'].includes(id))return ensureHome()&&(requestDesktop(id)||layout(id));
+  if(id==='source'){if(!ensureHome())return false;requestDesktop(id);const details=byId('vc54-video-settings');if(!details)return false;details.open=true;details.scrollIntoView?.({block:'nearest'});return true;}
   if(id==='macros'){if(!ensureHome())return false;const config=byId('vc1645-video')?.querySelector('.vc1645-config-toggle');if(!config)return false;config.click();return true;}
+  if(id==='delay'&&ensureHome())requestDesktop(id);
   const functions={open:'v122OpenMatchSwitcher',new:'scoutOpenNewMatch',save:'v117ProSave',backup:'scoutV680DownloadBackup',recovery:'scoutV892OpenRecoveryCenter',lineup:'scoutOpenLineup',changes:'v120OpenChanges',rotation:'v851OpenLineupControl',event:'v120OpenEvent',newset:'v121OpenNewSet',finishset:'v120OpenFinishSet',result:'v120OpenFinalResult',rallyedit:'v857OpenRallyEditor',codes:'v901OpenCodes',cheatsheet:'v841OpenCheatSheet',delay:'v116OpenDelay',review:'v117OpenVideoReview',note:'v851OpenVideoNote',analysis:'v1000GoAnalysis'};
   return functions[id]?safeFunction(functions[id]):false;
  }

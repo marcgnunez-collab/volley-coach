@@ -6,7 +6,7 @@ export function createScoutingBar(win,drawer){
  const home=doc.createComment('point-controls'),undo=points.querySelector('.undo');
  points.before(home);
  const key='vc1.scouting-bar.1';
- let enabled=false,top=false,free=false,drag=null,position=null,suppress=false;
+ let enabled=false,managed=false,top=false,free=false,drag=null,position=null,suppress=false;
  try{const saved=JSON.parse(win.localStorage.getItem(key));top=saved?.top===true;free=saved?.free===true;}catch{}
  function persist(){try{win.localStorage.setItem(key,JSON.stringify({top,free}));}catch{}}
  function tool(name,fn){
@@ -24,14 +24,14 @@ export function createScoutingBar(win,drawer){
  }
  function layout(){
   drawer.toggleAttribute('data-vc-bar',enabled);
-  drawer.toggleAttribute('data-vc-bar-top',enabled&&top&&!free);
-  row.toggleAttribute('data-vc-floating',enabled&&free);
-  move.hidden=detach.hidden=!enabled;
+  drawer.toggleAttribute('data-vc-bar-top',enabled&&!managed&&top&&!free);
+  row.toggleAttribute('data-vc-floating',enabled&&!managed&&free);
+  move.hidden=detach.hidden=!enabled||managed;
   move.textContent=top?'▾':'▴';
   label(move,free?'Arrastrar barra o cambiar de borde':top?'Bajar barra':'Subir barra');
   label(detach,free?'Acoplar barra':'Desacoplar barra');
   detach.setAttribute('aria-pressed',String(free));
-  if(enabled&&free)place(position?.left??drawer.getBoundingClientRect().left+6,position?.up??(top?55:win.innerHeight-64));
+  if(enabled&&!managed&&free)place(position?.left??drawer.getBoundingClientRect().left+6,position?.up??(top?55:win.innerHeight-64));
  }
  const move=tool('move',()=>{
   if(suppress){suppress=false;return;}
@@ -62,7 +62,7 @@ export function createScoutingBar(win,drawer){
   e.preventDefault();e.stopPropagation();
   place(position.left+(e.key==='ArrowRight'?12:e.key==='ArrowLeft'?-12:0),position.up+(e.key==='ArrowDown'?12:e.key==='ArrowUp'?-12:0));
  });
- win.addEventListener('resize',()=>{if(enabled&&free)place(position.left,position.up);});
+ win.addEventListener('resize',()=>{if(enabled&&!managed&&free)place(position.left,position.up);});
  // DV4 p.63: undo an unconfirmed token before undoing a scored rally.
  undo?.addEventListener('click',e=>{
   if(!enabled||!input.value.trim())return;
@@ -73,13 +73,14 @@ export function createScoutingBar(win,drawer){
  for(const [side,title] of [['ours','Punto propio'],['rival','Punto rival'],['undo','Deshacer último código o rally']]){
   const b=points.querySelector('.'+side);if(b)label(b,title);
  }
- return (active,flip=false)=>{
+ return (active,flip=false,windowManaged=false)=>{
+  const changed=managed!==windowManaged;managed=windowManaged;
   if(active!==enabled){
    enabled=active;drag=null;
    if(active){row.append(points);input.setAttribute('enterkeyhint','enter');}
    else{home.after(points);input.removeAttribute('enterkeyhint');}
    layout();
-  }
+  }else if(changed){drag=null;layout();}
   if(active)row.toggleAttribute('data-vc-swapped',flip);
  };
 }

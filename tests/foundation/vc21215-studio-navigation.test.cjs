@@ -34,3 +34,13 @@ test('both legacy navigation aliases enter the same video workspace; direct mode
  window.v11Navigate('match');assert.equal(nodes['v800-shell'].dataset.vc52Mode,'video');assert.deepEqual(routes,['match','match']);
  window.vc52SetMode('directo');assert.equal(nodes['v800-shell'].dataset.vc52Mode,'directo');assert.equal(video.has('v112-video-open'),false);
 });
+
+test('Paneles menu sends window and preset requests to the native manager, with fallback for older layouts',()=>{
+ const f=fixture(),actions=[];f.window.CustomEvent=class{constructor(type,options){this.type=type;Object.assign(this,options);}};
+ f.nodes['v112-video-drawer']={dispatchEvent(e){assert.equal(e.type,'vc:desktop-command');assert.equal(e.cancelable,true);actions.push(e.detail);return false;}};
+ for(const id of ['desktop','showvideo','showscore','showbar','balanced','bigvideo','bigcode'])assert.equal(f.api.runAction(id),true,id);
+ assert.deepEqual(actions,['desktop','showvideo','showscore','showbar','balanced','bigvideo','bigcode']);
+ f.nodes['v112-video-drawer'].dispatchEvent=()=>true;
+ f.window.VC_MATCH_WORKSPACE_193196={setLayout(value){actions.push(value);return true;}};
+ assert.equal(f.api.runAction('balanced'),true);assert.equal(actions.at(-1),'balanced');assert.equal(f.api.runAction('showvideo'),false);
+});
