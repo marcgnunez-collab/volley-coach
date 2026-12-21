@@ -20,3 +20,9 @@ test('empty or missing list gives empty groups',async()=>{
  assert.deepEqual(seasonMatchGroups(undefined,null),{started:[],finished:[]});
  assert.equal(humanDate('2026-12-21'),'21/12/2026');assert.equal(humanDate(''),'—');
 });
+test('Scouting Studio owns the former Partidos tabs, not other areas',async()=>{
+ const {STUDIO_TABS,studioOwnsView}=await import('../../src/features/scouting/workspace/single-match-hub.mjs');
+ assert.deepEqual(STUDIO_TABS.map(x=>x[1]),['Scouting','Banquillo','Calendario','Preparación']);
+ assert.equal(studioOwnsView('competicion'),true);assert.equal(studioOwnsView('scout-plan'),true);
+ assert.equal(studioOwnsView('scout-dashboard'),false);assert.equal(studioOwnsView('scout-analysis'),false);
+});

@@ -99,3 +99,9 @@ La V21.23.6 disponía de VER, LIST, aLIST, LINEUP, T, aT, C y aC. El resto del c
 - «Salir» en Control del partido ya no lleva a Partidos: guarda y abre My Season dentro del estudio. Al volver al Scouting Studio desde otra pantalla, o al cargar la app, también se abre My Season; con un partido recién creado o recién elegido se entra directo al scouting. El comando END de la ventana de comandos sigue con su comportamiento anterior.
 - Consola DVR en dos filas: delays, offset, Smart y búfer arriba; transporte, línea de tiempo, velocidad y Directo abajo. El aviso de Live Delay va dentro de la línea de tiempo. Unos 54 px de alto en lugar de cinco filas.
 - Nota: el selector clásico «Abrir» (`v119SwitchMatch`) no encuentra partidos porque lee una lista global que el núcleo ya no expone; se deja sin tocar por la paridad de bytes de ese archivo protegido.
+
+## V21.26.2 · Una sola pantalla de partidos
+
+- Partidos desaparece del menú lateral. Su ruta (Centro de partidos, enlaces de Inicio y la salida del comando END) lleva al Scouting Studio, donde My Season lista y abre los partidos.
+- Calendario y Preparación pasan a ser pestañas del Scouting Studio (Scouting, Banquillo, Calendario, Preparación) con el estilo oscuro del scouting. Se oculta la cabecera antigua «Centro de partidos» dentro de esas vistas. No se elimina ninguna vista ni dato.
+- Fuente: `src/features/scouting/workspace/single-match-hub.mjs`. El modelo de navegación congelado (`170-vc1900-unified-workflow`) no se modifica.
