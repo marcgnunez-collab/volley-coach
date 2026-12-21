@@ -43,6 +43,10 @@ test('published app: create match, register a real quick code, award and undo a 
    window.MatchState?.sync?.('e2e-fixture');b.render();window.v11Navigate('match');return m.id;})()`);
   assert.ok(Number.isFinite(id));
   await until(`window.MatchState?.getActive?.()?.id===${id}`);
+  // V21.26.1: entering the scouting studio shows My Season with the open match; Volver continues scouting.
+  await until(`document.getElementById('vc-season')?.open&&!!document.querySelector('#vc-season tr.is-active')`);
+  await evaluate(`document.querySelector('#vc-season tr.is-active button').click();true`);
+  await until(`!document.getElementById('vc-season').open`);
   await until(`document.getElementById('v800-code')&&document.getElementById('v857-add-code-btn')`);
   const initial=await evaluate(state);assert.deepEqual([initial.us,initial.op,initial.rallies,initial.live,initial.rotation,initial.server],[0,0,0,0,1,'opponent']);
   // The Elite preference must be reversible without replacing video nodes or touching match state.
@@ -303,6 +307,7 @@ test('VC1 §4.6 · real command dialog, service, setter, court and substitution 
    window.sendCommand=code=>{prepare(code);el('vc219-command-form').requestSubmit();return !el('vc219-keyboard').open;};
    return true;
   })()`);
+  await until(`el('vc-season')?.open`);await ev(`el('vc-season').close();true`);
   await until(`el('vc2171-dual-court')?.querySelectorAll('button').length===12`);
   assert.equal(await ev(`el('vc212-code-search').focus();press('vc212-code-search','Escape');document.activeElement.id`),'v113-video-code');
   assert.equal(await ev(`el('v113-video-code').value='5SH+16';prepare('L')`),'LIST');

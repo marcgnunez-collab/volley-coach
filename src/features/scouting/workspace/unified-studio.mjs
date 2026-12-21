@@ -178,8 +178,9 @@ export function installUnifiedStudio(win){
  }
  const sideTools=make('div','','vc-match-rail');control.prepend(sideTools);
  for(const [caption,title,action] of [['Ficha','Ficha del partido','NOTES'],['Jugadores','Lista de jugadores','LIST'],['Line Up','Alineación','LINEUP'],['Comandos','Ventana de comandos','keyboard'],
-  ['Informe','Informe del partido','REPORT'],['Guardar','Guardar','save'],['Invertir','Intercambiar campos','INV'],['Salir','Guardar y salir','END']]){
-  const tool=btn(caption,null,()=>action==='save'||action==='keyboard'?run(action):quickCommand(action));
+  ['Informe','Informe del partido','REPORT'],['Guardar','Guardar','save'],['Invertir','Intercambiar campos','INV'],['Salir','Guardar y ver My Season','END']]){
+  // V21.26.1: Salir saves and shows My Season inside the studio instead of leaving for Partidos.
+  const tool=btn(caption,null,()=>action==='END'?void season.saveAndOpen():action==='save'||action==='keyboard'?run(action):quickCommand(action));
   tool.title=title;tool.setAttribute('aria-label',title);tool.dataset.matchTool=action;sideTools.append(tool);
  }
  // Prototype bar commands: extensions and command window beside the code input.
@@ -238,6 +239,14 @@ export function installUnifiedStudio(win){
  }
  function setZones(open){trajectory.close();zonesOpen=!!open;if(zonesOpen)videoFocus=false; if(zonesOpen)nativeZoneTab()?.click();sync();}
  function fit(){if(!active()||layout!=='dv4'){floating.sync(false);return;}const top=Math.max(0,drawer.getBoundingClientRect().top);const floatingMode=selectedLayout==='floating'&&!zonesOpen&&!videoFocus&&!drawer.classList.contains('vc222-code-tools-open');const height=Math.max(floatingMode?420:480,Math.floor((win.innerHeight||768)-top-12));panelSizing.update(height);const controlRect=control.getBoundingClientRect(),rosterRect=rosterGrid.getBoundingClientRect();const inset=Math.max(0,Math.round(rosterRect.top-controlRect.top));const margin=inset+'px';if(drawer.style.getPropertyValue('--vc2172-zone-top')!==margin)drawer.style.setProperty('--vc2172-zone-top',margin);const value=height+'px';if(drawer.style.getPropertyValue('--vc2172-height')!==value)drawer.style.setProperty('--vc2172-height',value);floating.sync(floatingMode);}
+ // V21.26.1: entering the scouting studio from another screen starts on My Season.
+ // A newly created or just selected match (a different active id) goes straight to scouting.
+ let wasActive=view.classList.contains('active'),leftWith;
+ const activeId=()=>{try{return win.VC_SCOUT_VIDEO_BRIDGE?.getActive?.()?.id??null;}catch{return null;}};
+ new win.MutationObserver(()=>{const now=view.classList.contains('active');
+  if(!now&&wasActive)leftWith=activeId();
+  if(now&&!wasActive){const id=activeId();if(id==null||leftWith===undefined||id===leftWith)win.setTimeout(()=>{if(view.classList.contains('active')&&!season.isOpen()&&!d.querySelector('dialog[open],.open[role=dialog],#v119-new-match-modal.open,#v119-lineup-modal.open'))season.open();},150);}
+  wasActive=now;}).observe(view,{attributes:true,attributeFilter:['class']});
  win.addEventListener('resize',fit);win.addEventListener('scroll',fit,{passive:true});
  let lastControl='',courtMatch='',inverted=false,horizontal=false;
  // Keep the command window and the point/lineup buttons on the same live projection.
