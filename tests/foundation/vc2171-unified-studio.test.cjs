@@ -89,18 +89,23 @@ test('Chromium: one collapsible source menu reuses native actions and clears sta
   assert.equal(await evaluate(`document.querySelectorAll('[data-vc25-header=video]').length`),1);
   assert.equal(await evaluate(`document.querySelectorAll('[data-vc25-header]').length===4&&document.querySelectorAll('[data-vc25-panel]').length===4`),true);
   assert.equal(await evaluate(`(()=>{const h=[...document.querySelectorAll('[data-vc25-header]')].map(e=>{const p=k=>parseInt(e.style.getPropertyValue('--vc25-'+k));return {x:p('x'),y:p('y'),w:p('w'),h:p('h')+parseInt(document.querySelector('[data-vc25-panel='+e.dataset.vc25Header+']').style.getPropertyValue('--vc25-h'))}});return h.every((r,i)=>h.slice(i+1).every(s=>r.x+r.w<=s.x||s.x+s.w<=r.x||r.y+r.h<=s.y||s.y+s.h<=r.y))})()`),true);
+  assert.equal(await evaluate(`(()=>{const rail=document.getElementById('vc-match-rail'),tools=[...document.querySelectorAll('#vc2171-roster-grid .vc-team-tools')];return getComputedStyle(rail).position==='static'&&rail.scrollWidth<=rail.clientWidth+1&&tools.length===2&&tools.every(t=>getComputedStyle(t).display==='grid'&&t.scrollWidth<=t.clientWidth+1&&t.querySelectorAll('button').length===6)})()`),true);
   // A named composition is local presentation metadata, not a second media or scoring owner.
   await evaluate(`document.querySelector('#vc25-window-rail button[aria-label="Guardar o cargar composiciones"]').click()`);
-  assert.equal(await evaluate(`document.getElementById('vc25-compositions').open`),true);
-  assert.equal(await evaluate(`(()=>{const d=document.getElementById('vc25-compositions');d.querySelector('input').value='Mi scouting';d.querySelector('button[aria-label="Guardar composición con este nombre"]').click();return JSON.parse(localStorage.getItem('vc1.scout.compositions.v1'))[0].name})()`),'Mi scouting');
+  await until(`document.getElementById('vc25-compositions').open`);
+  assert.equal(await evaluate(`(()=>{const d=document.getElementById('vc25-compositions');d.querySelector('input').value='Mi scouting';d.querySelector('button[aria-label="Guardar composición con este nombre"]').click();return JSON.parse(JSON.parse(localStorage.getItem('vc1.scout.compositions.v1.v258')).raw)[0].name})()`),'Mi scouting');
   await evaluate(`document.getElementById('vc25-compositions').close()`);
 
+  await evaluate(`document.querySelector('[data-vc25-header=video] button[aria-label^=Maximizar]').click()`);
+  assert.equal(await evaluate(`document.querySelectorAll('[data-vc25-panel]:not([data-vc25-hidden])').length===1&&!fixture.video.closest('[data-vc25-panel]').hasAttribute('inert')`),true);
+  await evaluate(`document.querySelector('[data-vc25-header=video] button[aria-label^=Restaurar]').click()`);
+  assert.equal(await evaluate(`document.querySelectorAll('[data-vc25-panel]:not([data-vc25-hidden])').length===4`),true);
   await evaluate(`document.querySelector('[data-vc25-header=video] button[aria-label^=Cerrar]').click()`);
   assert.equal(await evaluate(`fixture.video.closest('[data-vc25-panel]').hasAttribute('data-vc25-hidden')`),true);
   await evaluate(`document.querySelector('[data-vc25-restore=video]').click()`);
   assert.equal(await evaluate(`fixture.video.closest('[data-vc25-panel]').hasAttribute('data-vc25-hidden')`),false);
   await evaluate(`(()=>{const h=document.querySelector('[data-vc25-header=video]');const before=parseInt(h.style.getPropertyValue('--vc25-x'));h.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}));return parseInt(h.style.getPropertyValue('--vc25-x'))>before})()` ).then(v=>assert.equal(v,true));
-  assert.equal(await evaluate(`JSON.parse(localStorage.getItem('vc1.scout.desktop.v1')).version`),2);
+  assert.equal(await evaluate(`JSON.parse(JSON.parse(localStorage.getItem('vc1.scout.desktop.v1.v258')).raw).version`),2);
   await evaluate(`(()=>{const s=document.getElementById('vc2173-layout-select');s.value='dv4';s.dispatchEvent(new Event('change',{bubbles:true}));return true})()`);
   assert.equal(await evaluate(`!document.querySelector('[data-vc25-panel]')&&!document.querySelector('[data-vc25-header]')&&fixture.video===document.getElementById('test-native-video')`),true);
   await evaluate(`fixture.match=null`);
@@ -214,4 +219,64 @@ test('native insert step changes only presentation and returns to the full edito
  assert.equal(attrs.has('data-vc-history-quick'),false);
  assert.equal(title.textContent,'Editor original');assert.equal(insert.textContent,'Insertar antes');
  modal.hidden=true;work.insertBefore=true;assert.equal(setHistoricalInsertStep(modal,work,'Editor original'),false);
+});
+
+test('desktop preference database migrates past layouts and restores after Web Storage quota failure',async()=>{
+ const {createDesktopPreferenceStore}=await import('../../src/features/scouting/workspace/floating-desktop.mjs');
+ const db=new Map(),backend={get:async k=>db.get(k),put:async(k,v)=>db.set(k,v)};
+ const map=new Map(),sessionStorage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};
+ const blocked={getItem:()=>null,setItem(){throw Error('quota');}};
+ const win={localStorage:blocked,sessionStorage};
+ const key='layout';sessionStorage.setItem('vc1.desktop.session.'+key,'old');
+ const current=createDesktopPreferenceStore(win,backend);
+ assert.equal((await current.load(key)).scope,'indexeddb');
+ assert.equal(db.get(key).raw,'old');
+ assert.equal(await current.save(key,'new'),'indexeddb');
+ const cold=createDesktopPreferenceStore({localStorage:blocked},backend);
+ assert.deepEqual([(await cold.load(key)).raw,(await cold.load(key)).scope],['new','indexeddb']);
+ // If the durable database fails, the newest fallback is recovered instead
+ // of silently rolling back to the last durable snapshot.
+ const offline=createDesktopPreferenceStore(win,{get:async()=>{throw Error('blocked');},put:async()=>{throw Error('blocked');}});
+ assert.equal(await offline.save(key,'tab-only'),'session');
+ assert.equal((await createDesktopPreferenceStore(win,backend).load(key)).raw,'tab-only');
+ assert.equal(db.get(key).raw,'tab-only');
+ assert.equal(await createDesktopPreferenceStore({}, {put:async()=>{throw Error('blocked');}}).save(key,'memory'),'memory');
+});
+
+test('desktop layout restore does not overwrite a newer write while the database is opening',async()=>{
+ const {createDesktopPreferenceStore}=await import('../../src/features/scouting/workspace/floating-desktop.mjs');
+ let release;const data=new Map(),backend={get:()=>new Promise(r=>release=r),put:async(k,v)=>data.set(k,v)};
+ const mem=new Map(),localStorage={getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,v)};
+ const p=createDesktopPreferenceStore({localStorage},backend);
+ const loading=p.load('layout');assert.equal(await p.save('layout','chosen by user'),'indexeddb');
+ release({version:1,stamp:1,raw:'obsolete'});
+ assert.equal((await loading).raw,'chosen by user');
+ assert.equal(data.get('layout').raw,'chosen by user');
+});
+
+test('Chromium: isolated desktop preferences survive reload with both Web Storage writes blocked',{timeout:60000},async()=>{
+ const {serve,launch}=require('../e2e/chromium.cjs');const dir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'vc-desktop-pref-'));let b,server;
+ try{
+  fs.copyFileSync(path.join(root,'src/features/scouting/workspace/floating-desktop.mjs'),path.join(dir,'desktop.mjs'));
+  fs.writeFileSync(path.join(dir,'index.html'),'<!doctype html><meta charset="utf-8"><title>Desktop preference fixture</title>');
+  server=await serve(dir);b=await launch();
+  const url=server.url+'desktop.mjs';
+  const create=`const {createDesktopPreferenceStore}=await import(${JSON.stringify(url)});const blocked={getItem:()=>null,setItem:()=>{throw Error('quota')}};const p=createDesktopPreferenceStore({indexedDB:window.indexedDB,setTimeout:window.setTimeout.bind(window),clearTimeout:window.clearTimeout.bind(window),localStorage:blocked,sessionStorage:blocked});`;
+  await b.command('Page.navigate',{url:server.url});await b.until('document.readyState==="complete"&&location.protocol==="http:"');
+  assert.equal(await b.evaluate(`(async()=>{${create}return await p.save('test-composition','saved geometry')})()`),'indexeddb');
+  const before=await b.evaluate('performance.timeOrigin');
+  await b.command('Page.reload',{ignoreCache:true});await b.until(`performance.timeOrigin!==${before}&&document.readyState==="complete"`);
+  assert.equal(await b.evaluate(`(async()=>{${create}const r=await p.load('test-composition');return r.scope+':'+r.raw})()`),'indexeddb:saved geometry');
+ }finally{b?.close();server?.close();fs.rmSync(dir,{recursive:true,force:true});}
+});
+
+test('maximized desktop shows only one panel without changing other window modes',async()=>{
+ const {visibleFloatingWindows,defaultFloatingLayout}=await import('../../src/features/scouting/workspace/floating-desktop.mjs');
+ const states=defaultFloatingLayout({w:1200,h:650});
+ states.codes.mode='min';states.video.max=true;
+ const before=JSON.stringify(states);
+ assert.deepEqual(visibleFloatingWindows(states),['video']);
+ assert.equal(JSON.stringify(states),before);
+ states.video.max=false;
+ assert.deepEqual(visibleFloatingWindows(states),['video','scoreboard','scouting']);
 });

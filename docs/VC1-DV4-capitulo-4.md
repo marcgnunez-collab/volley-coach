@@ -69,3 +69,9 @@ La V21.23.6 disponía de VER, LIST, aLIST, LINEUP, T, aT, C y aC. El resto del c
 - El asistente de modificación tampoco se superpone al editor de rally. Se restaura su foco y visibilidad al salir; las referencias al partido y al contacto siguen controladas por el editor original.
 - Composiciones con más espacio para el control del partido en anchura y la lista de códigos en altura; no se sustituyen las composiciones existentes. Si el almacenamiento permanente está bloqueado, las preferencias se conservan en la pestaña cuando sessionStorage está disponible; no se toca el diario del partido.
 - No se acredita equivalencia completa de DV4. Quedan por contrastar, entre otros, las llamadas abreviadas del colocador, la inserción en rally activo, los automatismos de códigos y los intercambios DVW completos. La prueba E2E de edición cubre ahora la transición y la cancelación, y requiere Chromium real.
+
+## V21.25.8 · Escritorio compacto y recuperación de composiciones
+
+- Paneles nativos con controles de equipo en cuadrícula, accesos del partido en una fila, cabeceras compactas y listas desplazables independientemente. La composición «Vídeo prioritario» reserva más altura y anchura al control; las composiciones existentes no se reemplazan. Maximizar muestra solo la ventana seleccionada sin cerrar ni recrear los demás paneles.
+- IndexedDB aislado para las preferencias de escritorio (`vc1-desktop-preferences-v1`), con migración de las preferencias anteriores y copia de seguridad local o de sesión cuando el navegador no permite acceso durable. La interfaz solo confirma almacenamiento permanente tras una transacción confirmada (o escritura local correcta). No se modifica la base de datos de partidos, grabaciones, nube o recuperación.
+- No se cambia el motor de scouting ni se acredita equivalencia completa de DV4. Pendiente comprobar la distribución visual y persistencia real de Chromium, especialmente en pantallas pequeñas.
