@@ -2,7 +2,9 @@
  * Presentation over the existing Live Delay engine (window.liveDelay*): it never
  * starts or stops the camera, recording or capture, and never writes match data.
  * The Directo/Delay choice only tells the native code stamp how far behind live
- * the scout is watching; it is a local preference, not part of a match.
+ * the scout is watching; it is a local preference, not part of a match. The
+ * frozen scouting core is not edited: while a code is being submitted from the
+ * bar in Delay mode, the recording clock it reads is shifted back by the delay.
  */
 export const DVR_DELAYS=Object.freeze([3,5,10,15,20,30]);
 export const SMART_TIMES=Object.freeze([0,-1.5,-2,-3,-4]);
@@ -30,6 +32,17 @@ export function createStudioDvrDeck(win,drawer){
  const diag=()=>{try{return win.liveDelayDiagnostics?.()||null;}catch{return null;}};
  const timeline=()=>{try{return win.liveDelayGetReviewTimeline?.()||{available:false};}catch{return {available:false};}};
  win.VC_SCOUT_MARK_TARGET=Object.freeze({get:()=>target,offset:()=>markOffset(target,diag()),smartTime:()=>smart});
+ // Only the synchronous submission of a code sees the shifted clock.
+ let marking=false;
+ const markNow=()=>{if(target!=='delay')return;marking=true;win.setTimeout(()=>{marking=false;},0);};
+ function installMarkClock(){
+  const original=win.vcRecordingDiagnostics;if(typeof original!=='function'||original.vcMarkClock)return;
+  const wrapped=function(...args){const r=original.apply(this,args);if(!marking||!r?.active)return r;const lag=markOffset(target,diag());return lag>0?{...r,elapsedMs:Math.max(0,Number(r.elapsedMs||0)-lag*1000)}:r;};
+  wrapped.vcMarkClock=true;win.vcRecordingDiagnostics=wrapped;
+ }
+ d.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target?.id==='v113-video-code')markNow();},true);
+ d.addEventListener('submit',e=>{if(e.target?.contains?.($('v113-video-code')))markNow();},true);
+ d.addEventListener('click',e=>{if(e.target?.closest?.('.v113-video-points'))markNow();},true);
  const make=(tag,cls,text='')=>{const el=d.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;return el;};
  const button=(text,title,fn,cls='')=>{const b=make('button',cls,text);b.type='button';b.title=title;b.setAttribute('aria-label',title);b.addEventListener('click',fn);return b;};
  const call=(name,...args)=>{const fn=win[name];if(typeof fn!=='function')return false;try{return fn(...args);}catch{return false;}};
@@ -98,7 +111,7 @@ export function createStudioDvrDeck(win,drawer){
    b.addEventListener('click',()=>{const f=Math.max(0,Math.min(1,x.f+smart/Math.max(span,.001)));call('liveDelaySeekFraction',f);});return b;}));}
  }
  function sync(on){
-  enabled=!!on&&!!card;deck.hidden=!enabled;
+  enabled=!!on&&!!card;deck.hidden=!enabled;if(enabled)installMarkClock();
   if(enabled){
    const frame=card.querySelector('#v800-video-frame'),modal=$('live-delay-modal');
    const anchor=modal&&modal.parentElement===card?modal:frame;

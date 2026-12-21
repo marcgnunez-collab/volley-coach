@@ -78,6 +78,31 @@ export function installUnifiedStudio(win){
  rosterGrid.append(ownList,court,rivalList);control.append(controlHead,teamRow,rosterGrid,rotationRow,commandRail);bar.after(control);
  const barLayout=createScoutingBar(win,drawer);
  const floating=createFloatingDesktop(win,{drawer,toolbar:bar});
+ // VC1 21.26.0 · prototype top bar: capture status, compact score and composition presets.
+ const live=make('span','','vc-hdr-status'),liveDot=make('span',''),liveText=make('span','LIVE');liveDot.className='dot';live.append(liveDot,liveText);
+ const dvrText=make('small','DVR: —','vc-hdr-dvr'),liveGroup=make('span','','vc-hdr-live');liveGroup.append(live,dvrText);
+ const hdrScore=make('span','','vc-hdr-score'),serveOwn=btn('',null,()=>serveFromBar('ours')),serveRival=btn('',null,()=>serveFromBar('opponent'));
+ for(const [b,t] of [[serveOwn,'Saque local'],[serveRival,'Saque visitante']]){b.className='serve-dot';b.title=t;b.setAttribute('aria-label',t);}
+ const hdrOwn=make('span','','');hdrOwn.className='hdr-team';const hdrRival=make('span','');hdrRival.className='hdr-team';
+ const hdrOwnPts=make('b','0'),hdrRivalPts=make('b','0'),hdrSet=make('small','S1');hdrOwnPts.className=hdrRivalPts.className='hdr-pts';hdrSet.className='hdr-set';
+ hdrScore.append(serveOwn,hdrOwn,hdrOwnPts,hdrSet,hdrRivalPts,hdrRival,serveRival);hdrScore.hidden=true;
+ const presetGroup=make('div','','vc-hdr-presets');presetGroup.setAttribute('role','group');presetGroup.setAttribute('aria-label','Distribución del escritorio');
+ for(const [key,caption,title] of [['match','Match Control','Composición Match Control'],['balanced','50/50','Equilibrado'],['video','Vídeo 65/35','Vídeo prioritario'],['scout','Scout 35/65','Scouting sin vídeo'],['only-video','Solo Vídeo','Solo vídeo']]){
+  const b=btn(caption,null,()=>{if(selectedLayout!=='floating')setLayout('floating');if(zonesOpen||videoFocus){zonesOpen=false;videoFocus=false;sync();}if(floating.applyPreset(key)){for(const x of presetGroup.children)x.setAttribute('aria-pressed',String(x===b));}});
+  b.dataset.preset=key;b.title=title;b.setAttribute('aria-pressed','false');presetGroup.append(b);
+ }
+ const dvrOptions=btn('Opciones DVR','vc-hdr-dvr-options',()=>{$('v802-live-delay-btn')?.click();});dvrOptions.title='Abrir Live Delay: cámara, búfer y calidad';
+ title.after(liveGroup,hdrScore);layouts.prepend(presetGroup);layouts.append(dvrOptions);
+ function serveFromBar(side){const now=current();if(!now.snap?.canChange||now.m?.dvImport)return;quickCommand(side==='ours'?'S':'aS');}
+ function refreshHeader(){
+  let g=null;try{g=win.liveDelayDiagnostics?.();}catch{}
+  let rec=null;try{rec=win.vcRecordingDiagnostics?.();}catch{}
+  const running=!!g?.running,lag=Number(g?.actualDelay),mode=g?.mode;
+  const state=!running?'idle':mode==='paused'?'paused':mode==='review'?'review':'delay';
+  live.dataset.state=state;live.toggleAttribute('data-rec',!!rec?.active);
+  liveText.textContent=rec?.active?'REC':state==='idle'?'LIVE':state==='paused'?'PAUSA':state==='review'?'REVISIÓN':'DELAY'+(Number.isFinite(lag)?' -'+lag.toFixed(1)+'s':'');
+  dvrText.textContent=running?`DVR: ${(Number(g.buffered)||0).toFixed(1)}s / ${Math.round(Number(g.maxBufferSeconds)||0)}s · ${g.actualCameraSettings?.frameRate?Math.round(g.actualCameraSettings.frameRate)+' FPS':'— FPS'}`:'DVR: sin cámara';
+ }
  // Native menu commands and the taskbar use the same window manager.
  drawer.addEventListener('vc:desktop-command',e=>{
   if(!active())return;
@@ -234,7 +259,7 @@ export function installUnifiedStudio(win){
  });
 
  function clearControl(){
-  barLayout(false);shownSnapshot=null;lastControl='';if(scoreSummary.textContent)scoreSummary.textContent='';if(drawer.dataset.vcStartReason===status.textContent)status.textContent='';drawer.removeAttribute('data-vc2171-control-ready');drawer.removeAttribute('data-vc-start-pending');drawer.removeAttribute('data-vc-start-reason');$('v113-video-code')?.removeAttribute('aria-disabled');
+  barLayout(false);shownSnapshot=null;lastControl='';hdrScore.hidden=true;if(scoreSummary.textContent)scoreSummary.textContent='';if(drawer.dataset.vcStartReason===status.textContent)status.textContent='';drawer.removeAttribute('data-vc2171-control-ready');drawer.removeAttribute('data-vc-start-pending');drawer.removeAttribute('data-vc-start-reason');$('v113-video-code')?.removeAttribute('aria-disabled');
   if(controlHead.dataset.unavailable!=='true'){controlHead.dataset.unavailable='true';controlHead.replaceChildren(make('span','Sin partido disponible'));ownList.replaceChildren();rivalList.replaceChildren();court.replaceChildren();}
   for(const b of commandRail.querySelectorAll('button'))b.disabled=true;
  }
@@ -245,6 +270,8 @@ export function installUnifiedStudio(win){
    const players=historical?.nativeRoster||bridge?.getPlayers?.()||[],snap=api()?.controlSnapshot?.(m,players);
    if(!m||!snap?.id){clearControl();return;}delete controlHead.dataset.unavailable;shownSnapshot=snap;
    const ownName=historical?.ownTeam||bridge?.teamName?.()||'Nuestro equipo',rivalName=m?.opponent||'Rival';
+   {const [a,b]=snap.score.split(' – ');hdrOwn.textContent=String(ownName).slice(0,3).toUpperCase();hdrRival.textContent=String(rivalName).slice(0,3).toUpperCase();hdrOwn.title=ownName;hdrRival.title=rivalName;hdrOwnPts.textContent=a||'0';hdrRivalPts.textContent=b||'0';hdrSet.textContent='S'+(snap.set||'—');
+    serveOwn.setAttribute('aria-pressed',String(snap.serving==='Propio'));serveRival.setAttribute('aria-pressed',String(snap.serving==='Rival'));serveOwn.disabled=serveRival.disabled=!snap.canChange||!!historical;hdrScore.hidden=false;}
    const scoreText=ownName+' '+snap.score+' '+rivalName+' · Set '+snap.set;if(scoreSummary.textContent!==scoreText)scoreSummary.textContent=scoreText;
    const sheet=m.scoutSheet,summary=list=>list?.map(p=>({...p,name:[p.first,p.surname].filter(Boolean).join(' ')}));
    const ownRoster=summary(sheet?.rosters?.ours)||players.map(p=>({number:String(p.number??''),name:String(p.name??''),id:String(p.id??'')}));
@@ -309,7 +336,7 @@ export function installUnifiedStudio(win){
  }
  // A single periodic read keeps the projection aligned with native score and rotation.
  // No save, scoring, camera or synchronization calls are made here.
- win.setInterval(()=>{if(!d.hidden){fit();renderControl();videoConsole.sync(active()&&['desktop','floating'].includes(selectedLayout));dvrDeck.sync(active()&&layout==='dv4'&&selectedLayout==='floating');}},750);
+ win.setInterval(()=>{if(!d.hidden){fit();renderControl();videoConsole.sync(active()&&['desktop','floating'].includes(selectedLayout));dvrDeck.sync(active()&&layout==='dv4'&&selectedLayout==='floating');refreshHeader();}},750);
 
  function mountActions(){
   // Reuse the actual V21.7.0 controls, rather than duplicate their handlers.
