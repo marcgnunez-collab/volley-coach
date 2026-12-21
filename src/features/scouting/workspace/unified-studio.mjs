@@ -7,6 +7,7 @@ import {createStudioPanelSizing} from './studio-panel-sizing.mjs';
 import {createStudioVideoConsole} from './studio-video-console.mjs';
 import {createStudioDvrDeck} from './studio-dvr-deck.mjs';
 import {createTrajectoryPanel} from './trajectory-panel.mjs';
+import {createSeasonWindow} from './season-matches.mjs';
 /** Single native scouting surface. Presentation only: keep video, input, court,
  * history and all existing registration/save handlers mounted and unchanged. */
 export function studioLayout(value){return ['dv4','complete','video','court','codes'].includes(value)?value:'dv4';}
@@ -43,7 +44,11 @@ export function installUnifiedStudio(win){
  const bar=make('div','','vc2171-toolbar');bar.setAttribute('role','toolbar');bar.setAttribute('aria-label','Scouting Studio · espacio de trabajo');
  const sources=make('div','','vc2171-sources'),layouts=make('div','','vc2171-layouts');
  const sourceMenu=make('details','','vc21207-source-menu'),sourceSummary=make('summary','Partido y fuentes','vc21207-source-summary');sourceMenu.append(sourceSummary,sources);
- const open=btn('Abrir','vc2171-open',()=>win.v122OpenMatchSwitcher?.()),create=btn('Nuevo','vc2171-new',()=>win.scoutOpenNewMatch?.());sources.append(open,create);
+ // V21.26.1 · My Season lists started and finished scoutings; opening one returns to this studio.
+ const season=createSeasonWindow(win,{onOpened:()=>{win.setTimeout(()=>{if(!view.classList.contains('active'))win.VC17_WORKSPACE?.route?.('scout-match-mode','matches');},60);}});
+ win.VC_SEASON_MATCHES=Object.freeze({open:()=>season.open(),saveAndOpen:()=>season.saveAndOpen()});
+ const seasonButton=btn('My Season','vc-season-open-menu',()=>{sourceMenu.open=false;season.open();});
+ const open=btn('Abrir','vc2171-open',()=>win.v122OpenMatchSwitcher?.()),create=btn('Nuevo','vc2171-new',()=>win.scoutOpenNewMatch?.());sources.append(seasonButton,open,create);
  const sourceDetails=()=>{if(floating.isEnabled())floating.open('video');const settings=$('vc54-video-settings');if(settings){settings.open=true;settings.querySelector('summary')?.focus();}else win.VC_DV_LAYOUT_20241?.setSourceOpen?.(true);};
  const file=btn('Archivo','vc2171-file',()=>{if(floating.isEnabled())floating.open('video');const input=$('v802-local-file');if(input)input.click();else sourceDetails();});
  const camera=btn('Cámara / fuentes','vc2171-camera',sourceDetails);
@@ -91,8 +96,9 @@ export function installUnifiedStudio(win){
   const b=btn(caption,null,()=>{if(selectedLayout!=='floating')setLayout('floating');if(zonesOpen||videoFocus){zonesOpen=false;videoFocus=false;sync();}if(floating.applyPreset(key)){for(const x of presetGroup.children)x.setAttribute('aria-pressed',String(x===b));}});
   b.dataset.preset=key;b.title=title;b.setAttribute('aria-pressed','false');presetGroup.append(b);
  }
+ const saveScouting=btn('Guardar scouting','vc-save-scouting',()=>{void season.saveAndOpen();});saveScouting.title='Guardar el scouting y ver la lista de la temporada';
  const dvrOptions=btn('Opciones DVR','vc-hdr-dvr-options',()=>{$('v802-live-delay-btn')?.click();});dvrOptions.title='Abrir Live Delay: cámara, búfer y calidad';
- title.after(liveGroup,hdrScore);layouts.prepend(presetGroup);layouts.append(dvrOptions);
+ title.after(liveGroup,hdrScore);layouts.prepend(presetGroup);layouts.append(dvrOptions,saveScouting);
  function serveFromBar(side){const now=current();if(!now.snap?.canChange||now.m?.dvImport)return;quickCommand(side==='ours'?'S':'aS');}
  function refreshHeader(){
   let g=null;try{g=win.liveDelayDiagnostics?.();}catch{}
@@ -172,8 +178,9 @@ export function installUnifiedStudio(win){
  }
  const sideTools=make('div','','vc-match-rail');control.prepend(sideTools);
  for(const [caption,title,action] of [['Ficha','Ficha del partido','NOTES'],['Jugadores','Lista de jugadores','LIST'],['Line Up','Alineación','LINEUP'],['Comandos','Ventana de comandos','keyboard'],
-  ['Informe','Informe del partido','REPORT'],['Guardar','Guardar','save'],['Invertir','Intercambiar campos','INV'],['Salir','Guardar y salir','END']]){
-  const tool=btn(caption,null,()=>action==='save'||action==='keyboard'?run(action):quickCommand(action));
+  ['Informe','Informe del partido','REPORT'],['Guardar','Guardar','save'],['Invertir','Intercambiar campos','INV'],['Salir','Guardar y ver My Season','END']]){
+  // V21.26.1: Salir saves and shows My Season inside the studio instead of leaving for Partidos.
+  const tool=btn(caption,null,()=>action==='END'?void season.saveAndOpen():action==='save'||action==='keyboard'?run(action):quickCommand(action));
   tool.title=title;tool.setAttribute('aria-label',title);tool.dataset.matchTool=action;sideTools.append(tool);
  }
  // Prototype bar commands: extensions and command window beside the code input.
@@ -232,6 +239,14 @@ export function installUnifiedStudio(win){
  }
  function setZones(open){trajectory.close();zonesOpen=!!open;if(zonesOpen)videoFocus=false; if(zonesOpen)nativeZoneTab()?.click();sync();}
  function fit(){if(!active()||layout!=='dv4'){floating.sync(false);return;}const top=Math.max(0,drawer.getBoundingClientRect().top);const floatingMode=selectedLayout==='floating'&&!zonesOpen&&!videoFocus&&!drawer.classList.contains('vc222-code-tools-open');const height=Math.max(floatingMode?420:480,Math.floor((win.innerHeight||768)-top-12));panelSizing.update(height);const controlRect=control.getBoundingClientRect(),rosterRect=rosterGrid.getBoundingClientRect();const inset=Math.max(0,Math.round(rosterRect.top-controlRect.top));const margin=inset+'px';if(drawer.style.getPropertyValue('--vc2172-zone-top')!==margin)drawer.style.setProperty('--vc2172-zone-top',margin);const value=height+'px';if(drawer.style.getPropertyValue('--vc2172-height')!==value)drawer.style.setProperty('--vc2172-height',value);floating.sync(floatingMode);}
+ // V21.26.1: entering the scouting studio from another screen starts on My Season.
+ // A newly created or just selected match (a different active id) goes straight to scouting.
+ let wasActive=view.classList.contains('active'),leftWith;
+ const activeId=()=>{try{return win.VC_SCOUT_VIDEO_BRIDGE?.getActive?.()?.id??null;}catch{return null;}};
+ new win.MutationObserver(()=>{const now=view.classList.contains('active');
+  if(!now&&wasActive)leftWith=activeId();
+  if(now&&!wasActive){const id=activeId();if(id==null||leftWith===undefined||id===leftWith)win.setTimeout(()=>{if(view.classList.contains('active')&&!season.isOpen()&&!d.querySelector('dialog[open],.open[role=dialog],#v119-new-match-modal.open,#v119-lineup-modal.open'))season.open();},150);}
+  wasActive=now;}).observe(view,{attributes:true,attributeFilter:['class']});
  win.addEventListener('resize',fit);win.addEventListener('scroll',fit,{passive:true});
  let lastControl='',courtMatch='',inverted=false,horizontal=false;
  // Keep the command window and the point/lineup buttons on the same live projection.

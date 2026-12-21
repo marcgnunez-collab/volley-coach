@@ -88,10 +88,32 @@ export function createMatchColorStage(win,{modal,make,button,field,get,names,con
   try{dialog.showModal();modal.classList.remove('open');acceptButton.focus();return true;}
   catch(err){closeStage();throw err;}
  }
+ // V21.26.2 · VC1 prototype: each shirt button in Match notes opens a small
+ // per-team palette ("Select a color · Camiseta · Local"); picking closes it.
+ const picker=make('dialog','','vc-sheet-dialog vc-shirt-picker');picker.id='vc-shirt-picker';picker.setAttribute('aria-labelledby','vc-shirt-picker-title');
+ const pickerTitle=make('h2','Select a color');pickerTitle.id='vc-shirt-picker-title';
+ const pickerSide=make('p','','vc-shirt-picker-side'),pickerGrid=make('div','','vc-shirt-picker-grid');pickerGrid.setAttribute('role','group');
+ const pickerFoot=make('footer','','vc-shirt-picker-foot');let pickerFor=null,pickerReturn=null;
+ for(const [label,color] of MATCH_COLORS){
+  const b=button('',()=>{if(!pickerFor)return;parts[pickerFor].input.value=color;refresh();closePicker();},'vc-color-swatch');
+  b.dataset.colorValue=color;b.title=label+' · '+color.toUpperCase();b.setAttribute('aria-label',b.title);b.style.setProperty('--vc-color',color);pickerGrid.append(b);
+ }
+ function closePicker(){const back=pickerReturn;pickerFor=null;pickerReturn=null;if(picker.open)picker.close();back?.focus?.({preventScroll:true});}
+ pickerFoot.append(button('Cancelar',closePicker));picker.append(pickerTitle,pickerSide,pickerGrid,pickerFoot);d.body.append(picker);
+ picker.addEventListener('cancel',e=>{e.preventDefault();closePicker();});
+ picker.addEventListener('keydown',e=>e.stopPropagation());
+ function pickSide(side,from){
+  if(!MATCH_SIDES.includes(side)||picker.open)return false;
+  if(!contextValid()){stale();return false;}
+  pickerFor=side;pickerReturn=from||null;pickerSide.textContent='Camiseta · '+(side==='ours'?'Local':'Visitante');
+  const color=values()[side+'Color'];for(const b of pickerGrid.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.colorValue===color));
+  picker.showModal();(pickerGrid.querySelector('[aria-pressed=true]')||pickerGrid.querySelector('button'))?.focus();return true;
+ }
  return Object.freeze({
-  dialog,preview:s=>parts[s].preview,values,refresh,
+  dialog,picker,pickSide,preview:s=>parts[s].preview,values,refresh,
   reset(data){approval.clear();closeStage();setValues(data);},
   edit(){return open('edit');},
-  beforeCreate(){if(approval.take())return true;open('create');return false;}
+  // Colors are chosen with the shirt buttons, so OK creates the match directly.
+  beforeCreate(){approval.clear();closeStage();refresh();return true;}
  });
 }

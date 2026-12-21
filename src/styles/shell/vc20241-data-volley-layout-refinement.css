@@ -1941,3 +1941,132 @@ body.vc2171-unified #vc2023-menubar#vc2023-menubar#vc2023-menubar #vc2025-launch
 #v112-video-drawer#v112-video-drawer#v112-video-drawer#v112-video-drawer[data-studio-native]:not(.vc1644-theater)[data-vc2173-focus] #vc2171-match-control#vc2171-match-control#vc2171-match-control :is(#vc2171-roster-grid,#vc-team-row,#vc-rotation-row){display:none!important}
 #v112-video-drawer#v112-video-drawer#v112-video-drawer#v112-video-drawer[data-studio-native]:not(.vc1644-theater) #vc2171-match-control#vc2171-match-control#vc2171-match-control #vc2171-roster-grid[data-horizontal] #vc2171-dual-court{flex-direction:row!important}
 #v112-video-drawer#v112-video-drawer#v112-video-drawer#v112-video-drawer[data-studio-native]:not(.vc1644-theater) #vc2171-match-control#vc2171-match-control#vc2171-match-control #vc2171-roster-grid[data-horizontal] #vc2171-dual-court .vc2171-net{width:3px!important;min-width:3px!important;height:auto!important;min-height:0!important}
+/* V21.26.1 · compact DVR deck: two rows, timeline inline with transport, hint inside the timeline. */
+#vc-dvr-deck#vc-dvr-deck#vc-dvr-deck{gap:4px!important;padding:4px 8px!important}
+#vc-dvr-deck#vc-dvr-deck#vc-dvr-deck .vc-dvr-row{flex-wrap:nowrap!important;gap:8px!important;min-width:0!important}
+#vc-dvr-deck#vc-dvr-deck#vc-dvr-deck .vc-dvr-group{flex-wrap:nowrap!important;gap:3px!important;flex-shrink:0!important}
+#vc-dvr-deck#vc-dvr-deck#vc-dvr-deck :is(button,select){min-height:19px!important;padding:1px 5px!important}
+#vc-dvr-deck#vc-dvr-deck#vc-dvr-deck .vc-dvr-fine{flex:1 1 60px!important;flex-shrink:1!important;min-width:60px!important}
+#vc-dvr-deck#vc-dvr-deck#vc-dvr-deck .vc-dvr-fine input[type=range]{min-width:30px!important;height:14px!important;margin:0!important}
+#vc-dvr-deck#vc-dvr-deck#vc-dvr-deck .vc-dvr-offset{min-width:34px!important;text-align:right!important}
+#vc-dvr-deck#vc-dvr-deck#vc-dvr-deck .vc-dvr-buffer{white-space:nowrap!important;flex-shrink:0!important}
+#vc-dvr-deck#vc-dvr-deck#vc-dvr-deck .vc-dvr-transport .vc-dvr-timeline{flex:1 1 auto!important;min-width:60px!important;height:19px!important}
+#vc-dvr-deck#vc-dvr-deck#vc-dvr-deck button.is-play{min-width:26px!important}
+#vc-dvr-deck#vc-dvr-deck#vc-dvr-deck .vc-dvr-hint{position:absolute!important;inset:0!important;display:flex!important;align-items:center!important;justify-content:center!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;pointer-events:none!important;font-size:10px!important}
+#vc-dvr-deck#vc-dvr-deck#vc-dvr-deck .vc-dvr-hint[hidden]{display:none!important}
+@media (max-width:700px){#vc-dvr-deck#vc-dvr-deck#vc-dvr-deck .vc-dvr-row{flex-wrap:wrap!important}}
+/* V21.26.1 · My Season window (VC1 prototype look). */
+dialog#vc-season#vc-season{width:min(760px,96vw)!important;max-height:90vh!important;padding:0!important;border:1px solid #777!important;border-radius:2px!important;background:#a7a9ac!important;color:#22272c!important;box-shadow:0 8px 26px #0007!important;font:13px Arial,sans-serif!important;color-scheme:light!important;overflow:hidden!important;display:none!important;flex-direction:column!important}
+dialog#vc-season#vc-season[open]{display:flex!important}
+dialog#vc-season#vc-season::backdrop{background:#17202a58!important}
+dialog#vc-season#vc-season *{box-sizing:border-box!important}
+#vc-season#vc-season .vc-season-title{position:relative!important;text-transform:none!important;font-size:14px!important;flex:none!important;height:30px!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:0 36px!important;background:#131b25!important;color:#fff!important;font-weight:700!important}
+#vc-season#vc-season .vc-season-x{position:absolute!important;right:7px!important;top:5px!important;width:20px!important;height:20px!important;min-height:0!important;padding:0!important;border:1px solid #fff!important;border-radius:50%!important;background:#c71926!important;color:#fff!important;font-size:16px!important;line-height:16px!important;cursor:pointer!important}
+#vc-season#vc-season .vc-season-body{flex:1!important;min-height:0!important;overflow:auto!important;padding:16px!important;background:linear-gradient(#a6a8ac,#c3c4c6)!important}
+#vc-season#vc-season h2{margin:0 0 14px!important;font:400 22px Arial,sans-serif!important;color:#22272c!important}
+#vc-season#vc-season .vc-season-headline{margin:0!important;font-size:12px!important;color:#2d3f55!important}
+#vc-season#vc-season .vc-season-row{display:flex!important;justify-content:flex-end!important;gap:10px!important;margin-top:8px!important}
+#vc-season#vc-season button{font:600 12px Arial,sans-serif!important;text-transform:none!important;letter-spacing:0!important;border:1px solid #fff!important;border-radius:0!important;background:#6c7177!important;color:#fff!important;min-height:27px!important;padding:5px 13px!important;cursor:pointer!important;box-shadow:inset 0 0 0 1px #999!important}
+#vc-season#vc-season button:hover{filter:brightness(1.12)!important}
+#vc-season#vc-season .vc-season-new{min-width:120px!important;background:#365b91!important}
+#vc-season#vc-season .vc-season-notice{min-height:16px!important;margin:6px 0 0!important;font-size:12px!important;font-weight:700!important;color:#14532d!important}
+#vc-season#vc-season .vc-season-notice:empty{display:none!important}
+#vc-season#vc-season .vc-season-section{margin-top:14px!important}
+#vc-season#vc-season h3{margin:0 0 4px!important;font:700 12px Arial,sans-serif!important;text-transform:uppercase!important;letter-spacing:.3px!important;color:#2d3f55!important}
+#vc-season#vc-season table{width:100%!important;border-collapse:collapse!important;background:#f4f4f4!important;border:1px solid #8a9099!important;font-size:12px!important}
+#vc-season#vc-season th{background:#6c7177!important;color:#fff!important;text-align:left!important;font-weight:600!important;padding:4px 6px!important}
+#vc-season#vc-season td{padding:3px 6px!important;border-top:1px solid #d4d6d9!important;color:#20242a!important;white-space:nowrap!important}
+#vc-season#vc-season td:nth-child(2){white-space:normal!important}
+#vc-season#vc-season td small{color:#5b6570!important}
+#vc-season#vc-season td:last-child{text-align:right!important}
+#vc-season#vc-season td button{min-height:22px!important;padding:2px 10px!important}
+#vc-season#vc-season td .vc-season-open{background:#244e86!important}
+#vc-season#vc-season tr.is-active td{background:#fff3c4!important}
+#vc-season#vc-season .vc-season-empty{margin:0!important;padding:10px!important;border:1px solid #8a9099!important;background:#e2e4e6!important;color:#47515d!important;text-align:center!important}
+#vc-season#vc-season .vc-season-blank{margin-top:16px!important;padding:30px!important}
+#vc-season#vc-season .vc-season-foot{flex:none!important;display:flex!important;justify-content:flex-end!important;padding:10px 16px!important;border-top:1px solid #8a9099!important;background:#c3c4c6!important}
+#v112-video-drawer#v112-video-drawer#v112-video-drawer#v112-video-drawer[data-studio-native]:not(.vc1644-theater) #vc2171-toolbar#vc2171-toolbar #vc-save-scouting{min-height:24px!important;height:auto!important;padding:3px 10px!important;font:700 11px system-ui,sans-serif!important;background:#188420!important;border:1px solid #3fbf48!important;color:#fff!important;border-radius:3px!important;text-transform:none!important;letter-spacing:0!important;box-shadow:none!important}
+#vc-season#vc-season td .vc-season-review{background:#6c7177!important}
+/* V21.26.2 · one place for matches: Partidos leaves the sidebar, My Season in Scouting Studio replaces it. */
+html[data-vc-single-match-hub] #v11-sidebar .vc17-nav-group[data-vc17-group="matches"]{display:none!important}
+/* V21.26.2 · Calendario y Preparación dentro de Scouting Studio con el estilo del scouting (prototipo VC1). */
+html[data-vc-single-match-hub] :is(#competicion#competicion#competicion,#scout-plan#scout-plan#scout-plan).view{--vcs-bg:#0f1318;--vcs-panel:#161b22;--vcs-raised:#1c222b;--vcs-input:#0b0e12;--vcs-line:#2a313c;--vcs-line2:#384150;--vcs-text:#e6edf3;--vcs-muted:#8b949e;--vcs-blue:#244e86;--vcs-blue2:#397cc6;background:var(--vcs-bg)!important;color:var(--vcs-text)!important;border:1px solid var(--vcs-line)!important;border-radius:6px!important;padding:10px!important;font-family:system-ui,sans-serif!important}
+html[data-vc-single-match-hub] :is(#competicion#competicion#competicion,#scout-plan#scout-plan#scout-plan) #vc1720-workspace{display:none!important}
+html[data-vc-single-match-hub] :is(#competicion#competicion#competicion,#scout-plan#scout-plan#scout-plan) :is(.competition-shell,.scout-v660-shell){background:transparent!important;color:var(--vcs-text)!important;gap:10px!important;padding:0!important;margin:0!important;box-shadow:none!important;border:0!important}
+html[data-vc-single-match-hub] :is(#competicion#competicion#competicion,#scout-plan#scout-plan#scout-plan) :is(.competition-header,.scout-v660-hero){background:linear-gradient(180deg,#1e3f6b,#122a48)!important;color:#fff!important;border:1px solid #2c5a92!important;border-radius:4px!important;padding:10px 14px!important;box-shadow:none!important;min-height:0!important}
+html[data-vc-single-match-hub] :is(#competicion#competicion#competicion,#scout-plan#scout-plan#scout-plan) :is(.competition-header,.scout-v660-hero) h2{font:700 18px system-ui,sans-serif!important;color:#fff!important;margin:2px 0!important;letter-spacing:0!important}
+html[data-vc-single-match-hub] :is(#competicion#competicion#competicion,#scout-plan#scout-plan#scout-plan) :is(.competition-header,.scout-v660-hero) p{color:#b9c8dc!important;font-size:12px!important;margin:0!important}
+html[data-vc-single-match-hub] :is(#competicion#competicion#competicion,#scout-plan#scout-plan#scout-plan) .pro-kicker{color:#8fb4e3!important;font:700 10px "JetBrains Mono",ui-monospace,monospace!important;letter-spacing:.6px!important}
+html[data-vc-single-match-hub] :is(#competicion#competicion#competicion,#scout-plan#scout-plan#scout-plan) :is(section,article,.competition-kpi,.competition-panel,.competition-toolbar,.scout-v660-toolbar,.scout-v660-kpis>*,.scout-v660-empty,[class*="-card"],[class*="-panel"]){background:var(--vcs-panel)!important;color:var(--vcs-text)!important;border:1px solid var(--vcs-line)!important;border-radius:4px!important;box-shadow:none!important}
+html[data-vc-single-match-hub] :is(#competicion#competicion#competicion,#scout-plan#scout-plan#scout-plan) :is(.competition-panel-head,[class*="-head"]):not(.competition-header){background:#1c2735!important;color:#fff!important;border-bottom:1px solid var(--vcs-line)!important}
+html[data-vc-single-match-hub] :is(#competicion#competicion#competicion,#scout-plan#scout-plan#scout-plan) :is(h2,h3,h4,strong,b,label,span){color:inherit!important}
+html[data-vc-single-match-hub] :is(#competicion#competicion#competicion,#scout-plan#scout-plan#scout-plan) :is(p,small,.muted,[class*="-copy"],[class*="-note"]){color:var(--vcs-muted)!important}
+html[data-vc-single-match-hub] :is(#competicion#competicion#competicion,#scout-plan#scout-plan#scout-plan) .competition-kpi b{color:#fff!important;font-family:"JetBrains Mono",ui-monospace,monospace!important}
+html[data-vc-single-match-hub] :is(#competicion#competicion#competicion,#scout-plan#scout-plan#scout-plan) .competition-kpi>span,html[data-vc-single-match-hub] :is(#competicion#competicion#competicion,#scout-plan#scout-plan#scout-plan) label>span{color:var(--vcs-muted)!important;font-size:10px!important;font-weight:700!important;text-transform:uppercase!important;letter-spacing:.4px!important}
+html[data-vc-single-match-hub] :is(#competicion#competicion#competicion,#scout-plan#scout-plan#scout-plan) :is(input,select,textarea){background:var(--vcs-input)!important;color:var(--vcs-text)!important;border:1px solid var(--vcs-line)!important;border-radius:3px!important;box-shadow:none!important;color-scheme:dark}
+html[data-vc-single-match-hub] :is(#competicion#competicion#competicion,#scout-plan#scout-plan#scout-plan) button{background:var(--vcs-raised)!important;color:var(--vcs-text)!important;border:1px solid var(--vcs-line2)!important;border-radius:3px!important;box-shadow:none!important;font:600 12px system-ui,sans-serif!important;text-transform:none!important;letter-spacing:0!important;min-height:26px!important;padding:4px 10px!important}
+html[data-vc-single-match-hub] :is(#competicion#competicion#competicion,#scout-plan#scout-plan#scout-plan) button:hover:not(:disabled){background:#262e3a!important;border-color:#4f5b6e!important}
+html[data-vc-single-match-hub] :is(#competicion#competicion#competicion,#scout-plan#scout-plan#scout-plan) button:is(.primary,.dashboard-main-btn){background:var(--vcs-blue)!important;border-color:var(--vcs-blue2)!important;color:#fff!important}
+html[data-vc-single-match-hub] :is(#competicion#competicion#competicion,#scout-plan#scout-plan#scout-plan) :is(table,th,td){border-color:var(--vcs-line)!important;color:var(--vcs-text)!important;background:transparent!important}
+html[data-vc-single-match-hub] :is(#competicion#competicion#competicion,#scout-plan#scout-plan#scout-plan) th{background:#1c2735!important;color:var(--vcs-muted)!important}
+html[data-vc-single-match-hub] :is(#competicion#competicion#competicion,#scout-plan#scout-plan#scout-plan) :is(.competition-panel-head,[class*="-head"]):not(.competition-header) *{color:#fff!important;background:transparent!important}
+html[data-vc-single-match-hub] :is(#competicion#competicion#competicion,#scout-plan#scout-plan#scout-plan) .competition-panel-head .pro-kicker,html[data-vc-single-match-hub] :is(#competicion#competicion#competicion,#scout-plan#scout-plan#scout-plan) [class*="-head"] .pro-kicker{color:#8fb4e3!important}
+/* V21.26.2 · New Match (Match notes, Select a color, Players list) as in the VC1 prototype. */
+.vc-setup-steps{display:flex;align-items:center;gap:6px;margin:0 0 10px;font:12px Arial,sans-serif;color:#3d4a5c}
+.vc-setup-steps .is-current{font-weight:700;color:#173a6a}
+.vc-setup-steps .vc-setup-sep{color:#5b6570}
+#vc-match-roster .vc-setup-steps{margin:10px 14px 0}
+body.v11-shell #v119-new-match-modal .vc-notes-grid{grid-template-columns:.9fr 1.6fr!important;gap:12px 14px!important}
+body.v11-shell #v119-new-match-modal .vc-notes-grid>fieldset{margin:0;min-width:0;padding:8px 10px 10px;border:1px solid #7f858d;background:transparent;display:grid;gap:6px;align-content:start}
+body.v11-shell #v119-new-match-modal .vc-notes-grid>fieldset>legend{padding:0 4px;font:700 12px Arial,sans-serif;color:#2b3440}
+body.v11-shell #v119-new-match-modal .vc-notes-grid .vc-sheet-info{grid-template-columns:1.45fr 1fr}
+body.v11-shell #v119-new-match-modal .vc-notes-grid .vc-sheet-teams{background:transparent!important;border:0!important;padding:0!important}
+body.v11-shell #v119-new-match-modal .vc-notes-grid .vc-sheet-teams>b{font:12px Arial,sans-serif;color:#2b3440}
+body.v11-shell #v119-new-match-modal .vc-notes-grid .vc-sheet-venue label span{width:86px!important}
+body.v11-shell #v119-new-match-modal .vc-shirt-button{width:44px!important;height:32px!important;min-height:0!important;padding:0!important;margin:auto;display:grid!important;place-items:center;background:#6c7177!important;border:1px solid #fff!important;border-radius:0!important;box-shadow:inset 0 0 0 1px #999!important;cursor:pointer}
+body.v11-shell #v119-new-match-modal .vc-shirt-button .vc-color-preview{width:24px;height:22px;margin:0;border:0;border-radius:0;box-shadow:none;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath d='M8 1 2 4.5 4.5 10 7 9v12h10V9l2.5 1L22 4.5 16 1c-.6 1.7-2.2 3-4 3S8.6 2.7 8 1Z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath d='M8 1 2 4.5 4.5 10 7 9v12h10V9l2.5 1L22 4.5 16 1c-.6 1.7-2.2 3-4 3S8.6 2.7 8 1Z'/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 0 1px #fff)}
+body.v11-shell #v119-new-match-modal .vc-sheet-score-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+body.v11-shell #v119-new-match-modal .vc-sheet-total{font:700 14px Arial,sans-serif;color:#1d2530}
+body.v11-shell #v119-new-match-modal .vc-notes-grid .vc-sheet-marks{grid-template-columns:24px 34px repeat(3,1fr) 1.1fr 1fr!important;gap:4px!important}
+body.v11-shell #v119-new-match-modal .vc-notes-grid .vc-sheet-marks>b{font:700 11px Arial,sans-serif;color:#2b3440;text-align:center}
+body.v11-shell #v119-new-match-modal .vc-notes-grid .vc-sheet-marks>.vc-set-no{display:block!important;font:12px Arial,sans-serif;color:#2b3440;text-align:center}
+body.v11-shell #v119-new-match-modal .vc-notes-grid .vc-sheet-marks .vc-tech,body.v11-shell #v119-new-match-modal .vc-notes-grid .vc-sheet-marks input[data-sheet^=duration]{height:24px!important;text-align:center;background:#e6e7e9!important;border:1px solid #9a9fa6!important;font:12px Arial,sans-serif!important;color:#2b3440!important;min-width:0;width:100%;padding:0 2px!important}
+body.v11-shell #v119-new-match-modal .vc-notes-grid .vc-sheet-marks input[data-sheet^=result]{height:24px!important;background:#ffe287!important;border:1px solid #c8a846!important}
+body.v11-shell #v119-new-match-modal .vc-notes-grid .vc-sheet-marks label{justify-content:center}
+body.v11-shell #v119-new-match-modal .vc-notes-grid .vc-sheet-scores>small{font:11px Arial,sans-serif;color:#4a5562}
+body.v11-shell #v119-new-match-modal.vc-sheet .v119-modal-foot button.primary{background:#188420!important;min-width:92px}
+body.v11-shell #v119-new-match-modal.vc-sheet .v119-modal-foot button.vc-cancel{background:#6c7177!important;min-width:70px}
+dialog#vc-shirt-picker{width:min(330px,94vw);padding:0;border:1px solid #777;border-radius:2px;background:#bfc1c3;box-shadow:0 8px 26px #0007;font:13px Arial,sans-serif;color-scheme:light}
+dialog#vc-shirt-picker::backdrop{background:#17202a40}
+dialog#vc-shirt-picker>h2{margin:0;height:30px;display:flex;align-items:center;justify-content:center;background:#131b25;color:#fff;font:700 14px Arial,sans-serif}
+dialog#vc-shirt-picker .vc-shirt-picker-side{margin:12px 16px 8px;font:12px Arial,sans-serif;color:#2b3440}
+dialog#vc-shirt-picker .vc-shirt-picker-grid{display:grid;grid-template-columns:repeat(4,30px);gap:3px;justify-content:center;padding:4px 0 16px}
+dialog#vc-shirt-picker .vc-shirt-picker-grid button{width:30px!important;height:30px!important;min-height:0!important;padding:0!important;border:1px solid #6c7177!important;border-radius:0!important;background:var(--vc-color)!important;box-shadow:none!important;cursor:pointer}
+dialog#vc-shirt-picker .vc-shirt-picker-grid button[aria-pressed=true]{outline:2px solid #173a6a;outline-offset:1px}
+dialog#vc-shirt-picker footer{display:flex;justify-content:flex-end;padding:10px 14px;border-top:1px solid #8a9099}
+dialog#vc-shirt-picker footer button{font:600 12px Arial,sans-serif!important;border:1px solid #fff!important;border-radius:0!important;background:#6c7177!important;color:#fff!important;min-height:27px;padding:5px 13px!important;box-shadow:inset 0 0 0 1px #999!important}
+#vc-match-roster .vc-roster-body{grid-template-columns:minmax(0,1fr) 180px!important}
+#vc-match-roster .vc-roster-main>h3{margin:0 0 4px;padding:5px;text-align:center;color:#fff;font:700 14px Arial,sans-serif}
+#vc-match-roster .vc-roster-list table th{background:#6c7177;color:#fff;font:600 11px Arial,sans-serif;padding:3px 5px;text-align:left}
+#vc-match-roster .vc-roster-list table td{font:12px Arial,sans-serif;padding:3px 5px;color:#20242a}
+#vc-match-roster .vc-roster-list tr:nth-child(odd) td{background:#f2f2f3}#vc-match-roster .vc-roster-list tr:nth-child(even) td{background:#e6e7e9}
+#vc-match-roster .vc-roster-list tr[aria-selected=true] td{background:#c8d4ea!important}
+#vc-match-roster .vc-roster-list tr[data-libero=true] td.vc-roster-no,#vc-match-roster .vc-roster-list td.vc-roster-no:has(+td.vc-roster-id:not(:empty)){background:#ffe287!important}
+#vc-match-roster .vc-roster-tools{display:flex;align-items:center;gap:5px}
+#vc-match-roster .vc-roster-count{margin-left:auto;font:700 13px Arial,sans-serif;color:#1d2530}
+#vc-match-roster .vc-roster-hint{margin:6px 0 0;font:11px Arial,sans-serif;color:#2b3440}
+#vc-match-roster .vc-roster-fields{gap:8px}
+#vc-match-roster .vc-roster-selected{margin:0;padding:6px 8px 8px;border:1px solid #7f858d;display:grid;gap:4px}
+#vc-match-roster .vc-roster-selected>legend{padding:0 4px;font:700 12px Arial,sans-serif;color:#2b3440}
+body.v11-shell #vc-match-roster .vc-roster-selected label:not(:has(input[type=checkbox])){flex-direction:column!important;align-items:stretch!important;gap:2px}
+body.v11-shell #vc-match-roster .vc-roster-selected label span{width:auto!important}
+#vc-match-roster footer .vc-roster-team-label{font:12px Arial,sans-serif;color:#2b3440;margin-right:4px}
+body.v11-shell #vc-match-roster footer button[data-side][aria-pressed=true]{background:#244e86!important}
+body.v11-shell #vc-match-roster footer button.vc-yes{margin-left:auto}
+dialog#vc-shirt-picker.vc-sheet-dialog{width:min(330px,94vw)!important;max-width:330px!important}
+#vc-match-roster#vc-match-roster .vc-roster-list tr[data-libero] td:first-child{background:inherit!important;color:#20242a!important;width:18px}
+#vc-match-roster#vc-match-roster .vc-roster-list tr[data-libero=true] td.vc-roster-no{background:#ffe287!important}
+#vc-match-roster#vc-match-roster .vc-roster-list td:nth-child(5){text-align:left!important}
+#vc-match-roster#vc-match-roster .vc-roster-list td:is(:nth-child(2),:nth-child(3)){text-align:center!important}
+body.v11-shell dialog#vc-match-roster footer{justify-content:flex-start!important;gap:6px!important}
+body.v11-shell dialog#vc-match-roster footer button[data-side]{margin:0!important}

@@ -91,3 +91,18 @@ La V21.23.6 disponía de VER, LIST, aLIST, LINEUP, T, aT, C y aC. El resto del c
 - Barra de scouting: selector Directo / Delay y botones Ext y Cmd. En Delay, el código enviado desde la barra toma el tiempo de grabación menos el retraso real; el núcleo congelado de scouting no se modifica.
 - Barra del estudio: estado LIVE/DELAY/REC, búfer DVR, marcador compacto con indicador de saque, composiciones Match Control, 50/50, Vídeo 65/35, Scout 35/65 y Solo Vídeo, y Opciones DVR. «Vídeo prioritario» pasa a 65/35. La cabecera general de la app adopta el degradado azul del prototipo solo dentro del scouting.
 - Pendiente: validación con cámara real y Live Delay en pista, modos Dual/PiP y telestrador del prototipo dentro de la consola, y el contenido completo del menú DV4 (se conserva el menú actual con el estilo del prototipo).
+
+## V21.26.1 · Guardar scouting, My Season y consola DVR compacta
+
+- Botón «Guardar scouting» en la barra del estudio: guarda con el flujo existente (`v117ProSave`) y abre My Season. My Season también está en «Partido y fuentes».
+- My Season lista los scoutings del equipo activo en dos tablas, En curso y Acabados, con fecha, rival, competición, set y marcador, sets y acciones, y el botón New Match del prototipo. «Abrir» activa un scouting en curso con el escritor nativo `activateMatch` y vuelve al estudio; el abierto aparece como «Volver». Un partido acabado no se reabre (el motor no lo permite): su botón lleva a Análisis.
+- «Salir» en Control del partido ya no lleva a Partidos: guarda y abre My Season dentro del estudio. Al volver al Scouting Studio desde otra pantalla, o al cargar la app, también se abre My Season; con un partido recién creado o recién elegido se entra directo al scouting. El comando END de la ventana de comandos sigue con su comportamiento anterior.
+- Consola DVR en dos filas: delays, offset, Smart y búfer arriba; transporte, línea de tiempo, velocidad y Directo abajo. El aviso de Live Delay va dentro de la línea de tiempo. Unos 54 px de alto en lugar de cinco filas.
+- Nota: el selector clásico «Abrir» (`v119SwitchMatch`) no encuentra partidos porque lee una lista global que el núcleo ya no expone; se deja sin tocar por la paridad de bytes de ese archivo protegido.
+
+## V21.26.2 · Una sola pantalla de partidos
+
+- Partidos desaparece del menú lateral. Su ruta (Centro de partidos, enlaces de Inicio y la salida del comando END) lleva al Scouting Studio, donde My Season lista y abre los partidos.
+- Calendario y Preparación pasan a ser pestañas del Scouting Studio (Scouting, Banquillo, Calendario, Preparación) con el estilo oscuro del scouting. Se oculta la cabecera antigua «Centro de partidos» dentro de esas vistas. No se elimina ninguna vista ni dato.
+- Fuente: `src/features/scouting/workspace/single-match-hub.mjs`. El modelo de navegación congelado (`170-vc1900-unified-workflow`) no se modifica.
+- New Match con el aspecto del prototipo: Match notes con la ruta 01 › 02 › 03, recuadros con título (Fecha y temporada, Información del partido, Instalación y oficiales, Resultado), temporada por defecto, columnas 8 / 16 / 21 / Final / Min. (los tres parciales se guardan en el mismo texto de antes) y botones Comments, OK y Cancel. Cada camiseta abre su paleta «Select a color · Camiseta · Local/Visitante»; OK crea el partido directamente, sin el paso intermedio de colores. Players list: N., Id (L/C), Code, Name, S1–S5, Add, Not on roster, Add to database, Jugador seleccionado con Apply y Selected Team (Home/Visiting team).

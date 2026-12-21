@@ -43,6 +43,10 @@ test('published app: create match, register a real quick code, award and undo a 
    window.MatchState?.sync?.('e2e-fixture');b.render();window.v11Navigate('match');return m.id;})()`);
   assert.ok(Number.isFinite(id));
   await until(`window.MatchState?.getActive?.()?.id===${id}`);
+  // V21.26.1: entering the scouting studio shows My Season with the open match; Volver continues scouting.
+  await until(`document.getElementById('vc-season')?.open&&!!document.querySelector('#vc-season tr.is-active')`);
+  await evaluate(`document.querySelector('#vc-season tr.is-active button').click();true`);
+  await until(`!document.getElementById('vc-season').open`);
   await until(`document.getElementById('v800-code')&&document.getElementById('v857-add-code-btn')`);
   const initial=await evaluate(state);assert.deepEqual([initial.us,initial.op,initial.rallies,initial.live,initial.rotation,initial.server],[0,0,0,0,1,'opponent']);
   // The Elite preference must be reversible without replacing video nodes or touching match state.
@@ -266,12 +270,15 @@ test('published app: create match, register a real quick code, award and undo a 
   assert.deepEqual(await loadedGroups(),[trainingGroup,playerGroup],'Both groups loaded in the current document');
   await evaluate(`window.v11Navigate('video');true`);await until(`document.getElementById('scout-video-hub')?.classList.contains('active')`);
   // V21.4.9: verify the eight primary routes on the actual compiled app.
-  const workspaces=[['home','dashboard'],['team','jugadores'],['training','planificacion'],['matches','scout-dashboard'],['studio','scout-match-mode'],['analysis','scout-analysis'],['video','scout-video-hub'],['settings','v11-management']];
+  const workspaces=[['home','dashboard'],['team','jugadores'],['training','planificacion'],['matches','scout-match-mode','studio'],['studio','scout-match-mode'],['analysis','scout-analysis'],['video','scout-video-hub'],['settings','v11-management']];
   await until(`document.querySelectorAll('[data-vc17-main]').length===8`);
-  for(const [group,view] of workspaces){
+  // V21.26.2: Partidos leaves the sidebar; its route lands in the Scouting Studio (My Season).
+  assert.equal(await evaluate(`getComputedStyle(document.querySelector('[data-vc17-group="matches"]')).display`),'none');
+  for(const [group,view,owner=group] of workspaces){
    assert.equal(await evaluate(`window.VC17_WORKSPACE.route(${JSON.stringify(group)})`),true,group);
    await until(`document.getElementById(${JSON.stringify(view)})?.classList.contains('active')`);
-   assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll('[data-vc17-main][aria-current="true"]'),b=>b.dataset.vc17Main)`),[group]);
+   await until(`Array.from(document.querySelectorAll('[data-vc17-main][aria-current="true"]'),b=>b.dataset.vc17Main).join()===${JSON.stringify(owner)}`);
+   await evaluate(`document.getElementById('vc-season')?.close();true`);
    assert.equal(await evaluate(`document.querySelectorAll('.vc17-subnav,.vc17-chevron,.vc1850-court,.vc1851-hero-art').length`),0);
   }
   const alerts=browser.events.filter(e=>e.method==='Page.javascriptDialogOpening'&&e.params.type==='alert').map(e=>e.params.message);assert.deepEqual(alerts,[],'Unexpected application alert');
@@ -303,6 +310,7 @@ test('VC1 §4.6 · real command dialog, service, setter, court and substitution 
    window.sendCommand=code=>{prepare(code);el('vc219-command-form').requestSubmit();return !el('vc219-keyboard').open;};
    return true;
   })()`);
+  await until(`el('vc-season')?.open`);await ev(`el('vc-season').close();true`);
   await until(`el('vc2171-dual-court')?.querySelectorAll('button').length===12`);
   assert.equal(await ev(`el('vc212-code-search').focus();press('vc212-code-search','Escape');document.activeElement.id`),'v113-video-code');
   assert.equal(await ev(`el('v113-video-code').value='5SH+16';prepare('L')`),'LIST');
@@ -368,13 +376,19 @@ test('VC1 §§4.2–4.7 · match sheet, roster, lineup, keyboard, historical edi
    v119OpenNewMatch();el('v119-new-opponent').value='Costa Verde';q('[data-sheet=city]').value='Granollers';
    el('v119-new-serving').value='ours';q('#v119-new-match-modal .primary').click();return true;
   })()`);
-  await until("el('vc-match-colors')?.open");
-  assert.equal(await ev("B.getMatches().length===matchSetupCount&&!el('v119-new-match-modal').classList.contains('open')"),true);
-  await ev(`q('#vc-match-colors [data-side="ours"] [data-color-value="#2463eb"]').click();el('vc-colors-back').click();true`);
-  assert.equal(await ev("el('v119-new-match-modal').classList.contains('open')&&q('[data-sheet=city]').value==='Granollers'&&B.getMatches().length===matchSetupCount"),true);
-  await ev(`q('#v119-new-match-modal .primary').click();true`);await until("el('vc-match-colors')?.open");
-  assert.equal(await ev("q('[data-sheet=oursColor]').value"),'#101580');
-  await ev(`q('#vc-match-colors [data-side="ours"] [data-color-value="#2463eb"]').click();q('#vc-match-colors [data-side="opponent"] [data-color-value="#16803c"]').click();el('vc-colors-accept').click();el('vc-colors-accept').click();true`);
+  // V21.26.2: as in the VC1 prototype, each shirt opens its own palette and OK creates the match.
+  await until("el('vc-match-roster')?.open");
+  assert.equal(await ev("B.getMatches().length-matchSetupCount"),1);
+  await ev(`el('vc-match-roster').close();true`);
+  assert.equal(await ev(`B.getActive().scoutSheet.city`),'Granollers');
+  assert.equal(await ev(`B.getActive().scoutSheet.oursColor`),'#101580');
+  // Shirt colors are edited from Match notes; a picked swatch closes the palette.
+  await ev(`el('v119-new-match-modal').vcNotes(B.getActive());q('#v119-new-match-modal .vc-shirt-button').click();true`);
+  assert.equal(await ev(`el('vc-shirt-picker').open&&el('vc-shirt-picker').textContent.includes('Camiseta · Local')`),true);
+  await ev(`q('#vc-shirt-picker [data-color-value="#2463eb"]').click();true`);
+  assert.equal(await ev(`!el('vc-shirt-picker').open&&q('[data-sheet=oursColor]').value`),'#2463eb');
+  await ev(`[...document.querySelectorAll('#v119-new-match-modal .vc-shirt-button')][1].click();q('#vc-shirt-picker [data-color-value="#16803c"]').click();q('#v119-new-match-modal .primary').click();true`);
+  await ev(`el('v119-new-match-modal').vcRoster(B.getActive(),'ours',true);true`);
   await until("el('vc-match-roster')?.open");
   assert.deepEqual(await ev("[B.getMatches().length-matchSetupCount,B.getActive().scoutSheet.oursColor,B.getActive().scoutSheet.opponentColor,B.getCurrentSet(B.getActive()).scoreUs,B.getCurrentSet(B.getActive()).scoreOpponent]"),[1,'#2463eb','#16803c',0,0]);
   const id=await ev(`(()=>{
