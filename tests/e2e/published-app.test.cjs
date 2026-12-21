@@ -376,13 +376,19 @@ test('VC1 §§4.2–4.7 · match sheet, roster, lineup, keyboard, historical edi
    v119OpenNewMatch();el('v119-new-opponent').value='Costa Verde';q('[data-sheet=city]').value='Granollers';
    el('v119-new-serving').value='ours';q('#v119-new-match-modal .primary').click();return true;
   })()`);
-  await until("el('vc-match-colors')?.open");
-  assert.equal(await ev("B.getMatches().length===matchSetupCount&&!el('v119-new-match-modal').classList.contains('open')"),true);
-  await ev(`q('#vc-match-colors [data-side="ours"] [data-color-value="#2463eb"]').click();el('vc-colors-back').click();true`);
-  assert.equal(await ev("el('v119-new-match-modal').classList.contains('open')&&q('[data-sheet=city]').value==='Granollers'&&B.getMatches().length===matchSetupCount"),true);
-  await ev(`q('#v119-new-match-modal .primary').click();true`);await until("el('vc-match-colors')?.open");
-  assert.equal(await ev("q('[data-sheet=oursColor]').value"),'#101580');
-  await ev(`q('#vc-match-colors [data-side="ours"] [data-color-value="#2463eb"]').click();q('#vc-match-colors [data-side="opponent"] [data-color-value="#16803c"]').click();el('vc-colors-accept').click();el('vc-colors-accept').click();true`);
+  // V21.26.2: as in the VC1 prototype, each shirt opens its own palette and OK creates the match.
+  await until("el('vc-match-roster')?.open");
+  assert.equal(await ev("B.getMatches().length-matchSetupCount"),1);
+  await ev(`el('vc-match-roster').close();true`);
+  assert.equal(await ev(`B.getActive().scoutSheet.city`),'Granollers');
+  assert.equal(await ev(`B.getActive().scoutSheet.oursColor`),'#101580');
+  // Shirt colors are edited from Match notes; a picked swatch closes the palette.
+  await ev(`el('v119-new-match-modal').vcNotes(B.getActive());q('#v119-new-match-modal .vc-shirt-button').click();true`);
+  assert.equal(await ev(`el('vc-shirt-picker').open&&el('vc-shirt-picker').textContent.includes('Camiseta · Local')`),true);
+  await ev(`q('#vc-shirt-picker [data-color-value="#2463eb"]').click();true`);
+  assert.equal(await ev(`!el('vc-shirt-picker').open&&q('[data-sheet=oursColor]').value`),'#2463eb');
+  await ev(`[...document.querySelectorAll('#v119-new-match-modal .vc-shirt-button')][1].click();q('#vc-shirt-picker [data-color-value="#16803c"]').click();q('#v119-new-match-modal .primary').click();true`);
+  await ev(`el('v119-new-match-modal').vcRoster(B.getActive(),'ours',true);true`);
   await until("el('vc-match-roster')?.open");
   assert.deepEqual(await ev("[B.getMatches().length-matchSetupCount,B.getActive().scoutSheet.oursColor,B.getActive().scoutSheet.opponentColor,B.getCurrentSet(B.getActive()).scoreUs,B.getCurrentSet(B.getActive()).scoreOpponent]"),[1,'#2463eb','#16803c',0,0]);
   const id=await ev(`(()=>{

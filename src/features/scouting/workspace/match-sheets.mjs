@@ -6,6 +6,10 @@ const numberOf=s=>String(s||'').match(/^#?\s*(\d{1,2})(?:\D|$)/)?.[1];
 const roles=['Receptor','Colocador','Central','Opuesto','Líbero','Universal'];
 const copy=v=>JSON.parse(JSON.stringify(v));
 const nameOf=p=>[p.first,p.surname].filter(Boolean).join(' ')||p.name||'';
+/** Volleyball season label for a date: from July it is the season that starts that year. */
+export function seasonLabel(date=new Date()){const y=date.getFullYear(),start=date.getMonth()>=6?y:y-1;return start+'/'+String((start+1)%100).padStart(2,'0');}
+/** VC1 prototype steps: 01 Match notes › 02 Players list › 03 Scouting. */
+export const SETUP_STEPS=Object.freeze(['01 · Match notes','02 · Players list','03 · Scouting']);
 function record(p){
  return {id:p.id,number:String(p.number??''),first:p.first??p.name??'',surname:p.surname||'',nickname:p.nickname||'',code:p.code||'',
   role:p.role||p.position||'',captain:!!p.captain,foreign:!!p.foreign};
@@ -30,16 +34,20 @@ export function installMatchSheets(win){
  const guard=m=>JSON.stringify([bridge().getTeamId(),m.id,m.status,m.currentSet,m.sets?.map(s=>[s.number,s.finished,s.scoreUs,s.scoreOpponent,s.rallies?.length]),m.liveRally?.actions?.length,m.baseLineup,m.scoutSheet]);
  const stale=()=>win.alert('El equipo o el partido ha cambiado. Vuelve a abrir la ventana.');
  const wrap=modal.querySelector('.v119-modal-body'),footer=modal.querySelector('.v119-modal-foot');
+ const crumbs=index=>{const nav=make('nav','','vc-setup-steps');nav.setAttribute('aria-label','Pasos del nuevo partido');
+  SETUP_STEPS.forEach((t,i)=>{if(i)nav.append(make('span','›','vc-setup-sep'));const step=make('span',t,i===index?'is-current':'');if(i===index)step.setAttribute('aria-current','step');nav.append(step);});return nav;};
+ // V21.26.2: grouped boxes with a title, as in the VC1 prototype.
+ const box=(cls,legend)=>{const f=make('fieldset','',cls);f.append(make('legend',legend));return f;};
  const grid=make('div','','vc-notes-grid'),teams=make('div','','vc-sheet-teams');
- const info=make('div','','vc-sheet-info'),where=make('div','','vc-sheet-venue'),score=make('div','','vc-sheet-scores');
+ const info=box('vc-sheet-info','Información del partido'),where=box('vc-sheet-venue','Instalación y oficiales'),score=box('vc-sheet-scores','Resultado');
  const comments=field('Comentarios','comments','textarea');comments.hidden=true;
  const native=name=>$('v119-new-'+name).closest('label');
- const when=make('div','','vc-sheet-date');
+ const when=box('vc-sheet-date','Fecha y temporada');
  when.append(native('date'),field('Hora','time','time'),field('Temporada','season'));
  info.append(native('competition'),field('N.º partido','matchNo'),field('Fase','phase'),field('Jornada','day'),
-   field('Tipo','kind','select',['Liga','Copa','Torneo','Amistoso','Entrenamiento']),field('Reglamento','rules','select',['Pista · rally point','Playa','Otro']));
+   field('Tipo','kind','select',['Liga','Copa','Torneo','Amistoso','Entrenamiento']),field('Reglamento','rules','select',['Indoor Rally point','Pista · rally point','Playa','Otro']));
  const linked=make('div','','vc-sheet-link');linked.append(native('linked'),native('serving'),native('rotation'));
- for(const title of ['','Equipo','Entrenador/a','Asistente','Color'])teams.append(make('b',title));
+ for(const title of ['','Equipo','Entrenador','Asistente','Camiseta'])teams.append(make('b',title));
  let editing=null,signature='',owner='',activeAtOpen=null,rosterMatch=null,side='ours',working=null,selection=new Set(),dirty=false;
  const own=field('Local','home');get(own,'home').readOnly=true;
  const contextValid=()=>bridge().getTeamId()===owner&&(editing?
@@ -59,22 +67,33 @@ export function installMatchSheets(win){
  }
  for(const s of ['ours','opponent']){
   const pick=button('…',()=>choose(s));pick.title='Seleccionar equipo';pick.setAttribute('aria-label',pick.title);
-  teams.append(pick,s==='ours'?own:native('opponent'),field('Entrenador',s+'Coach'),field('Asistente',s+'Assistant'),colors.preview(s));
+  const shirt=button('',e=>colors.pickSide(s,e.currentTarget),'vc-shirt-button');shirt.title='Camiseta · '+(s==='ours'?'Local':'Visitante');shirt.setAttribute('aria-label',shirt.title);shirt.append(colors.preview(s));
+  teams.append(pick,s==='ours'?own:native('opponent'),field('Entrenador',s+'Coach'),field('Asistente',s+'Assistant'),shirt);
  }
- for(const [label,key,type] of [['Árbitros','officials'],['Espectadores','crowd','number'],['Recaudación','receipts'],['Ciudad','city'],['Pabellón','hall'],['Analista','scout'],['Hora de fin','end','time']])where.append(field(label,key,type));
- const manual=field('Editar acta manual','manual','checkbox');
+ for(const [label,key,type] of [['Árbitros','officials'],['Espectadores','crowd','number'],['Recaudación','receipts'],['Hora final','end','time'],['Ciudad','city'],['Pabellón','hall'],['Scoutman','scout']])where.append(field(label,key,type));
+ const manual=field('Editar manualmente','manual','checkbox'),total=make('strong','Resultado: —','vc-sheet-total');
+ const scoreHead=make('div','','vc-sheet-score-head');scoreHead.append(total,manual);
  const marks=make('div','','vc-sheet-marks');
- score.append(manual,marks,make('small','El acta manual no modifica los puntos del scouting.'));
+ score.append(scoreHead,marks,make('small','Parciales y resultado se actualizan con el motor de partido. El acta manual no modifica los puntos del scouting.'));
  function results(m){
   marks.replaceChildren();
-  for(const title of ['Set','TB','Parcial','Resultado','Min'])marks.append(make('b',title));
+  for(const title of ['Set','Tie-break','8','16','21','Final','Min.'])marks.append(make('b',title));
+  const techs=[];
   for(let n=1;n<=5;n++){
-   marks.append(make('span',n));
-   for(const [k,type] of [['tb','checkbox'],['partial','text'],['result','text'],['duration','number']]){
-    const cell=field(k+' '+n,k+n,type);marks.append(cell);
-   }
+   marks.append(make('span',n,'vc-set-no'));
+   marks.append(field('tb '+n,'tb'+n,'checkbox'));
+   // The stored partial stays one text ("8–5 / 16–12 / 21–18"); three cells edit it.
+   const partial=field('partial '+n,'partial'+n,'text');partial.hidden=true;
+   const cells=[0,1,2].map(i=>{const c=make('input','','vc-tech');c.type='text';c.autocomplete='off';c.placeholder='–';c.setAttribute('aria-label','Set '+n+' parcial '+[8,16,21][i]);
+    c.addEventListener('input',()=>{get(partial,'partial'+n).value=cells.map(x=>x.value.trim()).filter(Boolean).join(' / ');});return c;});
+   techs.push({n,partial,cells});
+   marks.append(...cells,field('result '+n,'result'+n,'text'),field('duration '+n,'duration'+n,'number'),partial);
   }
-  const auto=()=>{for(const inp of marks.querySelectorAll('input')){
+  const mirror=()=>{for(const {n,partial,cells} of techs){const parts=String(get(partial,'partial'+n).value||'').split('/').map(x=>x.trim());cells.forEach((c,i)=>{c.value=parts[i]||'';c.disabled=!get(manual,'manual').checked;});}
+   let us=0,op=0;for(let n=1;n<=5;n++){const v=String(get(marks,'result'+n)?.value||'').match(/^(\d+)\s*[–-]\s*(\d+)$/);if(v&&+v[1]!==+v[2]){if(+v[1]>+v[2])us++;else op++;}}
+   total.textContent='Resultado: '+(us||op?us+'–'+op:'—');};
+  marks.addEventListener('input',mirror);
+  const auto=()=>{for(const inp of marks.querySelectorAll('input[data-sheet]')){
    inp.disabled=!get(manual,'manual').checked;if(!inp.disabled)continue;
    const n=Number(inp.dataset.sheet.at(-1)),set=m?.sets?.find(s=>+s.number===n);
    if(inp.type==='checkbox')inp.checked=n===5;
@@ -82,22 +101,23 @@ export function installMatchSheets(win){
    else if(inp.dataset.sheet.startsWith('duration'))inp.value=observedSetDuration(set)??'';
    else if(inp.dataset.sheet.startsWith('partial'))inp.value=observedPartials(set).map(s=>s.us+'–'+s.opponent).join(' / ');
    else inp.value='';
-  }};
+  }mirror();};
   get(manual,'manual').onchange=auto;
   return auto;
  }
- grid.append(when,info,teams,where,score,linked,comments);wrap.replaceChildren(grid);
+ grid.append(when,info,teams,where,score,linked,comments);wrap.replaceChildren(crumbs(0),grid);
  modal.classList.add('vc-sheet');
- modal.querySelector('h2').textContent='Match Notes · Ficha del partido';
- const ok=footer.querySelector('.primary');ok.textContent='Aceptar';
+ modal.querySelector('h2').textContent='Match notes';
+ const ok=footer.querySelector('.primary');ok.textContent='OK';
+ const cancel=[...footer.querySelectorAll('button:not(.primary)')].find(b=>/cancelar/i.test(b.textContent));if(cancel){cancel.textContent='Cancel';cancel.classList.add('vc-cancel');footer.append(ok,cancel);}
  const editColors=button('Colores',()=>{if(valid())colors.edit();},'vc-notes-colors');
  editColors.hidden=true;footer.prepend(editColors);
- footer.prepend(button('Comentarios',()=>{comments.hidden=!comments.hidden;if(!comments.hidden)get(comments,'comments').focus();},'vc-comments'));
+ footer.prepend(button('Comments',()=>{comments.hidden=!comments.hidden;if(!comments.hidden)get(comments,'comments').focus();},'vc-comments'));
  function prepare(m){
   editing=m;owner=bridge().getTeamId();signature=m?guard(m):'';activeAtOpen=bridge().getActive()?.id??null;
   editColors.hidden=!m;
   const auto=results(m);
-  fill(grid,{kind:'Liga',rules:'Pista · rally point',...m?.scoutSheet,home:bridge().teamName()});
+  fill(grid,{kind:'Liga',rules:'Indoor Rally point',season:seasonLabel(),...m?.scoutSheet,home:bridge().teamName()});
   auto();comments.hidden=true;linked.hidden=!!m;
   if(m){$('v119-new-opponent').value=m.opponent;$('v119-new-date').value=m.date||'';$('v119-new-competition').value=m.competition||'';}
   colors.reset(m?.scoutSheet);
@@ -124,22 +144,25 @@ export function installMatchSheets(win){
  modal.vcCreated=m=>{if(m!==bridge().getActive())return stale();saveSheet(m);openRoster(m,'ours',true);};
 
  const roster=make('dialog','','vc-sheet-dialog vc-roster');roster.id='vc-match-roster';d.body.append(roster);
- const heading=make('h2','Players List · Lista de jugadores'),teamName=make('h3'),table=make('table'),list=make('div','','vc-roster-list');
+ const heading=make('h2','Players list'),teamName=make('h3'),table=make('table'),list=make('div','','vc-roster-list');
  const form=make('div','','vc-roster-fields'),note=make('p','','vc-sheet-message');
  note.setAttribute('role','status');
  const column=make('div','','vc-roster-main'),pane=make('div','','vc-roster-body'),foot=make('footer'),tools=make('div','','vc-roster-tools');
- const fields=[['Dorsal','number'],['Código','code'],['Apellidos','surname'],['Nombre','first'],['Apodo','nickname'],['Posición','role','select',['',...roles]],['Capitán','captain','checkbox'],['Extranjero','foreign','checkbox']];
+ const count=make('strong','','vc-roster-count'),hint=make('p','La lista debe incluir solo los jugadores convocados. L = Líbero, C = Capitán.','vc-roster-hint');
+ const fields=[['Dorsal','number'],['Code','code'],['Apellidos','surname'],['Nombre','first'],['Nickname','nickname'],['Posición','role','select',['',...roles]],['Extranjero','foreign','checkbox'],['Capitán','captain','checkbox']];
  const current=()=>rosterMatch===bridge().getActive()&&guard(rosterMatch)===signature;
  const rowKey=p=>side==='ours'?String(p.id):String(+p.number);
  function draw(){
   const m=rosterMatch,ours=side==='ours',rows=working[side];teamName.textContent=ours?bridge().teamName():m.opponent;
   teamName.style.background=m.scoutSheet?.[side+'Color']||(ours?'#11137d':'#cc1720');
   table.replaceChildren();const tr=table.insertRow();
-  for(const key of ['N.º','Id','Código','Nombre','S1','S2','S3','S4','S5'])tr.append(make('th',key));
+  for(const key of ['','N.','Id','Code','Name','S1','S2','S3','S4','S5'])tr.append(make('th',key));
   rows.forEach((p,i)=>{
    const row=table.insertRow();row.tabIndex=0;row.setAttribute('aria-selected',String(selection.has(i)));
    const lib=/l[ií]bero/i.test(p.role);row.dataset.libero=String(lib);
-   for(const t of [p.number+(lib?'L':p.captain?'C':''),p.id??'',p.code,nameOf(p)])row.insertCell().textContent=t;
+   // VC1 prototype: ▸ marks the selection, Id shows L (líbero) or C (capitán).
+   for(const t of [selection.has(i)?'▸':'',p.number,lib?'L':p.captain?'C':'',p.code||'—',nameOf(p)])row.insertCell().textContent=t;
+   row.cells[1].className='vc-roster-no';row.cells[2].className='vc-roster-id';
    for(let j=1;j<=5;j++){
     const lineup=m.workflow?.setLineups?.[j]?.baseLineup?.[side]||{};
     const pos=Object.keys(lineup).find(k=>String(ours?lineup[k]:numberOf(lineup[k]))===rowKey(p));
@@ -150,7 +173,7 @@ export function installMatchSheets(win){
    row.onclick=pick;row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e);}};
   });
   const selected=selection.size===1?rows[[...selection][0]]:null;
-  fill(form,selected||{});note.textContent=rows.length+' jugadores · '+selection.size+' seleccionados';
+  fill(form,selected||{});count.textContent=String(rows.length);count.title=rows.length+' jugadores · '+selection.size+' seleccionados';note.textContent=rows.length+' jugadores · '+selection.size+' seleccionados';
   for(const b of foot.querySelectorAll('[data-side]'))b.setAttribute('aria-pressed',String(b.dataset.side===side));
  }
  function apply(){
@@ -177,14 +200,16 @@ export function installMatchSheets(win){
   if(!result){note.textContent='No se pudo actualizar. Revisa los dorsales y el equipo.';return;}
   working[side]=result.map(record);selection.clear();dirty=true;draw();note.textContent='Base actualizada. Acepta para guardar la convocatoria.';
  }
- form.append(button('Actualizar base de datos',update));
- for(const args of fields)form.append(field(...args));form.append(button('Aplicar',apply,'vc-yes'));
- tools.append(button('Añadir',()=>{selection.clear();draw();get(form,'number').focus();}),button('Quitar de la lista',()=>{
+ const selectedBox=make('fieldset','','vc-roster-selected');selectedBox.append(make('legend','Jugador seleccionado'));
+ for(const args of fields)selectedBox.append(field(...args));selectedBox.append(button('Apply',apply,'vc-yes'));
+ form.append(button('Add to database',update,'vc-roster-db'),selectedBox);
+ tools.append(button('Add',()=>{selection.clear();draw();get(form,'number').focus();}),button('Not on roster',()=>{
   const base=Object.values(rosterMatch.baseLineup?.[side]||{});
   if([...selection].some(i=>base.some(id=>String(side==='ours'?id:numberOf(id))===rowKey(working[side][i])))){note.textContent='Retira primero al jugador de la pista.';return;}
   working[side]=working[side].filter((_,i)=>!selection.has(i));selection.clear();dirty=true;draw();
  }));
- for(const [key,title] of [['ours','Local'],['opponent','Visitante']]){
+ foot.append(make('span','Selected Team','vc-roster-team-label'));
+ for(const [key,title] of [['ours','Home team'],['opponent','Visiting team']]){
   const b=button(title,()=>{side=key;selection.clear();draw();});b.dataset.side=key;foot.append(b);
  }
  function finish(){
@@ -200,8 +225,9 @@ export function installMatchSheets(win){
   }
   roster.close();if(roster.dataset.start==='true'){win.v11Navigate?.('match');win.vc52SetMode?.('video');}
  }
- foot.append(button('Cancelar',()=>roster.close()),button('Aceptar',finish,'vc-yes'));
- list.append(table);column.append(teamName,list,tools,note);pane.append(column,form);roster.append(heading,pane,foot);
+ foot.append(button('OK',finish,'vc-yes'),button('Cancel',()=>roster.close(),'vc-cancel'));
+ tools.append(count);
+ list.append(table);column.append(teamName,list,tools,hint,note);pane.append(column,form);roster.append(heading,crumbs(1),pane,foot);
  function openRoster(m,which='ours',start=false){
   if(!m||m.dvImport||m.status==='finished')return false;
   const away=bridge().rivalTeams?.().find(t=>t.name===m.opponent)?.players||[];
