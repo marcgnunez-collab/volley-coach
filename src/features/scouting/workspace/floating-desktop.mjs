@@ -97,7 +97,7 @@ export function fitFloatingRect(rect,bounds,min=[240,100]){
 }
 export function defaultFloatingLayout(b,preset='match'){
  const W=Math.max(1,b.w),H=Math.max(1,b.h),g=8;
- const fraction=(preset==='balanced'||preset==='scout') ? .5 : preset==='codes' ? .56 : preset==='match' ? .48 : .47;
+ const fraction=(preset==='balanced'||preset==='scout') ? .5 : preset==='codes' ? .56 : preset==='match' ? .48 : preset==='video' ? .35 : .47;
  const right=clamp(Math.round(W*fraction),280,Math.max(280,W-280-g)),left=W-right-g;
  const mid=clamp(Math.round((H-g)*(preset==='match'?.46:.57)),150,Math.max(150,H-130-g)),bottom=74;
  const specs={video:{x:0,y:0,w:left,h:H-bottom-g},scoreboard:{x:left+g,y:0,w:right,h:mid},codes:{x:left+g,y:mid+g,w:right,h:H-mid-g},scouting:{x:0,y:H-bottom,w:left,h:bottom}};
