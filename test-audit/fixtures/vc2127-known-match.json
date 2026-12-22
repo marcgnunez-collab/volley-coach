@@ -1,0 +1,6 @@
+[
+ {
+  "active": "scoutNormalizeMatch=function(m){\n  // V21.27.0: un partido guardado que no ha cambiado no se vuelve a normalizar.\n  const reuse=window.VC_LARGE_CLUB_SPEED?.normalizeMatch;\n  return typeof reuse==='function'?reuse(m,v690NormalizeWholeMatch):v690NormalizeWholeMatch(m);\n};\nfunction v690NormalizeWholeMatch(m){\n  const x=v690NormMatchBase(m);\n",
+  "original": "scoutNormalizeMatch=function(m){\n  const x=v690NormMatchBase(m);\n"
+ }
+]

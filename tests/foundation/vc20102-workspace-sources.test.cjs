@@ -123,13 +123,17 @@ test('V20.14.0 emits 23 byte-exact workspace assets without tracked duplicates',
    // V21.21.20 intentionally excludes team navigation from dirty events.
    // Verify the exact current bundle AND reconstruct the frozen migration bytes.
    assert.equal(createHash('sha256').update(historical).digest('hex'),
-    '249c35359b25e2caf6346fa186456ebc6dc9fd07a92f51b2fac4c368c2416d87',name+' current canonical parity');
+    'd18674fbe6515389cbeaf2f619f47ed484ceb4e71d6f2b0c7a0c5d50e31212fc',name+' current canonical parity');
    const segment='083-v138-realtime-mobile-runtime.js';
    const begin='/* VC20722_SOURCE_BEGIN:'+segment+' */\n';
    const a=historical.indexOf(begin)+begin.length;
    const b=historical.indexOf('\n/* VC20722_SOURCE_END:'+segment+' */',a);
    assert.ok(a>=begin.length&&b>a,'complete realtime component');
-   const body=historical.slice(a,b);
+   // V21.27.0: revierte solo los cambios aprobados del canal en vivo.
+   const body=require('../../test-audit/fixtures/vc2127-realtime-channel.json')[segment].reduce((source,row)=>{
+    assert.equal(source.split(row.active).length,2,'one approved realtime channel change');
+    return source.replace(row.active,()=>row.original);
+   },historical.slice(a,b));
    const guard="d?.reason!=='team:changed'&&";
    assert.equal(body.split(guard).length,2,'one approved navigation guard');
    historical=historical.slice(0,a)+body.replace(guard,'')+historical.slice(b);

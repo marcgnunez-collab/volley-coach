@@ -47,7 +47,7 @@
      if(inserted&&anchor?.parentNode&&slot&&slot.parentElement!==anchor.parentNode){
        anchor.parentNode.insertBefore(slot,anchor.nextSibling);changes++;
      }
-     if(!isTheater()){wasTheater=false;drawer.classList.remove('vc1652-court-hidden')}
+     if(!isTheater()){wasTheater=false;/* V21.27.0: quitar una clase ausente también avisa al observador y repetía este ciclo sin fin. */if(drawer.classList.contains('vc1652-court-hidden'))drawer.classList.remove('vc1652-court-hidden')}
    }
  }
  function schedule(){if(scheduled)return;scheduled=true;requestAnimationFrame(sync)}

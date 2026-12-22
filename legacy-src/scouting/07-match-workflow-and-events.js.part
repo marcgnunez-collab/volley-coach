@@ -111,6 +111,11 @@ window.VC_SCOUT_MATCH_FINALIZATION_DIAGNOSTICS_20554=()=>Object.freeze({
   ...v20554FinalizationStats,finalizationEnabled:v20554FinalizationReady});
 const v690NormMatchBase=scoutNormalizeMatch;
 scoutNormalizeMatch=function(m){
+  // V21.27.0: un partido guardado que no ha cambiado no se vuelve a normalizar.
+  const reuse=window.VC_LARGE_CLUB_SPEED?.normalizeMatch;
+  return typeof reuse==='function'?reuse(m,v690NormalizeWholeMatch):v690NormalizeWholeMatch(m);
+};
+function v690NormalizeWholeMatch(m){
   const x=v690NormMatchBase(m);
   x.workflow=v690NormalizeWorkflow(m?.workflow);
   x.dataVersion=v20550MatchVideoReady?V6100_VERSION:V690_VERSION;

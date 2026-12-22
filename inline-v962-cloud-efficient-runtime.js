@@ -6,8 +6,10 @@ const VERSION='16.5.4-legacy-restore';
 const PASSIVE_INTERVAL_MS=18000,VISIBLE_MIN_GAP_MS=6000;
 // V20.3.3: near-real-time bounded batches. Rapid scouting keystrokes still
 // coalesce, while each confirmed rally/score propagates within a short window.
-const QUIET_SCOUT_MS=350,QUIET_NORMAL_MS=650;
-const MAX_DIRTY_SCOUT_MS=1250,MAX_DIRTY_NORMAL_MS=2600;
+const QUIET_SCOUT_MS=150,QUIET_NORMAL_MS=400,MIN_BATCH_MS=150;
+// V21.27: sin canal en vivo se consulta solo el sello de versión, unos pocos bytes.
+const NO_REALTIME_INTERVAL_MS=5000,READ_TIMEOUT_MS=45000,WRITE_TIMEOUT_MS=90000,SELF_HEAL_MS=8000;
+const MAX_DIRTY_SCOUT_MS=300,MAX_DIRTY_NORMAL_MS=1200;
 const DIRTY_KEY='v1523_cloud_dirty',REMOTE_STAMP_KEY='v1523_remote_stamp',DIRTY_ACCOUNT_KEY='v1914_dirty_account';
 const MAX_CONFLICT_RETRIES=5;
 let dirty=localStorage.getItem(DIRTY_KEY)==='1';
@@ -27,6 +29,7 @@ let failureCount=0,lastSyncError='',conflictCount=0,lastConfirmedRevision=-1,las
 let switchBaseline=null,unchangedTeamSwitches=0;
 let lastProtectedRemoteStamp='',lastProtectedLocalRevision=-1,lastProtectedAccountId='';
 /* V20.1: error backoff and manual-review states. This does NOT replace the CAS writer. */
+let pullAgain='',autoMergedClashes=0,lastAutoMergeAt=0;
 let retryAt=0,consecutiveFailures=0,blockedReason='',blockedCategory='',lastErrorCode='',lastFailureAt=0;
 function emitSyncState(){try{window.dispatchEvent(new CustomEvent('vc200:sync-state'))}catch(_){}}
 function errorPolicy(err){
@@ -39,6 +42,10 @@ function errorPolicy(err){
 }
 function explicitSync(reason){return /manual|resolv|recovery|protected-recovery/i.test(String(reason||''));}
 function resolvingConflict(reason){return /resolv/i.test(String(reason||''));}
+// Un fallo del almacén local o una sesión caducada suelen resolverse solos (iOS los
+// provoca al suspender la app): se avisa, pero se sigue intentando sin intervención.
+function selfHealing(){return blockedCategory==='permission'||/^VC2011_/.test(lastErrorCode);}
+function held(){return !!blockedReason&&!selfHealing();}
 function resetRetry(){retryAt=0;consecutiveFailures=0;blockedReason='';blockedCategory='';lastErrorCode='';}
 
 function persistCounters(){try{sessionStorage.setItem('v962_reads',String(reads));sessionStorage.setItem('v962_writes',String(writes));sessionStorage.setItem('v962_skipped_writes',String(skippedWrites))}catch(_){}}
@@ -102,19 +109,26 @@ function skipUnchangedTeamSwitch(){
  return false;
 }
 function scheduleDirty(reason='change'){
- if(!dirty||!connected()||blockedReason||(dirtyAccount&&dirtyAccount!==String(cloudUser.id)))return;
+ if(!dirty||!connected()||held()||(dirtyAccount&&dirtyAccount!==String(cloudUser.id)))return;
  clearTimeout(dirtyTimer);
  const scout=activeScouting(),quiet=scout?QUIET_SCOUT_MS:QUIET_NORMAL_MS,max=scout?MAX_DIRTY_SCOUT_MS:MAX_DIRTY_NORMAL_MS;
  const elapsed=Math.max(0,Date.now()-dirtySince);
- const normalDelay=Math.max(350,Math.min(quiet,Math.max(350,max-elapsed)));
+ const normalDelay=Math.max(MIN_BATCH_MS,Math.min(quiet,Math.max(MIN_BATCH_MS,max-elapsed)));
  // The same retry deadline governs the autosave timer and passive poller.
  const delay=Math.max(normalDelay,Math.max(0,retryAt-Date.now()));
  dirtyTimer=setTimeout(()=>void sync({reason:`dirty:${reason}`,allowWrite:true}),delay);
 }
-async function readRemote(expectedUserId){
+// iOS puede congelar una petición al suspender la app: sin límite, el motor se
+// quedaría esperándola para siempre. CAS hace inofensiva una respuesta tardía.
+function bounded(request,ms){
+  let timer;
+  const limit=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('La nube no responde. Se reintentará.')),ms);});
+  return Promise.race([request,limit]).finally(()=>clearTimeout(timer));
+}
+async function readRemote(expectedUserId,columns='state,updated_at'){
   assertAccount(expectedUserId);
   let response;
-  try{response=await cloudClient.from('volley_state').select('state,updated_at').eq('user_id',expectedUserId).maybeSingle();assertAccount(expectedUserId);
+  try{response=await bounded(cloudClient.from('volley_state').select(columns).eq('user_id',expectedUserId).maybeSingle(),READ_TIMEOUT_MS);assertAccount(expectedUserId);
     if(!response||!Object.prototype.hasOwnProperty.call(response,'error')||!Object.prototype.hasOwnProperty.call(response,'data')){
       const malformed=new Error('Respuesta remota incompleta; se cancela la lectura para proteger el estado local.');
       malformed.code='VC2012_READ_INVALID';throw malformed;
@@ -123,7 +137,7 @@ async function readRemote(expectedUserId){
   }catch(err){switchBaseline=null;lastReadSucceeded=false;lastReadErrorAt=Date.now();throw err;}
   reads++;persistCounters();lastReadAt=Date.now();
   lastObservedRemoteStamp=String(response?.data?.updated_at||'');
-  lastObservedAccountId=String(expectedUserId);lastReadSucceeded=!!response?.data?.state;
+  lastObservedAccountId=String(expectedUserId);lastReadSucceeded=columns==='updated_at'?!!response?.data:!!response?.data?.state;
   if(switchBaseline&&(switchBaseline.account!==lastObservedAccountId||switchBaseline.stamp!==lastObservedRemoteStamp||!lastReadSucceeded))switchBaseline=null;
   try{localStorage.setItem('v962_last_read_at',String(lastReadAt))}catch(_){}
   return response?.data||null;
@@ -136,7 +150,7 @@ async function writeRemote(state,remote,expectedUserId){
   if(remote?.updated_at){
     /* PostgreSQL performs the condition and UPDATE atomically. If another device
        wrote after our SELECT, the row does not match and we must merge/retry. */
-    response=await cloudClient.from('volley_state').update(payload).eq('user_id',expectedUserId).eq('updated_at',remote.updated_at).select('updated_at').maybeSingle();
+    response=await bounded(cloudClient.from('volley_state').update(payload).eq('user_id',expectedUserId).eq('updated_at',remote.updated_at).select('updated_at').maybeSingle(),WRITE_TIMEOUT_MS);
   }else if(remote){
     /* Legacy rows without a timestamp need their own conditional update. */
     response=await cloudClient.from('volley_state').update(payload).eq('user_id',expectedUserId).is('updated_at',null).select('updated_at').maybeSingle();
@@ -155,8 +169,93 @@ async function writeRemote(state,remote,expectedUserId){
   try{localStorage.setItem('volleyCloudLastSync',confirmed);localStorage.setItem('v962_last_write_at',String(lastWriteAt));localStorage.setItem(REMOTE_STAMP_KEY,confirmed)}catch(_){}
   return {conflict:false,stamp:confirmed};
 }
+/* V21.27 · Recibir una versión de la nube. Los cambios de este dispositivo se
+   combinan con los del otro respecto a la última versión común; si ambos han
+   cambiado el mismo dato se guardan las dos versiones antes de continuar. */
+async function receiveRemote(merger,base,remote,account,reason){
+  if(typeof window.aplicarEstadoCloud!=='function'){
+    const missing=new Error('No está disponible el aplicador de estado remoto. No se ha confirmado la recepción.');missing.code='VC2012_APPLY_MISSING';throw missing;
+  }
+  const stamp=String(remote.updated_at||'');
+  let incoming,combined;
+  for(let attempt=0;;attempt++){
+    const revision=localRevision,local=localState();
+    const risk=window.VC_V191_RELIABILITY?.assessRemote?.(local,remote.state)||{losses:[]};
+    window.VC_V191_RELIABILITY?.noteRemoteRisk?.(risk);
+    combined=dirty||!base||risk.losses.length>0||!merger.sameContent(local,base.local);
+    const result=combined?merger.mergeStates(base,local,remote.state):{state:merger.keepDeviceView(JSON.parse(JSON.stringify(remote.state)),local),clashes:[]};
+    incoming=result.state;
+    if(!result.clashes.length||attempt>2)break;
+    await window.VC_V179_SYNC_SAFETY.backupConflict({localState:local,remoteState:remote.state,remoteStamp:stamp});
+    assertAccount(account);
+    // Entre la copia y la aplicación no hay esperas: ninguna edición puede perderse.
+    if(localRevision===revision){autoMergedClashes+=result.clashes.length;lastAutoMergeAt=Date.now();break;}
+  }
+  // El aplicador puede normalizar el objeto recibido: se conserva lo combinado.
+  const merged=combined?JSON.parse(JSON.stringify(incoming)):null;
+  const wasReceiving=window.VC_SYNC_RECEIVING_CLOUD===true;
+  let stored=false;
+  window.VC_SYNC_RECEIVING_CLOUD=true;
+  try{
+    window.aplicarEstadoCloud(incoming);
+    // Guardar ya: si iOS cierra la app, no debe quedar un estado antiguo marcado como al día.
+    try{window.guardarEquipoEnMemoria?.();window.guardarEstadoLocalSinCloud?.();stored=true;}catch(err){console.warn('V21.27 guardado local tras recibir',err);}
+  }catch(cause){const applyError=new Error('Falló la aplicación del estado remoto; se conserva la versión local.');applyError.code='VC2012_APPLY_FAILED';throw applyError;}
+  finally{window.VC_SYNC_RECEIVING_CLOUD=wasReceiving;}
+  lastRemoteStamp=stamp;lastAppliedRemoteStamp=stamp;lastAppliedAccountId=account;lastLocalVersionAccountId=account;
+  try{if(stored)localStorage.setItem(REMOTE_STAMP_KEY,stamp)}catch(_){}
+  const after=localState();
+  merger.base.set(account,stamp,remote.state,merged?merger.commonLocal(merged,after,remote.state):after);
+  if(combined&&!merger.sameContent(after,remote.state)){if(!dirty)dirtySince=Date.now();setDirty(true);}
+  try{window.VC2033_LIVE_SYNC?.remoteApplied?.({stamp,reason})}catch(err){console.warn('V20.3.3 view update',err)}
+}
+async function automaticCycle({merger,journal,account,reason,manual,allowWrite,pullOnly,announcedStamp}){
+  let remoteApplied=false;
+  // Aviso de otro dispositivo (o eco de nuestra propia subida) con su versión exacta.
+  const announced=Date.parse(announcedStamp||'')||0;
+  for(let attempt=0;attempt<MAX_CONFLICT_RETRIES;attempt++){
+    let base=await merger.base.load(account);
+    assertAccount(account);
+    if(announced&&base&&!dirty&&announced<=Date.parse(base.stamp))return {remoteApplied,confirmed:false};
+    let remote=null,exists=!!base;
+    const direct=attempt===0&&dirty&&base&&allowWrite&&!pullOnly&&!manual;
+    if(!direct){
+      // Con una versión común basta con preguntar si la nube ha cambiado.
+      const light=base&&!announced&&attempt===0?await readRemote(account,'updated_at'):null;
+      if(!light||String(light.updated_at||'')!==base.stamp)remote=await readRemote(account);
+      exists=!!(light||remote?.state);
+      if(remote?.state&&(!base||String(remote.updated_at||'')!==base.stamp)){
+        await receiveRemote(merger,base,remote,account,reason);
+        base=merger.base.get(account);remoteApplied=true;
+      }
+    }
+    if(!allowWrite||pullOnly||(!dirty&&exists)){
+      if(!dirty&&remoteApplied)rememberSwitchBaseline(remote.state,account,String(remote.updated_at||''));
+      skippedWrites++;return {remoteApplied,confirmed:false};
+    }
+    const revision=localRevision,state=localState();
+    if(!state){const missing=new Error('No hay estado local para crear una copia durable; subida cancelada.');missing.code='VC2011_JOURNAL';throw missing;}
+    if(exists&&base&&merger.sameContent(state,base.remote)){
+      setDirty(false);await journal.settle(account);
+      skippedWrites++;return {remoteApplied,confirmed:false};
+    }
+    const staged=await journal.prepare({accountId:account,revision,state});
+    assertAccount(account);
+    const result=await writeRemote(state,exists?{updated_at:base?.stamp||null}:null,account);
+    assertAccount(account);
+    if(result.conflict){conflictCount++;lastWriteConflict=Date.now();continue;}
+    merger.base.set(account,result.stamp,state,state);
+    await journal.acknowledge({accountId:account,id:staged.id,settled:localRevision===revision});
+    assertAccount(account);
+    lastConfirmedRevision=revision;
+    try{window.VC_DEVICE_SYNC?.notifyWorkspaceChanged?.({stamp:result.stamp,revision,reason});}catch(_){}
+    if(localRevision===revision){setDirty(false);rememberSwitchBaseline(state,account,result.stamp)}
+    return {remoteApplied,confirmed:true};
+  }
+  throw Error('Cambios simultáneos: no se ha confirmado esta subida. Se volverá a intentar.');
+}
 function renderVisible(){const id=document.querySelector('.view.active')?.id||'';try{if(id==='dashboard')renderDashboard?.();else if(id==='entrenamiento'){renderizarSesion?.();cargarMeta?.()}else if(id==='ejercicios')filtrarEjercicios?.();else if(id==='planificacion')renderPlanificacion?.();else if(id==='historial')renderHistorial?.();else if(id==='estadisticas')renderStats?.();else if(id==='competicion'){renderCompetition?.();renderDashboardCompetition?.()}else if(id==='jugadores'){renderPlayers?.();renderDashboardPlayers?.()}else if(id==='scout-workspace-v900'){window.v900RenderFast?.();window.VC_V121?.render?.();window.VC_V123?.render?.();window.v119RefreshPro?.()}else if(id==='scout-match-mode'){window.v800Render?.()}else if(id==='scout-analysis'){window.scoutRenderAnalysis?.()}else if(id==='scout-season'){window.VC_V151?.render?.()}}catch(err){console.warn('V15.3.3 render',err)}}
-async function sync({reason='auto',manual=false,allowWrite=true,pullOnly=false,bypassBackoff=false}={}){
+async function sync({reason='auto',manual=false,allowWrite=true,pullOnly=false,bypassBackoff=false,announcedStamp=''}={}){
   if(syncPromise){
     // An explicit conflict resolution must never borrow the result of an
     // unrelated background PULL. Wait for that transaction, then begin a new
@@ -167,13 +266,15 @@ async function sync({reason='auto',manual=false,allowWrite=true,pullOnly=false,b
       if(syncPromise)return false; // A new operation took the slot; retry safely.
       return sync({reason,manual,allowWrite,pullOnly,bypassBackoff:true});
     }
+    // La nube ha cambiado mientras había otra operación en marcha: volver a mirar al terminar.
+    if(pullOnly&&announcedStamp)pullAgain=announcedStamp;
     return syncPromise;
   }
   if(!connected()){if(manual)alert('La nube no está conectada. Los datos siguen guardados en este dispositivo.');return false}
   if(navigator.onLine===false){setStatus('Sin Internet · datos locales conservados','offline');emitSyncState();return false;}
   // Automatic attempts cannot hammer the API or override conflicts needing review.
-  if(!manual&&!bypassBackoff&&!explicitSync(reason)&&(blockedReason||retryAt>Date.now())){
-    if(dirty&&!blockedReason)scheduleDirty('retry-wait');
+  if(!manual&&!bypassBackoff&&!explicitSync(reason)&&(held()||retryAt>Date.now())){
+    if(dirty&&!held())scheduleDirty('retry-wait');
     emitSyncState();return false;
   }
   clearTimeout(dirtyTimer);dirtyTimer=null;
@@ -189,9 +290,17 @@ async function sync({reason='auto',manual=false,allowWrite=true,pullOnly=false,b
       }
       // A crash after a cloud ACK but before clearing the old marker must NOT
       // trigger a clean pull that can erase a locally stored checkpoint.
-      await journal.guardCleanPull(expectedUserId,dirty);
+      const merger=window.VC_SYNC_MERGE;
+      try{await journal.guardCleanPull(expectedUserId,dirty);}
+      catch(err){
+        // Una copia sin indicador de edición no es un conflicto: se comprueba contra
+        // la nube como un cambio pendiente más, sin detener la sincronización.
+        if(!merger||err?.code!=='VC2011_ORPHAN')throw err;
+        dirtySince=Date.now();setDirty(true);
+      }
       let remoteApplied=false,mustWrite=false,wasConflict=false,confirmed=false;
-      for(let attempt=0;attempt<MAX_CONFLICT_RETRIES;attempt++){
+      if(merger)({remoteApplied,confirmed}=await automaticCycle({merger,journal,account:expectedUserId,reason,manual,allowWrite,pullOnly,announcedStamp}));
+      else for(let attempt=0;attempt<MAX_CONFLICT_RETRIES;attempt++){
         let conflictPlan=null;
         assertAccount(expectedUserId);
         const remote=await readRemote(expectedUserId),stamp=String(remote?.updated_at||'');
@@ -322,11 +431,12 @@ async function sync({reason='auto',manual=false,allowWrite=true,pullOnly=false,b
       if(mustWrite&&!confirmed){if(!dirty)dirtySince=Date.now();setDirty(true);throw Error('Cambios simultáneos: no se ha confirmado esta subida. Se volverá a intentar.')}
       // La versión base se almacena solo después de aplicar un pull limpio
       // o confirmar una subida CAS y quedar sin ediciones pendientes.
-      if(!dirty&&(remoteApplied||confirmed)){
+      if(merger)window.VC_V1915_RELIABILITY?.retireManualReview?.();
+      else if(!dirty&&(remoteApplied||confirmed)){
         try{window.VC_V1915_RELIABILITY?.captureBaseline?.(localState());}
         catch(manifestError){console.warn('V19.1.5: no se ha guardado el manifiesto de versiones; próxima edición concurrente necesitará revisión.',manifestError)}
       }
-      persistCounters();failureCount=0;lastSyncError='';resetRetry();emitSyncState();renderVisible();
+      persistCounters();failureCount=0;lastSyncError='';resetRetry();emitSyncState();if(!merger||remoteApplied)renderVisible();
       const status=document.getElementById('v956-scout-sync-status'),scoutCount=window.VC_SCOUT_VIDEO_BRIDGE?.getMatches?.()?.length||0;
       if(status)status.textContent=`${scoutCount} scouting${scoutCount===1?'':'s'} · ${dirty?'cambios pendientes':'sincronizados ✓'}`;
       setStatus(dirty?'Nube pendiente · cambios locales protegidos':(confirmed?'Nube sincronizada':remoteApplied?'Cambios recibidos ✓':'Nube al día'),dirty?'syncing':'online');
@@ -340,7 +450,7 @@ async function sync({reason='auto',manual=false,allowWrite=true,pullOnly=false,b
       lastSyncError=String(err?.message||err||'Error de sincronización');lastErrorCode=String(err?.code||err?.status||'').slice(0,32);
       const policy=errorPolicy(err);
       requiresReview=policy.manualRequired===true;
-      if(requiresReview){retryAt=0;blockedReason=lastSyncError;blockedCategory=policy.category;}
+      if(requiresReview){blockedReason=lastSyncError;blockedCategory=policy.category;retryAt=selfHealing()?Date.now()+SELF_HEAL_MS:0;}
       else{blockedReason='';blockedCategory='';retryAt=Date.now()+policy.delayMs;}
       console.warn('V20.1 cloud sync',reason,err);
       if(manual){setStatus('Error de sincronización','error');alert(`${lastSyncError}\n\nLos datos locales siguen protegidos.`)}
@@ -348,7 +458,10 @@ async function sync({reason='auto',manual=false,allowWrite=true,pullOnly=false,b
       emitSyncState();return false;
     }finally{
       syncPromise=null;
-      if(dirty&&connected()&&!blockedReason)scheduleDirty('revision-pending');
+      if(dirty&&connected()&&!held())scheduleDirty('revision-pending');
+      // El aviso se conserva hasta que no quede nada por enviar; si ya se recibió, no cuesta nada.
+      const again=dirty?'':pullAgain;
+      if(again){pullAgain='';if(connected())setTimeout(()=>void sync({reason:'missed-signal',allowWrite:false,pullOnly:true,announcedStamp:again}),0);}
       emitSyncState();
     }
   })();return syncPromise;
@@ -404,13 +517,18 @@ async function compareCurrentRecord({team,type,id}={}){
        (Number.isFinite(Number(selected.jugadores))?Number(selected.jugadores):null),
      duracion:Number.isFinite(Number(selected.duracion))?Number(selected.duracion):null}};
 }
-function visibilitySync(){if(document.visibilityState!=='visible'||!connected())return;if(dirty)void sync({reason:'visible-dirty',allowWrite:true});else if(Date.now()-lastReadAt>=VISIBLE_MIN_GAP_MS)void sync({reason:'visible',allowWrite:false,pullOnly:true})}
+function visibilitySync(){if(!connected())return;
+  // Al bloquear el móvil o cambiar de app, enviar ya lo pendiente.
+  if(document.visibilityState!=='visible'){if(dirty&&window.VC_SYNC_MERGE)void sync({reason:'leaving',allowWrite:true});return}
+  if(dirty)void sync({reason:'visible-dirty',allowWrite:true});else if(Date.now()-lastReadAt>=(window.VC_SYNC_MERGE?500:VISIBLE_MIN_GAP_MS))void sync({reason:'visible',allowWrite:false,pullOnly:true})}
 function onOnline(){if(!connected())return;if(!blockedReason)retryAt=0;if(dirty)void sync({reason:'online',allowWrite:true,bypassBackoff:!blockedReason});else void sync({reason:'online-pull',allowWrite:false,pullOnly:true,bypassBackoff:!blockedReason});emitSyncState()}
 const efficientSchedule=function(){return markDirty('autosave')};window.programarSubidaCloud=efficientSchedule;try{programarSubidaCloud=efficientSchedule}catch(_){}
 const efficientUpload=function(manual=false){if(manual){markDirty('manual-upload');return sync({reason:'manual-upload',manual:true,allowWrite:true})}markDirty('legacy-upload');return Promise.resolve(true)};window.subirNube=efficientUpload;try{subirNube=efficientUpload}catch(_){}
 const efficientDownload=function(manual=false){return sync({reason:'manual-download',manual:!!manual,allowWrite:false,pullOnly:true})};window.bajarNube=efficientDownload;try{bajarNube=efficientDownload}catch(_){}
 window.v962ForceSync=forceSync;window.v962CloudOnline=onOnline;window.v953SyncNow=()=>sync({reason:'manual',manual:true,allowWrite:true});window.v956SyncScoutingsNow=()=>sync({reason:'manual-scout',manual:true,allowWrite:true});window.v957SyncScoutingsNow=window.v956SyncScoutingsNow;
 setInterval(()=>{if(document.visibilityState==='visible'&&connected()){if(dirty)void sync({reason:'passive-dirty',allowWrite:true});else if(Date.now()-lastReadAt>=PASSIVE_INTERVAL_MS)void sync({reason:'passive',allowWrite:false,pullOnly:true})}},PASSIVE_INTERVAL_MS);
+// Respaldo mientras el canal en vivo no está disponible.
+setInterval(()=>{if(window.VC_SYNC_MERGE&&!dirty&&document.visibilityState==='visible'&&connected()&&Date.now()-lastReadAt>=NO_REALTIME_INTERVAL_MS&&window.VC_DEVICE_SYNC?.diagnostics?.().realtimeState!=='SUBSCRIBED')void sync({reason:'no-realtime',allowWrite:false,pullOnly:true})},NO_REALTIME_INTERVAL_MS);
 document.addEventListener('visibilitychange',visibilitySync);
 setTimeout(()=>{if(connected()){if(dirty)void sync({reason:'startup-dirty',allowWrite:true});else void sync({reason:'startup',allowWrite:false,pullOnly:true})}},1200);
 function deviceEvidence(){
@@ -422,5 +540,5 @@ function deviceEvidence(){
   lastAppliedAccountId:applied?account:'',lastConfirmedWriteStamp:written,
   validationReady:!!(account&&lastLocalVersionAccountId===account&&navigator.onLine!==false&&!dirty&&!syncPromise&&!blockedReason&&!lastSyncError&&lastReadSucceeded&&observed&&observed===lastRemoteStamp&&(observed===applied||observed===written))};
 }
-window.VC_V962_CLOUD_EFFICIENT={version:VERSION,markDirty,skipUnchangedTeamSwitch,sync,forceSync,verifyRecord,compareCurrentRecord,readOnlyRemoteSnapshot,getAccountId:()=>connected()?String(cloudUser.id):'',diagnostics:()=>({version:VERSION,connected:connected(),dirty,dirtySince:dirtySince||null,localRevision,lastConfirmedRevision,...deviceEvidence(),lastReadErrorAt:lastReadErrorAt||null,conflictCount,lastWriteConflict,syncing:!!syncPromise,lastReadAt:lastReadAt||null,lastWriteAt:lastWriteAt||null,readsThisSession:reads,writesThisSession:writes,skippedWritesThisSession:skippedWrites,unchangedTeamSwitches,passiveIntervalSeconds:PASSIVE_INTERVAL_MS/1000,scoutingQuietSeconds:QUIET_SCOUT_MS/1000,scoutingMaxBatchSeconds:MAX_DIRTY_SCOUT_MS/1000,failureCount,lastSyncError:lastSyncError||null,pendingAccountMismatch:!!(dirty&&dirtyAccount&&connected()&&dirtyAccount!==String(cloudUser.id)),retryAt:retryAt||null,consecutiveFailures,blockedReason,blockedCategory,lastErrorCode,lastFailureAt:lastFailureAt||null,protectionAvailable:!!window.VC_V179_SYNC_SAFETY?.beforeRemoteApply,durableJournalLoaded:!!window.VC_SYNC_2011_JOURNAL,fastRealtime:false,confirmedRealtime:true,compareAndSet:true})};
+window.VC_V962_CLOUD_EFFICIENT={version:VERSION,markDirty,skipUnchangedTeamSwitch,sync,forceSync,verifyRecord,compareCurrentRecord,readOnlyRemoteSnapshot,getAccountId:()=>connected()?String(cloudUser.id):'',diagnostics:()=>({version:VERSION,connected:connected(),dirty,dirtySince:dirtySince||null,localRevision,lastConfirmedRevision,...deviceEvidence(),lastReadErrorAt:lastReadErrorAt||null,conflictCount,lastWriteConflict,syncing:!!syncPromise,lastReadAt:lastReadAt||null,lastWriteAt:lastWriteAt||null,readsThisSession:reads,writesThisSession:writes,skippedWritesThisSession:skippedWrites,unchangedTeamSwitches,autoMergedClashes,lastAutoMergeAt:lastAutoMergeAt||null,passiveIntervalSeconds:PASSIVE_INTERVAL_MS/1000,scoutingQuietSeconds:QUIET_SCOUT_MS/1000,scoutingMaxBatchSeconds:MAX_DIRTY_SCOUT_MS/1000,failureCount,lastSyncError:lastSyncError||null,pendingAccountMismatch:!!(dirty&&dirtyAccount&&connected()&&dirtyAccount!==String(cloudUser.id)),retryAt:retryAt||null,consecutiveFailures,blockedReason,blockedCategory,lastErrorCode,lastFailureAt:lastFailureAt||null,protectionAvailable:!!window.VC_V179_SYNC_SAFETY?.beforeRemoteApply,durableJournalLoaded:!!window.VC_SYNC_2011_JOURNAL,fastRealtime:false,confirmedRealtime:true,compareAndSet:true})};
 })();

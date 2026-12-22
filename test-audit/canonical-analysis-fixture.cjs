@@ -102,6 +102,11 @@ function readSource(root,name,additionalSource){
  // V21.21.20: the live subscriber distinguishes navigation from mutation.
  // Restore only the approved expression for the immutable V20.7.22 fixture.
  if(name==='083-v138-realtime-mobile-runtime.js'){
+  // V21.27.0: canal en vivo que se recupera al volver y avisos con su versión exacta.
+  body=require('./fixtures/vc2127-realtime-channel.json')[name].reduce((source,row)=>{
+   if(source.split(row.active).length!==2)throw Error('Unexpected change in approved realtime channel');
+   return source.replace(row.active,()=>row.original);
+  },body);
   const active="if(d?.reason!=='team:changed'&&!fastApplying&&window.VC_SYNC_RECEIVING_CLOUD!==true)";
   if(body.split(active).length!==2)throw Error('Unexpected change in approved realtime navigation guard');
   body=body.replace(active,'if(!fastApplying&&window.VC_SYNC_RECEIVING_CLOUD!==true)');

@@ -310,5 +310,7 @@
  "vc21305-lineup-workspace.test.cjs",
  "vc21306-substitution-workspace.test.cjs",
  "vc21251-match-setup.test.cjs",
- "vc21252-match-start-gate.test.cjs"
+ "vc21252-match-start-gate.test.cjs",
+ "vc2127-automatic-sync.test.cjs",
+ "vc2127-large-club-speed.test.cjs"
 ]

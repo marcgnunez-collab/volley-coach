@@ -44,7 +44,7 @@ test('eight sync bridge scripts retain historical SHA-256, canonical current byt
   assert.equal(hash(source),fingerprints[i]);
   if(file==='083-v138-realtime-mobile-runtime.js'){
    const current=fs.readFileSync(path.join(root,'legacy-src/workspaces/sync',file+'.part'),'utf8');
-   assert.equal(hash(current),'a8603dec21550edf30cf172ce72297918888b627327eeea9c89379a788c4ad2e');
+   assert.equal(hash(current),'fd758bf3205357605f3ecc7d14bc06a27fc599700535b9506e4e400b09a269ba');
    assert.equal(extract(file),current,'current navigation guard is shipped byte-for-byte');
   }else assert.equal(extract(file),source,file+' byte-for-byte inside unified bundle');
   assert.doesNotMatch(source,/document\.currentScript/,file+' no dependent script identity');

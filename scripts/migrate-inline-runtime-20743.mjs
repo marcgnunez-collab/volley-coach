@@ -45,6 +45,9 @@ export function verifyInlineRuntime(){
   // for the original extraction hashes; never refresh the historical digest.
   new Script(body,{filename:row.path});
   if(row.id==='vc160652-theater-pro-runtime'){
+   const guarded="if(!isTheater()){wasTheater=false;/* V21.27.0: quitar una clase ausente también avisa al observador y repetía este ciclo sin fin. */if(drawer.classList.contains('vc1652-court-hidden'))drawer.classList.remove('vc1652-court-hidden')}",historic="if(!isTheater()){wasTheater=false;drawer.classList.remove('vc1652-court-hidden')}";
+   assert.equal(body.split(guarded).length,2,'Exactly one approved observer loop guard');
+   body=body.replace(guarded,()=>historic);
    const active="const host=$('vc223-players-body')||card;\n     if(slot.parentElement!==host){host.appendChild(slot);changes++}";
    const original='if(slot.parentElement!==card){card.appendChild(slot);changes++}';
    assert.equal(body.split(active).length,2,'Exactly one authorized floating player mount');
@@ -115,7 +118,7 @@ export function verifyInlineRuntime(){
  // and script body hashes remain subject to the original frozen digest.
  const nativeLayoutRevisions=[
   // V21.21.22 revises the existing protected recovery loader, not its position.
-  ['./173-vc1915-conflicts-recovery.js?v=20.3.3.1&amp;rev=21.21.22','./173-vc1915-conflicts-recovery.js?v=20.3.3.1'],
+  ['./173-vc1915-conflicts-recovery.js?v=20.3.3.1&amp;rev=21.27.0','./173-vc1915-conflicts-recovery.js?v=20.3.3.1'],
   // The release synchronizer owns the scoreboard cache key; its historical loader slot stays fixed.
   [`./193-vc19312-video-scoreboard.js?v=19.3.14&amp;rev=${version}`,'./193-vc19312-video-scoreboard.js?v=19.3.14&amp;rev=20.7.27'],
   ['./099-vc158-bench-runtime.js?v=16.0.2.1&amp;rev=20.7.18&amp;historical=21.18.4&amp;cleanup=21.20.14','./099-vc158-bench-runtime.js?v=16.0.2.1&amp;rev=20.7.18'],
