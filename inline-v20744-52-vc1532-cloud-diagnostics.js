@@ -5,7 +5,7 @@ window.vc1532ShowCloudDiagnostic=function(){
   var r=window.VC_DEVICE_SYNC?.diagnostics?.()||{};
   var account=!!v.connected;
   var lines=[
-    'Volley Coach · diagnostico de nube V15.4',
+    'Volley Coach · diagnostico de nube · versión '+(document.documentElement.dataset.vcVersion||'desconocida'),
     'Sesión activa: '+(account?'sí':'no'),
     'Realtime: '+String(r.realtimeState||'no disponible'),
     'Pendientes: '+(v.dirty?'sí':'no'),

@@ -13,25 +13,43 @@
     const msg=document.createElement('span');msg.textContent='Hay una actualización disponible. Aplícala cuando termines de guardar o grabar.';
     const btn=document.createElement('button');btn.textContent='Actualizar';btn.style.cssText='background:#fff;color:#123c63;border:0;border-radius:7px;padding:9px 12px;font-weight:750;cursor:pointer';
     btn.addEventListener('click',()=>{
-      const c=window.VC_V962_CLOUD_EFFICIENT?.diagnostics?.()||{};
-      if(c.dirty||c.syncing||c.lastSyncError){
-        const ok=window.confirm('Hay cambios locales pendientes, una sincronización en curso o un error de nube. Actualizar ahora puede interrumpir el trabajo. Guarda una copia JSON y comprueba que no haya grabaciones activas antes de continuar. ¿Actualizar de todos modos?');
-        if(!ok)return;
-      }
-      try{window.scoutSave?.(false)}catch(_){}
+      // V21.27.1: lo pendiente de subir queda guardado en el dispositivo y se envía
+      // al reabrir. Solo una grabación en marcha, o no poder guardar, exige preguntar.
+      let risk='';
+      try{window.scoutSave?.(false);if(window.guardarEstadoLocalSinCloud?.()===false)throw Error('guardado')}
+      catch(_){risk='No se ha podido guardar en este dispositivo. Descarga una copia antes de actualizar. ¿Actualizar de todos modos?'}
+      const rec=window.vcRecordingDiagnostics?.()||{},live=window.liveDelayDiagnostics?.()||{};
+      if(rec.active||rec.running||rec.recording||rec.stopping||live.running||live.starting)risk='Hay una grabación o un vídeo en directo en marcha y actualizar lo cortará. ¿Actualizar de todos modos?';
+      if(risk&&!window.confirm(risk))return;
       location.reload();
     });
     notice.append(msg,btn);document.body?.appendChild(notice);
   }
-  const hadController=!!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadController)announce()});
+  // La versión que ejecuta esta pestaña, aunque ya exista otra publicada.
+  const version=(document.getElementById('core-training-v150-monolithic')?.getAttribute('src')?.match(/[?&]rev=(\d+\.\d+\.\d+)/)||[])[1]||'';
+  if(version)document.documentElement.dataset.vcVersion=version;
+  const note=document.querySelector('.v962-cloud-note');
+  if(note&&version)note.textContent+=' · Versión '+version;
+  let installed=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(installed)announce();installed=true});
   window.addEventListener('load',async()=>{
     try{
       const r=await navigator.serviceWorker.register('./service-worker.js?v=20.1.2',{updateViaCache:'none'});
       // The browser checks SW versions on register; do not also HEAD-fetch index.html.
       // register() already performs the initial update check; skip duplicate request.
-      const POLL=6*60*60*1000;
-      setInterval(()=>{if(navigator.onLine&&document.visibilityState==='visible')r.update().catch(()=>{})},POLL);
+      // Tras una recarga forzada la pestaña no tiene controlador, pero la app ya estaba instalada.
+      if(r.active)installed=true;
+      // V21.27.1: una pestaña abierta busca versión nueva al volver a ella, al recuperar
+      // la red y cada 5 minutos, con un minuto de separación como mínimo.
+      const POLL=5*60*1000,GAP=60*1000;
+      let last=Date.now();
+      const check=()=>{
+        if(notified||!navigator.onLine||document.visibilityState!=='visible'||Date.now()-last<GAP)return;
+        last=Date.now();r.update().catch(()=>{});
+      };
+      setInterval(check,POLL);
+      document.addEventListener('visibilitychange',check);
+      window.addEventListener('focus',check);window.addEventListener('online',check);
     }catch(err){console.warn('Actualización PWA no disponible',err)}
   },{once:true});
 })();

@@ -52,7 +52,24 @@ function persistCounters(){try{sessionStorage.setItem('v962_reads',String(reads)
 function connected(){try{return !!cloudClient&&!!cloudUser}catch(_){return false}}
 function activeScouting(){try{return !!window.VC_SCOUT_VIDEO_BRIDGE?.getActive?.()}catch(_){return false}}
 function localState(){return typeof estadoLocal==='function'?estadoLocal():null}
-function setStatus(text,kind='online'){try{setCloudUI?.(kind,text)}catch(_){}}
+let lastStatus=null;
+function setStatus(text,kind='online'){
+  lastStatus={text,kind,account:connected()?String(cloudUser.id):''};
+  try{setCloudUI?.(kind,text)}catch(_){}
+}
+// V21.27.1: al volver a la pestaña se muestra el último resultado real, no solo «Conectado».
+function restoreStatus(){
+  if(!lastStatus||!connected()||lastStatus.account!==String(cloudUser.id))return false;
+  try{setCloudUI?.(lastStatus.kind,lastStatus.text)}catch(_){return false}
+  return true;
+}
+// Con la fusión automática ya no hay conflictos que resolver a mano.
+function blockedStatus(){
+  if(!window.VC_SYNC_MERGE)return 'Revisión necesaria · abre Nube para resolver conflictos';
+  if(blockedCategory==='permission')return 'Sesión de nube caducada · vuelve a entrar en tu cuenta';
+  if(blockedCategory==='account')return 'Otra cuenta en este dispositivo · entra con la tuya';
+  return selfHealing()?'Nube en espera · se reintenta sola':'Nube en pausa · abre Diagnóstico nube para ver el motivo';
+}
 function setDirty(v){
   dirty=!!v;
   try{
@@ -454,7 +471,7 @@ async function sync({reason='auto',manual=false,allowWrite=true,pullOnly=false,b
       else{blockedReason='';blockedCategory='';retryAt=Date.now()+policy.delayMs;}
       console.warn('V20.1 cloud sync',reason,err);
       if(manual){setStatus('Error de sincronización','error');alert(`${lastSyncError}\n\nLos datos locales siguen protegidos.`)}
-      else setStatus(requiresReview?'Revisión necesaria · abre Nube para resolver conflictos':'Nube pendiente · reintento protegido','error');
+      else setStatus(requiresReview?blockedStatus():'Nube pendiente · reintento protegido','error');
       emitSyncState();return false;
     }finally{
       syncPromise=null;
@@ -525,6 +542,8 @@ function onOnline(){if(!connected())return;if(!blockedReason)retryAt=0;if(dirty)
 const efficientSchedule=function(){return markDirty('autosave')};window.programarSubidaCloud=efficientSchedule;try{programarSubidaCloud=efficientSchedule}catch(_){}
 const efficientUpload=function(manual=false){if(manual){markDirty('manual-upload');return sync({reason:'manual-upload',manual:true,allowWrite:true})}markDirty('legacy-upload');return Promise.resolve(true)};window.subirNube=efficientUpload;try{subirNube=efficientUpload}catch(_){}
 const efficientDownload=function(manual=false){return sync({reason:'manual-download',manual:!!manual,allowWrite:false,pullOnly:true})};window.bajarNube=efficientDownload;try{bajarNube=efficientDownload}catch(_){}
+const accountState=typeof actualizarEstadoCloud==='function'?actualizarEstadoCloud:null;
+if(accountState)try{actualizarEstadoCloud=async function(){const out=await accountState.apply(this,arguments);restoreStatus();return out}}catch(_){}
 window.v962ForceSync=forceSync;window.v962CloudOnline=onOnline;window.v953SyncNow=()=>sync({reason:'manual',manual:true,allowWrite:true});window.v956SyncScoutingsNow=()=>sync({reason:'manual-scout',manual:true,allowWrite:true});window.v957SyncScoutingsNow=window.v956SyncScoutingsNow;
 setInterval(()=>{if(document.visibilityState==='visible'&&connected()){if(dirty)void sync({reason:'passive-dirty',allowWrite:true});else if(Date.now()-lastReadAt>=PASSIVE_INTERVAL_MS)void sync({reason:'passive',allowWrite:false,pullOnly:true})}},PASSIVE_INTERVAL_MS);
 // Respaldo mientras el canal en vivo no está disponible.

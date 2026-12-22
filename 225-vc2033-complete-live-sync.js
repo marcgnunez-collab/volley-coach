@@ -142,7 +142,7 @@
    const d=engine()?.diagnostics?.()||{},p=win.VC_DEVICE_SYNC?.diagnostics?.()||{};
    const label=doc.getElementById('vc2033-cloud-label'),peers=doc.getElementById('vc2033-peers-label');
    if(label){
-    label.textContent=!d.connected?'○ Sin cuenta':d.blockedReason?'⚠ Revisar conflicto':d.lastSyncError?'⚠ Error de nube':d.dirty||d.syncing?'◷ Enviando cambios':
+    label.textContent=!d.connected?'○ Sin cuenta':d.blockedReason?(win.VC_SYNC_MERGE?'⚠ Nube en pausa':'⚠ Revisar conflicto'):d.lastSyncError?'⚠ Error de nube':d.dirty||d.syncing?'◷ Enviando cambios':
      d.lastAppliedRemoteStamp||d.lastConfirmedWriteStamp?'✓ Datos guardados':'● Nube conectada';
     label.style.color=d.blockedReason||d.lastSyncError?'#9a5129':d.dirty||d.syncing?'#8a6b2d':d.connected?'#26724f':'#697f8d';
    }
