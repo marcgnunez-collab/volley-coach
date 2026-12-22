@@ -79,7 +79,7 @@
     "<div class=\"scout-example\">Llamada K: escribe primero la acción E (ej. <code>3EQ+</code>) y pulsa Aplicar K, o escribe <code>3EQ+K1</code>. La llamada K1 no significa fase K1. También K1+3A: identifica al colocador tras R/D/F del mismo equipo, si es único en pista. K1 sin valoración exige un valor predeterminado en Setter Call Manager. Si ya hay E, edita esa acción.</div>",
     "<p>En la consola: escribe E con dorsal y valoración, elige K y pulsa Aplicar K. La llamada táctica no es la fase del juego. K1+3A admite colocador único tras recepción, defensa o freeball. K aislada sin valoración requiere un valor predeterminado configurado. No genera puntos ni duplica E.</p>",
     "<script id=\"vc2127-sync-merge\" src=\"./236-vc2127-sync-merge.js?v=21.27.0\" data-vc-module=\"true\"></script>\n",
-    "<script id=\"vc2127-large-club-speed\" src=\"./237-vc2127-large-club-speed.js?v=21.27.0\" data-vc-module=\"true\"></script>\n"
+    "<script id=\"vc2127-large-club-speed\" src=\"./237-vc2127-large-club-speed.js?v=21.27.2\" data-vc-module=\"true\"></script>\n"
   ],
   "studioReplacements": [
     {
@@ -183,12 +183,12 @@
       "count": 1
     },
     {
-      "active": "./154-vc1790-sync-safety.js?v=17.12.0&amp;rev=21.27.0",
+      "active": "./154-vc1790-sync-safety.js?v=17.12.0&amp;rev=21.27.2",
       "original": "./154-vc1790-sync-safety.js?v=17.12.0",
       "count": 1
     },
     {
-      "active": "./210-vc2011-durable-sync-journal.js?v=20.1.1&amp;rev=21.27.0",
+      "active": "./210-vc2011-durable-sync-journal.js?v=20.1.1&amp;rev=21.27.2",
       "original": "./210-vc2011-durable-sync-journal.js?v=20.1.1",
       "count": 1
     },
@@ -198,7 +198,7 @@
       "count": 1
     },
     {
-      "active": "./225-vc2033-complete-live-sync.js?v=20.3.3&amp;rev=21.27.1",
+      "active": "./225-vc2033-complete-live-sync.js?v=20.3.3&amp;rev=21.27.2",
       "original": "./225-vc2033-complete-live-sync.js?v=20.3.3",
       "count": 1
     }

@@ -8,7 +8,7 @@ const PASSIVE_INTERVAL_MS=18000,VISIBLE_MIN_GAP_MS=6000;
 // coalesce, while each confirmed rally/score propagates within a short window.
 const QUIET_SCOUT_MS=150,QUIET_NORMAL_MS=400,MIN_BATCH_MS=150;
 // V21.27: sin canal en vivo se consulta solo el sello de versión, unos pocos bytes.
-const NO_REALTIME_INTERVAL_MS=5000,READ_TIMEOUT_MS=45000,WRITE_TIMEOUT_MS=90000,SELF_HEAL_MS=8000;
+const NO_REALTIME_INTERVAL_MS=5000,READ_TIMEOUT_MS=45000,WRITE_TIMEOUT_MS=90000,SELF_HEAL_MS=8000,PROTECTION_RETRY_MS=30000;
 const MAX_DIRTY_SCOUT_MS=300,MAX_DIRTY_NORMAL_MS=1200;
 const DIRTY_KEY='v1523_cloud_dirty',REMOTE_STAMP_KEY='v1523_remote_stamp',DIRTY_ACCOUNT_KEY='v1914_dirty_account';
 const MAX_CONFLICT_RETRIES=5;
@@ -44,7 +44,8 @@ function explicitSync(reason){return /manual|resolv|recovery|protected-recovery/
 function resolvingConflict(reason){return /resolv/i.test(String(reason||''));}
 // Un fallo del almacén local o una sesión caducada suelen resolverse solos (iOS los
 // provoca al suspender la app): se avisa, pero se sigue intentando sin intervención.
-function selfHealing(){return blockedCategory==='permission'||/^VC2011_/.test(lastErrorCode);}
+// V21.27.2: con la fusión automática ninguna protección queda parada para siempre.
+function selfHealing(){return blockedCategory==='permission'||/^VC2011_/.test(lastErrorCode)||!!window.VC_SYNC_MERGE&&blockedCategory!=='account';}
 function held(){return !!blockedReason&&!selfHealing();}
 function resetRetry(){retryAt=0;consecutiveFailures=0;blockedReason='';blockedCategory='';lastErrorCode='';}
 
@@ -189,6 +190,33 @@ async function writeRemote(state,remote,expectedUserId){
 /* V21.27 · Recibir una versión de la nube. Los cambios de este dispositivo se
    combinan con los del otro respecto a la última versión común; si ambos han
    cambiado el mismo dato se guardan las dos versiones antes de continuar. */
+// Con el espacio local lleno se sigue recibiendo: la nube y el diario guardan los datos.
+function withoutSpace(fn){const space=window.VC_LOCAL_SPACE;return space?.tolerate?space.tolerate(fn):fn();}
+/* V21.27.2 · Si la sesión anterior no pudo guardar en el dispositivo, lo último
+   que se editó solo está en el diario. Se recupera antes de hablar con la nube. */
+let draftCheckedFor='';
+async function recoverDraft(merger,journal,account){
+  if(draftCheckedFor===account||typeof journal.takePrevious!=='function')return;
+  const entries=await journal.takePrevious(account);assertAccount(account);
+  draftCheckedFor=account;
+  const raw=entries.length?window.VC_V179_SYNC_SAFETY?.takeBootState?.():null;
+  if(!raw)return;
+  const saved=window.vc1531ReadState(raw),savedAt=Date.parse(saved?.bibliotecaUpdatedAt||''),teams=s=>({equiposData:s?.equiposData});
+  if(!savedAt)return;
+  const drafts=entries.filter(x=>x.createdAt>savedAt).map(x=>JSON.parse(x.stateJson)).filter(x=>!merger.sameContent(teams(x),teams(saved)));
+  if(!drafts.length)return;
+  // Antes de tocar nada quedan en «Copias protegidas»: lo editado sigue siendo recuperable.
+  const before=localState();
+  for(const draft of drafts)await window.VC_V179_SYNC_SAFETY.backupConflict({localState:draft,remoteState:before});
+  const base=await merger.base.load(account);assertAccount(account);
+  const wasReceiving=window.VC_SYNC_RECEIVING_CLOUD===true;
+  window.VC_SYNC_RECEIVING_CLOUD=true;
+  try{
+    const state=drafts.reduce((current,draft)=>merger.mergeStates(base,draft,current).state,localState());
+    withoutSpace(()=>window.aplicarEstadoCloud(state));
+  }finally{window.VC_SYNC_RECEIVING_CLOUD=wasReceiving;}
+  if(!dirty)dirtySince=Date.now();setDirty(true);
+}
 async function receiveRemote(merger,base,remote,account,reason){
   if(typeof window.aplicarEstadoCloud!=='function'){
     const missing=new Error('No está disponible el aplicador de estado remoto. No se ha confirmado la recepción.');missing.code='VC2012_APPLY_MISSING';throw missing;
@@ -214,10 +242,10 @@ async function receiveRemote(merger,base,remote,account,reason){
   let stored=false;
   window.VC_SYNC_RECEIVING_CLOUD=true;
   try{
-    window.aplicarEstadoCloud(incoming);
+    withoutSpace(()=>window.aplicarEstadoCloud(incoming));
     // Guardar ya: si iOS cierra la app, no debe quedar un estado antiguo marcado como al día.
     try{window.guardarEquipoEnMemoria?.();window.guardarEstadoLocalSinCloud?.();stored=true;}catch(err){console.warn('V21.27 guardado local tras recibir',err);}
-  }catch(cause){const applyError=new Error('Falló la aplicación del estado remoto; se conserva la versión local.');applyError.code='VC2012_APPLY_FAILED';throw applyError;}
+  }catch(cause){const applyError=new Error('Falló la aplicación del estado remoto; se conserva la versión local. Motivo: '+String(cause?.message||cause).slice(0,160));applyError.code='VC2012_APPLY_FAILED';throw applyError;}
   finally{window.VC_SYNC_RECEIVING_CLOUD=wasReceiving;}
   lastRemoteStamp=stamp;lastAppliedRemoteStamp=stamp;lastAppliedAccountId=account;lastLocalVersionAccountId=account;
   try{if(stored)localStorage.setItem(REMOTE_STAMP_KEY,stamp)}catch(_){}
@@ -316,6 +344,7 @@ async function sync({reason='auto',manual=false,allowWrite=true,pullOnly=false,b
         dirtySince=Date.now();setDirty(true);
       }
       let remoteApplied=false,mustWrite=false,wasConflict=false,confirmed=false;
+      if(merger)try{await recoverDraft(merger,journal,expectedUserId);}catch(err){assertAccount(expectedUserId);console.warn('V21.27.2 borradores del diario',err);}
       if(merger)({remoteApplied,confirmed}=await automaticCycle({merger,journal,account:expectedUserId,reason,manual,allowWrite,pullOnly,announcedStamp}));
       else for(let attempt=0;attempt<MAX_CONFLICT_RETRIES;attempt++){
         let conflictPlan=null;
@@ -467,7 +496,7 @@ async function sync({reason='auto',manual=false,allowWrite=true,pullOnly=false,b
       lastSyncError=String(err?.message||err||'Error de sincronización');lastErrorCode=String(err?.code||err?.status||'').slice(0,32);
       const policy=errorPolicy(err);
       requiresReview=policy.manualRequired===true;
-      if(requiresReview){blockedReason=lastSyncError;blockedCategory=policy.category;retryAt=selfHealing()?Date.now()+SELF_HEAL_MS:0;}
+      if(requiresReview){blockedReason=lastSyncError;blockedCategory=policy.category;retryAt=selfHealing()?Date.now()+(blockedCategory==='permission'||/^VC2011_/.test(lastErrorCode)?SELF_HEAL_MS:PROTECTION_RETRY_MS):0;}
       else{blockedReason='';blockedCategory='';retryAt=Date.now()+policy.delayMs;}
       console.warn('V20.1 cloud sync',reason,err);
       if(manual){setStatus('Error de sincronización','error');alert(`${lastSyncError}\n\nLos datos locales siguen protegidos.`)}

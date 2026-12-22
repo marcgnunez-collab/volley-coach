@@ -9,6 +9,10 @@
   if(typeof module==='object' && module.exports) module.exports=api.pure;
   if(root && root.document){
     if(root.VC_V179_SYNC_SAFETY) return;
+    // V21.27.2: este módulo carga antes que la app; así se conoce el estado con el
+    // que se abrió este dispositivo antes de que nada vuelva a guardarlo.
+    let bootRaw=null;try{bootRaw=root.localStorage.getItem('volleyCoachStateV43');}catch(_){}
+    api.takeBootState=()=>{const raw=bootRaw;bootRaw=null;return raw;};
     root.VC_V179_SYNC_SAFETY=api;
     api.install(root);
   }

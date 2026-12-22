@@ -88,6 +88,17 @@ test('V21.21.20 disk failure blocks the switch; unavailable comparison falls bac
   assert.equal(await b.evaluate(`scoutingMatches[0].id`),202);
  }finally{b.close();}
 });
+test('V21.27.2 con el espacio local lleno se cambia de equipo, se avisa y no se pierde nada en memoria',async()=>{
+ const b=await openFixture();
+ try{
+  await b.evaluate(`(()=>{let depth=0;window.VC_LOCAL_SPACE={full:false,tolerate(fn){depth++;try{return fn()}finally{depth--}}};const save=guardarEstadoLocalSinCloud;window.guardarEstadoLocalSinCloud=()=>{VC_LOCAL_SPACE.full=true;if(!depth)throw Error('lleno');};scoutingMatches[0].sets[0].scoreUs=26;return true})()`);
+  assert.equal(await b.evaluate(`VC_TEAM_SWITCH_PRO.switchNow('cadete')`),true);
+  assert.equal(await b.evaluate(`equipoActivo`),'cadete');
+  assert.equal(await b.evaluate(`equiposData.infantil.scoutingMatches[0].sets[0].scoreUs`),26);
+  assert.match(await b.evaluate(`document.getElementById('save-indicator').textContent`),/sin espacio en este dispositivo/);
+  assert.equal(await b.evaluate(`VC_V962_CLOUD_EFFICIENT.diagnostics().dirty`),true);
+ }finally{b.close();}
+});
 test('V21.21.20 a team change without an active match still emits one navigation event, without sport mutation',async()=>{
  const b=await openFixture();
  try{

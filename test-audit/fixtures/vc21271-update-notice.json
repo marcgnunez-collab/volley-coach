@@ -18,5 +18,10 @@
   "id": "vc1532-cloud-diagnostics",
   "active": "    'Volley Coach · diagnostico de nube · versión '+(document.documentElement.dataset.vcVersion||'desconocida'),",
   "original": "    'Volley Coach · diagnostico de nube V15.4',"
+ },
+ {
+  "id": "vc1532-cloud-diagnostics",
+  "active": "    'Modo almacenamiento: '+String(window.VC_STORAGE_QUOTA_1531?.getMode?.()||'sin datos'),\n    'Espacio en este dispositivo: '+String(window.VC_LOCAL_SPACE?.report?.()||'sin datos'),",
+  "original": "    'Modo almacenamiento: '+String(window.VC_STORAGE_QUOTA_1531?.getMode?.()||'sin datos'),"
  }
 ]
