@@ -56,6 +56,8 @@ export function verifyInlineRuntime(){
   if(row.id==='v119-autonomous-pro-script'){
    for(const {active,original} of JSON.parse(readFileSync(join(root,'test-audit/fixtures/vc21305-lineup-inline.json'),'utf8'))){assert.equal(body.split(active).length,2,'Exactly one approved lineup change');body=body.replace(active,()=>original);}
   }
+  // V21.27.1: aviso de versión nueva sin esperar horas y diagnóstico con la versión real.
+  for(const {id,active,original} of JSON.parse(readFileSync(join(root,'test-audit/fixtures/vc21271-update-notice.json'),'utf8'))){if(id!==row.id)continue;assert.equal(body.split(active).length,2,'Exactly one approved update notice change');body=body.replace(active,()=>original);}
   if(row.id==='v841-code-cheat-module')body=restoreDv229Inline(body);
   assert.equal(Buffer.byteLength(body),row.bytes,`Incorrect body length ${row.id}`);
   assert.equal(digest(body),row.sha256,`Changed script contents ${row.id}`);
@@ -118,7 +120,7 @@ export function verifyInlineRuntime(){
  // and script body hashes remain subject to the original frozen digest.
  const nativeLayoutRevisions=[
   // V21.21.22 revises the existing protected recovery loader, not its position.
-  ['./173-vc1915-conflicts-recovery.js?v=20.3.3.1&amp;rev=21.27.0','./173-vc1915-conflicts-recovery.js?v=20.3.3.1'],
+  ['./173-vc1915-conflicts-recovery.js?v=20.3.3.1&amp;rev=21.27.1','./173-vc1915-conflicts-recovery.js?v=20.3.3.1'],
   // The release synchronizer owns the scoreboard cache key; its historical loader slot stays fixed.
   [`./193-vc19312-video-scoreboard.js?v=19.3.14&amp;rev=${version}`,'./193-vc19312-video-scoreboard.js?v=19.3.14&amp;rev=20.7.27'],
   ['./099-vc158-bench-runtime.js?v=16.0.2.1&amp;rev=20.7.18&amp;historical=21.18.4&amp;cleanup=21.20.14','./099-vc158-bench-runtime.js?v=16.0.2.1&amp;rev=20.7.18'],

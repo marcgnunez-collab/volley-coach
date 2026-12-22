@@ -312,5 +312,6 @@
  "vc21251-match-setup.test.cjs",
  "vc21252-match-start-gate.test.cjs",
  "vc2127-automatic-sync.test.cjs",
- "vc2127-large-club-speed.test.cjs"
+ "vc2127-large-club-speed.test.cjs",
+ "vc21271-update-notice.test.cjs"
 ]

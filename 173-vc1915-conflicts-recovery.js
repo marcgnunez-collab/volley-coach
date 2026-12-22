@@ -589,7 +589,9 @@
          if(choice?.use==='deleted'||choice?.use==='edited')keys.add(key);
        }
        const total=keys.size;
-       cloudReview.hidden=!total;
+       // V21.27.1: con la fusión automática no queda nada que confirmar; el botón
+       // antiguo no debe verse ni siquiera antes de la primera sincronización.
+       cloudReview.hidden=!total||!!win.VC_SYNC_MERGE;
        cloudReview.textContent=total?progress.unresolved?
          'Revisar '+progress.unresolved+' conflicto'+(progress.unresolved===1?'':'s')+' · '+progress.chosen+' elección(es) guardada(s)':
          'Confirmar '+total+' elección'+(total===1?'':'es')+' de sincronización':'';
