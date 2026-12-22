@@ -1,6 +1,6 @@
 import {actionDetails} from './action-details';
 import {lastHits} from './last-hits';
-import {defaultFormulaProfile,evaluateFormulaProfile,formatFormulaIndex,type FormulaSkill} from '../../domain/dv-formula-profile';
+import {defaultFormulaProfile,readFormulaProfile,evaluateFormulaProfile,formatFormulaIndex,type FormulaSkill} from '../../domain/dv-formula-profile';
 import {summarizeDVReference,type DVSkill,type DVRule,type DVReferenceSummary} from '../../domain/dv-reference-statistics';
 /* V20.5.25 · Read-only bridge for Data Engine filtering, evaluation and coverage.
  * Instrumentation contains numbers only; it never keeps native scouting data.
@@ -38,6 +38,7 @@ export interface AnalysisOperationsBridge{
 }
 export type AnalysisOperationsWindow=Window&{
  VC_ANALYSIS_OPERATIONS_20525?:Readonly<AnalysisOperationsBridge>;
+ VC_TEAM_FORMULAS_21274?:{current?:()=>unknown};
 };
 const bridges=new WeakMap<Window,Readonly<AnalysisOperationsBridge>>();
 
@@ -65,7 +66,9 @@ export function installAnalysisOperationsBridge(win:AnalysisOperationsWindow):Re
    else reconciliations++;
   }
  };
- const indexProfile=defaultFormulaProfile();
+ // V21.27.4: the active team profile comes from the formula feature on each call,
+ // so a change applies without reloading. Anything invalid uses the handbook defaults.
+ const indexProfile=()=>{try{return readFormulaProfile(win.VC_TEAM_FORMULAS_21274?.current?.())??defaultFormulaProfile();}catch{return defaultFormulaProfile();}};
  const bridge:Readonly<AnalysisOperationsBridge>=Object.freeze({
   VERSION:'20.5.25',readOnly:true,
   filter:(data:NormalizedAnalysis,filters:AnalysisEngineFilters={})=>measure('filter',()=>filterAnalysis(data,filters)),
@@ -81,9 +84,9 @@ export function installAnalysisOperationsBridge(win:AnalysisOperationsWindow):Re
   reconcile:(data:Pick<NormalizedAnalysis,'rallies'>,previous:unknown,teamId:unknown)=>
    measure('reconcile',()=>reconcileAnalysisPoints(data,previous,teamId)),
   reference:(contacts:readonly NormalizedContact[],skill:DVSkill,rule?:DVRule)=>summarizeDVReference(contacts,skill,rule),
-  lastHits,
+  lastHits:(...[model,contacts,match,team,formulas]:Parameters<typeof lastHits>)=>lastHits(model,contacts,match,team,formulas??indexProfile()),
   actionDetails,
-  referenceIndex:(contacts:readonly NormalizedContact[],skill:FormulaSkill)=>formatFormulaIndex(evaluateFormulaProfile(contacts,skill,indexProfile).index,indexProfile.format),
+  referenceIndex:(contacts:readonly NormalizedContact[],skill:FormulaSkill)=>{const p=indexProfile();return formatFormulaIndex(evaluateFormulaProfile(contacts,skill,p).index,p.format);},
   diagnostics:()=>Object.freeze({readOnly:true as const,operations,filters,evaluations,points,
    coverage,reconciliations,failures,slowOperations,lastMs,
    averageMs:Math.round(averageMs*100)/100,maxMs,budgetMs:16 as const})

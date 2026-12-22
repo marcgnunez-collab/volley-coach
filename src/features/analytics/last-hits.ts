@@ -2,7 +2,7 @@
  * Reuses historical player identity and the shared formula profile. */
 import {asRecord,asList,type Team} from '../../domain/model';
 import {identifyScoutingPlayer} from '../../shared/scouting-player-identity';
-import {defaultFormulaProfile,evaluateFormulaProfile,formatFormulaIndex} from '../../domain/dv-formula-profile';
+import {defaultFormulaProfile,evaluateFormulaProfile,formatFormulaIndex,type FormulaProfile} from '../../domain/dv-formula-profile';
 import {createHistoricalLineupSelector,type NormalizedAnalysis,type NormalizedContact} from './analysis-normalizer';
 export const LAST_HIT_SKILLS=['S','R','A','B','D'] as const;
 type Skill=typeof LAST_HIT_SKILLS[number];
@@ -10,10 +10,10 @@ type Identity=ReturnType<typeof identifyScoutingPlayer>;
 type Bucket=Record<Skill,NormalizedContact[]>;
 const bucket=():Bucket=>({S:[],R:[],A:[],B:[],D:[]});
 const label=(p:Identity)=>[p.number===null?'':'#'+p.number,p.name].filter(Boolean).join(' ')||p.key;
-export function lastHits(model:NormalizedAnalysis,contacts:readonly NormalizedContact[],match:unknown,team:Team){
+export function lastHits(model:NormalizedAnalysis,contacts:readonly NormalizedContact[],match:unknown,team:Team,formulas?:FormulaProfile){
  const m=asRecord(match);if(!m||String(m.id??'').trim()!==model.matchId||!['ours','opponent'].includes(team))throw Error('Contexto de últimas acciones inválido');
  const players=new Map<string,{who:Identity;skills:Bucket}>(),total=bucket(),identities=new Map<NormalizedContact,Identity>();
- const profile=defaultFormulaProfile();
+ const profile=formulas??defaultFormulaProfile();
  // Build the historical player list from the whole match, not only the selected set.
  for(const c of model.contacts){if(c.team!==team)continue;
   const a=asRecord(asList(asRecord(asList(asRecord(asList(m.sets)[c.source.setIndex])?.rallies)[c.source.rallyIndex])?.actions)[c.source.actionIndex]);

@@ -1,4 +1,5 @@
 import {installFormulaPanel} from './features/analytics/formula-profiles/formula-panel';
+import {installTeamFormulaProvider} from './features/analytics/formula-profiles/profile-storage';
 /** Vite-only metadata entry. The classic script order and data flows are intact. */
 import {buildIdentity} from './vc2054-build-contract';
 import {installProConsole} from './features/scouting/workspace/pro-console.mjs';
@@ -20,5 +21,6 @@ if(typeof document!=='undefined'){
  marker.content=`${identity.version}:${identity.environment}`;
  document.head.appendChild(marker);
  const mount=()=>{installPreciseCourt(window);installProConsole(window);installUnifiedStudio(window);installSingleMatchHub(window);installFormulaPanel(window);};
+ installTeamFormulaProvider(window);
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
 }
