@@ -97,7 +97,7 @@
    const wrappedSave=function(){
     const result=saver.apply(this,arguments);
     // V21.27: qué pestaña guardó por última vez los datos de este dispositivo.
-    win.VC_SYNC_MERGE?.claim?.();
+    if(!win.VC_LOCAL_SPACE?.full)win.VC_SYNC_MERGE?.claim?.();
     notifyLocalSave();return result;
    };
    wrappedSave.__vc2033=true;
@@ -143,7 +143,7 @@
    const label=doc.getElementById('vc2033-cloud-label'),peers=doc.getElementById('vc2033-peers-label');
    if(label){
     label.textContent=!d.connected?'○ Sin cuenta':d.blockedReason?(win.VC_SYNC_MERGE?'⚠ Nube en pausa':'⚠ Revisar conflicto'):d.lastSyncError?'⚠ Error de nube':d.dirty||d.syncing?'◷ Enviando cambios':
-     d.lastAppliedRemoteStamp||d.lastConfirmedWriteStamp?'✓ Datos guardados':'● Nube conectada';
+     d.lastAppliedRemoteStamp||d.lastConfirmedWriteStamp?(win.VC_LOCAL_SPACE?.full?'⚠ En la nube · sin espacio aquí':'✓ Datos guardados'):'● Nube conectada';
     label.style.color=d.blockedReason||d.lastSyncError?'#9a5129':d.dirty||d.syncing?'#8a6b2d':d.connected?'#26724f':'#697f8d';
    }
    if(peers)peers.textContent=p.realtimeState==='SUBSCRIBED'?

@@ -17,6 +17,7 @@ window.vc1532ShowCloudDiagnostic=function(){
     'Última lectura: '+(v.lastReadAt?new Date(v.lastReadAt).toLocaleString('es-ES'):'ninguna'),
     'Última escritura: '+(v.lastWriteAt?new Date(v.lastWriteAt).toLocaleString('es-ES'):'ninguna'),
     'Modo almacenamiento: '+String(window.VC_STORAGE_QUOTA_1531?.getMode?.()||'sin datos'),
+    'Espacio en este dispositivo: '+String(window.VC_LOCAL_SPACE?.report?.()||'sin datos'),
     'Conectividad navegador: '+(navigator.onLine?'online':'offline')
   ];
   var report=lines.join('\n');

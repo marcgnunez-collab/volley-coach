@@ -40,7 +40,7 @@ function persistOutgoingTeam(){
 }
 function restoreIncoming(id){
   equipoActivo=id;
-  localStorage.setItem(ACTIVE_TEAM_KEY,id);
+  try{localStorage.setItem(ACTIVE_TEAM_KEY,id)}catch(err){console.warn('Team Switch Pro: selector',err)}
   cargarEquipoEnVariables(id); // original wrappers initialize goals and attendance too
   const team=equiposData?.[id]||{};
   if(typeof partidosEquipo!=='undefined'){
@@ -143,7 +143,10 @@ function switchSync(target,fromUi=false){
   const previous=active();const start=performance.now();lastError='';
   try{
     let checkpoint=performance.now();
-    persistOutgoingTeam();lastSaveMs=performance.now()-checkpoint;
+    // V21.27.2: con el espacio local lleno el equipo que sale sigue en memoria y en la nube.
+    const space=window.VC_LOCAL_SPACE;
+    if(space?.tolerate)space.tolerate(persistOutgoingTeam);else persistOutgoingTeam();
+    lastSaveMs=performance.now()-checkpoint;
     checkpoint=performance.now();restoreIncoming(target);lastRestoreMs=performance.now()-checkpoint;
     // Broadcast only after the canonical state belongs to the new team.
     try{
@@ -167,6 +170,7 @@ function switchSync(target,fromUi=false){
     }else{
       try{invoke('programarSubidaCloud')}catch(err){console.warn('Team Switch Pro: cloud scheduling',err)}
     }
+    if(space?.full&&indicator)indicator.textContent='⚠ '+teamName(target)+' · sin espacio en este dispositivo, se guarda en la nube';
     return true;
   }catch(err){
     // If a disk write fails before the switch, leave the original team untouched.

@@ -9,7 +9,10 @@ if(typeof v6106ApplyCloudBase==='function')window.aplicarEstadoCloud=function(st
   const activeId=snapshot?.id||null;
   const out=v6106ApplyCloudBase(state);
   const v1526LocalDirty=(()=>{try{return window.VC_V962_CLOUD_EFFICIENT?.diagnostics?.().dirty===true||localStorage.getItem('v1523_cloud_dirty')==='1'}catch(_){return localStorage.getItem('v1523_cloud_dirty')==='1'}})();
-  if(snapshot&&activeId&&!v6106SuppressActiveRecovery&&v1526LocalDirty){
+  // V21.27.2: lo que entrega la fusión automática ya incluye este partido; volver a
+  // poner encima la copia local quitaba puntos que otro dispositivo ya había subido.
+  const v2127Merged=window.VC_SYNC_RECEIVING_CLOUD===true&&!!window.VC_SYNC_MERGE;
+  if(snapshot&&activeId&&!v6106SuppressActiveRecovery&&v1526LocalDirty&&!v2127Merged){
     const idx=scoutSession.scoutingMatches.findIndex(x=>Number(x.id)===Number(activeId));
     if(idx>=0){
       const remote=scoutSession.scoutingMatches[idx];

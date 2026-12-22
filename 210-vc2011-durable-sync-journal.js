@@ -10,7 +10,7 @@
  if(root){root.VC_SYNC_2011_JOURNAL=api.createBrowserJournal(root);if(root.document)api.mount(root);}
 })(typeof window!=='undefined'?window:null,function(){
  'use strict';
- const VERSION='20.1.1',DB='vc2011-sync-journal-v1',STORE='checkpoints',MAX_PENDING=16,MAX_SIZE=26*1024*1024;
+ const VERSION='20.1.1',DB='vc2011-sync-journal-v1',STORE='checkpoints',MAX_PENDING=16,MAX_DRAFTS=4,MAX_SIZE=26*1024*1024;
  const asText=x=>String(x??'').trim();
  function protectedError(message,code='VC2011_JOURNAL'){
   const e=new Error(message);e.code=code;return e;
@@ -60,7 +60,7 @@
   async function removeMany(ids){if(!ids.length)return;await transaction('readwrite',store=>{for(const id of ids)store.delete(id);});}
   return {list:reopening(list),put:reopening(put),removeMany:reopening(removeMany)};
  }
- function createJournal({store,now=()=>Date.now(),makeId=()=>Math.random().toString(36).slice(2),onUpdate=()=>{}}={}){
+ function createJournal({store,session='',now=()=>Date.now(),makeId=()=>Math.random().toString(36).slice(2),onUpdate=()=>{}}={}){
   if(!store||typeof store.list!=='function'||typeof store.put!=='function'||typeof store.removeMany!=='function')throw Error('Journal store required');
   let chain=Promise.resolve(),error=null;
   const serial=fn=>{const task=chain.then(fn);chain=task.catch(()=>{});return task;};
@@ -81,7 +81,9 @@
     // Drafts are a single rolling durable copy, NOT one full snapshot per
     // keystroke or rally. Once upload starts, it has an independent ID so a
     // newer edit cannot be accidentally acknowledged by an older request.
-    const previousDraft=pending.find(x=>x.mode==='draft');
+    // V21.27.2: el borrador de una sesión anterior no se pisa; puede ser su única copia.
+    const drafts=pending.filter(x=>x.mode==='draft'),previousDraft=drafts.find(x=>(x.session||'')===session);
+    if(!upload&&!previousDraft&&drafts.length>=MAX_DRAFTS)await store.removeMany(drafts.slice(0,drafts.length-MAX_DRAFTS+1).map(x=>x.id));
     if(upload){const duplicate=pending.find(x=>x.mode==='upload'&&sameState(x));
      if(duplicate){error=null;return {id:duplicate.id,reused:true};}}
     // Cada lote es una copia completa: el más reciente incluye a los anteriores.
@@ -90,7 +92,7 @@
     if(uploads.length>=MAX_PENDING)await store.removeMany(uploads.slice(0,uploads.length-MAX_PENDING+1).map(x=>x.id));
     const createdAt=now(),id=!upload&&previousDraft?previousDraft.id:'batch-'+createdAt+'-'+makeId();
     if(!upload&&previousDraft&&sameState(previousDraft)){error=null;return {id,reused:true};}
-    await store.put({id,accountId:account,createdAt,revision:Number(revision)||0,status:'pending',mode:upload?'upload':'draft',stateJson});
+    await store.put({id,accountId:account,createdAt,revision:Number(revision)||0,status:'pending',mode:upload?'upload':'draft',...(session?{session}:{}),stateJson});
     error=null;onUpdate();return {id,reused:false};
    }catch(e){error=asText(e.message);throw protectedError('No se ha podido guardar el lote pendiente en IndexedDB: '+error,e.code==='VC2011_CAPACITY'?e.code:'VC2011_JOURNAL');}
   });}
@@ -129,10 +131,19 @@
   async function newest(accountId){return serial(async()=>{
    const list=byAccount(await store.list(),asText(accountId));return list[list.length-1]||null;
   });}
-  return {version:VERSION,prepare,acknowledge,settle,inspect,guardCleanPull,newest};
+  // Lo último que dejó cada sesión anterior, de más antiguo a más reciente.
+  async function unfinished(){return serial(async()=>{
+   const last=new Map();
+   for(const e of (await store.list()).filter(x=>x.status==='pending'&&(x.session||'')!==(session||null)).sort((a,b)=>a.createdAt-b.createdAt)){const k=e.accountId+'|'+(e.session||'');last.delete(k);last.set(k,e);}
+   return [...last.values()];
+  });}
+  return {version:VERSION,prepare,acknowledge,settle,inspect,guardCleanPull,newest,unfinished};
  }
  function createBrowserJournal(win){
-  const core=createJournal({store:indexedDBStore(win),onUpdate:()=>{try{win.dispatchEvent(new win.CustomEvent('vc2011:journal'));}catch(_){}}});
+  const core=createJournal({store:indexedDBStore(win),session:Date.now().toString(36)+Math.random().toString(36).slice(2,8),onUpdate:()=>{try{win.dispatchEvent(new win.CustomEvent('vc2011:journal'));}catch(_){}}});
+  // Se lee antes de que esta sesión escriba nada en el diario.
+  let previous=core.unfinished().catch(()=>[]);
+  const takePrevious=async account=>{const list=await previous;previous=Promise.resolve(list.filter(x=>x.accountId!==account));return list.filter(x=>x.accountId===account);};
   let timer=null,lastCheckpointError='';
   function noteDirty({accountId,revision,getState,isStillDirty}={}){
    const account=asText(accountId);if(!account)return;
@@ -143,7 +154,7 @@
    },450);
   }
   function clearTimer(){if(timer)win.clearTimeout(timer);timer=null;}
-  return {...core,noteDirty,clearTimer,checkpointError:()=>lastCheckpointError};
+  return {...core,takePrevious,noteDirty,clearTimer,checkpointError:()=>lastCheckpointError};
  }
  function mount(win){
   const doc=win.document,journal=win.VC_SYNC_2011_JOURNAL;if(!doc||!journal)return;
