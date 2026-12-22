@@ -31,7 +31,7 @@ const nativeLayoutUrls=[
   ['./vc193161-distribution-intelligence.css?v=19.3.19.3&amp;rev=21.3.0','./vc193161-distribution-intelligence.css?v=19.3.19.3'],
   ['./vc19317-video-montage-pro.css?v=19.3.17&amp;timeline=21.21.15','./vc19317-video-montage-pro.css?v=19.3.17'],
   ['./vc2075-review-tools-unified.js?v=20.7.5&amp;rev=20.7.26&amp;worksheet=21.17.3&amp;drawing=21.18.36&amp;montage=21.21.16','./vc2075-review-tools-unified.js?v=20.7.5&amp;rev=20.7.26'],
-  ['./213-vc2021-scouting-speed-pro.js?v=20.7.0&amp;rev=21.14.0','./213-vc2021-scouting-speed-pro.js?v=20.7.0'],
+  ['./213-vc2021-scouting-speed-pro.js?v=20.7.0&amp;rev=21.27.5','./213-vc2021-scouting-speed-pro.js?v=20.7.0'],
   ['./208-vc19320-compatibility-audit.js?v=20.5.0.3&amp;rev=21.14.0','./208-vc19320-compatibility-audit.js?v=20.5.0.3'],
   ['./089-v152-smart-rally-reports-exchange.js?v=16.3.3&amp;rev=21.6.0','./089-v152-smart-rally-reports-exchange.js?v=16.3.3'],
   ['./040-v800-match-mode-module.js?v=20.7.0&amp;rev=21.7.0','./040-v800-match-mode-module.js?v=20.7.0'],

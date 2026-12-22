@@ -10,7 +10,7 @@ import {openCodeExtensions} from './code-extensions-panel.mjs';
 import {openAutomaticLineup} from './automatic-lineup-panel.mjs';
 import {prepareAutomaticSet,registerAutomaticSet} from '../engine/automatic-set.mjs';
 import {installAutomaticServe} from './automatic-serve-controller.mjs';
-import {compoundGrades,allowedComplement} from '../engine/compound-profile.mjs';
+import {compoundGrades,allowedComplement,compoundDefaults,compoundPairs,firstGradeOrder,compoundByFirstGrade} from '../engine/compound-profile.mjs';
 import {EFFECT_SKILLS,effectSymbols,withEffectSymbols,pointEffectsDefaults} from '../engine/point-effects.mjs';
 import {createScoutingSettings,createSharedScoutingSettings,settingsDefaults,validateSettings} from '../engine/scouting-settings.mjs';
 import {SKILLS,GRADES,typesFor,previewDraft} from '../engine/pro-draft.mjs';
@@ -110,11 +110,16 @@ export function installProConsole(win){
    const group=el('fieldset');group.style.cssText='display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:6px 0';group.append(el('legend',label));
    for(const grade of compoundGrades){const allowed=allowedComplement(related,grade),control=el('select','',{'data-vc2175-related':related,'data-vc2175-grade':grade});const values=allowed.length?allowed:[profile[related][grade]];
     for(const value of values)control.append(el('option',value??'Separar',{value:value??'off'}));control.value=profile[related][grade]??'off';control.disabled=!allowed.length;
-    control.addEventListener('change',()=>{profile[related][grade]=control.value==='off'?null:control.value;dirty();render();});group.append(field(grade+' →',control));}
+    control.addEventListener('change',()=>{profile[related][grade]=control.value==='off'?null:control.value;drawFirstView();dirty();render();});group.append(field(grade+' →',control));}
    form.append(group);
-  }}
+  }drawFirstView();}
+  // DV4 §2.3.4.3 (p. 16): read-only view by the grade of the first contact.
+  const firstView=el('table');firstView.id='vc21275-compound-view';firstView.style.cssText='border-collapse:collapse;margin:6px 0;font-family:monospace;text-align:center';
+  function drawFirstView(){const view=compoundByFirstGrade(profile);firstView.replaceChildren();if(!view)return;
+   const head=el('tr');for(const [,,a,b] of compoundPairs)head.append(el('th',a),el('th',b));firstView.append(head);
+   for(const g of firstGradeOrder){const tr=el('tr');for(const [related] of compoundPairs){const cell=el('td',view[related][g]);cell.dataset.vc21275Related=related;cell.dataset.vc21275Grade=g;cell.style.cssText='border:1px solid #8888;padding:2px 10px;min-width:2.5em;background:#fff2';tr.append(el('th',g),cell);}firstView.append(tr);}}
   drawProfile();
-  correlation.append(form);
+  correlation.append(form,el('p','Vista por valoración del primer contacto, como en la tabla del manual. Cada casilla muestra las valoraciones del segundo contacto que la deducen.'),firstView,button('Valores predeterminados',()=>{if(!sameContext())return;profile=compoundDefaults();drawProfile();dirty();render();}));
   // DV4 2.3.4.1 (p. 15) «Points or Side Out»: losing and winning symbols per skill.
   const pointTable=el('details');pointTable.id='vc21273-point-effects';pointTable.append(el('summary','Efectos de los puntos'));
   pointTable.append(el('p','Valoraciones que hacen perder o ganar el punto al equipo que toca el balón. VER las usa para comprobar que el punto está bien asignado; no cambian marcadores ni contactos.'));
