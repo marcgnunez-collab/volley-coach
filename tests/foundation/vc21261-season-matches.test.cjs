@@ -26,3 +26,8 @@ test('Scouting Studio owns the former Partidos tabs, not other areas',async()=>{
  assert.equal(studioOwnsView('competicion'),true);assert.equal(studioOwnsView('scout-plan'),true);
  assert.equal(studioOwnsView('scout-dashboard'),false);assert.equal(studioOwnsView('scout-analysis'),false);
 });
+
+test('home wording no longer points at the retired Partidos area',async()=>{
+ const {HOME_TEXT}=await import('../../src/features/scouting/workspace/single-match-hub.mjs');
+ for(const [from,to] of HOME_TEXT){assert.match(from,/artidos/);assert.doesNotMatch(to,/Partidos/);}
+});

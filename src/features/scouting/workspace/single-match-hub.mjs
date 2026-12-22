@@ -41,5 +41,43 @@ export function installSingleMatchHub(win){
  (function attach(){const links=$('vc17-context-links');if(links){new win.MutationObserver(syncTabs).observe(links,{childList:true});syncTabs();return;}if(++tries<120)win.setTimeout(attach,250);})();
  for(const id of ['competicion','scout-plan','scout-match-mode','vc155-bench']){const v=$(id);if(v)new win.MutationObserver(()=>win.setTimeout(syncTabs,0)).observe(v,{attributes:true,attributeFilter:['class']});}
  syncTabs();
+ installHomeShortcuts(win,route);
  return true;
+}
+/** Home (Centro de control) wording and shortcuts that pointed at Partidos. */
+export const HOME_TEXT=Object.freeze([
+ ['Programa el próximo encuentro desde Partidos.','Crea el próximo partido desde My Season, en Scouting Studio.'],
+ ['Abrir partidos ','Abrir My Season '],
+ ['Ver partidos →','Ver My Season →']
+]);
+function installHomeShortcuts(win,route){
+ const d=win.document;
+ const seasonDialog=()=>d.getElementById('vc-season');
+ const later=(fn,ms)=>win.setTimeout(fn,ms);
+ function openSeason(){route('scout-match-mode');later(()=>{if(!seasonDialog()?.open)win.VC_SEASON_MATCHES?.open?.();},350);}
+ function newMatch(){
+  route('scout-match-mode');
+  // My Season opens itself on entering the studio; New Match goes over it.
+  later(()=>{if(seasonDialog()?.open)seasonDialog().close();win.scoutOpenNewMatch?.();},700);
+ }
+ // Capture phase: runs before the home dashboard's own handler.
+ d.addEventListener('click',event=>{
+  const button=event.target?.closest?.('[data-vc1850-action]');if(!button)return;
+  const name=button.dataset.vc1850Action;
+  const hasNext=name==='open-match'&&!/Abrir My Season|Abrir partidos/.test(button.textContent||'');
+  if(name==='new-match')newMatch();
+  else if(name==='go-activity'||(name==='open-match'&&!hasNext))openSeason();
+  else return;
+  event.preventDefault();event.stopImmediatePropagation();
+ },true);
+ function relabel(rootNode){
+  const walker=d.createTreeWalker(rootNode,4);
+  for(let node=walker.nextNode();node;node=walker.nextNode())for(const [from,to] of HOME_TEXT)if(node.nodeValue===from)node.nodeValue=to;
+ }
+ let tries=0;
+ (function attach(){
+  const target=d.getElementById('dashboard');
+  if(target&&target.querySelector('[data-vc1850-action]')){relabel(target);new win.MutationObserver(()=>relabel(target)).observe(target,{childList:true,subtree:true,characterData:true});return;}
+  if(++tries<120)later(attach,250);
+ })();
 }
