@@ -44,7 +44,7 @@
       if(!win.indexedDB){reject(Error('IndexedDB no está disponible.'));return;}
       const req=win.indexedDB.open(DB_NAME,1);
       req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE,{keyPath:'id'});};
-      req.onsuccess=()=>resolve(req.result);
+      req.onsuccess=()=>{const db=req.result;db.onclose=()=>{dbPromise=null;};db.onversionchange=()=>{db.close();dbPromise=null;};resolve(db);};
       req.onerror=()=>reject(req.error||Error('Error al abrir almacén local.'));
       req.onblocked=()=>reject(Error('Almacén bloqueado por otra pestaña.'));
     }).catch(err=>{dbPromise=null;throw err;});
@@ -58,7 +58,17 @@
       req.onerror=()=>reject(req.error||Error('No se pudo leer el historial local.'));
     });
   }
+  // iOS puede cerrar IndexedDB al suspender la app: se reabre una vez.
   async function put(win,item){
+    try{await store(win,item);}
+    catch(err){if(err?.name==='QuotaExceededError')throw err;dbPromise=null;await store(win,item);}
+    // Las copias antiguas se retiran solo después de confirmar la nueva, y cada
+    // clase conserva las suyas: las automáticas no desplazan a las manuales.
+    const group=i=>i.kind==='manual'?'manual':/conflict/.test(i.kind)?'conflict':'auto';
+    const older=(await all(win)).filter(i=>group(i)===group(item)).slice(MAX_COPIES);
+    for(const copy of older)await remove(win,copy.id,false);
+  }
+  async function store(win,item){
     const db=await openDb(win);
     await new Promise((resolve,reject)=>{
       const tx=db.transaction(STORE,'readwrite');
@@ -67,15 +77,6 @@
       tx.onerror=()=>reject(tx.error||Error('No se pudo almacenar la copia.'));
       tx.onabort=()=>reject(tx.error||Error('El navegador interrumpió la copia.'));
     });
-    // Las copias antiguas se retiran solo después de confirmar la nueva.
-    const older=(await all(win)).slice(MAX_COPIES);
-    if(older.length){
-      await new Promise((resolve,reject)=>{
-        const tx=db.transaction(STORE,'readwrite');
-        for(const copy of older)tx.objectStore(STORE).delete(copy.id);
-        tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||Error('No se pudo limitar el historial.'));
-      });
-    }
   }
   function notify(win){try{win.dispatchEvent(new win.CustomEvent('vc179:snapshot'))}catch(_){}}
   async function beforeRemoteApply({localState,remoteStamp='',localRevision=0}={}){
@@ -108,6 +109,17 @@
     await put(win,item);lastSavedAt=createdAt;savedSession++;lastReason='Copia manual';lastError='';notify(win);
     return item;
   }
+  // V21.27: los dos dispositivos cambiaron el mismo dato y se ha elegido la
+  // edición más reciente. Se guardan ambas versiones completas.
+  async function backupConflict({localState,remoteState,remoteStamp=''}={}){
+    const createdAt=Date.now(),suffix=Math.random().toString(36).slice(2,9);
+    const pair=[['local-before-conflict',localState,createdAt],['remote-before-conflict',remoteState,createdAt+1]];
+    for(const [kind,value,at] of pair){
+      const stateJson=pure.validateState(value);
+      await put(window,{id:kind+'-'+at+'-'+suffix,createdAt:at,kind,remoteStamp:String(remoteStamp).slice(0,40),localRevision:0,sizeBytes:new Blob([stateJson]).size,stateJson});
+    }
+    lastSavedAt=createdAt;savedSession++;lastReason='Edición simultánea combinada automáticamente';lastError='';notify(window);
+  }
   // V19.1.9: antes de resolver manualmente un conflicto también guardamos
   // la versión REMOTA, no solo el estado de este dispositivo. Una decisión
   // local podría sobrescribir el registro en la nube: ambas copias deben ser
@@ -130,10 +142,10 @@
     win.document.body.appendChild(a);a.click();a.remove();
     win.setTimeout(()=>win.URL.revokeObjectURL(url),30000);
   }
-  async function remove(win,id){
+  async function remove(win,id,announce=true){
     const db=await openDb(win);
     await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||Error('No se pudo borrar la copia.'));});
-    notify(win);
+    if(announce)notify(win);
   }
   function diagnostics(){return {version:VERSION,lastSavedAt:lastSavedAt||null,snapshotsThisSession:savedSession,lastReason,lastError,protecting:state.saving,warning:'Copias solo en este dispositivo; descarga JSON para conservarlas fuera.'};}
   function install(win){
@@ -173,7 +185,7 @@
         if(!items.length){list.append(el('p','Todavía no hay copias protegidas en este navegador.'));return;}
         for(const item of items){
           const row=el('div',null,'vc179-row'),description=el('div'),controls=el('div',null,'vc179-controls');
-          description.append(el('strong',pure.safeDate(item.createdAt)),el('small',(item.kind==='manual'?'Copia manual':item.kind==='remote-before-conflict'?'Nube antes de resolver conflicto':'Anterior a fusión con nube')+' · '+Math.round(item.sizeBytes/1024)+' KB'));
+          description.append(el('strong',pure.safeDate(item.createdAt)),el('small',(item.kind==='manual'?'Copia manual':item.kind==='remote-before-conflict'?'Edición simultánea · versión de la nube':item.kind==='local-before-conflict'?'Edición simultánea · versión de este dispositivo':'Anterior a fusión con nube')+' · '+Math.round(item.sizeBytes/1024)+' KB'));
           const down=el('button','Descargar JSON'),del=el('button','Eliminar');down.type=del.type='button';
           down.addEventListener('click',()=>{try{downloadItem(item,win);status('Descarga iniciada. Comprueba que el archivo se haya guardado.');}catch(e){status(String(e.message||e));}});
           del.addEventListener('click',async()=>{if(!win.confirm('¿Eliminar esta copia local? Esta operación no se puede deshacer.'))return;try{await remove(win,item.id);status('Copia local eliminada.');await render();}catch(e){status(String(e.message||e));}});
@@ -210,5 +222,5 @@
     }
     if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
   }
-  return {version:VERSION,pure,beforeRemoteApply,manualBackup,backupRemoteState,diagnostics,install};
+  return {version:VERSION,pure,beforeRemoteApply,manualBackup,backupConflict,backupRemoteState,diagnostics,install};
 });

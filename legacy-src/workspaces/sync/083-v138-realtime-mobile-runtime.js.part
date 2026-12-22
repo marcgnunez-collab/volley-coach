@@ -66,14 +66,14 @@ function queueFast(reason='matchstate'){
  // The regular MatchState listener below still schedules the durable writer.
  void reason;return false;
 }
-async function syncRemote(reason='fallback'){
+async function syncRemote(reason='fallback',announcedStamp=''){
  if(!cloudConnected())return false;
  if(remoteSyncTimer){clearTimeout(remoteSyncTimer);remoteSyncTimer=null}
  try{
   const engine=window.VC_V962_CLOUD_EFFICIENT;
   if(typeof engine?.sync!=='function'||typeof engine?.diagnostics!=='function')return false;
   const before=String(engine?.diagnostics?.().lastAppliedRemoteStamp||'');
-  lastPullAt=now();await engine.sync({reason:`v138-${reason}`,manual:false,allowWrite:false,pullOnly:true});
+  lastPullAt=now();await engine.sync({reason:`v138-${reason}`,manual:false,allowWrite:false,pullOnly:true,announcedStamp});
   const after=engine?.diagnostics?.()||{};
   if(after.lastAppliedRemoteStamp&&String(after.lastAppliedRemoteStamp)!==before&&!after.lastSyncError){
    lastRemoteAt=now();lastRemoteDevice='nube';lastRemoteName='Supabase (CAS confirmado)';
@@ -92,7 +92,7 @@ function onRemote(payload){try{
    (confirmedStamp===String(evidence.lastAppliedRemoteStamp||'')||confirmedStamp===String(evidence.lastConfirmedWriteStamp||'')))return;
  clearTimeout(remoteSyncTimer);
  const recentFast=meta?.deviceId&&meta.deviceId===lastRemoteDevice&&now()-lastRemoteAt<6000;
- remoteSyncTimer=setTimeout(()=>void syncRemote(recentFast?'db-complete-after-fast':'db-change'),recentFast?700:250);
+ remoteSyncTimer=setTimeout(()=>void syncRemote(recentFast?'db-complete-after-fast':'db-change',confirmedStamp),recentFast?700:60);
 }catch(err){console.warn('V20.3.3 postgres event',err)}}
 let presencePeers=[];
 function syncPresence(){
@@ -111,7 +111,8 @@ async function trackPresence(){
   try{await channel.track({deviceId,name:deviceName,type:isMobile()?'mobile':'desktop',teamId:String(equipoActivo||''),view:document.querySelector('.view.active')?.id||'',joinedAt:new Date().toISOString()})}
   catch(err){console.warn('VC Presence track',err)}
 }
-function disconnectRealtime(){if(channel&&cloudClient){try{cloudClient.removeChannel(channel)}catch(_){try{channel.unsubscribe?.()}catch(__){}}}channel=null;channelUser='';rtState='disconnected';presencePeers=[];render();syncPresence()}
+let channelTurn=0,closingChannel=null;
+function disconnectRealtime(){channelTurn++;if(channel&&cloudClient){try{closingChannel=Promise.resolve(cloudClient.removeChannel(channel)).catch(()=>{})}catch(_){try{channel.unsubscribe?.()}catch(__){}}}channel=null;channelUser='';rtState='disconnected';presencePeers=[];render();syncPresence()}
 /* V20.3.0: only CAS-acknowledged rows trigger peer updates. Broadcast is a
    notification, never a database write or proof of a peer read. */
 const WORKSPACE_EVENT='workspace_changed',RECEIPT_EVENT='workspace_received';
@@ -156,9 +157,9 @@ function onWorkspaceChanged(message){
  const current=now();if(current-lastWorkspaceSignal<120&&!confirmed)return;lastWorkspaceSignal=current;
  clearTimeout(remoteSyncTimer);
  remoteSyncTimer=setTimeout(async()=>{
-  await syncRemote('workspace-changed');
+  await syncRemote('workspace-changed',String(p.stamp||''));
   if(confirmed)await confirmRemoteReceipt(p);
- },140);
+ },20);
 }
 function onWorkspaceReceived(message){
  const p=message?.payload||message||{};
@@ -176,11 +177,29 @@ async function sendBenchNote(payload){
  if(!payload||payload.userId!==String(cloudUser?.id||'')||String(payload.teamId||'')!==String(equipoActivo||''))return {ok:false,reason:'Cuenta o equipo no coinciden'};
  try{const result=await channel.send({type:'broadcast',event:'bench_note',payload});return {ok:result==='ok',reason:result==='ok'?'':String(result||'sin confirmación del canal')}}catch(error){return {ok:false,reason:String(error?.message||error)}}
 }
-function connectRealtime(){if(!cloudConnected()){disconnectRealtime();return false}const uid=String(cloudUser?.id||'');if(!uid)return false;guardHandshakeAccount(uid);if(channel&&channelUser===uid&&(rtState==='SUBSCRIBED'||rtState==='SUBSCRIBING'||rtState==='connecting'))return true;disconnectRealtime();channelUser=uid;rtState='connecting';render();try{channel=cloudClient.channel(`vc-matchstate-${uid}`,{config:{broadcast:{self:false},presence:{key:deviceId}}}).on('broadcast',{event:FAST_EVENT},onFast).on('broadcast',{event:WORKSPACE_EVENT},onWorkspaceChanged).on('broadcast',{event:RECEIPT_EVENT},onWorkspaceReceived).on('broadcast',{event:'bench_note'},onBenchNote).on('postgres_changes',{event:'*',schema:'public',table:'volley_state',filter:`user_id=eq.${uid}`},onRemote).on('presence',{event:'sync'},syncPresence).subscribe(status=>{rtState=String(status||'');render();if(rtState==='SUBSCRIBED')void trackPresence();if(rtState==='CHANNEL_ERROR'||rtState==='TIMED_OUT'||rtState==='CLOSED')setTimeout(()=>{if(document.visibilityState==='visible'&&cloudConnected())connectRealtime()},1800)});return true}catch(err){console.warn('V20.3.0 realtime',err);rtState='CHANNEL_ERROR';render();setTimeout(()=>{if(document.visibilityState==='visible'&&cloudConnected())connectRealtime()},2200);return false}}
+function connectRealtime(){if(!cloudConnected()){disconnectRealtime();return false}const uid=String(cloudUser?.id||'');if(!uid)return false;guardHandshakeAccount(uid);if(channel&&channelUser===uid&&(rtState==='SUBSCRIBED'||rtState==='SUBSCRIBING'||rtState==='connecting'))return true;
+ // Ya se está esperando a que se cierre el anterior: abrir otro ahora lo dejaría a medias.
+ if(closingChannel&&channelUser===uid&&rtState==='connecting')return true;
+ disconnectRealtime();channelUser=uid;rtState='connecting';render();const turn=channelTurn;
+ // Supabase reutiliza el canal con el mismo nombre hasta que termina de cerrarse.
+ if(closingChannel){void Promise.race([closingChannel,new Promise(done=>setTimeout(done,3000))]).then(()=>{if(turn!==channelTurn)return;closingChannel=null;if(cloudConnected())openRealtime(uid,turn)});return true}
+ return openRealtime(uid,turn)}
+function openRealtime(uid,turn){try{channel=cloudClient.channel(`vc-matchstate-${uid}`,{config:{broadcast:{self:false},presence:{key:deviceId}}}).on('broadcast',{event:FAST_EVENT},onFast).on('broadcast',{event:WORKSPACE_EVENT},onWorkspaceChanged).on('broadcast',{event:RECEIPT_EVENT},onWorkspaceReceived).on('broadcast',{event:'bench_note'},onBenchNote).on('postgres_changes',{event:'*',schema:'public',table:'volley_state',filter:`user_id=eq.${uid}`},onRemote).on('presence',{event:'sync'},syncPresence).subscribe(status=>{if(turn!==channelTurn)return;rtState=String(status||'');render();if(rtState==='SUBSCRIBED'){void trackPresence();/* Recuperar lo ocurrido mientras no había canal. */void syncRemote('subscribed')}if(rtState==='CHANNEL_ERROR'||rtState==='TIMED_OUT'||rtState==='CLOSED')setTimeout(()=>{if(turn===channelTurn&&document.visibilityState==='visible'&&cloudConnected())connectRealtime()},1800)});return true}catch(err){console.warn('V20.3.0 realtime',err);rtState='CHANNEL_ERROR';render();setTimeout(()=>{if(document.visibilityState==='visible'&&cloudConnected())connectRealtime()},2200);return false}}
 function poll(){clearTimeout(pollTimer);const delay=active()?POLL_ACTIVE_MS:POLL_IDLE_MS;pollTimer=setTimeout(async()=>{if(document.visibilityState==='visible'&&cloudConnected()&&now()-lastPullAt>=delay)await syncRemote('safety');poll()},delay)}
 function hardenTouch(){if(!isMobile())return;document.documentElement.classList.add('v138-touch');document.querySelectorAll('[onclick]:not(button):not(input):not(select):not(textarea):not(a):not(summary)').forEach(el=>{if(!el.hasAttribute('role'))el.setAttribute('role','button');if(!el.hasAttribute('tabindex'))el.tabIndex=0})}
-async function resumeSync(reason='resume'){try{if((typeof cloudClient==='undefined'||!cloudClient||typeof cloudUser==='undefined'||!cloudUser)&&typeof window.actualizarEstadoCloud==='function')await window.actualizarEstadoCloud()}catch(_){}connectRealtime();setTimeout(()=>syncRemote(reason),300);render()}
-function boot(){installStateMeta();ensureUI();hardenTouch();touchMeta('device-start');try{window.MatchState?.subscribe?.(d=>{render();if(d?.reason!=='team:changed'&&!fastApplying&&window.VC_SYNC_RECEIVING_CLOUD!==true)window.VC_V962_CLOUD_EFFICIENT?.markDirty?.('matchstate')})}catch(_){};
+// iOS corta el canal en segundo plano sin avisar: tras una ausencia se abre uno nuevo.
+let hiddenAt=0;
+function renewChannelOnReturn(){
+ if(document.visibilityState==='hidden'){hiddenAt=now();return}
+ const away=hiddenAt?now()-hiddenAt:0;hiddenAt=0;
+ if(away<=10000||!cloudConnected())return;
+ const old=channel;disconnectRealtime();
+ // La conexión anterior puede estar muerta: se cierra entera, sin esperar su despedida.
+ try{old?.teardown?.();closingChannel=Promise.resolve(cloudClient.realtime?.disconnect?.()).catch(()=>{})}catch(_){}
+ connectRealtime();
+}
+async function resumeSync(reason='resume'){try{if((typeof cloudClient==='undefined'||!cloudClient||typeof cloudUser==='undefined'||!cloudUser)&&typeof window.actualizarEstadoCloud==='function')await window.actualizarEstadoCloud()}catch(_){}connectRealtime();setTimeout(()=>syncRemote(reason),50);render()}
+function boot(){document.addEventListener('visibilitychange',renewChannelOnReturn);installStateMeta();ensureUI();hardenTouch();touchMeta('device-start');try{window.MatchState?.subscribe?.(d=>{render();if(d?.reason!=='team:changed'&&!fastApplying&&window.VC_SYNC_RECEIVING_CLOUD!==true)window.VC_V962_CLOUD_EFFICIENT?.markDirty?.('matchstate')})}catch(_){};
  // Record the origin of every persistent local edit before the next CAS upload.
  // This metadata is diagnostic only; the CAS timestamp remains authoritative.
  let seenRevision=0;

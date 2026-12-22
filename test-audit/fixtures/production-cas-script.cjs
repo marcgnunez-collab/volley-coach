@@ -8,7 +8,7 @@ const crypto = require('node:crypto');
 const root = path.resolve(__dirname, '../..');
 const ID = 'v962-cloud-efficient-runtime';
 const FILE = 'inline-v962-cloud-efficient-runtime.js';
-const SHA256 = 'e8e79332006f4b68c0c5c50d93c5f3ec8421a070069a5d68985bec29a7de7c6e';
+const SHA256 = '701fe767036903e1a1d7e6cfd65392faaceba7b77b7a0576aecd071e8b422f7e';
 
 module.exports = function productionCasSource() {
   const html = require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..'));

@@ -375,6 +375,18 @@
      if(!pending.length)context.remoteState=null;
      notify();return true;
    }
+   // V21.27: la fusión automática sustituye a la revisión manual. Las elecciones
+   // antiguas ya no se aplican y sus avisos se cierran tras una sincronización correcta.
+   function retireManualReview(){
+     const account=user();if(!account)return false;
+     const keys=[baselineKey(account),decisionsKey(account),pendingKey(account)];
+     if(!keys.some(k=>store.getItem(k)!==null)&&!context.lastConflicts.length&&!context.lastDeletionConflicts.length&&!context.pendingResolutions.length)return false;
+     keys.forEach(k=>store.removeItem(k));
+     context.lastConflicts=[];context.lastDeletionConflicts=[];context.pendingResolutions=[];context.remoteState=null;
+     const holder=doc.getElementById('vc1919-cloud-conflicts');
+     if(holder){holder.hidden=true;holder.replaceChildren();}
+     notify();return true;
+   }
    function finishConfirmedResolution({key,expectedSemantic}){
      if(!user()||!key||!expectedSemantic)throw Error('Resolución sin identidad autenticada.');
      const pending=getPending();
@@ -562,7 +574,7 @@
      return merged;
    }
    function status(){return {version:VERSION,conflicts:context.lastConflicts.map(x=>({...x})),deletionConflicts:context.lastDeletionConflicts.map(x=>({...x})),pendingResolutions:context.pendingResolutions.map(x=>({...x})),lastError:context.lastError,hasPreview:!!context.lastPreview};}
-   const api={version:VERSION,prepare,getBaseline,mergeGuarded:mergeWithDeletionDecisions,captureBaseline,finishConfirmedResolution,confirmPendingReadOnly,status,decide,decideDeletion,pure};
+   const api={version:VERSION,prepare,getBaseline,mergeGuarded:mergeWithDeletionDecisions,captureBaseline,retireManualReview,finishConfirmedResolution,confirmPendingReadOnly,status,decide,decideDeletion,pure};
    win.VC_V1915_RELIABILITY=api;
    function element(tag,text){const el=doc.createElement(tag);if(text!==undefined)el.textContent=String(text);return el;}
    let wrapper=null,summary=null,list=null,preview=null,fileInput=null,cloudReview=null;

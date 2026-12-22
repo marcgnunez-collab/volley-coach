@@ -9,7 +9,7 @@ const digest=s=>crypto.createHash('sha256').update(s).digest('hex');
 // asset-specific cache-key changes before the usual release normalization.
 const nativeLayoutUrls=[
   // V21.21.22 revises the existing protected recovery loader, not its position.
-  ['./173-vc1915-conflicts-recovery.js?v=20.3.3.1&amp;rev=21.21.22','./173-vc1915-conflicts-recovery.js?v=20.3.3.1'],
+  ['./173-vc1915-conflicts-recovery.js?v=20.3.3.1&amp;rev=21.27.0','./173-vc1915-conflicts-recovery.js?v=20.3.3.1'],
  ['./107-vc16034-recording-pro.js?v=16.0.3.4&amp;rev=21.20.11','./107-vc16034-recording-pro.js?v=16.0.3.4'],
  ['./036-v760-remote-camera-module.js?v=19.2.1&amp;hotfix=21.18.32','./036-v760-remote-camera-module.js?v=19.2.1&amp;hotfix=20.7.58'],
  ['./028-v740-live-scout-video-module.js?v=20.7.0&amp;rev=20.7.10&amp;hotfix=21.18.34','./028-v740-live-scout-video-module.js?v=20.7.0&amp;rev=20.7.10&amp;hotfix=20.7.58'],

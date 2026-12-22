@@ -30,7 +30,8 @@
     if(!win.indexedDB)return reject(protectedError('IndexedDB no está disponible: subida a la nube bloqueada.'));
     let req;try{req=win.indexedDB.open(DB,1);}catch(err){return reject(err);}
     req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE,{keyPath:'id'});};
-    req.onsuccess=()=>resolve(req.result);
+    // iOS cierra IndexedDB al suspender la app: olvidar la conexión muerta.
+    req.onsuccess=()=>{const db=req.result;db.onclose=()=>{dbPromise=null;};db.onversionchange=()=>{db.close();dbPromise=null;};resolve(db);};
     req.onerror=()=>reject(req.error||Error('No se puede abrir IndexedDB'));
     req.onblocked=()=>reject(Error('Diario bloqueado por otra pestaña'));
    }).catch(e=>{dbPromise=null;throw e;});
@@ -47,6 +48,7 @@
     tx.onabort=()=>{if(!failed)reject(tx.error||Error('Transacción del diario cancelada'));};
    });
   }
+  const reopening=fn=>async(...args)=>{try{return await fn(...args);}catch(err){if(err?.name==='QuotaExceededError')throw err;dbPromise=null;return fn(...args);}};
   async function list(){
    const db=await open();return new Promise((resolve,reject)=>{
     const tx=db.transaction(STORE,'readonly'),req=tx.objectStore(STORE).getAll();
@@ -56,7 +58,7 @@
   }
   async function put(entry){await transaction('readwrite',store=>store.put(entry));}
   async function removeMany(ids){if(!ids.length)return;await transaction('readwrite',store=>{for(const id of ids)store.delete(id);});}
-  return {list,put,removeMany};
+  return {list:reopening(list),put:reopening(put),removeMany:reopening(removeMany)};
  }
  function createJournal({store,now=()=>Date.now(),makeId=()=>Math.random().toString(36).slice(2),onUpdate=()=>{}}={}){
   if(!store||typeof store.list!=='function'||typeof store.put!=='function'||typeof store.removeMany!=='function')throw Error('Journal store required');
@@ -67,7 +69,9 @@
   // called, even when no sport data changed. Ignore ONLY that volatile field
   // for checkpoint deduplication, keeping the original JSON for recovery.
   const stable=(json)=>{const state=JSON.parse(json);delete state.updatedAt;return JSON.stringify(state);};
-  async function prepare({accountId,revision=0,state,mode='upload'}={}){return serial(async()=>{
+  async function prepare({accountId,revision=0,state,mode='upload',stillNeeded=()=>true}={}){return serial(async()=>{
+   // El borrador pudo quedar confirmado por la nube mientras esperaba turno.
+   if(mode==='draft'&&!stillNeeded())return {id:null,skipped:true};
    const account=asText(accountId);if(!account)throw protectedError('Sin identidad de cuenta para proteger la subida.');
    const stateJson=serialize(state);
    try{
@@ -80,24 +84,32 @@
     const previousDraft=pending.find(x=>x.mode==='draft');
     if(upload){const duplicate=pending.find(x=>x.mode==='upload'&&sameState(x));
      if(duplicate){error=null;return {id:duplicate.id,reused:true};}}
-    if(upload&&pending.filter(x=>x.mode==='upload').length>=MAX_PENDING)
-     throw protectedError('Hay demasiadas copias pendientes. Descarga una copia y revisa la nube antes de continuar.','VC2011_CAPACITY');
+    // Cada lote es una copia completa: el más reciente incluye a los anteriores.
+    // Con mala cobertura se retiran los más antiguos en vez de bloquear la subida.
+    const uploads=upload?pending.filter(x=>x.mode==='upload'):[];
+    if(uploads.length>=MAX_PENDING)await store.removeMany(uploads.slice(0,uploads.length-MAX_PENDING+1).map(x=>x.id));
     const createdAt=now(),id=!upload&&previousDraft?previousDraft.id:'batch-'+createdAt+'-'+makeId();
     if(!upload&&previousDraft&&sameState(previousDraft)){error=null;return {id,reused:true};}
     await store.put({id,accountId:account,createdAt,revision:Number(revision)||0,status:'pending',mode:upload?'upload':'draft',stateJson});
     error=null;onUpdate();return {id,reused:false};
    }catch(e){error=asText(e.message);throw protectedError('No se ha podido guardar el lote pendiente en IndexedDB: '+error,e.code==='VC2011_CAPACITY'?e.code:'VC2011_JOURNAL');}
   });}
-  async function acknowledge({accountId,id}={}){return serial(async()=>{
+  async function acknowledge({accountId,id,settled=false}={}){return serial(async()=>{
    const account=asText(accountId);if(!account||!id)throw protectedError('Confirmación sin identidad de lote.');
    try{
     const pending=byAccount(await store.list(),account),current=pending.find(x=>x.id===id);
     if(!current)throw protectedError('No se encuentra el lote enviado; no se eliminarán cambios locales.');
     // A successful full-state CAS supersedes older batches. Preserve batches
     // created later (or in the same millisecond) by other edits/tabs.
-    const old=pending.filter(x=>x.id===id||x.createdAt<current.createdAt||(x.createdAt===current.createdAt&&stable(x.stateJson)===stable(current.stateJson))).map(x=>x.id);
+    const old=pending.filter(x=>settled||x.id===id||x.createdAt<current.createdAt||(x.createdAt===current.createdAt&&stable(x.stateJson)===stable(current.stateJson))).map(x=>x.id);
     await store.removeMany(old);error=null;onUpdate();return {acknowledged:old.length};
    }catch(e){error=asText(e.message);throw protectedError('No se puede confirmar el lote persistente: '+error);}
+  });}
+  // El contenido local ya es el de la nube: no queda nada pendiente de proteger.
+  async function settle(accountId){return serial(async()=>{
+   const old=byAccount(await store.list(),asText(accountId)).map(x=>x.id);
+   if(old.length){await store.removeMany(old);onUpdate();}
+   return {settled:old.length};
   });}
   async function inspect(accountId=''){return serial(async()=>{
    const account=asText(accountId);
@@ -117,7 +129,7 @@
   async function newest(accountId){return serial(async()=>{
    const list=byAccount(await store.list(),asText(accountId));return list[list.length-1]||null;
   });}
-  return {version:VERSION,prepare,acknowledge,inspect,guardCleanPull,newest};
+  return {version:VERSION,prepare,acknowledge,settle,inspect,guardCleanPull,newest};
  }
  function createBrowserJournal(win){
   const core=createJournal({store:indexedDBStore(win),onUpdate:()=>{try{win.dispatchEvent(new win.CustomEvent('vc2011:journal'));}catch(_){}}});
@@ -127,7 +139,7 @@
    if(timer)win.clearTimeout(timer);
    timer=win.setTimeout(()=>{
     timer=null;if(typeof isStillDirty==='function'&&!isStillDirty())return;
-    core.prepare({accountId:account,revision,state:getState?.(),mode:'draft'}).then(()=>{lastCheckpointError='';},e=>{lastCheckpointError=asText(e.message);win.dispatchEvent?.(new win.CustomEvent('vc2011:journal'));});
+    core.prepare({accountId:account,revision,state:getState?.(),mode:'draft',stillNeeded:()=>typeof isStillDirty!=='function'||isStillDirty()}).then(()=>{lastCheckpointError='';},e=>{lastCheckpointError=asText(e.message);win.dispatchEvent?.(new win.CustomEvent('vc2011:journal'));});
    },450);
   }
   function clearTimer(){if(timer)win.clearTimeout(timer);timer=null;}

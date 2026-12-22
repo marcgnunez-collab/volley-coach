@@ -96,6 +96,8 @@
    if(typeof saver!=='function'||saver.__vc2033)return localSaveHooks;
    const wrappedSave=function(){
     const result=saver.apply(this,arguments);
+    // V21.27: qué pestaña guardó por última vez los datos de este dispositivo.
+    win.VC_SYNC_MERGE?.claim?.();
     notifyLocalSave();return result;
    };
    wrappedSave.__vc2033=true;

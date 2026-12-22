@@ -115,7 +115,7 @@ export function verifyInlineRuntime(){
  // and script body hashes remain subject to the original frozen digest.
  const nativeLayoutRevisions=[
   // V21.21.22 revises the existing protected recovery loader, not its position.
-  ['./173-vc1915-conflicts-recovery.js?v=20.3.3.1&amp;rev=21.21.22','./173-vc1915-conflicts-recovery.js?v=20.3.3.1'],
+  ['./173-vc1915-conflicts-recovery.js?v=20.3.3.1&amp;rev=21.27.0','./173-vc1915-conflicts-recovery.js?v=20.3.3.1'],
   // The release synchronizer owns the scoreboard cache key; its historical loader slot stays fixed.
   [`./193-vc19312-video-scoreboard.js?v=19.3.14&amp;rev=${version}`,'./193-vc19312-video-scoreboard.js?v=19.3.14&amp;rev=20.7.27'],
   ['./099-vc158-bench-runtime.js?v=16.0.2.1&amp;rev=20.7.18&amp;historical=21.18.4&amp;cleanup=21.20.14','./099-vc158-bench-runtime.js?v=16.0.2.1&amp;rev=20.7.18'],
