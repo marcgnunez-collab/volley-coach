@@ -135,7 +135,7 @@ export function verifyInlineRuntime(){
   ['./vc2071-professional-workspaces-unified.css?v=20.7.1&amp;rev=21.4.9','./vc2071-professional-workspaces-unified.css?v=20.7.1'],
  ['./vc2075-video-styles-extracted.css?v=20.7.5&amp;ui=21.18.35','./vc2075-video-styles-extracted.css?v=20.7.5'],
  ['./038-v780-match-video-hub-module.js?v=19.3.15&amp;review=21.18.29','./038-v780-match-video-hub-module.js?v=19.3.15'],
-  ['./vc2075-analysis-ui-unified.js?v=20.7.5&amp;rev=21.4.2&amp;worksheet=21.17.3&amp;historical=21.18.29&amp;evidence=21.20.12&amp;statistics=21.21.6','./vc2075-analysis-ui-unified.js?v=20.7.5'],
+  ['./vc2075-analysis-ui-unified.js?v=20.7.5&amp;rev=21.4.2&amp;worksheet=21.17.3&amp;historical=21.18.29&amp;evidence=21.20.12&amp;statistics=21.21.6&amp;formulas=21.27.6','./vc2075-analysis-ui-unified.js?v=20.7.5'],
   ['./vc193161-distribution-intelligence.css?v=19.3.19.3&amp;rev=21.3.0','./vc193161-distribution-intelligence.css?v=19.3.19.3'],
   ['./vc19317-video-montage-pro.css?v=19.3.17&amp;timeline=21.21.15','./vc19317-video-montage-pro.css?v=19.3.17'],
   ['./vc2075-review-tools-unified.js?v=20.7.5&amp;rev=20.7.26&amp;worksheet=21.17.3&amp;drawing=21.18.36&amp;montage=21.21.16','./vc2075-review-tools-unified.js?v=20.7.5&amp;rev=20.7.26'],

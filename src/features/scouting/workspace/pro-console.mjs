@@ -25,6 +25,8 @@ export function installProConsole(win){
  const teamId=()=>win.VC_SCOUT_VIDEO_BRIDGE?.getTeamId?.()??null;
  const settingsStore=createScoutingSettings(()=>win.localStorage,createSharedScoutingSettings(win));
  win.VC_COMPOUND_PROFILE_2174=Object.freeze({
+  // DV4 §2.3.4.1 (p. 15): win/lose/intermediate groups for direction chart colours. Read-only snapshot.
+  effectTable:()=>{const t=teamId();const saved=t===null||t===undefined||t===''?null:settingsStore.read(t);return structuredClone(saved&&!saved.error?saved.profile.pointEffects:pointEffectsDefaults());},
   registerSequence:(raw,m,register,stamp)=>registerSequence(raw,m,{
    bridge:win.VC_SCOUT_VIDEO_BRIDGE,core:win.VC_SCOUT_CORE,register,stamp,
    normalize:token=>{
