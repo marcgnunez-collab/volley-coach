@@ -78,7 +78,8 @@
     "<section class=\"v841-cheat-section\" data-cat=\"attack\" data-search=\"ataque combinación catálogo X5 X1 VP\"><h3>Combinaciones de ataque configurables</h3><p>Abre Combinaciones DV y guarda un catálogo por equipo. Si X5 es T, origen 4: <code>12X5#5D</code> → <code>*12AT#X545D</code>. Sin destino: <code>12X5#</code>. Rival: <code>a12X5#</code>. Los ejemplos requieren una definición previamente guardada.</p></section>\n",
     "<div class=\"scout-example\">Llamada K: escribe primero la acción E (ej. <code>3EQ+</code>) y pulsa Aplicar K, o escribe <code>3EQ+K1</code>. La llamada K1 no significa fase K1. También K1+3A: identifica al colocador tras R/D/F del mismo equipo, si es único en pista. K1 sin valoración exige un valor predeterminado en Setter Call Manager. Si ya hay E, edita esa acción.</div>",
     "<p>En la consola: escribe E con dorsal y valoración, elige K y pulsa Aplicar K. La llamada táctica no es la fase del juego. K1+3A admite colocador único tras recepción, defensa o freeball. K aislada sin valoración requiere un valor predeterminado configurado. No genera puntos ni duplica E.</p>",
-    "<script id=\"vc2127-sync-merge\" src=\"./236-vc2127-sync-merge.js?v=21.27.0\" data-vc-module=\"true\"></script>\n"
+    "<script id=\"vc2127-sync-merge\" src=\"./236-vc2127-sync-merge.js?v=21.27.0\" data-vc-module=\"true\"></script>\n",
+    "<script id=\"vc2127-large-club-speed\" src=\"./237-vc2127-large-club-speed.js?v=21.27.0\" data-vc-module=\"true\"></script>\n"
   ],
   "studioReplacements": [
     {

@@ -202,10 +202,13 @@
   }
   return out;
  }
- /* Cada dispositivo decide qué partido tiene abierto. */
+ /* Cada dispositivo decide qué partido tiene abierto. Los partidos iguales se
+    dejan como ya estaban aquí: así no hay que volver a normalizarlos. */
  function keepDeviceView(state,local){
   for(const [id,team] of Object.entries(obj(state?.equiposData))){
    if(!isObj(team))continue;
+   const own=index(list(local?.equiposData?.[id]?.scoutingMatches),'scoutingMatches');
+   if(own&&Array.isArray(team.scoutingMatches))team.scoutingMatches=team.scoutingMatches.map(m=>{const l=own.get(idOf(m));return l!==undefined&&equal(l,m)?l:m;});
    const mine=local?.equiposData?.[id]?.[DEVICE_ONLY];
    if(mine!=null&&list(team.scoutingMatches).some(m=>Number(m?.id)===Number(mine)))team[DEVICE_ONLY]=mine;
   }

@@ -16,7 +16,7 @@ test('extracted cloud runtime retains pinned V21.27.0 source bytes and a synchro
  assert.ok(index>0);
  assert.equal(tags[index],'<script id="v962-cloud-efficient-runtime" src="./'+name+'">');
  assert.ok(tags[index-1].includes('id="vc2127-sync-merge"'));
- assert.ok(tags[index-2].includes('id="vc2011-durable-journal"'));
+ assert.ok(tags[index-3].includes('id="vc2011-durable-journal"'));
  assert.ok(tags[index+1].includes('id="v1000-match-intelligence-runtime"'));
  // V20.7.41: el precaché agrupa las entradas inline-*.js en un mismo SHELL.push.
  assert.ok(sw.includes("'./"+name+"'"),'el service worker debe precachear '+name);
