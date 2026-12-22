@@ -574,7 +574,7 @@
      const n=auditNumber(a.playerNumberSnapshot),pn=auditNumber(previous.playerNumberSnapshot);if(side===previous.team&&n!==null&&n===pn&&k!=='B'&&previous.skill!=='B')flag('warning','sequence','Posible doble contacto: comprueba la jugada en vídeo.',i);
     }
     if(full&&previous?.skill==='S'&&previous.evaluation!=='='&&k!=='R')flag('warning','sequence','Tras el saque no consta una recepción inmediata; revisa si se omitió el contacto.',i);
-    const t=auditTerminal(a);if(t){if(terminal&&terminal.side!==t)flag('warning','result','Hay acciones terminales que atribuyen el punto a equipos distintos.',i);terminal={side:t,index:i};}
+    const t=typeof rules?.terminal==='function'?rules.terminal(a):auditTerminal(a);if(t){if(terminal&&terminal.side!==t)flag('warning','result','Hay acciones terminales que atribuyen el punto a equipos distintos.',i);terminal={side:t,index:i};}
     previous=a;
    }
    if(full&&actions[0]?.skill!=='S')flag('warning','sequence','El primer contacto registrado no es un saque.',0);

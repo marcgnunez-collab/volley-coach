@@ -11,6 +11,7 @@ import {openAutomaticLineup} from './automatic-lineup-panel.mjs';
 import {prepareAutomaticSet,registerAutomaticSet} from '../engine/automatic-set.mjs';
 import {installAutomaticServe} from './automatic-serve-controller.mjs';
 import {compoundGrades,allowedComplement} from '../engine/compound-profile.mjs';
+import {EFFECT_SKILLS,effectSymbols,withEffectSymbols,pointEffectsDefaults} from '../engine/point-effects.mjs';
 import {createScoutingSettings,createSharedScoutingSettings,settingsDefaults,validateSettings} from '../engine/scouting-settings.mjs';
 import {SKILLS,GRADES,typesFor,previewDraft} from '../engine/pro-draft.mjs';
 import {youtubeVideoId} from '../../video/runtime/youtube-link.mjs';
@@ -31,7 +32,7 @@ export function installProConsole(win){
     return saved.error?{error:saved.error}:normalizeConfiguredDraft(token,saved.profile.draft,saved.profile.normalization,shorthandActive());
    }
   }),
-  resolve:(m,related,grade)=>{if(m!==match()||!teamId())return undefined;const saved=settingsStore.read(teamId());return saved.error?null:saved.profile.compound[related]?.[grade];},prepareSet:(raw,m,set,parse,rivalRole)=>{if(m!==match()||!teamId())return null;const saved=settingsStore.read(teamId());return prepareAutomaticSet(raw,m,set,{enabled:!saved.error&&saved.profile.automaticSet,players:win.VC_SCOUT_VIDEO_BRIDGE?.getPlayers?.()||[],parse,rivalRole});},registerSet:registerAutomaticSet,linkedGrades:(m,skill)=>{if(m!==match()||!teamId())return null;const saved=settingsStore.read(teamId());return saved.error?null:linkedGradeMap(saved.profile.compound,skill);},verification:(m)=>{if(m!==match()||!teamId())return verificationRules(null);const saved=settingsStore.read(teamId());return verificationRules(saved.error?null:saved.profile.compound);},preserveServeTypeEdit,linkedTypeProposal,replaceServeType});
+  resolve:(m,related,grade)=>{if(m!==match()||!teamId())return undefined;const saved=settingsStore.read(teamId());return saved.error?null:saved.profile.compound[related]?.[grade];},prepareSet:(raw,m,set,parse,rivalRole)=>{if(m!==match()||!teamId())return null;const saved=settingsStore.read(teamId());return prepareAutomaticSet(raw,m,set,{enabled:!saved.error&&saved.profile.automaticSet,players:win.VC_SCOUT_VIDEO_BRIDGE?.getPlayers?.()||[],parse,rivalRole});},registerSet:registerAutomaticSet,linkedGrades:(m,skill)=>{if(m!==match()||!teamId())return null;const saved=settingsStore.read(teamId());return saved.error?null:linkedGradeMap(saved.profile.compound,skill);},verification:(m)=>{if(m!==match()||!teamId())return verificationRules(null);const saved=settingsStore.read(teamId());return verificationRules(saved.error?null:saved.profile.compound,saved.error?undefined:saved.profile.pointEffects);},preserveServeTypeEdit,linkedTypeProposal,replaceServeType});
  const shorthandActive=()=>shorthandEnabled&&shorthandTeam===teamId();
  const el=(tag,text='',attrs={})=>{const n=doc.createElement(tag);n.textContent=text;for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
  const button=(text,action,cls='ghost')=>{const b=el('button',text,{type:'button',class:cls});b.addEventListener('click',action);return b;};
@@ -64,7 +65,7 @@ export function installProConsole(win){
  function extensions(target){if(!openCodeExtensions(win,{input:$(target),dialog,el,button,field}))notice('Abre un set activo y un código de scouting.');}
  function openCodes(target){
   const current=match(),currentTeam=teamId(),destination=$(target);if(!current||!destination){notice('Abre un scouting activo.');return;}
-  let saved=settingsStore.read(currentTeam),config=structuredClone(saved.profile.draft),profile=structuredClone(saved.profile.compound);
+  let saved=settingsStore.read(currentTeam),config=structuredClone(saved.profile.draft),profile=structuredClone(saved.profile.compound),effects=structuredClone(saved.profile.pointEffects),effectsInvalid=new Set();
   const d=dialog('vc217-code-dialog','Configuración profesional de scouting');d.replaceChildren(el('h2','Configuración profesional de scouting'));
   const sameContext=()=>match()===current&&teamId()===currentTeam;
   const dialogAccount=win.VC_V962_CLOUD_EFFICIENT?.getAccountId?.()||'';
@@ -114,26 +115,42 @@ export function installProConsole(win){
   }}
   drawProfile();
   correlation.append(form);
+  // DV4 2.3.4.1 (p. 15) «Points or Side Out»: losing and winning symbols per skill.
+  const pointTable=el('details');pointTable.id='vc21273-point-effects';pointTable.append(el('summary','Efectos de los puntos'));
+  pointTable.append(el('p','Valoraciones que hacen perder o ganar el punto al equipo que toca el balón. VER las usa para comprobar que el punto está bien asignado; no cambian marcadores ni contactos.'));
+  const effectsGrid=el('div');effectsGrid.style.cssText='display:grid;grid-template-columns:auto minmax(64px,110px) minmax(64px,110px);gap:4px 8px;align-items:center;margin:6px 0';
+  const effectsStatus=el('p','',{'aria-live':'polite'});
+  function drawEffects(){effectsGrid.replaceChildren(el('span',''),el('b','Pierde el punto'),el('b','Gana el punto'));effectsInvalid.clear();effectsStatus.textContent='';
+   for(const s of EFFECT_SKILLS){const inputs=['lose','win'].map(v=>{const input=el('input','',{type:'text',maxlength:'6',autocomplete:'off',spellcheck:'false',id:`vc21273-effect-${s}-${v}`,'aria-label':`${names[s]} · ${v==='lose'?'pierde':'gana'} el punto`});input.value=effectSymbols(effects,s,v);input.style.fontFamily='monospace';return input;});
+    const apply=()=>{const next=withEffectSymbols(effects,s,inputs[0].value,inputs[1].value);for(const input of inputs)input.setAttribute('aria-invalid',next?'false':'true');
+     if(next){effects=next;effectsInvalid.delete(s);}else effectsInvalid.add(s);
+     effectsStatus.textContent=effectsInvalid.size?'Usa solo # + ! - / =, sin repetir un símbolo ni ponerlo en las dos columnas.':'';dirty();};
+    for(const input of inputs)input.addEventListener('input',apply);
+    const label=el('label',names[s]);label.htmlFor=inputs[0].id;label.style.textAlign='right';effectsGrid.append(label,...inputs);}
+  }
+  drawEffects();
+  pointTable.append(effectsGrid,effectsStatus,button('Valores predeterminados',()=>{if(!sameContext())return;effects=pointEffectsDefaults();drawEffects();dirty();}));
   function saveSettings(){
    if(!sameContext()){storeStatus.textContent='El partido o equipo ha cambiado. Cierra y vuelve a abrir.';return;}
    if(saved.error){storeStatus.textContent=saved.error;return;}
+   if(effectsInvalid.size){storeStatus.textContent='Corrige la tabla de efectos de los puntos antes de guardar.';pointTable.open=true;return;}
    if((share.checked||saved.shared)&&(win.VC_V962_CLOUD_EFFICIENT?.getAccountId?.()||'')!==dialogAccount){storeStatus.textContent='La cuenta de Nube ha cambiado. Cierra y vuelve a abrir.';return;}
-   const next=settingsStore.save(currentTeam,{schema:saved.profile.schema,draft:config,compound:profile,automaticServe:autoServe.value,automaticSet:autoSet.value==='x',automaticSubstitution:autoSub.checked,normalization:readRules()},saved.token,{share:share.checked});
+   const next=settingsStore.save(currentTeam,{schema:saved.profile.schema,draft:config,compound:profile,automaticServe:autoServe.value,automaticSet:autoSet.value==='x',automaticSubstitution:autoSub.checked,normalization:readRules(),pointEffects:effects},saved.token,{share:share.checked});
    if(next.error){storeStatus.textContent=next.error;return;}
    saved=next;share.checked=!!saved.shared;share.disabled=!!saved.shared;shorthandEnabled=fast.checked;shorthandTeam=currentTeam;storeStatus.textContent=saved.shared?(saved.unchanged?'Perfil compartido sin cambios. Consulta Nube para verificar la entrega.':'Perfil compartido guardado localmente · envío pendiente de confirmación en Nube.'):'Preferencias guardadas y aplicadas a este equipo en este dispositivo.';render();
   }
   const saveButton=button('Guardar y aplicar',saveSettings,'primary');saveButton.id='vc2175-save';
-  function loadDraft(fresh){config=structuredClone(fresh.draft);profile=structuredClone(fresh.compound);autoServe.value=fresh.automaticServe;autoSet.value=fresh.automaticSet?'x':'off';autoSub.checked=fresh.automaticSubstitution;loadRules(fresh.normalization);skill.value=config.skill;for(const s of SKILLS){$('vc2175-type-'+s).value=config.bySkill[s].type;$('vc2175-grade-'+s).value=config.bySkill[s].grade;}drawProfile();dirty();render();}
+  function loadDraft(fresh){config=structuredClone(fresh.draft);profile=structuredClone(fresh.compound);effects=structuredClone(fresh.pointEffects);drawEffects();autoServe.value=fresh.automaticServe;autoSet.value=fresh.automaticSet?'x':'off';autoSub.checked=fresh.automaticSubstitution;loadRules(fresh.normalization);skill.value=config.skill;for(const s of SKILLS){$('vc2175-type-'+s).value=config.bySkill[s].type;$('vc2175-grade-'+s).value=config.bySkill[s].grade;}drawProfile();dirty();render();}
   const reset=button('Restaurar valores originales (borrador)',()=>{if(!sameContext())return;fast.checked=false;loadDraft(settingsDefaults());});
   const transfer=el('details');transfer.append(el('summary','Intercambiar perfil de codificación (JSON)'));
   const portable=el('textarea','',{rows:'5',maxlength:'20000',spellcheck:'false',id:'vc2175-profile-json'});
-  transfer.append(el('p','Valores predeterminados, correlaciones y automatismos de saque, colocación y sustitución. No incluye partidos, jugadores, datos de vídeo ni credenciales.'),field('Perfil JSON',portable),button('Mostrar perfil guardado',()=>{if(!sameContext()||saved.error)return;portable.value=JSON.stringify(saved.profile,null,2);portable.select();}),button('Cargar JSON como borrador',()=>{if(!sameContext())return;try{if(portable.value.length>20000)throw Error();const v=validateSettings(JSON.parse(portable.value));if(!v)throw Error();loadDraft(v);storeStatus.textContent='Perfil válido cargado como borrador. Pulsa Guardar y aplicar.';}catch{storeStatus.textContent='JSON inválido o incompatible. No se ha aplicado ningún cambio.';}}));
+  transfer.append(el('p','Valores predeterminados, correlaciones, efectos de los puntos y automatismos de saque, colocación y sustitución. No incluye partidos, jugadores, datos de vídeo ni credenciales.'),field('Perfil JSON',portable),button('Mostrar perfil guardado',()=>{if(!sameContext()||saved.error)return;portable.value=JSON.stringify(saved.profile,null,2);portable.select();}),button('Cargar JSON como borrador',()=>{if(!sameContext())return;try{if(portable.value.length>20000)throw Error();const v=validateSettings(JSON.parse(portable.value));if(!v)throw Error();loadDraft(v);storeStatus.textContent='Perfil válido cargado como borrador. Pulsa Guardar y aplicar.';}catch{storeStatus.textContent='JSON inválido o incompatible. No se ha aplicado ningún cambio.';}}));
   const tools=el('fieldset');tools.append(el('legend','Otras herramientas profesionales'));
   tools.append(button('Extensiones del código (Ctrl+Espacio)',()=>{if(!sameContext())return;d.close();extensions(target);}));
   tools.append(button('Reconstruir alineación por sacadores',()=>{if(!sameContext())return;d.close();openAutomaticLineup(win,{dialog,el,button,field});}));
   for(const [caption,action] of [['Teclado y mandos DV','keyboard'],['Macros','macros'],['Perfiles tácticos · combinaciones y llamadas','profiles'],['Verificación de rallies','verify'],['Sincronización de vídeo','videosync'],['Preparación del partido','setup']])tools.append(button(caption,()=>{if(!sameContext()){storeStatus.textContent='El contexto ha cambiado.';return;}d.close();if(!win.VC_PRO_SCOUTING_WORKSPACE_2023?.runAction?.(action))notice('Herramienta no disponible en este contexto.');}));
   for(const [caption,command] of [['Combinaciones de ataque','catalog-open'],['Llamadas del colocador','call-open']])tools.append(button(caption,()=>{if(!sameContext()){storeStatus.textContent='El contexto ha cambiado.';return;}d.close();const api=win.VC_PRO_SCOUTING_WORKSPACE_2023;const ready=api?.ensureHome?.();const target=$('vc2021-dock')?.querySelector(`[data-vc2021-command="${command}"]`);if(!ready||!target||target.disabled){notice('Editor táctico no disponible en este contexto.');return;}target.click();}));
-  d.append(hint,fastLabel,field('Saque automático tras cerrar rally',autoServe),el('p','Solo prepara el dorsal confirmado en P1 (y S si se elige). Completa el código antes de registrar. No asigna valoración ni tiempo de vídeo.'),field('Colocación automática (X)',autoSet),el('p','Ejemplo: 7AH#X. Genera E# antes del ataque si existe un único colocador identificado y una recepción, defensa o free ball previa. Si ataca el colocador, solo registra el ataque. Guarda antes de probar.'),field('Sugerir sustituciones de sets anteriores y regresos',autoSub),el('p','La sugerencia aparece en Cambios / Líbero cuando el jugador entrante es compatible. No registra el cambio.'),field('Fundamento por defecto',skill),field('Código',raw),settings,rules,correlation,shareLabel,storeStatus,saveButton,reset,result,use,transfer,tools,button('Cerrar sin guardar cambios pendientes',()=>d.close()));render();if(!d.open)d.showModal();raw.focus();
+  d.append(hint,fastLabel,field('Saque automático tras cerrar rally',autoServe),el('p','Solo prepara el dorsal confirmado en P1 (y S si se elige). Completa el código antes de registrar. No asigna valoración ni tiempo de vídeo.'),field('Colocación automática (X)',autoSet),el('p','Ejemplo: 7AH#X. Genera E# antes del ataque si existe un único colocador identificado y una recepción, defensa o free ball previa. Si ataca el colocador, solo registra el ataque. Guarda antes de probar.'),field('Sugerir sustituciones de sets anteriores y regresos',autoSub),el('p','La sugerencia aparece en Cambios / Líbero cuando el jugador entrante es compatible. No registra el cambio.'),field('Fundamento por defecto',skill),field('Código',raw),settings,rules,correlation,pointTable,shareLabel,storeStatus,saveButton,reset,result,use,transfer,tools,button('Cerrar sin guardar cambios pendientes',()=>d.close()));render();if(!d.open)d.showModal();raw.focus();
  }
  function add(host,id,label,fn){if(!host||$(id))return;const b=button(label,fn);b.id=id;host.append(b);}
  function mount(){
