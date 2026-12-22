@@ -188,6 +188,7 @@
  "vc21218-match-control.test.cjs",
  "vc21219-keyboard.test.cjs",
  "vc21220-rally-verification.test.cjs",
+ "vc21273-point-effects.test.cjs",
  "vc21221-video-sync.test.cjs",
  "vc21222-tactical-profiles.test.cjs",
  "vc21224-studio-audit.test.cjs",

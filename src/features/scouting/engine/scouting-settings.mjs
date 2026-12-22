@@ -2,13 +2,14 @@ import {normalizationDefaults,validateNormalization} from './code-normalization.
 import {serveModes} from './automatic-serve.mjs';
 import {defaults,SKILLS,GRADES,typesFor} from './pro-draft.mjs';
 import {compoundDefaults,validateCompoundProfile} from './compound-profile.mjs';
+import {pointEffectsDefaults,validatePointEffects} from './point-effects.mjs';
 
 // Local profiles remain available until the analyst explicitly shares one.
 // The shared profile is a single team-scoped record in the existing club snapshot.
 export const SHARED_PROFILE_FIELD='scoutingSettingsProfiles';
 const SHARED_PROFILE_ID=1;
 export const SETTINGS_SCHEMA='vc-scouting-settings/1';
-export const settingsDefaults=()=>({schema:SETTINGS_SCHEMA,draft:defaults(),compound:compoundDefaults(),automaticServe:'off',automaticSet:false,automaticSubstitution:false,normalization:normalizationDefaults()});
+export const settingsDefaults=()=>({schema:SETTINGS_SCHEMA,draft:defaults(),compound:compoundDefaults(),automaticServe:'off',automaticSet:false,automaticSubstitution:false,normalization:normalizationDefaults(),pointEffects:pointEffectsDefaults()});
 export function validateSettings(value){
  if(value?.schema!==SETTINGS_SCHEMA||!SKILLS.includes(value.draft?.skill))return null;
  const bySkill={};
@@ -18,7 +19,9 @@ export function validateSettings(value){
  const automaticSet=value.automaticSet===undefined?false:value.automaticSet;if(typeof automaticSet!=='boolean')return null;
  const automaticSubstitution=value.automaticSubstitution===undefined?false:value.automaticSubstitution;if(typeof automaticSubstitution!=='boolean')return null;
  const normalization=validateNormalization(value.normalization);if(!normalization)return null;
- return {schema:SETTINGS_SCHEMA,draft:{skill:value.draft.skill,bySkill},compound,automaticServe,automaticSet,automaticSubstitution,normalization};
+ // Profiles saved before V21.27.3 have no table: they read as the defaults.
+ const pointEffects=validatePointEffects(value.pointEffects);if(!pointEffects)return null;
+ return {schema:SETTINGS_SCHEMA,draft:{skill:value.draft.skill,bySkill},compound,automaticServe,automaticSet,automaticSubstitution,normalization,pointEffects};
 }
 export function settingsKey(team){
  if(typeof team!=='string'||!team.trim()||team.length>200||team==='equipo')return null;

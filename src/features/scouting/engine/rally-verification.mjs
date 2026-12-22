@@ -1,4 +1,5 @@
 import {validateCompoundProfile} from './compound-profile.mjs';
+import {terminalSide,validatePointEffects,pointEffectsDefaults} from './point-effects.mjs';
 
 // Read-only DV4 2.5.7 / 4.5.3 checks. No inferred positions, grades or writes.
 const positions=['p1','p2','p3','p4','p5','p6'];
@@ -22,9 +23,12 @@ function explicitServeType(a){
  const m=text(a?.dvInputCode).match(/^([*a])\d{1,2}([SR])([HMQ])[#+!\-/=]/i);
  return m&&m[2].toUpperCase()===a.skill&&m[3].toUpperCase()===a.dvHitType&&((m[1]==='*')===(a.team==='ours'))?a.dvHitType:null;
 }
-export function verificationRules(profile){
+export function verificationRules(profile,effects){
  const clean=validateCompoundProfile(profile);
+ // An invalid stored table falls back to the defaults for this read-only check.
+ const table=validatePointEffects(effects)||pointEffectsDefaults();
  return Object.freeze({
+  terminal:a=>terminalSide(table,a),
   // null means disabled/unavailable, not a request for the old defaults.
   complement:(skill,grade)=>clean?.[skill]?.[grade]??null,
   profileAvailable:!!clean,
