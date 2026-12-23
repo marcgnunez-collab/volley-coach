@@ -2,6 +2,7 @@ import {optionsDialog,dvOptionTabs} from './scouting-options.mjs';
 import {installAlignment} from '../../video/runtime/code-alignment.mjs';
 import {installQuickExtensions} from './quick-extensions.mjs';
 import {installKeyboardRemap} from './keyboard-remap-panel.mjs';
+import {openCodeSyntax} from './code-syntax-panel.mjs';
 import {registerSequence} from '../engine/scout-sequence.mjs';
 import {installMatchSheets} from './match-sheets.mjs';
 import {mountSmartTime} from '../../video/runtime/smart-time-panel.mjs';
@@ -169,6 +170,7 @@ export function installProConsole(win){
   transfer.append(el('p','Reglamento, sincronización, valores predeterminados, correlaciones, efectos de los puntos y automatismos de saque, colocación y sustitución. No incluye partidos, jugadores, datos de vídeo ni credenciales.'),field('Perfil JSON',portable),button('Mostrar perfil guardado',()=>{if(!sameContext()||saved.error)return;portable.value=JSON.stringify(saved.profile,null,2);portable.select();}),button('Cargar JSON como borrador',()=>{if(!sameContext())return;try{if(portable.value.length>20000)throw Error();const v=validateSettings(JSON.parse(portable.value));if(!v)throw Error();loadDraft(v);storeStatus.textContent='Perfil válido cargado como borrador. Pulsa Aceptar.';}catch{storeStatus.textContent='JSON inválido o incompatible. No se ha aplicado ningún cambio.';}}));
   const tools=group('Herramientas profesionales'),verify=group('Comprobación de rallies'),backup=group('Copia de seguridad');
   tools.append(button('Extensiones del código (Ctrl+Espacio)',()=>{if(!sameContext())return;d.close();extensions(target);}));
+  tools.append(button('Sintaxis del código',()=>{if(!sameContext())return;d.close();openCodeSyntax(win,{target});}));
   tools.append(button('Reasignación del teclado',()=>{if(!sameContext())return;d.close();keyboardRemap.open();}));
   tools.append(button('Reconstruir alineación por sacadores',()=>{if(!sameContext())return;d.close();openAutomaticLineup(win,{dialog,el,button,field});}));
   for(const [caption,action] of [['Teclado y mandos DV','keyboard'],['Macros','macros'],['Perfiles tácticos · combinaciones y llamadas','profiles'],['Verificación de rallies','verify'],['Sincronización de vídeo','videosync'],['Preparación del partido','setup'],['Descargar copia JSON','backup']])({verify,videosync:ui.alignment,backup}[action]||tools).append(button(caption,()=>{if(!sameContext()){storeStatus.textContent='El contexto ha cambiado.';return;}d.close();if(!win.VC_PRO_SCOUTING_WORKSPACE_2023?.runAction?.(action))notice('Herramienta no disponible en este contexto.');}));
@@ -218,8 +220,10 @@ export function installProConsole(win){
   const tools=doc.querySelector('#v112-video-drawer .v800-video-actions');
   add(tools,'vc217-youtube','YouTube',openYoutube);
   add(tools,'vc21711-video-extensions','Extensiones',()=>extensions('v113-video-code'));
+  add(tools,'vc21290-video-syntax','Sintaxis',()=>openCodeSyntax(win,{target:'v113-video-code'}));
   add(tools,'vc217-video-codes','Códigos Pro+',()=>openCodes('v113-video-code'));
   add(doc.querySelector('#scout-match-mode .v112-code-label'),'vc21711-direct-extensions','Extensiones',()=>extensions('v800-code'));
+  add(doc.querySelector('#scout-match-mode .v112-code-label'),'vc21290-direct-syntax','Sintaxis',()=>openCodeSyntax(win,{target:'v800-code'}));
   add(doc.querySelector('#scout-match-mode .v112-code-label'),'vc217-direct-codes','Códigos Pro+',()=>openCodes('v800-code'));
  }
  installMatchSheets(win);
