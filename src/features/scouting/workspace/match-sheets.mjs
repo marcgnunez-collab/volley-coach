@@ -118,7 +118,7 @@ export function installMatchSheets(win){
   editing=m;owner=bridge().getTeamId();signature=m?guard(m):'';activeAtOpen=bridge().getActive()?.id??null;
   editColors.hidden=!m;
   const auto=results(m);
-  fill(grid,{kind:'Liga',rules:'Indoor Rally point',season:seasonLabel(),...m?.scoutSheet,home:bridge().teamName()});
+  fill(grid,{kind:'Liga',rules:'Indoor Rally point',season:win.VC_SEASONS_21310?.active?.()||seasonLabel(),...m?.scoutSheet,home:bridge().teamName()});
   auto();comments.hidden=true;linked.hidden=!!m;
   if(m){$('v119-new-opponent').value=m.opponent;$('v119-new-date').value=m.date||'';$('v119-new-competition').value=m.competition||'';}
   colors.reset(m?.scoutSheet);

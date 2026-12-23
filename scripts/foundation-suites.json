@@ -197,6 +197,7 @@
  "vc21280-keyboard-remap.test.cjs",
  "vc21290-code-syntax.test.cjs",
  "vc21300-regulation-applied.test.cjs",
+ "vc21310-seasons-teams.test.cjs",
  "vc21221-video-sync.test.cjs",
  "vc21222-tactical-profiles.test.cjs",
  "vc21224-studio-audit.test.cjs",

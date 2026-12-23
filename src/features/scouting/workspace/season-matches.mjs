@@ -2,6 +2,8 @@
  * Read-only over the native match list. Opening a match uses the engine's own
  * activateMatch writer (VC_SCOUT_VIDEO_BRIDGE), New Match through window.scoutOpenNewMatch and
  * saving through window.v117ProSave. No new store or writer is introduced. */
+import {openTeamDatabase} from './team-database-panel.mjs';
+import {createSeasonStore,seasonOfMatch,seasonRows,createSeason,renameSeason,deleteSeason,activateSeason} from '../engine/seasons.mjs';
 const arr=v=>Array.isArray(v)?v:[];
 function setsWon(m){let us=0,op=0;for(const s of arr(m?.sets)){if(!s?.finished)continue;const a=Number(s.scoreUs)||0,b=Number(s.scoreOpponent)||0;if(a>b)us++;else if(b>a)op++;}return {us,op};}
 function currentSet(m){return arr(m?.sets).find(s=>Number(s?.number)===Number(m?.currentSet))||arr(m?.sets).at(-1)||null;}
@@ -28,7 +30,40 @@ export function createSeasonWindow(win,{onOpened}={}){
  const body=make('div','','vc-season-body'),foot=make('footer','','vc-season-foot');
  const heading=make('h2','☰ My Season'),headline=make('p','','vc-season-headline'),notice=make('p','','vc-season-notice');notice.setAttribute('role','status');
  const actionsRow=make('div','','vc-season-row'),newMatch=btn('New Match',()=>{dialog.close();win.scoutOpenNewMatch?.();},'vc-season-new');actionsRow.append(newMatch);
- const list=make('div','','vc-season-list');body.append(heading,headline,actionsRow,notice,list);
+ const list=make('div','','vc-season-list');
+ // DV4 §2.3 (pp. 8–10): active season, New Season and Organise Season.
+ const seasons=createSeasonStore(()=>win.localStorage),teamKey=()=>{try{return String(bridge()?.getTeamId?.()||'');}catch{return '';}};
+ const seasonSelect=make('select','','vc-season-select');seasonSelect.id='vc21310-season';seasonSelect.setAttribute('aria-label','Temporada activa');
+ seasonSelect.addEventListener('change',()=>{const st=seasons.read(teamKey());seasons.save(teamKey(),activateSeason(st,seasonSelect.value).state);render();});
+ const seasonLabel=make('label','Temporada activa ','vc-season-active');seasonLabel.append(seasonSelect);
+ actionsRow.append(seasonLabel,btn('Nueva temporada',()=>organise(true),'vc-season-newseason'),btn('Organizar temporadas',()=>organise(false),'vc-season-organise'),btn('Equipos',()=>openTeamDatabase(win),'vc-season-teams'));
+ win.VC_SEASONS_21310=Object.freeze({active:()=>seasons.read(teamKey()).active});
+ function organise(startNew){
+  const box=make('dialog','','vc-season-dialog vc-season-organiser');box.id='vc21310-organise';
+  const h=make('header','','vc-season-title');h.append(make('span','Organizar temporadas'));
+  const inner=make('div','','vc-season-body'),msg=make('p','','vc-season-notice');msg.setAttribute('role','status');
+  const nameIn=make('input');nameIn.id='vc21310-new-name';nameIn.placeholder='2027/28';nameIn.setAttribute('aria-label','Nombre de la nueva temporada');
+  const act=make('input');act.type='checkbox';act.id='vc21310-new-active';const actL=make('label',' Activarla');actL.prepend(act);
+  const create=btn('Crear',()=>{const r=createSeason(seasons.read(teamKey()),nameIn.value,{activate:act.checked});if(r.error){msg.textContent=r.error;return;}seasons.save(teamKey(),r.state);nameIn.value='';msg.textContent='Temporada creada.';draw();render();});
+  const form=make('div','','vc-season-row');form.append(make('b','Nueva temporada: '),nameIn,actL,create);
+  const tableBox=make('div');
+  function draw(){
+   const st=seasons.read(teamKey()),rows=seasonRows(st,bridge()?.getMatches?.()||[]);
+   const t=make('table'),hr=make('tr');for(const x of ['','Temporada','Scoutings',''])hr.append(make('th',x));t.append(hr);
+   for(const r of rows){const tr=make('tr');if(r.active)tr.className='is-active';
+    const cell=make('td');
+    cell.append(btn('Activar',()=>{seasons.save(teamKey(),activateSeason(seasons.read(teamKey()),r.name).state);draw();render();}),
+     btn('Renombrar',()=>{const to=win.prompt('Nuevo nombre de la temporada',r.name);if(to==null)return;const x=renameSeason(seasons.read(teamKey()),r.name,to,r.matches);if(x.error){msg.textContent=x.error;return;}seasons.save(teamKey(),x.state);draw();render();}),
+     btn('Eliminar',()=>{if(!win.confirm(`¿Eliminar la temporada ${r.name}?`))return;const x=deleteSeason(seasons.read(teamKey()),r.name,r.matches);if(x.error){msg.textContent=x.error;return;}seasons.save(teamKey(),x.state);draw();render();}));
+    tr.append(make('td',r.active?'●':''),make('td',r.name),make('td',String(r.matches)),cell);t.append(tr);}
+   tableBox.replaceChildren(t);
+  }
+  const foot2=make('footer','','vc-season-foot');foot2.append(btn('Cerrar',()=>box.close(),'vc-season-close'));
+  const style=make('style');style.textContent='#vc21310-organise{width:min(620px,94vw);padding:0;border:1px solid #777;border-radius:2px;background:#a7a9ac;color:#22272c;font:13px Arial,sans-serif;box-shadow:0 8px 26px #0007}#vc21310-organise::backdrop{background:#17202a58}#vc21310-organise .vc-season-title{height:30px;display:flex;align-items:center;justify-content:center;background:#131b25;color:#fff;font-weight:700}#vc21310-organise .vc-season-body{padding:14px 16px;background:linear-gradient(#a6a8ac,#c3c4c6)}#vc21310-organise .vc-season-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}#vc21310-organise input:not([type]){font:13px Arial,sans-serif;padding:4px 6px;border:1px solid #777;width:130px}#vc21310-organise button{font:600 12px Arial,sans-serif;border:1px solid #fff;border-radius:0;background:#6c7177;color:#fff;min-height:24px;padding:3px 11px;cursor:pointer;box-shadow:inset 0 0 0 1px #999;margin-left:4px}#vc21310-organise table{width:100%;border-collapse:collapse;background:#f4f4f4;border:1px solid #8a9099;font-size:12px;margin-top:10px}#vc21310-organise th{background:#6c7177;color:#fff;text-align:left;font-weight:600;padding:4px 6px}#vc21310-organise td{padding:3px 6px;border-top:1px solid #d4d6d9}#vc21310-organise td:last-child{text-align:right;white-space:nowrap}#vc21310-organise tr.is-active td{background:#fff3c4;font-weight:700}#vc21310-organise .vc-season-notice{min-height:16px;margin:8px 0 0;font-weight:700;color:#14532d}#vc21310-organise .vc-season-foot{display:flex;justify-content:flex-end;padding:10px 16px;border-top:1px solid #8a9099;background:#c3c4c6}';
+  inner.append(form,msg,tableBox);box.append(style,h,inner,foot2);d.body.append(box);box.addEventListener('keydown',e=>e.stopPropagation());box.addEventListener('close',()=>box.remove());
+  draw();box.showModal();if(startNew){act.checked=true;nameIn.focus();}
+ }
+ body.append(heading,headline,actionsRow,notice,list);
  const closeFoot=btn('Cerrar',()=>dialog.close(),'vc-season-close');foot.append(closeFoot);
  dialog.append(head,body,foot);d.body.append(dialog);
  // Keep scouting shortcuts away from the list while it is open.
@@ -72,6 +107,10 @@ export function createSeasonWindow(win,{onOpened}={}){
  function render(message=''){
   const b=bridge();let matches=[],activeId=null,team='';
   try{matches=b?.getMatches?.()||[];activeId=b?.getActive?.()?.id??null;team=b?.teamName?.()||'';}catch{}
+  const st=seasons.read(teamKey()),rows=seasonRows(st,matches);
+  seasonSelect.replaceChildren(...rows.map(r=>{const o=make('option',`${r.name} (${r.matches})`);o.value=r.name;return o;}));seasonSelect.value=st.active;
+  title.textContent='My Season · '+st.active;
+  matches=matches.filter(m=>seasonOfMatch(m)===st.active||(activeId!=null&&String(m?.id)===String(activeId)));
   const groups=seasonMatchGroups(matches,activeId),total=groups.started.length+groups.finished.length;
   headline.textContent=[team||'Equipo activo',total===1?'1 scouting':`${total} scoutings`].join(' · ');
   notice.textContent=message;

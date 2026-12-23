@@ -14,5 +14,9 @@
  {
   "active": "m.resultComplete=Math.max(sets.us,sets.opponent)>=(globalThis.VC_SCOUT_SETS_TO_WIN_21300?.()||3);if(m.resultComplete&&!m.resultCompleteAt)",
   "original": "m.resultComplete=sets.us>=3||sets.opponent>=3;if(m.resultComplete&&!m.resultCompleteAt)"
+ },
+ {
+  "active": "  rivalTeams:()=>scoutClone(scoutV6100Profiles()),\n  saveRivalTeams:l=>{const t=scoutV6100Team();t.scoutRivalProfilesV6100=scoutV6100NormalizeOpponentProfiles(l);scoutV6100PersistTeam();return scoutClone(t.scoutRivalProfilesV6100)},\n",
+  "original": "  rivalTeams:()=>scoutClone(scoutV6100Profiles()),\n"
  }
 ]
