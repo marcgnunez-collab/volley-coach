@@ -297,6 +297,7 @@ export function installUnifiedStudio(win){
    const identity=JSON.stringify([bridge?.getTeamId?.(),snap.id]);
    if(identity!==courtMatch){inverted=false;horizontal=false;courtMatch=identity;}
    const flip=inverted!==(Number(snap.set)%2===0),start=historical?{ready:true,reason:''}:matchStartGate(m,bridge?.getCurrentSet?.(m));
+   court.dataset.vcLeft=flip?'opponent':'ours'; // DV4 p. 33: «lft/rgt» keys follow the court on screen.
    const priorReason=drawer.dataset.vcStartReason;
    drawer.toggleAttribute('data-vc-start-pending',!start.ready);drawer.dataset.vcStartReason=start.reason||'';
    const draft=$('v113-video-code');if(draft)draft.setAttribute('aria-disabled',String(!start.ready));
