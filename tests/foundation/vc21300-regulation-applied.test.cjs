@@ -40,3 +40,10 @@ test('closing the scouting offers to review errors first, and Supr deletes from 
  const list=fs.readFileSync('216-vc20241-data-volley-layout-refinement.js','utf8');
  assert.match(list,/\['delete','Eliminar en editor','Supr'/);assert.match(list,/e\.key==='Delete'/);
 });
+test('practice: training opponent in the team database and Alt+F focuses the court',async()=>{
+ const sheets=fs.readFileSync('src/features/scouting/workspace/match-sheets.mjs','utf8');
+ assert.match(sheets,/'Entrenamiento \(Practice\)'/);
+ const {PRESET_SHORTCUTS,remapDefaults,validateRemap}=await import('../../src/features/scouting/engine/keyboard-remap.mjs');
+ assert.ok(PRESET_SHORTCUTS.some(([k])=>k==='Alt+F'));
+ const t=remapDefaults();t.rows.push({kind:'command',value:'endLeft',key:{code:'KeyF',alt:true}});assert.match(validateRemap(t).error,/atajo fijo/);
+});
