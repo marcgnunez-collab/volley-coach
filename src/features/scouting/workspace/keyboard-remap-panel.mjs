@@ -77,6 +77,7 @@ export function installKeyboardRemap(win,{syncKey=()=> 'F12',notice=msg=>win.ale
   const target=e.target,isCode=CODE_INPUTS.includes(target?.id);
   const editable=!isCode&&!!target?.closest?.('input,textarea,select,[contenteditable=""],[contenteditable=true]');
   if(editable||(!isCode&&modalOpen()))return;
+  if(e.altKey&&!e.ctrlKey&&!e.shiftKey&&e.code==='KeyF'){const court=$('vc2171-dual-court');if(court){if(!court.hasAttribute('tabindex'))court.tabIndex=-1;court.focus();e.preventDefault();e.stopImmediatePropagation();}return;}
   const preset=presetFor(e,!isCode||!target.value);
   if(preset){if(runPreset(preset)){e.preventDefault();e.stopImmediatePropagation();}return;}
   const row=findRow(table,e);if(!row)return;

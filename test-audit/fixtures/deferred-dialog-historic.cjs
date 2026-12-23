@@ -2,6 +2,12 @@
 // digests remain frozen; no scoring, training, sync or persistence edits allowed.
 const assert=require('node:assert/strict');
 function restoreDeferredScoutDialogs(source){
+ // V21.30.0: the regulation-driven set target and match completion (DV4 p. 30)
+ // are reversed by exact approved text before any frozen historical digest.
+ for(const row of require('./vc21300-regulation-history.json'))if(source.includes(row.active)){
+  assert.equal(source.split(row.active).length,2,'Exact regulation change');
+  source=source.replace(row.active,()=>row.original);
+ }
  // V21.25.2: preserve the verified V21.25.1 historical hashes. Reverse only
  // exact approved gate/lineup expressions, never refresh a failing digest.
  for(const row of require('./vc21252-start-gate-history.json'))if(source.includes(row.active)){

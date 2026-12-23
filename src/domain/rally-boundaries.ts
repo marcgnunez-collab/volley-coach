@@ -5,10 +5,16 @@ import {asList,asRecord,asScore,isTeam,type Team} from './model';
 
 export interface SetBoundary{
  readonly state:'projected'|'unknown';
- readonly target:15|25|null;
+ readonly target:number|null;
  readonly setFinished:boolean|null;
  readonly matchFinished:boolean|null;
  readonly setWinner:Team|null;
+}
+// DV4 p. 30: same regulation source as the native writer (nativeSetTarget).
+function regulation():{sets:number;points:number;decider:number}{
+ const ok=(v:unknown)=>Number.isInteger(v)&&(v as number)>=1&&(v as number)<=99;
+ try{const r=(globalThis as any).VC_SCOUT_REGULATION_21300?.();if(r&&ok(r.sets)&&r.sets%2===1&&ok(r.points)&&ok(r.decider))return {sets:r.sets,points:r.points,decider:r.decider};}catch{}
+ return {sets:5,points:25,decider:15};
 }
 const unknownSet=():Readonly<SetBoundary>=>Object.freeze({state:'unknown',target:null,setFinished:null,matchFinished:null,setWinner:null});
 
@@ -17,10 +23,11 @@ export function projectSetBoundary(matchInput:unknown,scoreInput:unknown):Readon
  const match=asRecord(matchInput),score=asScore(scoreInput);
  if(!match||!score)return unknownSet();
  const number=Number(match.currentSet);
- if(!Number.isInteger(number)||number<1||number>5)return unknownSet();
+ const rule=regulation();
+ if(!Number.isInteger(number)||number<1||number>rule.sets)return unknownSet();
  const current=asList(match.sets).map(asRecord).find(set=>set&&Number(set.number)===number);
  if(!current)return unknownSet();
- const target:15|25=number===5?15:25;
+ const target=number===rule.sets?rule.decider:rule.points;
  const setFinished=(score.us>=target||score.opponent>=target)&&Math.abs(score.us-score.opponent)>=2;
  if(!setFinished)return Object.freeze({state:'projected',target,setFinished:false,matchFinished:false,setWinner:null});
  const setWinner:Team=score.us>score.opponent?'ours':'opponent';
@@ -31,7 +38,7 @@ export function projectSetBoundary(matchInput:unknown,scoreInput:unknown):Readon
   if(!isTeam(set.winner))return unknownSet();
   if(set.winner===setWinner)previousWins++;
  }
- return Object.freeze({state:'projected',target,setFinished:true,matchFinished:previousWins+1>=3,setWinner});
+ return Object.freeze({state:'projected',target,setFinished:true,matchFinished:previousWins+1>=Math.ceil(rule.sets/2),setWinner});
 }
 
 export type SnapshotCoverage='captured'|'native-fallback'|'missing';

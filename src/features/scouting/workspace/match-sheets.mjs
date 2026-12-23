@@ -61,7 +61,8 @@ export function installMatchSheets(win){
   const names=ours?[bridge().teamName()]:[...new Set([...(bridge().getMatches()||[]).map(m=>m.opponent),
    ...(bridge().getPlannedMatches?.()||[]).map(m=>m.opponent),...(bridge().rivalTeams?.()||[]).map(t=>t.name)].filter(Boolean))];
   db.append(make('h2',ours?'Equipo activo':'Base de equipos'));
-  for(const name of names)db.append(button(name,()=>{(ours?get(own,'home'):$('v119-new-opponent')).value=name;db.close();}));
+  if(!ours)db.append(button('Entrenamiento (Practice)',()=>{$('v119-new-opponent').value='Entrenamiento';const kind=get(info,'kind');if(kind){kind.value='Entrenamiento';kind.dispatchEvent(new win.Event('change',{bubbles:true}));}db.close();})); // DV4 p. 76 «Practice»
+   for(const name of names)db.append(button(name,()=>{(ours?get(own,'home'):$('v119-new-opponent')).value=name;db.close();}));
   if(!names.length)db.append(make('p','Puedes introducir el nombre del rival directamente en la ficha.'));
   db.append(button('Cerrar',()=>db.close()));db.onclose=()=>db.remove();d.body.append(db);db.showModal();
  }
@@ -117,7 +118,7 @@ export function installMatchSheets(win){
   editing=m;owner=bridge().getTeamId();signature=m?guard(m):'';activeAtOpen=bridge().getActive()?.id??null;
   editColors.hidden=!m;
   const auto=results(m);
-  fill(grid,{kind:'Liga',rules:'Indoor Rally point',season:seasonLabel(),...m?.scoutSheet,home:bridge().teamName()});
+  fill(grid,{kind:'Liga',rules:'Indoor Rally point',season:win.VC_SEASONS_21310?.active?.()||seasonLabel(),...m?.scoutSheet,home:bridge().teamName()});
   auto();comments.hidden=true;linked.hidden=!!m;
   if(m){$('v119-new-opponent').value=m.opponent;$('v119-new-date').value=m.date||'';$('v119-new-competition').value=m.competition||'';}
   colors.reset(m?.scoutSheet);

@@ -488,6 +488,7 @@ window.VC_SCOUT_VIDEO_BRIDGE={
   elapsedMs:(m=scoutActive())=>scoutElapsed(m),
   // §4.3. Explicit database action. Omitted players remain in their club.
   rivalTeams:()=>scoutClone(scoutV6100Profiles()),
+  saveRivalTeams:l=>{const t=scoutV6100Team();t.scoutRivalProfilesV6100=scoutV6100NormalizeOpponentProfiles(l);scoutV6100PersistTeam();return scoutClone(t.scoutRivalProfilesV6100)},
   syncRoster:(side,rows)=>{
     const m=scoutActive();
     if(!m||m.dvImport||m.status!=='live'||m.sets.some(s=>s.rallies?.length)||m.liveRally?.actions?.length||

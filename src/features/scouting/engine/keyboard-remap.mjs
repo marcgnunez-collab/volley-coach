@@ -33,9 +33,10 @@ export const PRESET_SHORTCUTS=Object.freeze([
  ['Ctrl+R','Buscar en la lista de códigos'],
  ['Ctrl+Espacio','Menú de extensiones del código'],
  ['Alt+1 … Alt+8','Macros'],
- ['F12','Alineación de código con el vídeo (tecla de Sincronizar)']
+ ['F12','Alineación de código con el vídeo (tecla de Sincronizar)'],
+ ['Alt+F','Llevar el foco a la pista (entrenamiento, p. 76)']
 ]);
-const RESERVED=new Set(['ctrl+KeyA','ctrl+KeyT','ctrl+alt+KeyT','ctrl+KeyP','ctrl+KeyU','ctrl+KeyV','ctrl+KeyR','ctrl+Space',...[1,2,3,4,5,6,7,8].map(n=>'alt+Digit'+n)]);
+const RESERVED=new Set(['ctrl+KeyA','ctrl+KeyT','ctrl+alt+KeyT','ctrl+KeyP','ctrl+KeyU','ctrl+KeyV','ctrl+KeyR','ctrl+Space',...[1,2,3,4,5,6,7,8].map(n=>'alt+Digit'+n),'alt+KeyF']);
 const NAVIGATION=new Set(['Enter','NumpadEnter','Tab','Escape','Backspace','Delete','Insert','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End','PageUp','PageDown']);
 export function keyId(k){return [k.ctrl&&'ctrl',k.alt&&'alt',k.shift&&'shift',k.code].filter(Boolean).join('+');}
 export function keyLabel(k){

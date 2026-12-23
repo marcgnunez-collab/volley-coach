@@ -2,6 +2,7 @@ import {optionsDialog,dvOptionTabs} from './scouting-options.mjs';
 import {installAlignment} from '../../video/runtime/code-alignment.mjs';
 import {installQuickExtensions} from './quick-extensions.mjs';
 import {installKeyboardRemap} from './keyboard-remap-panel.mjs';
+import {openTeamDatabase} from './team-database-panel.mjs';
 import {openCodeSyntax} from './code-syntax-panel.mjs';
 import {registerSequence} from '../engine/scout-sequence.mjs';
 import {installMatchSheets} from './match-sheets.mjs';
@@ -172,6 +173,7 @@ export function installProConsole(win){
   tools.append(button('Extensiones del código (Ctrl+Espacio)',()=>{if(!sameContext())return;d.close();extensions(target);}));
   tools.append(button('Sintaxis del código',()=>{if(!sameContext())return;d.close();openCodeSyntax(win,{target});}));
   tools.append(button('Reasignación del teclado',()=>{if(!sameContext())return;d.close();keyboardRemap.open();}));
+  tools.append(button('Base de equipos',()=>{if(!sameContext())return;d.close();openTeamDatabase(win);}));
   tools.append(button('Reconstruir alineación por sacadores',()=>{if(!sameContext())return;d.close();openAutomaticLineup(win,{dialog,el,button,field});}));
   for(const [caption,action] of [['Teclado y mandos DV','keyboard'],['Macros','macros'],['Perfiles tácticos · combinaciones y llamadas','profiles'],['Verificación de rallies','verify'],['Sincronización de vídeo','videosync'],['Preparación del partido','setup'],['Descargar copia JSON','backup']])({verify,videosync:ui.alignment,backup}[action]||tools).append(button(caption,()=>{if(!sameContext()){storeStatus.textContent='El contexto ha cambiado.';return;}d.close();if(!win.VC_PRO_SCOUTING_WORKSPACE_2023?.runAction?.(action))notice('Herramienta no disponible en este contexto.');}));
   for(const [caption,command] of [['Combinaciones de ataque','catalog-open'],['Llamadas del colocador','call-open']])tools.append(button(caption,()=>{if(!sameContext()){storeStatus.textContent='El contexto ha cambiado.';return;}d.close();const api=win.VC_PRO_SCOUTING_WORKSPACE_2023;const ready=api?.ensureHome?.();const target=$('vc2021-dock')?.querySelector(`[data-vc2021-command="${command}"]`);if(!ready||!target||target.disabled){notice('Editor táctico no disponible en este contexto.');return;}target.click();}));
@@ -211,6 +213,7 @@ export function installProConsole(win){
  }
  doc.addEventListener('vc:matchstatechange',()=>{win.clearTimeout(autoVerifyTimer);autoVerifyTimer=win.setTimeout(automaticVerification,150);});
  function mount(){
+  guardSubstitutionLimit();guardCloseScouting();
   mountSmartTime(win,syncPreferences);
   add(doc.querySelector('#vc52-presence-bar .vc52-scout-actions'),'vc217-dvw','Importar DVW',openImport);
   add(doc.querySelector('#v800-empty > div'),'vc217-dvw-empty','Importar DVW',openImport);
@@ -230,6 +233,36 @@ export function installProConsole(win){
  installQuickExtensions(win,extensions);
  const keyboardRemap=installKeyboardRemap(win,{syncKey:()=>syncPreferences()?.key||'F12',notice});
  const syncPreferences=()=>settingsStore.read(teamId()).profile.sync;
+ // DV4 p. 30 «Regulation» (indoor): read by the native set/match closure and the substitution form.
+ const indoorRegulation=()=>{const t=teamId();if(!t)return null;const r=settingsStore.read(t);return r.error?null:r.profile.regulation?.indoor||null;};
+ win.VC_SCOUT_REGULATION_21300=indoorRegulation;
+ win.VC_SCOUT_SET_TARGET_21300=n=>{const r=indoorRegulation();return r?(Number(n)===r.sets?r.decider:r.points):null;};
+ win.VC_SCOUT_SETS_TO_WIN_21300=()=>{const r=indoorRegulation();return r?Math.ceil(r.sets/2):null;};
+ function guardSubstitutionLimit(){
+  const save=win.v120SaveChange;if(typeof save!=='function'||save.vc21300)return;
+  const guarded=function(...args){
+   const m=match(),rule=indoorRegulation(),team=$('v120-change-team')?.value;
+   if(m&&rule&&['ours','opponent'].includes(team)){
+    const set=Number(m.currentSet),done=(Array.isArray(m.events)?m.events:[]).filter(e=>e?.type==='substitution'&&e.team===team&&Number(e.setNumber)===set).length;
+    if(done>=rule.substitutions&&!win.confirm(`${team==='ours'?'Tu equipo':'El rival'} ya ha hecho ${done} sustituciones en este set y el reglamento permite ${rule.substitutions}. ¿Registrar el cambio igualmente?`))return;
+   }
+   return save.apply(this,args);
+  };
+  guarded.vc21300=true;win.v120SaveChange=guarded;
+ }
+ // DV4 p. 76 «Close Scouting»: before closing, the program checks the codes and offers the first error.
+ function guardCloseScouting(){
+  const exit=win.scoutV6102SaveAndExit;if(typeof exit!=='function'||exit.vc21300)return;
+  const guarded=function(...args){
+   const m=match(),api=win.VC_PRO_SCOUTING_WORKSPACE_2023;
+   if(m&&typeof api?.rallyAudit==='function'){
+    const report=api.rallyAudit(m,'partial',win.VC_COMPOUND_PROFILE_2174?.verification?.(m)||null);
+    if(report.errors>0&&win.confirm(`La verificación ha encontrado ${report.errors} ${report.errors===1?'error':'errores'} en los códigos. ¿Quieres revisarlos antes de cerrar?`)){api.runAction?.('verify');return false;}
+   }
+   return exit.apply(this,args);
+  };
+  guarded.vc21300=true;win.scoutV6102SaveAndExit=guarded;
+ }
  installAlignment(win,syncPreferences);
  installAutomaticServe(win,settingsStore);
  installSubstitutionSuggestions(win,settingsStore);
