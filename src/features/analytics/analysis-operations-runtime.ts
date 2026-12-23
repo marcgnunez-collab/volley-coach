@@ -34,6 +34,7 @@ export interface AnalysisOperationsBridge{
  readonly lastHits:typeof lastHits;
  readonly actionDetails:typeof actionDetails;
  readonly referenceIndex:(contacts:readonly NormalizedContact[],skill:FormulaSkill)=>string;
+ readonly referenceFlags:()=>{readonly hideIndex:boolean;readonly hideEfficiency:boolean};
  readonly diagnostics:()=>Readonly<AnalysisOperationDiagnostics>;
 }
 export type AnalysisOperationsWindow=Window&{
@@ -83,9 +84,11 @@ export function installAnalysisOperationsBridge(win:AnalysisOperationsWindow):Re
   coverage:(data:NormalizedAnalysis)=>measure('coverage',()=>inspectAnalysisCoverage(data)),
   reconcile:(data:Pick<NormalizedAnalysis,'rallies'>,previous:unknown,teamId:unknown)=>
    measure('reconcile',()=>reconcileAnalysisPoints(data,previous,teamId)),
-  reference:(contacts:readonly NormalizedContact[],skill:DVSkill,rule?:DVRule)=>summarizeDVReference(contacts,skill,rule),
+  // Without an explicit rule, every view uses the team's active efficiency table (handbook values by default).
+  reference:(contacts:readonly NormalizedContact[],skill:DVSkill,rule?:DVRule)=>summarizeDVReference(contacts,skill,rule??(skill==='C'?undefined:indexProfile().rules[skill].efficiency)),
   lastHits:(...[model,contacts,match,team,formulas]:Parameters<typeof lastHits>)=>lastHits(model,contacts,match,team,formulas??indexProfile()),
   actionDetails,
+  referenceFlags:()=>{const p=indexProfile();return Object.freeze({hideIndex:p.hideIndex,hideEfficiency:p.hideEfficiency});},
   referenceIndex:(contacts:readonly NormalizedContact[],skill:FormulaSkill)=>{const p=indexProfile();return formatFormulaIndex(evaluateFormulaProfile(contacts,skill,p).index,p.format);},
   diagnostics:()=>Object.freeze({readOnly:true as const,operations,filters,evaluations,points,
    coverage,reconciliations,failures,slowOperations,lastMs,

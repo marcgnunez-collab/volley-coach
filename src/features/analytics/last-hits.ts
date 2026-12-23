@@ -39,5 +39,6 @@ export function lastHits(model:NormalizedAnalysis,contacts:readonly NormalizedCo
  const cells=(b:Bucket)=>LAST_HIT_SKILLS.map(skill=>{const rows=b[skill],stats=evaluateFormulaProfile(rows,skill,profile);return {skill,total:stats.recorded,rated:stats.rated,index:formatFormulaIndex(stats.index,profile.format),efficiency:stats.efficiencyPct,hits:rows.slice(-4).map(c=>({key:c.key,rallyKey:c.rallyKey,set:c.set,rally:c.rallyIndex,evaluation:c.evaluation,code:c.code}))};});
  const labels=new Map<string,number>();for(const {who} of players.values())labels.set(label(who),(labels.get(label(who))??0)+1);
  const rows=[...players.values()].sort((a,b)=>(a.who.number===null?Infinity:Number(a.who.number))-(b.who.number===null?Infinity:Number(b.who.number))||label(a.who).localeCompare(label(b.who),'es',{numeric:true})||a.who.key.localeCompare(b.who.key)).map(({who,skills})=>({key:who.key,label:label(who)+(labels.get(label(who))!>1?' ['+who.key+']':''),cells:cells(skills)}));
- return {team:cells(total),rows,unidentified};
+ // DV4 §2.3.4.2/2.3.4.4: the profile can hide the index or the efficiency in analyses.
+ return {team:cells(total),rows,unidentified,hideIndex:profile.hideIndex,hideEfficiency:profile.hideEfficiency};
 }

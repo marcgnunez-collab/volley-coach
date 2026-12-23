@@ -29,3 +29,13 @@ export function createCompoundProfiles(){
   resolve(team,related,grade){if(!Object.hasOwn(compoundDefaults(),related)||!compoundGrades.includes(grade))return null;return (profiles.get(team)||compoundDefaults())[related][grade];}
  });
 }
+// DV4 §2.3.4.3 (p. 16) shows the same correlations from the first contact:
+// one row per attack/serve grade and the related grades that imply it.
+export const compoundPairs=Object.freeze([['B','A','Ataque','Bloqueo'],['D','A','Ataque','Defensa'],['R','S','Saque','Recepción']]);
+export const firstGradeOrder=Object.freeze(['=','/','-','!','+','#']);
+export function compoundByFirstGrade(profile){
+ const clean=validateCompoundProfile(profile);if(!clean)return null;
+ const out={};
+ for(const [related] of compoundPairs){out[related]={};for(const first of firstGradeOrder)out[related][first]=firstGradeOrder.filter(g=>clean[related][g]===first).join('');}
+ return out;
+}
