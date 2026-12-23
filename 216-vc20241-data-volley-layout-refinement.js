@@ -393,6 +393,19 @@
  function mountReviewQueue(){
   const host=byId('vc-review-pro-bar');if(!host)return false;if(reviewUi&&host.contains(reviewUi.panel))return true;
   const d=doc(),make=(tag,copy)=>{const e=d.createElement(tag);e.textContent=copy;return e;},panel=make('div','');panel.id='vc2177-review-sequence';panel.setAttribute('role','group');panel.setAttribute('aria-label','Secuencia de contactos de scouting');
+  panel.alignmentTarget=()=>{
+   const q=reviewQueue,m=root?.VC_SCOUT_VIDEO_BRIDGE?.getActive?.(),ref=q?.refs[q.index];
+   if(!ref||reviewSource(m)?.token!==q.token||!reviewRef(m,ref))return null;
+   const updatedAt=m.updatedAt;
+   return {...ref,saved:advance=>{
+    if(reviewQueue!==q||q.refs[q.index]!==ref||reviewSource({...m,updatedAt})?.token!==q.token)return;
+    const source=reviewSource(m),a=m.sets[ref.si]?.rallies[ref.ri]?.actions[ref.ai];
+    const fresh={...ref,fingerprint:JSON.stringify(a)};
+    if(!source||!reviewRef(m,fresh))return;
+    q.refs[q.index]=fresh;q.token=source.token;
+    if(!advance||!reviewStep(1))updateReviewQueue();
+   }};
+  };
   const button=(copy,fn)=>{const b=make('button',copy);b.type='button';b.addEventListener('click',fn);return b;};
   const status=make('span','');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
   const select=(name,def)=>{const label=make('label',name+' '),s=make('select','');s.setAttribute('aria-label',name);for(const n of [0,2,5,8,10,15,20,30]){const o=make('option',n+' s');o.value=String(n);s.append(o);}s.value=String(def);label.append(s);panel.append(label);return s;};

@@ -192,6 +192,8 @@
  "vc21274-active-formulas.test.cjs",
  "vc21275-dv4-catalog-tables.test.cjs",
  "vc21276-formula-visibility.test.cjs",
+ "vc21277-scouting-options.test.cjs",
+ "vc21278-dv-option-tabs.test.cjs",
  "vc21221-video-sync.test.cjs",
  "vc21222-tactical-profiles.test.cjs",
  "vc21224-studio-audit.test.cjs",

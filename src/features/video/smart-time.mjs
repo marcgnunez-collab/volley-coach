@@ -25,7 +25,13 @@ export function estimateSmartTime(actions,anchor,duration,p=SMART_TIME_DEFAULTS)
    if(pendingSet!==null&&(pendingSet!==i-1||actions[pendingSet].team!==a.team))return fail('Colocación no asociable al ataque siguiente.');
    if(hit.skill==='S'&&a.team===hit.team)return fail('Primer ataque del equipo sacador: secuencia incompleta.');
    r.time=rounded(rows[lastHit].time+(hit.skill==='S'?p.serveAttack:p.attackGap));
-   if(pendingSet!==null){rows[pendingSet].time=rounded(r.time-p.setLead);pendingSet=null;}
+   if(pendingSet!==null){
+    const prior=rows[pendingSet-1];
+    const custom=p.setGap!==undefined&&['R','D'].includes(prior.skill);
+    if(custom&&(!finite(p.setGap)||p.setGap<0))return fail('Intervalo de colocación inválido.');
+    rows[pendingSet].time=rounded(custom?prior.time+p.setGap:r.time-p.setLead);
+    pendingSet=null;
+   }
    lastHit=i;
   }else if(a.skill==='B'||a.skill==='D'){
    if(pendingSet!==null||!['A','F'].includes(hit.skill)||a.team===hit.team||!['A','F','B'].includes(prev.skill))return fail('Bloqueo o defensa sin ataque contrario identificable.');
