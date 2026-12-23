@@ -14,7 +14,23 @@ export const regulationDefaults=()=>({
  beach:{court:2,roster:2,sets:3,points:21,decider:15}
 });
 export const syncDefaults=()=>({key:'F12',advance:true,enabled:true,serveAttack:3,attackGap:3.2,endGap:3,custom:false,setGap:0});
-export const settingsDefaults=()=>({schema:SETTINGS_SCHEMA,draft:defaults(),compound:compoundDefaults(),automaticServe:'off',automaticSet:false,automaticSubstitution:false,normalization:normalizationDefaults(),pointEffects:pointEffectsDefaults(),regulation:regulationDefaults(),sync:syncDefaults()});
+// DV4 §2.5.3 (p. 29) and §2.5.7 (p. 32): defaults as shown in the handbook windows.
+export const advancedDefaults=()=>({autoLineup:false,lineupMode:'ask',extensions:true,extensionKey:'ctrlspace',extensionOther:'F2'});
+export const verificationDefaults=()=>({point:true,receptionSlash:false,attackZone:false,block:true,score:true,combination:true,liberoServe:false,automatic:true});
+export const settingsDefaults=()=>({schema:SETTINGS_SCHEMA,draft:defaults(),compound:compoundDefaults(),automaticServe:'off',automaticSet:false,automaticSubstitution:false,normalization:normalizationDefaults(),pointEffects:pointEffectsDefaults(),regulation:regulationDefaults(),sync:syncDefaults(),advanced:advancedDefaults(),verification:verificationDefaults()});
+export function validateAdvanced(value=advancedDefaults()){
+ const clean=advancedDefaults();
+ if(!value||typeof value!=='object')return null;
+ for(const key of Object.keys(clean)){const v=value[key];if(typeof v!==typeof clean[key])return null;clean[key]=v;}
+ if(!['ask','manual'].includes(clean.lineupMode)||!['ctrlspace','popup','other'].includes(clean.extensionKey)||!/^F([1-9]|1[012])$/.test(clean.extensionOther))return null;
+ return clean;
+}
+export function validateVerification(value=verificationDefaults()){
+ const clean=verificationDefaults();
+ if(!value||typeof value!=='object')return null;
+ for(const key of Object.keys(clean)){if(typeof value[key]!=='boolean')return null;clean[key]=value[key];}
+ return clean;
+}
 
 export function validateRegulation(value=regulationDefaults()){
  const clean=regulationDefaults();
@@ -52,8 +68,9 @@ export function validateSettings(value){
  // Profiles saved before V21.27.3 have no table: they read as the defaults.
  const pointEffects=validatePointEffects(value.pointEffects);if(!pointEffects)return null;
  const regulation=validateRegulation(value.regulation),sync=validateSync(value.sync);
- if(!regulation||!sync)return null;
- return {schema:SETTINGS_SCHEMA,draft:{skill:value.draft.skill,bySkill},compound,automaticServe,automaticSet,automaticSubstitution,normalization,pointEffects,regulation,sync};
+ const advanced=validateAdvanced(value.advanced),verification=validateVerification(value.verification);
+ if(!regulation||!sync||!advanced||!verification)return null;
+ return {schema:SETTINGS_SCHEMA,draft:{skill:value.draft.skill,bySkill},compound,automaticServe,automaticSet,automaticSubstitution,normalization,pointEffects,regulation,sync,advanced,verification};
 }
 export function settingsKey(team){
  if(typeof team!=='string'||!team.trim()||team.length>200||team==='equipo')return null;

@@ -1,5 +1,7 @@
 import {regulationDefaults,validateRegulation,validateSync} from '../engine/scouting-settings.mjs';
 
+import {dvOptionTabs} from './scouting-options-dv.mjs';
+export {dvOptionTabs};
 const titles=['Scouting predeterminado','Scouting general','Scouting avanzado','Reglamento','Seguridad del scouting','Sincronizar','Verificación de datos','Tablas'];
 const css=`
 #vc217-code-dialog {
@@ -142,5 +144,5 @@ export function optionsDialog(d,el,button,profile,dirty){
   return {regulation,sync};
  }
  load(profile);
- return {panels,group,columns,activate,load,collect,alignment};
+ return {panels,group,columns,activate,load,collect,alignment,inputs};
 }

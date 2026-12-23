@@ -1,4 +1,4 @@
-import {optionsDialog} from './scouting-options.mjs';
+import {optionsDialog,dvOptionTabs} from './scouting-options.mjs';
 import {installAlignment} from '../../video/runtime/code-alignment.mjs';
 import {installQuickExtensions} from './quick-extensions.mjs';
 import {registerSequence} from '../engine/scout-sequence.mjs';
@@ -36,7 +36,7 @@ export function installProConsole(win){
     return saved.error?{error:saved.error}:normalizeConfiguredDraft(token,saved.profile.draft,saved.profile.normalization,shorthandActive());
    }
   }),
-  resolve:(m,related,grade)=>{if(m!==match()||!teamId())return undefined;const saved=settingsStore.read(teamId());return saved.error?null:saved.profile.compound[related]?.[grade];},prepareSet:(raw,m,set,parse,rivalRole)=>{if(m!==match()||!teamId())return null;const saved=settingsStore.read(teamId());return prepareAutomaticSet(raw,m,set,{enabled:!saved.error&&saved.profile.automaticSet,players:win.VC_SCOUT_VIDEO_BRIDGE?.getPlayers?.()||[],parse,rivalRole});},registerSet:registerAutomaticSet,linkedGrades:(m,skill)=>{if(m!==match()||!teamId())return null;const saved=settingsStore.read(teamId());return saved.error?null:linkedGradeMap(saved.profile.compound,skill);},verification:(m)=>{if(m!==match()||!teamId())return verificationRules(null);const saved=settingsStore.read(teamId());return verificationRules(saved.error?null:saved.profile.compound,saved.error?undefined:saved.profile.pointEffects);},preserveServeTypeEdit,linkedTypeProposal,replaceServeType});
+  resolve:(m,related,grade)=>{if(m!==match()||!teamId())return undefined;const saved=settingsStore.read(teamId());return saved.error?null:saved.profile.compound[related]?.[grade];},prepareSet:(raw,m,set,parse,rivalRole)=>{if(m!==match()||!teamId())return null;const saved=settingsStore.read(teamId());return prepareAutomaticSet(raw,m,set,{enabled:!saved.error&&saved.profile.automaticSet,players:win.VC_SCOUT_VIDEO_BRIDGE?.getPlayers?.()||[],parse,rivalRole});},registerSet:registerAutomaticSet,linkedGrades:(m,skill)=>{if(m!==match()||!teamId())return null;const saved=settingsStore.read(teamId());return saved.error?null:linkedGradeMap(saved.profile.compound,skill);},verification:(m)=>{if(m!==match()||!teamId())return verificationRules(null);const saved=settingsStore.read(teamId());const speed=win.VC_SCOUT_SPEED_2021;return verificationRules(saved.error?null:saved.profile.compound,saved.error?undefined:saved.profile.pointEffects,saved.error?undefined:saved.profile.verification,{combinations:side=>{const c=speed?.readCatalog?.(m,side);return c&&!c.error?c.rows:null;},liberos:[m?.libero?.playerId,m?.libero?.secondPlayerId].filter(Boolean)});},preserveServeTypeEdit,linkedTypeProposal,replaceServeType});
  const shorthandActive=()=>shorthandEnabled&&shorthandTeam===teamId();
  const el=(tag,text='',attrs={})=>{const n=doc.createElement(tag);n.textContent=text;for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
  const button=(text,action,cls='ghost')=>{const b=el('button',text,{type:'button',class:cls});b.addEventListener('click',action);return b;};
@@ -86,11 +86,11 @@ export function installProConsole(win){
   const autoSub=el('input','',{id:'vc21714-auto-sub',type:'checkbox'});autoSub.checked=saved.profile.automaticSubstitution;autoSub.addEventListener('change',dirty);
   const serveOrigin=el('input','',{id:'vc21712-serve-origin',type:'checkbox'}),twoHands=el('input','',{id:'vc21712-two-hands',type:'checkbox'});
   const cursor=el('select','',{id:'vc21712-cursor'});for(const [v,t] of [['native','Sin cambiar'],['end','Final del código'],['effect','Antes del efecto']])cursor.append(el('option',t,{value:v}));
-  function readRules(){return {serveOrigin:serveOrigin.checked,twoHands:twoHands.checked,editCursor:cursor.value};}
+  let general=null;
+  function readRules(){return {serveOrigin:serveOrigin.checked,twoHands:twoHands.checked,editCursor:cursor.value,blockInfo:general?.blockInfo()||saved.profile.normalization.blockInfo||'none'};}
   function loadRules(p){serveOrigin.checked=p.serveOrigin;twoHands.checked=p.twoHands;cursor.value=p.editCursor;}
   loadRules(saved.profile.normalization);
   for(const n of [serveOrigin,twoHands,cursor])n.addEventListener('change',()=>{dirty();render();});
-  const rules=el('fieldset');rules.append(el('legend','Normalización y edición'),field('Exigir origen observado en saques simples',serveOrigin),el('p','Cinco zonas válidas: 1, 9, 6, 7, 5. Ejemplo: 7SQ#1. Nunca se rellena una zona sin indicación.'),field('Colocación explícita: dos manos si falta el subtipo',twoHands),field('Cursor al editar un código histórico',cursor),el('p','No modifica códigos compuestos ni contactos guardados.'));
   const skill=select(SKILLS,config.skill);skill.id='vc2175-default-skill';skill.addEventListener('change',()=>{config.skill=skill.value;dirty();render();});
   const ui=optionsDialog(d,el,button,saved.profile,dirty);
   const {panels,group,columns}=ui;
@@ -156,12 +156,12 @@ export function installProConsole(win){
    if(effectsInvalid.size){storeStatus.textContent='Corrige la tabla de efectos de los puntos antes de guardar.';ui.activate(7);pointTable.open=true;return;}
    if((share.checked||saved.shared)&&(win.VC_V962_CLOUD_EFFICIENT?.getAccountId?.()||'')!==dialogAccount){storeStatus.textContent='La cuenta de Nube ha cambiado. Cierra y vuelve a abrir.';return;}
    const extra=ui.collect();if(extra.error){storeStatus.textContent=extra.error;return;}
-   const next=settingsStore.save(currentTeam,{...extra,schema:saved.profile.schema,draft:config,compound:profile,automaticServe:autoServe.value,automaticSet:autoSet.value==='x',automaticSubstitution:autoSub.checked,normalization:readRules(),pointEffects:effects},saved.token,{share:share.checked});
+   const next=settingsStore.save(currentTeam,{...extra,schema:saved.profile.schema,draft:config,compound:profile,automaticServe:autoServe.value,automaticSet:autoSet.value==='x',automaticSubstitution:autoSub.checked,normalization:readRules(),pointEffects:effects,advanced:advanced.read(),verification:verification.read()},saved.token,{share:share.checked});
    if(next.error){storeStatus.textContent=next.error;return;}
    saved=next;share.checked=!!saved.shared;share.disabled=!!saved.shared;shorthandEnabled=fast.checked;shorthandTeam=currentTeam;storeStatus.textContent=saved.shared?(saved.unchanged?'Perfil compartido sin cambios. Consulta Nube para verificar la entrega.':'Perfil compartido guardado localmente · envío pendiente de confirmación en Nube.'):'Preferencias guardadas y aplicadas a este equipo en este dispositivo.';render();d.close();
   }
   const saveButton=button('Aceptar',saveSettings,'primary');saveButton.id='vc2175-save';
-  function loadDraft(fresh){ui.load(fresh);config=structuredClone(fresh.draft);profile=structuredClone(fresh.compound);effects=structuredClone(fresh.pointEffects);drawEffects();autoServe.value=fresh.automaticServe;autoSet.value=fresh.automaticSet?'x':'off';autoSub.checked=fresh.automaticSubstitution;loadRules(fresh.normalization);skill.value=config.skill;for(const s of SKILLS){$('vc2175-type-'+s).value=config.bySkill[s].type;$('vc2175-grade-'+s).value=config.bySkill[s].grade;}drawProfile();dirty();render();}
+  function loadDraft(fresh){ui.load(fresh);advanced.load(fresh);verification.load(fresh);config=structuredClone(fresh.draft);profile=structuredClone(fresh.compound);effects=structuredClone(fresh.pointEffects);drawEffects();autoServe.value=fresh.automaticServe;autoSet.value=fresh.automaticSet?'x':'off';autoSub.checked=fresh.automaticSubstitution;loadRules(fresh.normalization);general.load(fresh);skill.value=config.skill;for(const s of SKILLS){$('vc2175-type-'+s).value=config.bySkill[s].type;$('vc2175-grade-'+s).value=config.bySkill[s].grade;}drawProfile();dirty();render();}
   const reset=button('Restaurar valores originales (borrador)',()=>{if(!sameContext())return;fast.checked=false;loadDraft(settingsDefaults());});
   const transfer=el('details');transfer.append(el('summary','Intercambiar perfil de codificación (JSON)'));
   const portable=el('textarea','',{rows:'5',maxlength:'20000',spellcheck:'false',id:'vc2175-profile-json'});
@@ -173,19 +173,39 @@ export function installProConsole(win){
   for(const [caption,command] of [['Combinaciones de ataque','catalog-open'],['Llamadas del colocador','call-open']])tools.append(button(caption,()=>{if(!sameContext()){storeStatus.textContent='El contexto ha cambiado.';return;}d.close();const api=win.VC_PRO_SCOUTING_WORKSPACE_2023;const ready=api?.ensureHome?.();const target=$('vc2021-dock')?.querySelector(`[data-vc2021-command="${command}"]`);if(!ready||!target||target.disabled){notice('Editor táctico no disponible en este contexto.');return;}target.click();}));
   const defaults=columns(field('Fundamento predeterminado',skill),settings);defaults.classList.add('defaults');
   panels[0].append(group('Valores predeterminados',hint,defaults,el('p','Tipos de balón · H alta · M media · Q rápida · T tensa · U súper · N veloz · O otro. Saque y recepción admiten H, M y Q.')));
-  panels[1].append(columns(rules,group('Automatismos',field('Saque automático tras cerrar rally',autoServe),
-   el('p','Prepara el dorsal confirmado en P1. Completa el código antes de registrar.'),
-   field('Colocación automática (X)',autoSet),el('p','7AH#X genera E# si hay un único colocador, un contacto previo compatible y el colocador no ataca.'),
-   field('Sugerir sustituciones de sets anteriores y regresos',autoSub),el('p','La sugerencia aparece en Cambios / Líbero.'))),fastLabel);
+  // DV4 pp. 28, 29 and 32: frames, option buttons and check boxes as in the handbook windows.
+  const dv=dvOptionTabs({el,group,columns,dirty,profile:saved.profile});d.querySelector('style').append(dv.css);
+  general=dv.general({serveOrigin,twoHands,cursor,autoServe,autoSet,autoSub});
+  general.node.firstElementChild.append(group('Abreviaturas',fastLabel));panels[1].append(general.node,general.hidden);
+  const rebuildLineup=button('Reconstruir alineación ahora',()=>{if(!sameContext())return;d.close();openAutomaticLineup(win,{dialog,el,button,field});});
+  const advanced=dv.advanced({syncKey:ui.inputs.sync.key,rebuild:rebuildLineup});
+  const verification=dv.verification();
+  panels[2].append(advanced.node);
   panels[2].append(columns(tools,group('Perfil de equipo',shareLabel,transfer,reset)));
   panels[4].append(backup);
   backup.insertBefore(el('p','El navegador no puede escribir automáticamente en una memoria USB al cerrar cada rally. Descarga la copia y guárdala en la unidad que elijas.'),backup.lastChild);
-  panels[6].append(verify,group('Vista previa del código',field('Código',raw),result,use));
+  panels[6].append(columns(verification.node,verify),group('Vista previa del código',field('Código',raw),result,use));
   pointTable.open=true;panels[7].append(pointTable,correlation);
   const footer=el('footer');footer.append(storeStatus,saveButton,button('Cancelar',()=>d.close()));d.append(footer);
   render();if(!d.open)d.showModal();ui.activate(0);
  }
  function add(host,id,label,fn){if(!host||$(id))return;const b=button(label,fn);b.id=id;host.append(b);}
+ // DV4 p. 32 «Apply automatic data verification»: after each closed rally the same
+ // checks as VER run on that rally only. A notice offers the review; nothing is edited.
+ let autoVerifyKey='',autoVerifyTimer=0;
+ function automaticVerification(){
+  const m=match(),api=win.VC_PRO_SCOUTING_WORKSPACE_2023;if(!m||!teamId()||typeof api?.rallyAudit!=='function')return;
+  const rules=win.VC_COMPOUND_PROFILE_2174?.verification?.(m);if(!rules?.automatic)return;
+  const sets=Array.isArray(m.sets)?m.sets:[],si=sets.length-1,rallies=Array.isArray(sets[si]?.rallies)?sets[si].rallies:[],ri=rallies.length-1;
+  const key=`${m.id}:${si}:${ri}`;if(ri<0||key===autoVerifyKey)return;
+  const first=!autoVerifyKey;autoVerifyKey=key;if(first)return; // opening a match does not re-check history
+  const issues=api.rallyAudit(m,'partial',rules).issues.filter(x=>x.si===si&&x.ri===ri);
+  let note=$('vc21278-auto-verify');
+  if(!issues.length){note?.remove();return;}
+  if(!note){note=el('div','',{id:'vc21278-auto-verify',role:'status'});note.style.cssText='position:fixed;right:12px;bottom:12px;z-index:30;max-width:360px;background:#5a3b00;color:#fff;border:1px solid #f0b400;border-radius:8px;padding:8px 10px;font-size:13px;box-shadow:0 6px 20px #0006';doc.body.append(note);}
+  note.replaceChildren(el('b',`Verificación automática · rally ${ri+1}: ${issues.length} ${issues.length===1?'aviso':'avisos'}`),el('p',issues[0].message),button('Revisar',()=>{note.remove();api.runAction?.('verify');}),button('Cerrar',()=>note.remove()));
+ }
+ doc.addEventListener('vc:matchstatechange',()=>{win.clearTimeout(autoVerifyTimer);autoVerifyTimer=win.setTimeout(automaticVerification,150);});
  function mount(){
   mountSmartTime(win,syncPreferences);
   add(doc.querySelector('#vc52-presence-bar .vc52-scout-actions'),'vc217-dvw','Importar DVW',openImport);
@@ -221,7 +241,13 @@ export function installProConsole(win){
   }
  }
  doc.addEventListener('focusin',e=>{const input=e.target;if(!/^scout-v680-edit-code-\d+$/.test(input?.id||'')||!match())return;const saved=settingsStore.read(teamId());if(saved.error)return;const pos=editCursorIndex(input.value,saved.profile.normalization.editCursor);if(pos!==null)input.setSelectionRange?.(pos,pos);});
- doc.addEventListener('keydown',e=>{if(e.ctrlKey&&!e.altKey&&!e.shiftKey&&!e.metaKey&&!e.isComposing&&(e.code==='Space'||e.key===' ')&&['v800-code','v113-video-code'].includes(e.target?.id)){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)extensions(e.target.id);}},true);
+ // DV4 p. 29 «Extended»: the analyst picks how the extensions menu opens, or turns it off.
+ const extensionPrefs=()=>settingsStore.read(teamId()).profile.advanced||{extensions:true,extensionKey:'ctrlspace',extensionOther:'F2'};
+ const codeTarget=e=>['v800-code','v113-video-code'].includes(e.target?.id);
+ doc.addEventListener('keydown',e=>{if(!codeTarget(e)||e.altKey||e.metaKey||e.isComposing)return;const p=extensionPrefs();if(!p.extensions)return;
+  const hit=p.extensionKey==='ctrlspace'?e.ctrlKey&&!e.shiftKey&&(e.code==='Space'||e.key===' '):p.extensionKey==='other'&&!e.ctrlKey&&!e.shiftKey&&e.key===p.extensionOther;
+  if(hit){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)extensions(e.target.id);}},true);
+ doc.addEventListener('contextmenu',e=>{if(!codeTarget(e))return;const p=extensionPrefs();if(p.extensions&&p.extensionKey==='popup'){e.preventDefault();extensions(e.target.id);}},true);
  doc.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&['v800-code','v113-video-code'].includes(e.target?.id))expandBeforeNative(e.target,e);},true);
  doc.addEventListener('click',e=>{const b=e.target?.closest?.('button');if(!b)return;
   if(b.id==='v857-add-code-btn')expandBeforeNative($('v800-code'),e);
