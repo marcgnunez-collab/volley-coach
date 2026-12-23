@@ -38,7 +38,7 @@ export async function finalizeScoutAndExit({scoutActive,alert,scoutArr,scoutV690
   }
   if(!confirm('¿Finalizar y guardar este scouting? Después quedará cerrado en el archivo.'))return;
   m.status='finished';m.finalizedByUser=true;m.endedAt=scoutNow();m.updatedAt=scoutNow();m.dataVersion=V6102_VERSION;
-  const sets=scoutSetsScore(m);m.resultComplete=sets.us>=3||sets.opponent>=3;if(!m.resultComplete)m.resultCompleteAt=null;
+  const sets=scoutSetsScore(m);m.resultComplete=Math.max(sets.us,sets.opponent)>=(globalThis.VC_SCOUT_SETS_TO_WIN_21300?.()||3);if(!m.resultComplete)m.resultCompleteAt=null;
   scoutSyncCompetition(m);
   scoutSave(false);
   try{if(typeof window.scoutV680Backup==='function')await window.scoutV680Backup('final-save',true)}catch(_){}

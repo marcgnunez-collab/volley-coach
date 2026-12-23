@@ -1,0 +1,18 @@
+[
+ {
+  "active": "function scoutSetTarget(setNo){/* VC2093_SCORE_scoutSetTarget_BEGIN */return (()=>{function nativeSetTarget(setNo) { const t = Number(globalThis.VC_SCOUT_SET_TARGET_21300?.(setNo)); return Number.isInteger(t) && t >= 1 && t <= 99 ? t : Number(setNo) === 5 ? 15 : 25; } return nativeSetTarget(setNo);})();/* VC2093_SCORE_scoutSetTarget_END */}",
+  "original": "function scoutSetTarget(setNo){/* VC2093_SCORE_scoutSetTarget_BEGIN */return (()=>{function nativeSetTarget(setNo) { return Number(setNo) === 5 ? 15 : 25; } return nativeSetTarget(setNo);})();/* VC2093_SCORE_scoutSetTarget_END */}"
+ },
+ {
+  "active": "function scoutSetHasWinner(s){/* VC2093_SCORE_scoutSetHasWinner_BEGIN */return (()=>{function nativeSetTarget(setNo) { const t = Number(globalThis.VC_SCOUT_SET_TARGET_21300?.(setNo)); return Number.isInteger(t) && t >= 1 && t <= 99 ? t : Number(setNo) === 5 ? 15 : 25; } function nativeSetHasWinner(set) { const target = nativeSetTarget(set.number); const us = Number(set.scoreUs), opponent = Number(set.scoreOpponent); return (us >= target || opponent >= target) && Math.abs(us - opponent) >= 2; } return nativeSetHasWinner(s);})();/* VC2093_SCORE_scoutSetHasWinner_END */}",
+  "original": "function scoutSetHasWinner(s){/* VC2093_SCORE_scoutSetHasWinner_BEGIN */return (()=>{function nativeSetTarget(setNo) { return Number(setNo) === 5 ? 15 : 25; } function nativeSetHasWinner(set) { const target = nativeSetTarget(set.number); const us = Number(set.scoreUs), opponent = Number(set.scoreOpponent); return (us >= target || opponent >= target) && Math.abs(us - opponent) >= 2; } return nativeSetHasWinner(s);})();/* VC2093_SCORE_scoutSetHasWinner_END */}"
+ },
+ {
+  "active": "m.resultComplete=Math.max(sets.us,sets.opponent)>=(globalThis.VC_SCOUT_SETS_TO_WIN_21300?.()||3);if(!m.resultComplete)m.resultCompleteAt=null;",
+  "original": "m.resultComplete=sets.us>=3||sets.opponent>=3;if(!m.resultComplete)m.resultCompleteAt=null;"
+ },
+ {
+  "active": "m.resultComplete=Math.max(sets.us,sets.opponent)>=(globalThis.VC_SCOUT_SETS_TO_WIN_21300?.()||3);if(m.resultComplete&&!m.resultCompleteAt)",
+  "original": "m.resultComplete=sets.us>=3||sets.opponent>=3;if(m.resultComplete&&!m.resultCompleteAt)"
+ }
+]

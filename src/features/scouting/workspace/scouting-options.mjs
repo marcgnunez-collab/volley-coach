@@ -111,7 +111,7 @@ export function optionsDialog(d,el,button,profile,dirty){
   if(section==='indoor')box.append(field('invert','Invertir pista automáticamente en el punto 8 del 5.º set'));
   return box;
  }
- panels[3].append(el('p','Solo se guarda como referencia del equipo. No cambia la plantilla, el cierre de sets, las sustituciones ni la orientación de la pista.'),
+ panels[3].append(el('p','Pista: el número de sets, los puntos por set y del set decisivo cierran los sets y el partido; el límite de sustituciones avisa antes de registrar un cambio más. El resto se guarda como referencia del equipo.'),
   columns(mode('indoor','Sala'),mode('beach','Playa')),
   button('Valores predeterminados',()=>{load({regulation:regulationDefaults()});dirty();}));
  const sync=(k,t)=>option('sync',k,t);

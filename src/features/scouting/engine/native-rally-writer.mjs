@@ -77,7 +77,7 @@ export function writeScoutPoint(winner,{scoutActive,scoutSet,window,vcEnsureProM
   scoutV6107SyncOpponentLineup(m);scoutResetLiveRally(m);
   if(scoutSetHasWinner(s)){
     s.finished=true;s.winner=s.scoreUs>s.scoreOpponent?'ours':'opponent';s.endedAt=scoutNow();
-    const sets=scoutSetsScore(m);m.resultComplete=sets.us>=3||sets.opponent>=3;if(m.resultComplete&&!m.resultCompleteAt)m.resultCompleteAt=scoutNow();
+    const sets=scoutSetsScore(m);m.resultComplete=Math.max(sets.us,sets.opponent)>=(globalThis.VC_SCOUT_SETS_TO_WIN_21300?.()||3);if(m.resultComplete&&!m.resultCompleteAt)m.resultCompleteAt=scoutNow();
   }
   m.status='live';m.endedAt=null;m.dataVersion=V6107_VERSION;
   scoutSave();

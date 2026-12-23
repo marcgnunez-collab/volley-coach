@@ -11,9 +11,11 @@ export interface HistoricalSetScore{
 export interface HistoricalMatchSets{readonly sets?:readonly HistoricalSetScore[]|null}
 export interface WonSets{readonly us:number;readonly opponent:number}
 
-/** The deciding fifth set is played to 15, all earlier sets to 25. */
-export function nativeSetTarget(setNo:unknown):15|25{
- return Number(setNo)===5?15:25;
+/** DV4 p. 30 «Regulation»: the team profile may publish the target through
+ * VC_SCOUT_SET_TARGET_21300; otherwise the deciding fifth set is played to 15, the others to 25. */
+export function nativeSetTarget(setNo:unknown):number{
+ const t=Number((globalThis as any).VC_SCOUT_SET_TARGET_21300?.(setNo));
+ return Number.isInteger(t)&&t>=1&&t<=99?t:Number(setNo)===5?15:25;
 }
 
 /** The set ends on target AND at least two points of difference. */

@@ -211,6 +211,7 @@ export function installProConsole(win){
  }
  doc.addEventListener('vc:matchstatechange',()=>{win.clearTimeout(autoVerifyTimer);autoVerifyTimer=win.setTimeout(automaticVerification,150);});
  function mount(){
+  guardSubstitutionLimit();guardCloseScouting();
   mountSmartTime(win,syncPreferences);
   add(doc.querySelector('#vc52-presence-bar .vc52-scout-actions'),'vc217-dvw','Importar DVW',openImport);
   add(doc.querySelector('#v800-empty > div'),'vc217-dvw-empty','Importar DVW',openImport);
@@ -230,6 +231,36 @@ export function installProConsole(win){
  installQuickExtensions(win,extensions);
  const keyboardRemap=installKeyboardRemap(win,{syncKey:()=>syncPreferences()?.key||'F12',notice});
  const syncPreferences=()=>settingsStore.read(teamId()).profile.sync;
+ // DV4 p. 30 «Regulation» (indoor): read by the native set/match closure and the substitution form.
+ const indoorRegulation=()=>{const t=teamId();if(!t)return null;const r=settingsStore.read(t);return r.error?null:r.profile.regulation?.indoor||null;};
+ win.VC_SCOUT_REGULATION_21300=indoorRegulation;
+ win.VC_SCOUT_SET_TARGET_21300=n=>{const r=indoorRegulation();return r?(Number(n)===r.sets?r.decider:r.points):null;};
+ win.VC_SCOUT_SETS_TO_WIN_21300=()=>{const r=indoorRegulation();return r?Math.ceil(r.sets/2):null;};
+ function guardSubstitutionLimit(){
+  const save=win.v120SaveChange;if(typeof save!=='function'||save.vc21300)return;
+  const guarded=function(...args){
+   const m=match(),rule=indoorRegulation(),team=$('v120-change-team')?.value;
+   if(m&&rule&&['ours','opponent'].includes(team)){
+    const set=Number(m.currentSet),done=(Array.isArray(m.events)?m.events:[]).filter(e=>e?.type==='substitution'&&e.team===team&&Number(e.setNumber)===set).length;
+    if(done>=rule.substitutions&&!win.confirm(`${team==='ours'?'Tu equipo':'El rival'} ya ha hecho ${done} sustituciones en este set y el reglamento permite ${rule.substitutions}. ¿Registrar el cambio igualmente?`))return;
+   }
+   return save.apply(this,args);
+  };
+  guarded.vc21300=true;win.v120SaveChange=guarded;
+ }
+ // DV4 p. 76 «Close Scouting»: before closing, the program checks the codes and offers the first error.
+ function guardCloseScouting(){
+  const exit=win.scoutV6102SaveAndExit;if(typeof exit!=='function'||exit.vc21300)return;
+  const guarded=function(...args){
+   const m=match(),api=win.VC_PRO_SCOUTING_WORKSPACE_2023;
+   if(m&&typeof api?.rallyAudit==='function'){
+    const report=api.rallyAudit(m,'partial',win.VC_COMPOUND_PROFILE_2174?.verification?.(m)||null);
+    if(report.errors>0&&win.confirm(`La verificación ha encontrado ${report.errors} ${report.errors===1?'error':'errores'} en los códigos. ¿Quieres revisarlos antes de cerrar?`)){api.runAction?.('verify');return false;}
+   }
+   return exit.apply(this,args);
+  };
+  guarded.vc21300=true;win.scoutV6102SaveAndExit=guarded;
+ }
  installAlignment(win,syncPreferences);
  installAutomaticServe(win,settingsStore);
  installSubstitutionSuggestions(win,settingsStore);
