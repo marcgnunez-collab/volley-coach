@@ -23,6 +23,11 @@ export function createStudioVideoConsole(win,drawer){
  const speed=make('select');speed.setAttribute('aria-label','Velocidad de revisión');
  for(const n of [.25,.5,.75,1,1.25,1.5,2]){const o=make('option',n+'×');o.value=String(n);speed.append(o);}speed.value='1';
  speed.onchange=()=>{if(win.liveDelaySetReviewSpeed?.(Number(speed.value))!==true)speed.value='1';};transport.append(speed);
+ // DV4 p. 25: fast forward at the speed chosen in Opciones generales → Vídeo de jugador.
+ const ff=make('button','⏩');ff.type='button';ff.id='vc21320-fast-forward';ff.setAttribute('aria-pressed','false');
+ const ffRate=()=>{try{const n=Number(JSON.parse(win.localStorage.getItem('vc21320.general-options')||'null')?.video?.fastForward);return [2,3,4].includes(n)?n:2;}catch{return 2;}};
+ ff.title='Avance rápido';ff.onclick=()=>{const v=$('live-delay-delayed');if(!v)return;const on=ff.getAttribute('aria-pressed')!=='true';try{v.playbackRate=on?ffRate():Number(speed.value)||1;}catch{return;}ff.setAttribute('aria-pressed',String(on));ff.textContent=on?`⏩ ${ffRate()}×`:'⏩';};
+ transport.append(ff);
  function applyView(){if(!docked)return;docked.dataset.vc25DelayView=view;for(const b of modes.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',String(b.dataset.view===view));}
  config.onclick=()=>{if(!docked)return;const open=docked.toggleAttribute('data-vc25-delay-config');config.setAttribute('aria-expanded',String(open));};
  const source=()=>['live','delay','local','youtube'].find(key=>$('v802-source-'+key)?.classList.contains('active'));
