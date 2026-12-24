@@ -3,6 +3,7 @@
  * activateMatch writer (VC_SCOUT_VIDEO_BRIDGE), New Match through window.scoutOpenNewMatch and
  * saving through window.v117ProSave. No new store or writer is introduced. */
 import {openTeamDatabase} from './team-database-panel.mjs';
+import {openSynthesisArchive} from '../../video/synthesis-archive.mjs';
 import {exportDVW,dvwFileName} from '../engine/dvw-export.mjs';
 import {teamCode} from '../engine/team-database.mjs';
 import {createSeasonStore,seasonOfMatch,seasonRows,createSeason,renameSeason,deleteSeason,activateSeason} from '../engine/seasons.mjs';
@@ -38,7 +39,7 @@ export function createSeasonWindow(win,{onOpened}={}){
  const seasonSelect=make('select','','vc-season-select');seasonSelect.id='vc21310-season';seasonSelect.setAttribute('aria-label','Temporada activa');
  seasonSelect.addEventListener('change',()=>{const st=seasons.read(teamKey());seasons.save(teamKey(),activateSeason(st,seasonSelect.value).state);render();});
  const seasonLabel=make('label','Temporada activa ','vc-season-active');seasonLabel.append(seasonSelect);
- actionsRow.append(seasonLabel,btn('Nueva temporada',()=>organise(true),'vc-season-newseason'),btn('Organizar temporadas',()=>organise(false),'vc-season-organise'),btn('Equipos',()=>openTeamDatabase(win),'vc-season-teams'),btn('Importar',()=>{if(typeof win.v152OpenExchange!=='function'){render('El centro de importación no está disponible.');return;}dialog.close();win.v152OpenExchange();const modal=d.getElementById('v152-exchange-modal');win.VC_COMPAT_AUDIT_19320?.mount?.(modal);modal?.querySelector('[data-vc19320-file]')?.click();},'vc-season-import'));
+ actionsRow.append(seasonLabel,btn('Nueva temporada',()=>organise(true),'vc-season-newseason'),btn('Organizar temporadas',()=>organise(false),'vc-season-organise'),btn('Equipos',()=>openTeamDatabase(win),'vc-season-teams'),btn('Síntesis',()=>openSynthesisArchive(win),'vc-season-synthesis'),btn('Importar',()=>{if(typeof win.v152OpenExchange!=='function'){render('El centro de importación no está disponible.');return;}dialog.close();win.v152OpenExchange();const modal=d.getElementById('v152-exchange-modal');win.VC_COMPAT_AUDIT_19320?.mount?.(modal);modal?.querySelector('[data-vc19320-file]')?.click();},'vc-season-import'));
  // DV4 §9.4 (pp. 107–108): filter the list by phase or competition and by team.
  const filters={competition:'',team:''},filterRow=make('div','','vc-season-row vc-season-filters');
  const compSel=make('select','','vc-season-filter');compSel.setAttribute('aria-label','Filtrar por fase o competición');compSel.id='vc21340-filter-competition';
