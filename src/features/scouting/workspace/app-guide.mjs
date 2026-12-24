@@ -18,7 +18,7 @@ export const GUIDE=Object.freeze([
  ['2.4.7','25','Vídeo de jugador: avance rápido 2×/3×/4×','Hecho',H+' → Opciones generales → Vídeo de jugador; botón ⏩ del vídeo',''],
  ['2.5.1','26–27','Opciones de scouting: fundamento, tipo y efecto por defecto','Hecho',H+' → Opciones de scouting → General',''],
  ['2.5.2','28–29','Normalización, saque automático, colocación automática, bloqueo predeterminado','Hecho',H+' → Opciones de scouting → General',''],
- ['2.5.3','29','Avanzado: alineación automática y menú de código extendido','Parcial',H+' → Opciones de scouting → Avanzado','La pregunta de alineación tras side-out se guarda pero aún no se muestra.'],
+ ['2.5.3','29','Avanzado: alineación automática y menú de código extendido','Hecho',H+' → Opciones de scouting → Avanzado; la pregunta sale tras cada side-out','Los dorsales respondidos rellenan «Reconstruir alineación».'],
  ['2.5.4','30','Reglamento: sets, puntos, cambios y tiempos','Hecho',H+' → Opciones de scouting → Reglamento',''],
  ['2.5.7','31–32','Verificación automática del rally','Hecho',H+' → Opciones de scouting → Verificación',''],
  ['2.6','32–35','Reasignación del teclado y atajos predefinidos','Hecho',H+' → Reasignación del teclado',''],

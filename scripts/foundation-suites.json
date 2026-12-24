@@ -204,6 +204,7 @@
  "vc21350-video-shortcuts.test.cjs",
  "vc21360-synthesis-archive.test.cjs",
  "vc21370-app-guide.test.cjs",
+ "vc21380-ask-server.test.cjs",
  "vc21221-video-sync.test.cjs",
  "vc21222-tactical-profiles.test.cjs",
  "vc21224-studio-audit.test.cjs",

@@ -10,6 +10,7 @@ import {openStreaming} from '../../video/streaming-panel.mjs';
 import {installVideoShortcuts} from '../../video/video-shortcuts.mjs';
 import {openSynthesisArchive} from '../../video/synthesis-archive.mjs';
 import {openGuide} from './app-guide.mjs';
+import {sideOutTurn,lineupUnknown,createServeObservations} from '../engine/serve-observations.mjs';
 import {openCodeSyntax} from './code-syntax-panel.mjs';
 import {registerSequence} from '../engine/scout-sequence.mjs';
 import {installMatchSheets} from './match-sheets.mjs';
@@ -225,6 +226,28 @@ export function installProConsole(win){
   note.replaceChildren(el('b',`Verificación automática · rally ${ri+1}: ${issues.length} ${issues.length===1?'aviso':'avisos'}`),el('p',issues[0].message),button('Revisar',()=>{note.remove();api.runAction?.('verify');}),button('Cerrar',()=>note.remove()));
  }
  doc.addEventListener('vc:matchstatechange',()=>{win.clearTimeout(autoVerifyTimer);autoVerifyTimer=win.setTimeout(automaticVerification,150);});
+ // DV4 p. 29 «Automatic line up · ask»: after a side-out, ask the dorsal of the new server
+ // when that team's lineup is unknown. The answer feeds «Reconstruir alineación».
+ const serveObs=createServeObservations(()=>win.localStorage);let askKey=null,askTimer=0;
+ function askServer(){
+  const m=match(),t=teamId();if(!m||!t)return;
+  const adv=settingsStore.read(t).profile?.advanced;if(!adv?.autoLineup||adv.lineupMode!=='ask')return;
+  const sets=Array.isArray(m.sets)?m.sets:[],set=sets.find(x=>Number(x?.number)===Number(m.currentSet))||sets.at(-1),turn=sideOutTurn(set);
+  const k=turn?`${m.id}:${turn.set}:${turn.team}:${turn.offset}`:`${m.id}:none`;
+  if(askKey===null||!askKey.startsWith(m.id+':')){askKey=k;return;} // opening a match does not ask about history
+  if(!turn||k===askKey)return;askKey=k;
+  if(!lineupUnknown(set.rallies.at(-1),turn.team)||serveObs.get(m.id,turn.set,turn.team,turn.offset))return;
+  let box=$('vc21380-ask-server');box?.remove();
+  box=el('form','',{id:'vc21380-ask-server',role:'dialog','aria-label':'Dorsal del sacador'});
+  box.style.cssText='position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:40;background:#1d2733;color:#fff;border:1px solid #f0b400;border-radius:8px;padding:10px 12px;display:flex;gap:8px;align-items:center;font:13px Arial,sans-serif;box-shadow:0 6px 20px #0008';
+  const input=el('input','',{type:'text',inputmode:'numeric',maxlength:'2',autocomplete:'off','aria-label':'Dorsal'});input.style.cssText='width:48px;font:700 16px Arial;text-align:center';
+  const close=()=>{box.remove();(doc.getElementById('v800-code')||doc.getElementById('v113-video-code'))?.focus?.();};
+  box.append(el('span',`Side-out · saca ${turn.team==='ours'?'tu equipo':'el rival'} (turno ${turn.offset+1}). Dorsal del sacador:`),input,button('OK',()=>box.requestSubmit()),button('Omitir',close));
+  box.addEventListener('submit',e=>{e.preventDefault();if(input.value&&!serveObs.set(m.id,turn.set,turn.team,turn.offset,input.value)){input.select();return;}close();});
+  box.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();close();}});
+  doc.body.append(box);input.focus();
+ }
+ doc.addEventListener('vc:matchstatechange',()=>{win.clearTimeout(askTimer);askTimer=win.setTimeout(askServer,180);});
  function mount(){
   guardSubstitutionLimit();guardCloseScouting();
   mountSmartTime(win,syncPreferences);
