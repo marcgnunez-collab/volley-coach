@@ -9,6 +9,7 @@ import {openConvert} from '../../video/convert-panel.mjs';
 import {openStreaming} from '../../video/streaming-panel.mjs';
 import {installVideoShortcuts} from '../../video/video-shortcuts.mjs';
 import {openSynthesisArchive} from '../../video/synthesis-archive.mjs';
+import {openGuide} from './app-guide.mjs';
 import {openCodeSyntax} from './code-syntax-panel.mjs';
 import {registerSequence} from '../engine/scout-sequence.mjs';
 import {installMatchSheets} from './match-sheets.mjs';
@@ -185,6 +186,7 @@ export function installProConsole(win){
   const capture=win.VC_CAPTURE_21330||(win.VC_CAPTURE_21330=createCapture(win));
   tools.append(button('Vídeo · Captura',()=>{if(!sameContext())return;d.close();capture.open();}),button('Vídeo · Streaming',()=>{if(!sameContext())return;d.close();openStreaming(win);}),button('Vídeo · Convertir',()=>{if(!sameContext())return;d.close();openConvert(win);}));
   tools.append(button('Archivo de síntesis',()=>{if(!sameContext())return;d.close();openSynthesisArchive(win);}));
+  tools.append(button('Manual de la app',()=>{if(!sameContext())return;d.close();openGuide(win);}));
   tools.append(button('Reconstruir alineación por sacadores',()=>{if(!sameContext())return;d.close();openAutomaticLineup(win,{dialog,el,button,field});}));
   for(const [caption,action] of [['Teclado y mandos DV','keyboard'],['Macros','macros'],['Perfiles tácticos · combinaciones y llamadas','profiles'],['Verificación de rallies','verify'],['Sincronización de vídeo','videosync'],['Preparación del partido','setup'],['Descargar copia JSON','backup']])({verify,videosync:ui.alignment,backup}[action]||tools).append(button(caption,()=>{if(!sameContext()){storeStatus.textContent='El contexto ha cambiado.';return;}d.close();if(!win.VC_PRO_SCOUTING_WORKSPACE_2023?.runAction?.(action))notice('Herramienta no disponible en este contexto.');}));
   for(const [caption,command] of [['Combinaciones de ataque','catalog-open'],['Llamadas del colocador','call-open']])tools.append(button(caption,()=>{if(!sameContext()){storeStatus.textContent='El contexto ha cambiado.';return;}d.close();const api=win.VC_PRO_SCOUTING_WORKSPACE_2023;const ready=api?.ensureHome?.();const target=$('vc2021-dock')?.querySelector(`[data-vc2021-command="${command}"]`);if(!ready||!target||target.disabled){notice('Editor táctico no disponible en este contexto.');return;}target.click();}));
