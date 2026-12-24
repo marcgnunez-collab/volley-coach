@@ -7,6 +7,7 @@ import {openGeneralOptions,openWebWindow} from './general-options-panel.mjs';
 import {createCapture} from '../../video/capture-panel.mjs';
 import {openConvert} from '../../video/convert-panel.mjs';
 import {openStreaming} from '../../video/streaming-panel.mjs';
+import {installVideoShortcuts} from '../../video/video-shortcuts.mjs';
 import {openCodeSyntax} from './code-syntax-panel.mjs';
 import {registerSequence} from '../engine/scout-sequence.mjs';
 import {installMatchSheets} from './match-sheets.mjs';
@@ -240,6 +241,7 @@ export function installProConsole(win){
  installMatchSheets(win);
  installQuickExtensions(win,extensions);
  const keyboardRemap=installKeyboardRemap(win,{syncKey:()=>syncPreferences()?.key||'F12',notice});
+ installVideoShortcuts(win);
  const syncPreferences=()=>settingsStore.read(teamId()).profile.sync;
  // DV4 p. 30 «Regulation» (indoor): read by the native set/match closure and the substitution form.
  const indoorRegulation=()=>{const t=teamId();if(!t)return null;const r=settingsStore.read(t);return r.error?null:r.profile.regulation?.indoor||null;};
