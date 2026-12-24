@@ -113,8 +113,8 @@ export function createSeasonWindow(win,{onOpened}={}){
    const open=btn(label,()=>{if(r.active)dialog.close();else if(r.finished){dialog.close();win.v11Navigate?.('analysis');}else openMatch(r.id);},r.active?'':r.finished?'vc-season-review':'vc-season-open');
    open.setAttribute('aria-label',(r.active?'Volver al scouting ':r.finished?'Ver análisis de ':'Abrir scouting ')+r.opponent+' '+humanDate(r.date));if(r.finished)open.title='Partido acabado: se revisa en Análisis sin reabrirlo';cell.append(open);
    // DV4 §9.1.2 (p. 101): export the scout as a DVW file.
-   const dvw=btn('DVW',()=>exportMatch(r.id),'vc-season-dvw');dvw.title='Exportar scout (DVW)';dvw.setAttribute('aria-label','Exportar scout DVW de '+r.opponent+' '+humanDate(r.date));cell.prepend(dvw,' ');
-   if(!r.active){const del=btn('Eliminar',()=>{const before=(bridge()?.getMatches?.()||[]).length;win.scoutDeleteSaved?.(r.id);if((bridge()?.getMatches?.()||[]).length<before)render('Scouting eliminado.');},'vc-season-delete');del.setAttribute('aria-label','Eliminar scouting de '+r.opponent+' '+humanDate(r.date));cell.prepend(del,' ');}tr.append(cell);tb.append(tr);
+   const dvw=btn('DVW',()=>exportMatch(r.id),'vc-season-dvw');dvw.title='Exportar scout (DVW)';dvw.setAttribute('aria-label','Exportar scout DVW de '+r.opponent+' '+humanDate(r.date));cell.append(' ',dvw);
+   if(!r.active){const del=btn('Eliminar',()=>{const before=(bridge()?.getMatches?.()||[]).length;win.scoutDeleteSaved?.(r.id);if((bridge()?.getMatches?.()||[]).length<before)render('Scouting eliminado.');},'vc-season-delete');del.setAttribute('aria-label','Eliminar scouting de '+r.opponent+' '+humanDate(r.date));cell.append(' ',del);}tr.append(cell);tb.append(tr);
   }
   t.append(thead,tb);section.append(t);return section;
  }

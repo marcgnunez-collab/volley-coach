@@ -40,12 +40,17 @@ export function dvOptionTabs({el,group,columns,dirty,profile}){
    const block=radios([['none','Sin información de bloqueo'],['1','Bloqueo de 1 jugador'],['2','Bloqueo de 2 jugadores']]);
    block.set(profile.normalization.blockInfo||'none');
    const normalization=group('Normalización',check('Saque: registrar la zona de origen',serveOrigin).label,check('Colocación: añadir siempre «dos manos»',twoHands).label,...block.nodes);
+   const coneChecks={left:check('Desde zona 4/5'),right:check('Desde zona 2/1'),center:check('Desde el centro')};
+   const setCones=c=>{for(const k of Object.keys(coneChecks))coneChecks[k].input.checked=!!c?.[k];};setCones(profile.normalization.attackCones);
+   const cones=group('Dirección del ataque por conos',...Object.values(coneChecks).map(c=>c.label),note('Marca desde qué zonas de inicio el número de llegada del ataque es un cono (1–8) en vez de una zona. Ejemplo: 12A#.4>3 se guarda como 12A#.4>C3.'));
    const subs=group('Sustituciones',check('Sugerir la sustitución del primer jugador',autoSub).label,note('La sugerencia se calcula según las sustituciones hechas en los sets anteriores.'));
    const cursorRadios=mirror(cursor,[['end','Cursor al final del código'],['effect','Cursor en el símbolo de efecto'],['native','Sin mover el cursor']]);
-   const compound=check('Modificación automática de código compuesto');compound.input.disabled=true;
-   const pairs=el('div','',{class:'vc21278-sub'});
-   for(const t of ['Ata/Blo','Ata/Def','Saq/Rec']){const c=check(t);c.input.disabled=true;c.input.checked=true;pairs.append(c.label);}
-   const modify=group('Modificar código',...cursorRadios.nodes,compound.label,pairs,note('Los cambios se basan en la tabla de códigos compuestos. La modificación automática llega con la lista de códigos (pp. 65–71).'));
+   const compound=check('Modificación automática de código compuesto');
+   const pairs=el('div','',{class:'vc21278-sub'}),pairChecks={};
+   for(const [k,t] of [['AB','Ata/Blo'],['AD','Ata/Def'],['SR','Saq/Rec']]){const c=check(t);pairChecks[k]=c.input;pairs.append(c.label);}
+   const setAuto=a=>{const v={enabled:false,AB:true,AD:true,SR:true,...a};compound.input.checked=v.enabled;for(const k of Object.keys(pairChecks)){pairChecks[k].checked=v[k];pairChecks[k].disabled=!v.enabled;}};
+   compound.input.addEventListener('change',()=>{for(const i of Object.values(pairChecks))i.disabled=!compound.input.checked;});setAuto(profile.normalization.compoundAuto);
+   const modify=group('Modificar código',...cursorRadios.nodes,compound.label,pairs,note('En el editor de la lista, el código vinculado se corrige solo cuando la tabla de compuestos da una única equivalencia.'));
    const serve=mirror(autoServe,[['off','No'],['serve','Dorsal + código de saque'],['number','Solo dorsal (*)']]);
    const serveBox=group('Saque automático',...serve.nodes,note('(*) Recomendado para sincronizar con el vídeo.'));
    const setCheck=el('input','',{type:'checkbox',id:'vc21278-auto-set'});
@@ -53,8 +58,8 @@ export function dvOptionTabs({el,group,columns,dirty,profile}){
    setCheck.addEventListener('change',()=>{autoSet.value=setCheck.checked?'x':'off';autoSet.dispatchEvent(new autoSet.ownerDocument.defaultView.Event('change',{bubbles:true}));});
    const setBox=group('Colocación automática',check('Colocación automática',setCheck).label);
    const hidden=el('div','',{class:'vc21278-hidden','aria-hidden':'true'});hidden.append(cursor,autoServe,autoSet);
-   const left=el('div'),right=el('div');left.append(normalization,subs);right.append(modify,serveBox,setBox);
-   return {node:columns(left,right),hidden,blockInfo:()=>block.get()||'none',load(p){block.set(p.normalization.blockInfo||'none');cursorRadios.sync();serve.sync();syncSet();}};
+   const left=el('div'),right=el('div');left.append(normalization,cones,subs);right.append(modify,serveBox,setBox);
+   return {node:columns(left,right),hidden,blockInfo:()=>block.get()||'none',attackCones:()=>({left:coneChecks.left.input.checked,right:coneChecks.right.input.checked,center:coneChecks.center.input.checked}),compoundAuto:()=>({enabled:compound.input.checked,AB:pairChecks.AB.checked,AD:pairChecks.AD.checked,SR:pairChecks.SR.checked}),load(p){setAuto(p.normalization.compoundAuto);block.set(p.normalization.blockInfo||'none');setCones(p.normalization.attackCones);cursorRadios.sync();serve.sync();syncSet();}};
   },
   advanced({syncKey,rebuild}){
    const a={...advancedDefaults(),...profile.advanced};

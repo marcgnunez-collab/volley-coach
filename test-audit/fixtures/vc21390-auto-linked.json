@@ -1,0 +1,10 @@
+[
+ {
+  "active": "  node.addEventListener('change',e=>{const t=e.target;if(t.dataset?.vc19315Code!==undefined&&work){autoLinked(+t.dataset.vc19315Code);if(work.activeTab==='vinculos')renderAdvanced();}",
+  "original": "  node.addEventListener('change',e=>{const t=e.target;if(t.dataset?.vc19315Code!==undefined&&work?.activeTab==='vinculos'){renderAdvanced();}"
+ },
+ {
+  "active": " function autoLinked(i){const m=active(winRef),o=work.original,d=work.draft,pair=linkedPair(o,d,i);if(!m||!pair||winRef?.VC_COMPOUND_PROFILE_2174?.autoModify?.(m,pair.relation)!==true)return;const p=linkedPreview(winRef,m,o,d,i);if(p.error||p.options.length!==1)return;const r=stageLinked(winRef,m,o,d,i,p.options[0].grade);if(r.ok){renderRows();note('Vinculado: '+r.code);}}\n function note(value,error=false){",
+  "original": " function note(value,error=false){"
+ }
+]

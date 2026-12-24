@@ -4,12 +4,28 @@ import {normalizeDraft} from './pro-draft.mjs';
 export const serveOriginZones=Object.freeze(['1','9','6','7','5']);
 // blockInfo (DV4 p. 28 «No Blk Info / 1 Ply Blk / 2 Ply Blk»): players digit of new set codes.
 export const blockInfoValues=Object.freeze(['none','1','2']);
-export const normalizationDefaults=()=>({serveOrigin:false,twoHands:false,editCursor:'native',blockInfo:'none'});
+// DV4 p. 57: per starting side, the landing digit of an attack is a cone instead of a zone.
+export const CONE_GROUPS=Object.freeze({left:['4','5','7'],right:['2','1','9'],center:['3','6','8']});
+const conesDefaults=()=>({left:false,right:false,center:false});
+// DV4 p. 28 compound auto-modify.
+export const compoundAutoDefaults=()=>({enabled:false,AB:true,AD:true,SR:true});
+export const normalizationDefaults=()=>({serveOrigin:false,twoHands:false,editCursor:'native',blockInfo:'none',attackCones:conesDefaults(),compoundAuto:compoundAutoDefaults()});
+export function coneGroup(zone){return Object.keys(CONE_GROUPS).find(k=>CONE_GROUPS[k].includes(String(zone)))||null;}
+/** «12A#.4>3» → «12A#.4>C3» when attacks from that side are scouted by cones. */
+export function applyAttackCones(code,cones){
+ const m=String(code||'').toUpperCase().match(/^((?:R)?\d+A[#+!\-/=]?)\.([1-9])>([1-8])(?![A-D0-9])(.*)$/);
+ if(!m||!cones?.[coneGroup(m[2])])return null;
+ return `${m[1]}.${m[2]}>C${m[3]}${m[4]}`;
+}
 export function validateNormalization(value){
  if(value===undefined)return normalizationDefaults();
  const blockInfo=value?.blockInfo===undefined?'none':value.blockInfo;
  if(!value||typeof value.serveOrigin!=='boolean'||typeof value.twoHands!=='boolean'||!['native','end','effect'].includes(value.editCursor)||!blockInfoValues.includes(blockInfo))return null;
- return {serveOrigin:value.serveOrigin,twoHands:value.twoHands,editCursor:value.editCursor,blockInfo};
+ const c=value.attackCones===undefined?conesDefaults():value.attackCones;
+ if(!c||typeof c!=='object'||['left','right','center'].some(k=>typeof c[k]!=='boolean'))return null;
+ const a=value.compoundAuto===undefined?compoundAutoDefaults():value.compoundAuto;
+ if(!a||typeof a!=='object'||['enabled','AB','AD','SR'].some(k=>typeof a[k]!=='boolean'))return null;
+ return {serveOrigin:value.serveOrigin,twoHands:value.twoHands,editCursor:value.editCursor,blockInfo,attackCones:{left:c.left,right:c.right,center:c.center},compoundAuto:{enabled:a.enabled,AB:a.AB,AD:a.AD,SR:a.SR}};
 }
 const fixed=/^([A-Z][A-Z0-9]|~~)([FCBPS~])([1-9~])([1-9~])([A-D~])([A-Z1-5~])([0-9~])([A-Z~])([A-Z0-9~]{0,5})$/;
 const head=/^([*a]?)(\d{1,2})([SE])([HMQTUNO~])([#+!\-/=])(.*)$/i;
@@ -18,6 +34,7 @@ export function normalizeConfiguredDraft(raw,config,prefs=normalizationDefaults(
  const value=String(raw??'').trim();
  const base=shorthand?normalizeDraft(value,config):{code:value,added:[],passThrough:true};
  const blockInfo=blockInfoValues.includes(prefs.blockInfo)&&prefs.blockInfo!=='none'?prefs.blockInfo:null;
+ if(!base.error){const coned=applyAttackCones(base.code,prefs.attackCones);if(coned)return {...base,code:coned,added:[...base.added,'dirección por cono (preferencia)'],passThrough:false};}
  if(base.error||!prefs.serveOrigin&&!prefs.twoHands&&!blockInfo)return base;
  const m=base.code.match(head);if(!m||Number(m[2])<1)return base;
  const skill=m[3].toUpperCase(),type=m[4].toUpperCase(),tail=m[6].toUpperCase();
