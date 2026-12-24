@@ -110,3 +110,20 @@ export function openGeneralOptions(win){
  d.replaceChildren(el('style',css),head,tabs,...panels,foot);d.addEventListener('keydown',e=>e.stopPropagation());
  if(!d.open)d.showModal();return d;
 }
+
+/** DV4 §9.1.3.2 (p. 102): web page window inside the app, e.g. to check the live score page.
+ * Only https addresses; many sites forbid being shown inside another page, then use «Abrir en pestaña». */
+export function safeWebUrl(raw){
+ try{const u=new URL(String(raw||'').trim());return u.protocol==='https:'&&!u.username&&!u.password?u.href:null;}catch{return null;}
+}
+export function openWebWindow(win){
+ const doc=win.document,el=(t,x='',a={})=>{const n=doc.createElement(t);if(x)n.textContent=x;for(const [k,v] of Object.entries(a))n.setAttribute(k,v);return n;};
+ let d=doc.getElementById('vc21340-web');if(!d){d=el('dialog','',{id:'vc21340-web','aria-label':'Ventana web'});doc.body.append(d);d.addEventListener('keydown',e=>e.stopPropagation());}
+ const key='vc21340.web-url',input=el('input','',{type:'url',placeholder:'https://…','aria-label':'Dirección web',value:(()=>{try{return win.localStorage.getItem(key)||'';}catch{return '';}})()});
+ const frame=el('iframe','',{title:'Página web',sandbox:'allow-scripts allow-forms allow-popups',referrerpolicy:'no-referrer'}),msg=el('span','',{'aria-live':'polite'});
+ const go=()=>{const u=safeWebUrl(input.value);if(!u){msg.textContent='Escribe una dirección que empiece por https://';return;}try{win.localStorage.setItem(key,u);}catch{}frame.src=u;msg.textContent='Si la página no se ve, la web no permite mostrarse dentro de otra: usa «Abrir en pestaña».';};
+ const b=(t,f)=>{const x=el('button',t,{type:'button'});x.addEventListener('click',f);return x;};
+ const bar=el('div');bar.append(input,b('Abrir',go),b('Abrir en pestaña',()=>{const u=safeWebUrl(input.value);if(u)win.open(u,'_blank','noopener');}),b('Cerrar',()=>d.close()));
+ d.replaceChildren(el('style','#vc21340-web{width:min(980px,96vw);height:min(720px,90dvh);padding:0;border:1px solid #111;background:#4a4a4a;color:#eee;font:13px Arial,sans-serif}#vc21340-web header{background:#000;color:#fff;font-weight:700;text-align:center;padding:7px}#vc21340-web>div{display:flex;gap:6px;padding:6px;align-items:center}#vc21340-web input{flex:1;padding:4px}#vc21340-web iframe{width:100%;height:calc(100% - 100px);border:0;background:#fff}#vc21340-web p{margin:0;padding:2px 8px;font-size:12px}'),el('header','Ventana web'),bar,frame,el('p'));d.querySelector('p').append(msg);
+ if(!d.open)d.showModal();if(input.value)go();return d;
+}

@@ -3,7 +3,7 @@ import {installAlignment} from '../../video/runtime/code-alignment.mjs';
 import {installQuickExtensions} from './quick-extensions.mjs';
 import {installKeyboardRemap} from './keyboard-remap-panel.mjs';
 import {openTeamDatabase} from './team-database-panel.mjs';
-import {openGeneralOptions} from './general-options-panel.mjs';
+import {openGeneralOptions,openWebWindow} from './general-options-panel.mjs';
 import {createCapture} from '../../video/capture-panel.mjs';
 import {openConvert} from '../../video/convert-panel.mjs';
 import {openStreaming} from '../../video/streaming-panel.mjs';
@@ -179,6 +179,7 @@ export function installProConsole(win){
   tools.append(button('Reasignación del teclado',()=>{if(!sameContext())return;d.close();keyboardRemap.open();}));
   tools.append(button('Base de equipos',()=>{if(!sameContext())return;d.close();openTeamDatabase(win);}));
   tools.append(button('Opciones generales',()=>{if(!sameContext())return;d.close();openGeneralOptions(win);}));
+  tools.append(button('Internet · Ventana web',()=>{if(!sameContext())return;d.close();openWebWindow(win);}));
   const capture=win.VC_CAPTURE_21330||(win.VC_CAPTURE_21330=createCapture(win));
   tools.append(button('Vídeo · Captura',()=>{if(!sameContext())return;d.close();capture.open();}),button('Vídeo · Streaming',()=>{if(!sameContext())return;d.close();openStreaming(win);}),button('Vídeo · Convertir',()=>{if(!sameContext())return;d.close();openConvert(win);}));
   tools.append(button('Reconstruir alineación por sacadores',()=>{if(!sameContext())return;d.close();openAutomaticLineup(win,{dialog,el,button,field});}));

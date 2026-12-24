@@ -200,6 +200,7 @@
  "vc21310-seasons-teams.test.cjs",
  "vc21320-general-options.test.cjs",
  "vc21330-video-capture.test.cjs",
+ "vc21340-export-filter.test.cjs",
  "vc21221-video-sync.test.cjs",
  "vc21222-tactical-profiles.test.cjs",
  "vc21224-studio-audit.test.cjs",
