@@ -5,7 +5,7 @@
 const SKILLS='SREABDF';
 const EVALS='#+!-/=';
 const pad2=n=>String(n).padStart(2,'0');
-const num=v=>{const n=Number(v);return Number.isInteger(n)&&n>=0&&n<=99?n:null;};
+const num=v=>{if(v===null||v===undefined||v==='')return null;const n=Number(v);return Number.isInteger(n)&&n>=0&&n<=99?n:null;};
 const clean=s=>String(s??'').replace(/[;\r\n]/g,' ').trim();
 const clock=iso=>{const d=new Date(String(iso||''));return Number.isNaN(d.getTime())?'':`${pad2(d.getHours())}.${pad2(d.getMinutes())}.${pad2(d.getSeconds())}`;};
 function splitName(full){const p=clean(full).split(/\s+/).filter(Boolean);return {name:p[0]||'',surname:p.slice(1).join(' ')};}
@@ -18,14 +18,15 @@ const zone=v=>{const m=/^Z?([1-9])([A-D])?$/i.exec(String(v||''));return m?{z:m[
 /** One DVW scout code for a contact (main code, columns 1–12). */
 export function contactCode(a,n){
  const side=a.team==='opponent'?'a':'*';
- if(!SKILLS.includes(a?.skill)||!EVALS.includes(a?.evaluation)||n===null)return null;
+ const unknown=n===null&&a?.dvUnknownPlayer===true;
+ if(!SKILLS.includes(a?.skill)||!EVALS.includes(a?.evaluation)||(n===null&&!unknown))return null;
  const tempo=a.skill==='A'?a.attackTempo:a.skill==='E'?a.setTempo:(a.dvHitType||a.skillType||'');
  const t=/^[HMQTUON]$/.test(String(tempo||'').toUpperCase())?String(tempo).toUpperCase():'H';
  const combo=a.skill==='A'?String(a.attackCode||'').toUpperCase():a.skill==='E'?String(a.setterCall||'').toUpperCase():'';
  const c2=/^[A-Z0-9]{2}$/.test(combo)?combo:'~~';
  const setType=a.skill==='E'&&/^[FCBPS]$/.test(String(a.dvSetType||''))?a.dvSetType:'~';
  const s=zone(a.dvStartZone||a.startZone),e=zone((a.dvEndZone||a.endZone)+(a.dvEndSubzone||''));
- return `${side}${pad2(n)}${a.skill}${t}${a.evaluation}${c2}${setType}${s?.z||'~'}${e?.z||'~'}${e?.sub||'~'}`;
+ return `${side}${unknown?'$$':pad2(n)}${a.skill}${t}${a.evaluation}${c2}${setType}${s?.z||'~'}${e?.z||'~'}${e?.sub||'~'}`;
 }
 export function exportDVW(m,{teamName='Equipo',teamCode='',players=[],opponentPlayers=[],now=new Date()}={}){
  if(!m||!Array.isArray(m.sets)||!m.sets.length)throw Error('El partido no tiene sets.');
@@ -47,7 +48,7 @@ export function exportDVW(m,{teamName='Equipo',teamCode='',players=[],opponentPl
    for(const a of Array.isArray(r.actions)?r.actions:[]){
     const n=actionNumber(a,byId),code=contactCode(a,n);
     if(!code){skipped++;continue;}
-    (a.team==='opponent'?seenOpp:seenOwn).add(n);
+    if(n!==null)(a.team==='opponent'?seenOpp:seenOwn).add(n);
     rows.push(cols(code,r.startedAt));
    }
    const us=num(r.scoreAfter?.us),op=num(r.scoreAfter?.opponent);

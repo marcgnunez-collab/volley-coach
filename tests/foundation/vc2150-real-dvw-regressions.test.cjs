@@ -11,9 +11,9 @@ test('substitutions retain explicit side and jerseys, not contacts',()=>{
  for(const [code,side] of [['*c02:10','home'],['ac02:10','away']]){const r=api.parseDVWCode(code);assert.equal(r.kind,'administrative');assert.equal(r.event,'substitution');assert.equal(r.side,side);assert.equal(r.outPlayer,2);assert.equal(r.inPlayer,10);assert.equal(r.player,null);}
  for(const code of ['*c00:10','ac02:02','ac02:xx'])assert.equal(api.parseDVWCode(code).kind,'unknown');
 });
-test('unattributed effects are neither player contacts nor explicit score events',()=>{
+test('unattributed effects are neither player contacts nor explicit score events; V21.47 «$$» skills are contacts with no dorsal',()=>{
  const p=api.parseDVW(base+['*$$&H=','a$$&H#','*$$BH#','*p01:00'].join('\n'));
- assert.equal(p.records[0].event,'unattributed-point-effect');assert.equal(p.records[0].player,null);assert.equal(p.records[1].side,'away');assert.equal(p.records[2].kind,'unknown');assert.equal(api.summarizeDVW(p).counts.contact,0);assert.equal(api.summarizeDVW(p).counts.point,1);
+ assert.equal(p.records[0].event,'unattributed-point-effect');assert.equal(p.records[0].player,null);assert.equal(p.records[1].side,'away');assert.equal(p.records[2].kind,'contact');assert.equal(p.records[2].player,null);assert.equal(p.records[2].unknownPlayer,true);assert.equal(api.summarizeDVW(p).counts.contact,1);assert.equal(api.summarizeDVW(p).counts.point,1);
 });
 test('end marker uses its own set, not the next-set column',()=>{
  const p=api.parseDVW(base+[row('*07AH#',4),row('*p25:20',4),row('**4set',5)].join('\n'));const d=api.dvwDetails(p);

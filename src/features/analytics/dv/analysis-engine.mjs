@@ -36,7 +36,7 @@ export const DEVIATIONS=Object.freeze(['none','tied','both','1','2','3','4','+1'
 export const MAX_CODE_FILTERS=10;
 
 const other=t=>t==='ours'?'opponent':'ours';
-const num=v=>{const n=Number(v);return Number.isInteger(n)?n:null;};
+const num=v=>{if(v===null||v===undefined||v==='')return null;const n=Number(v);return Number.isInteger(n)?n:null;};
 const zoneDigit=v=>{const m=/([1-9])/.exec(String(v??''));return m?m[1]:'';};
 function actionNumber(a){
  return num(a?.playerNumberSnapshot)??num(/^#?\s*(\d{1,2})\b/.exec(String(a?.playerLabel||''))?.[1])??num(/^R?(\d{1,2})/.exec(String(a?.code||''))?.[1]);

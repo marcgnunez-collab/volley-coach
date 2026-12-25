@@ -26,6 +26,9 @@
   if(m)return {...base,kind:'rotation',side:side(m[1].toLowerCase()),rotation:Number(m[2])};
   m=code.match(/^([*a])(\d{1,2})([SREABDF])([A-Z~]?)([#+!\-/=])(.*)$/);
   if(m&&Number(m[2])>0)return {...base,kind:'contact',side:side(m[1]),player:Number(m[2]),skill:m[3],skillType:m[4]&&m[4]!=='~'?m[4]:null,evaluation:m[5],suffix:m[6]};
+  // DV4 «$$» = unknown player (e.g. an unattributed block): a contact with no dorsal.
+  m=code.match(/^([*a])\$\$([SREABDF])([A-Z~]?)([#+!\-/=])(.*)$/);
+  if(m)return {...base,kind:'contact',side:side(m[1]),player:null,unknownPlayer:true,skill:m[2],skillType:m[3]&&m[3]!=='~'?m[3]:null,evaluation:m[4],suffix:m[5]};
   if(/^([*a])\d{1,2}[SREABDFC]/.test(code))return {...base,kind:'incomplete',side:side(code[0])};
   if(/^\*\*[1-5]set(?:~*)$/i.test(code))return {...base,kind:'administrative'};
   m=code.match(/^([*a])c(\d{2}):(\d{2})(?:~*)$/);
@@ -87,7 +90,7 @@
  function dvwRow(record){
   const f=record.raw.split(';'),code=record.code;
   const lineup=(start)=>Array.from({length:6},(_,i)=>integer(f[start+i],1,99));
-  const full=record.kind==='contact'&&/^([*a])\d{2}[SREABDF][A-Z~][#+!\-/=]/.test(code)&&code.length>=12;
+  const full=record.kind==='contact'&&/^([*a])(?:\d{2}|\$\$)[SREABDF][A-Z~][#+!\-/=]/.test(code)&&code.length>=12;
   const token=full&&/^[A-Z0-9]{2}$/.test(code.slice(6,8))?code.slice(6,8):null;
   const z=v=>/^[1-9]$/.test(v||'')?v:null;
   // End-set rows can carry the NEXT set number in column 8. The
@@ -190,10 +193,10 @@
     if(lastWinner&&serve&&serving!==lastWinner)failures.push(`Set ${n}, línea ${r.line}: saque incompatible con punto anterior.`);
     const rotation=rots(first);if(!rotation.rotationBefore||!rotation.opponentRotationBefore)failures.push(`Set ${n}, línea ${r.line}: rotación no identificada.`);
     const lineup=lineups(first);if(!first.homeLineup?.every(Boolean)||!first.awayLineup?.every(Boolean))missingLineups++;
-    const rid=nextId(),actions=pending.map((a,i)=>{const t=team(a.side),aid=nextId();converted++;if(a.videoTime!==null)videoRefs++;if(!person(a.side,a.player))missingPlayers++;
+    const rid=nextId(),actions=pending.map((a,i)=>{const t=team(a.side),aid=nextId();converted++;if(a.videoTime!==null)videoRefs++;if(!a.unknownPlayer&&!person(a.side,a.player))missingPlayers++;const who=a.unknownPlayer?'$$':a.player;
      const phase=serving?(t===serving?'K2':'K1'):'';
      const isServe=a.skill==='S'||a.skill==='R';
-     return {id:aid,uid:`dvw_${id}_${aid}`,seq:i+1,team:t,playerId:t==='ours'?historicalId(a.player):null,playerLabel:t==='opponent'?label(a.side,a.player):'',playerNameSnapshot:name(a.side,a.player),playerNumberSnapshot:a.player,skill:a.skill,evaluation:a.evaluation,code:`${t==='opponent'?'R':''}${a.player}${a.skill}${a.evaluation}`,phase,rotation:rotation.rotationBefore,opponentRotation:rotation.opponentRotationBefore,startZone:a.startZone?'Z'+a.startZone:'',endZone:a.endZone?'Z'+a.endZone+(a.endSubzone||''):'',dvStartZone:a.startZone||'',dvEndZone:a.endZone||'',dvEndSubzone:a.endSubzone||'',dvInputCode:a.code,dvHitType:a.skillType||'',dvSourceActionId:null,dvPointPhase:t===serving?'Breakpoint':'Sideout',dvAttackPhase:a.skill==='A'?({r:'Reception',p:'Transition breakpoint',s:'Transition sideout'}[a.attackPhase]||''):'',dvRawPointPhase:a.pointPhase,dvRawAttackPhase:a.attackPhase,attackCode:a.attackCode||'',setterCall:a.setterCall||'',dvSetType:a.setType||'',attackTempo:a.skill==='A'?a.skillType||'':'',setTempo:a.skill==='E'?a.skillType||'':'',serveType:isServe?({H:'F',M:'JF',Q:'JP'}[a.skillType]||''):'',createdAt:stamp,scoutMs:0,videoTime:null,videoAction:null,dvVideoTime:a.videoTime,dvVideoFileNumber:a.videoFileNumber,dvCoordinates:a.coordinates,dvClock:a.clock,dvSourceLine:a.line};
+     return {id:aid,uid:`dvw_${id}_${aid}`,seq:i+1,team:t,playerId:t==='ours'&&!a.unknownPlayer?historicalId(a.player):null,playerLabel:t==='opponent'&&!a.unknownPlayer?label(a.side,a.player):'',playerNameSnapshot:a.unknownPlayer?'Jugador desconocido':name(a.side,a.player),playerNumberSnapshot:a.player,...(a.unknownPlayer?{dvUnknownPlayer:true}:{}),skill:a.skill,evaluation:a.evaluation,code:`${t==='opponent'?'R':''}${who}${a.skill}${a.evaluation}`,phase,rotation:rotation.rotationBefore,opponentRotation:rotation.opponentRotationBefore,startZone:a.startZone?'Z'+a.startZone:'',endZone:a.endZone?'Z'+a.endZone+(a.endSubzone||''):'',dvStartZone:a.startZone||'',dvEndZone:a.endZone||'',dvEndSubzone:a.endSubzone||'',dvInputCode:a.code,dvHitType:a.skillType||'',dvSourceActionId:null,dvPointPhase:t===serving?'Breakpoint':'Sideout',dvAttackPhase:a.skill==='A'?({r:'Reception',p:'Transition breakpoint',s:'Transition sideout'}[a.attackPhase]||''):'',dvRawPointPhase:a.pointPhase,dvRawAttackPhase:a.attackPhase,attackCode:a.attackCode||'',setterCall:a.setterCall||'',dvSetType:a.setType||'',attackTempo:a.skill==='A'?a.skillType||'':'',setTempo:a.skill==='E'?a.skillType||'':'',serveType:isServe?({H:'F',M:'JF',Q:'JP'}[a.skillType]||''):'',createdAt:stamp,scoutMs:0,videoTime:null,videoAction:null,dvVideoTime:a.videoTime,dvVideoFileNumber:a.videoFileNumber,dvCoordinates:a.coordinates,dvClock:a.clock,dvSourceLine:a.line};
     });
     rallies.push({id:rid,setNumber:n,servingBefore:serving,...rotation,lineupBefore:lineup,baseLineupBefore:lineup,scoreBefore:before,scoreAfter:after,winner,actions,startedAt:stamp,endedAt:stamp,scoutStartMs:0,scoutEndMs:0,videoStart:null,videoEnd:null,dvSourceLine:r.line});
     before=after;lastWinner=winner;pending=[];
