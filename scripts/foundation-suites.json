@@ -207,6 +207,7 @@
  "vc21380-ask-server.test.cjs",
  "vc21390-attack-cones.test.cjs",
  "vc21400-dv-analysis.test.cjs",
+ "vc21410-dv-charts.test.cjs",
  "vc21221-video-sync.test.cjs",
  "vc21222-tactical-profiles.test.cjs",
  "vc21224-studio-audit.test.cjs",

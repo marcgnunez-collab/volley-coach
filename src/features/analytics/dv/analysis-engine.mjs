@@ -12,7 +12,10 @@ export const BALL_TYPES=Object.freeze([['H','Alto'],['M','Medio'],['Q','Rápido'
 export const KINDS=Object.freeze({
  player:{title:'Análisis por jugadores',order:['player','skill','rotation']},
  skill:{title:'Análisis por fundamento',order:['skill','player','rotation']},
- rotation:{title:'Análisis por rotación',order:['rotation','player','skill']}
+ rotation:{title:'Análisis por rotación',order:['rotation','player','skill']},
+ general:{title:'Estadísticas generales',order:['player']},
+ zone:{title:'Zone Chart',order:['skill']},
+ directions:{title:'Directions Chart',order:['skill']}
 });
 export const FILTER_RULES=Object.freeze([
  ['previous','es el anterior'],['next','es el siguiente'],['inRally','está en el rally'],['notInRally','no está en el rally'],

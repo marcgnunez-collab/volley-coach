@@ -2,14 +2,16 @@
 // screens. Red analysis menu, parameter window, code filter and advanced filter windows,
 // save / organise analyses with shortcuts, result windows with ☰ menu and click-to-rally.
 // Reads saved matches through VC_SCOUT_VIDEO_BRIDGE; never writes match data.
+import {generalStatistics,zoneChart,directionChart,stepRotation,ZONE_ITEMS,DEFAULT_ZONE_ITEMS,HIT_KINDS} from './chart-engine.mjs';
+import {generalTable,zoneView,directionView,VIEW_CSS} from './chart-views.mjs';
 import {SKILLS,SKILL_LABEL,BALL_TYPES,KINDS,FILTER_RULES,DEVIATIONS,MAX_CODE_FILTERS,GRADES,defaultParams,collectContacts,
  buildTable,analysisLabel,tableToXLS,createSavedAnalyses,parsePattern,patternText,compileFormula} from './analysis-engine.mjs';
 
 // Menu of DV4 p. 109. «ready» entries are rebuilt here; the rest open their current screen until rebuilt.
 export const MENU=Object.freeze([
  {id:'player',label:'Análisis por jugador',ready:true},{id:'skill',label:'Análisis por fundamento',ready:true},
- {id:'rotation',label:'Análisis por rotación',ready:true},{id:'general',label:'Estadísticas generales',legacy:'match'},
- {id:'zone',label:'Zone Chart',legacy:'court'},{id:'directions',label:'Directions Chart',legacy:'court'},
+ {id:'rotation',label:'Análisis por rotación',ready:true},{id:'general',label:'Estadísticas generales',ready:true},
+ {id:'zone',label:'Zone Chart',ready:true},{id:'directions',label:'Directions Chart',ready:true},
  {id:'points',label:'Análisis de puntos',legacy:'match'},{id:'combination',label:'Análisis de combinaciones',legacy:'distribution'},
  {id:'worksheet',label:'Worksheet',legacy:'worksheets'},{id:'consecutive',label:'Distribución consecutiva',legacy:'distribution'},
  {id:'setter',label:'Distribución de llamadas',legacy:'distribution'},{id:'chart',label:'Chart Analysis',legacy:'charts'},
@@ -124,7 +126,8 @@ export function installDVAnalysis(win){
  const profile=()=>{try{return win.VC_TEAM_FORMULAS_21274?.current?.()||null;}catch{return null;}};
  const teamName=t=>t==='ours'?(bridge()?.teamName?.()||'Equipo'):(chosen().length===1?chosen()[0].opponent||'Rival':'Rivales');
 
- function ensureStyle(){if(!doc.getElementById('vc21400-style'))doc.head.append(el(doc,'style',{id:'vc21400-style',text:CSS}));}
+ function ensureStyle(){if(!doc.getElementById('vc21400-style'))doc.head.append(el(doc,'style',{id:'vc21400-style',text:CSS+VIEW_CSS}));}
+ const generalOptions=()=>{try{return JSON.parse(win.localStorage.getItem('vc21320.general-options')||'{}')?.analysis||{};}catch{return {};}};
  let root=null;
  function mount(){
   const view=doc.getElementById('scout-analysis');if(!view)return false;ensureStyle();
@@ -247,10 +250,25 @@ export function installDVAnalysis(win){
   const advanced={...defaultParams().advanced,...p.advanced};
   const advLabel=el(doc,'span');const showAdv=()=>{advLabel.textContent=[advanced.part?`Puntos ${advanced.from}–${advanced.to}`:'',advanced.deviation!=='none'?'Desviación '+advanced.deviation:'',advanced.setterZone?'Colocador rival en '+advanced.setterZone:'',advanced.onCourt.length?'En pista: '+advanced.onCourt.join(','):''].filter(Boolean).join(' · ')||'Sin filtro avanzado';};showAdv();
   right.append(el(doc,'div',{class:'box'},el(doc,'small',{text:'Filtro avanzado'}),el(doc,'button',{type:'button','data-vc21400-advanced':'1',onclick:()=>openAdvanced(advanced,val('team')||p.team,numbers,()=>showAdv())},'Filtro avanzado >>'),' ',advLabel));
+  // Zone Chart «Elementos a ver» (p. 118) and Directions Chart options (p. 120).
+  const zone={items:[...(p.zone?.items||DEFAULT_ZONE_ITEMS)],mode:p.zone?.mode||(generalOptions().attackFromZone===false?'target':'classic')};
+  const dir={singleCourt:p.dir?.singleCourt??true,combos:[...(p.dir?.combos||[])],calls:[...(p.dir?.calls||[])]};
+  if(kind==='zone'){const lab=el(doc,'span');const show=()=>{lab.textContent=zone.items.map(it=>ZONE_ITEMS.find(x=>x[0]===it)?.[1]).join(' · ');};show();
+   const modes=el(doc,'div',{},radio('zmode','classic','Zona clásica (zona desde la que se golpea)',zone.mode==='classic'),radio('zmode','target','Atacante objetivo (posición del atacante; colocador aparte)',zone.mode==='target'));
+   modes.addEventListener('change',()=>{zone.mode=val('zmode');});
+   right.append(el(doc,'div',{class:'box'},el(doc,'small',{text:'Zone Chart'}),el(doc,'button',{type:'button','data-vc21400-items':'1',onclick:()=>openItems(zone,show,val('skills')==='all'?'Todos':list('skill').map(x=>SKILL_LABEL[x]).join(', '))},'Elementos a ver >>'),' ',lab,modes));}
+  if(kind==='directions'){const combos=new Set(),calls=new Set();for(const c of contacts){if(c.skill==='A'){if(c.combo)combos.add(c.combo);else if(c.start)combos.add('Z'+c.start);}if(c.skill==='E'&&c.combo)calls.add(c.combo);}
+   const multi=(label,items,chosen)=>{const sel=el(doc,'select',{multiple:true,size:String(Math.min(5,Math.max(2,items.length))),'aria-label':label},...[...items].sort().map(x=>el(doc,'option',{value:x,selected:chosen.includes(x)?true:null},x)));return sel;};
+   const single=el(doc,'input',{type:'checkbox',checked:dir.singleCourt?true:null});single.addEventListener('change',()=>{dir.singleCourt=single.checked;});
+   const cs=multi('Filtro de combinaciones',combos,dir.combos),ks=multi('Filtro de llamadas',calls,dir.calls);
+   cs.addEventListener('change',()=>{dir.combos=[...cs.selectedOptions].map(o=>o.value);});ks.addEventListener('change',()=>{dir.calls=[...ks.selectedOptions].map(o=>o.value);});
+   right.append(el(doc,'div',{class:'row'},el(doc,'div',{class:'box'},el(doc,'small',{text:'Pista'}),el(doc,'label',{},single,' Una sola pista')),
+    el(doc,'div',{class:'box'},el(doc,'small',{text:'Filtro de combinaciones o zona de inicio (ninguna = todas)'}),cs),el(doc,'div',{class:'box'},el(doc,'small',{text:'Filtro de llamadas (ninguna = todas)'}),ks)));}
+  if(kind==='general')skills.classList.add('off');
   const err=el(doc,'div',{class:'err',role:'alert'});
   const read=()=>({kind,team:val('team')||'ours',players:val('players')||'team',playerList:list('player').map(Number),skills:val('skills')||'all',skillList:list('skill'),
    rotations:val('rotations')||'ignore',rotationList:list('rotation').map(Number),sets:val('sets')||'ignore',setList:list('set').map(Number),phase:val('phase')||'ignore',
-   ballType:ballSel.value,attackRow:rowSel.value,position:posSel.value,firstTransition:first.checked,codeFilters:filters.map(f=>({...f})),filterMode:val('mode')||'OR',formula:formula.value.trim(),advanced:{...advanced,onCourt:[...advanced.onCourt]}});
+   ballType:ballSel.value,attackRow:rowSel.value,position:posSel.value,firstTransition:first.checked,codeFilters:filters.map(f=>({...f})),filterMode:val('mode')||'OR',formula:formula.value.trim(),advanced:{...advanced,onCourt:[...advanced.onCourt]},zone:{...zone,items:[...zone.items]},dir:{...dir,combos:[...dir.combos],calls:[...dir.calls]}});
   const validate=q=>{if(q.players==='list'&&!q.playerList.length)return 'Elige al menos un jugador.';if(q.skills==='list'&&!q.skillList.length)return 'Elige al menos un fundamento.';if(q.rotations==='list'&&!q.rotationList.length)return 'Elige al menos una rotación.';if(q.sets==='list'&&!q.setList.length)return 'Elige al menos un set.';if(q.filterMode==='custom'&&q.codeFilters.length){try{compileFormula(q.formula,q.codeFilters.length);}catch(e){return e.message;}}if(!chosen().length)return 'No hay partidos guardados para analizar.';return '';};
   const sync=()=>{const sk=val('skills')==='all'?SKILLS.map(s=>s.id):list('skill');
    boxRow.classList.toggle('off',!sk.some(s=>['A','AR','AT'].includes(s)));boxPos.classList.toggle('off',!sk.some(s=>['R','D','F','E'].includes(s)));boxFirst.classList.toggle('off',!sk.includes('AT')&&val('skills')!=='all');
@@ -263,6 +281,16 @@ export function installDVAnalysis(win){
    el(doc,'button',{type:'button',onclick:()=>d.close()},'Cancelar')));
   summaries.forEach(f=>f());sync();
   d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();return d;
+ }
+ // «Elementos a ver» (DV4 p. 118): four values per zone.
+ function openItems(zone,done,skillText){
+  const d=dialog('Elementos a ver','vc21400-items');
+  const sel=i=>{const x=el(doc,'select',{'aria-label':'Valor '+(i+1)},...ZONE_ITEMS.map(([k,l])=>el(doc,'option',{value:k,selected:zone.items[i]===k?true:null},l)));return x;};
+  const sels=[0,1,2,3].map(sel);
+  d.append(el(doc,'div',{class:'right',style:'padding:14px;min-width:420px;text-align:center'},el(doc,'p',{style:'margin:0',text:'Elige los valores del fundamento según las opciones:'}),el(doc,'b',{text:skillText}),
+   el(doc,'div',{class:'box',style:'display:grid;grid-template-columns:1fr 1fr;gap:10px'},...sels),el(doc,'div',{class:'btns'},el(doc,'button',{type:'button',onclick:()=>{DEFAULT_ZONE_ITEMS.forEach((k,i)=>{sels[i].value=k;});}},'Predeterminado'))),
+   el(doc,'footer',{},el(doc,'button',{type:'button',class:'go','data-vc21400-items-ok':'1',onclick:()=>{zone.items=sels.map(x=>x.value);done();d.close();}},'Ok'),el(doc,'button',{type:'button',onclick:()=>d.close()},'Cancelar')));
+  d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();
  }
  // Code filter window (DV4 p. 110).
  function openCodeFilter(current,done,team){
@@ -343,7 +371,8 @@ export function installDVAnalysis(win){
  function refreshWindows(){for(const w of st.windows)paintResult(w);}
  function paintResult(w){
   const contacts=collectContacts(chosen());let table;
-  try{table=buildTable(contacts,w.params,profile());}catch(e){table={rows:[],order:KINDS[w.params.kind].order,error:e.message};}
+  const chart=['general','zone','directions'].includes(w.params.kind);
+  try{table=chart?{rows:[],order:[]}:buildTable(contacts,w.params,profile());}catch(e){table={rows:[],order:KINDS[w.params.kind].order,error:e.message};}
   w.table=table;const n=w.node;n.replaceChildren();
   const title=KINDS[w.params.kind].title+' - '+(w.item?.name||'Sin título');
   const close=()=>{st.windows=st.windows.filter(x=>x!==w);render();};
@@ -352,6 +381,16 @@ export function installDVAnalysis(win){
   ham.addEventListener('click',e=>{e.stopPropagation();openMenu(w,ham);});n.addEventListener('contextmenu',e=>{e.preventDefault();openMenu(w,{getBoundingClientRect:()=>({left:e.clientX,bottom:e.clientY})});});
   n.append(el(doc,'div',{class:'lab'},ham,el(doc,'button',{type:'button',class:'l',title:'Modificar los parámetros',onclick:()=>openParams(w.params.kind,w.params,w.item)},analysisLabel(w.params,teamName(w.params.team))),el(doc,'small',{text:w.item?.shortcut||'atajo'})));
   const body=el(doc,'div',{class:'body'});n.append(body);
+  if(chart){
+   const pick=(row,label,list)=>openRallies(w,{playerLabel:row.label||label},list||row.contacts,label);
+   try{
+    if(w.params.kind==='general'){w.opts=w.opts||{rounding:true,average:true};w.data=generalStatistics(contacts,w.params,profile());body.append(generalTable(doc,w.data,w.opts,pick));}
+    else if(w.params.kind==='zone'){w.data=zoneChart(contacts,w.params,{items:w.params.zone?.items,mode:w.params.zone?.mode,profile:profile()});body.append(zoneView(doc,w.data,(c,label)=>pick({label},label,c.contacts)));}
+    else{w.opts=w.opts||{color:generalOptions().symbols==='groups'?'groups':'grades',directions:true,symbols:true,ignoreNoEnd:true,kind:'all'};w.data=directionChart(contacts,w.params,{...w.params.dir,kind:w.opts.kind,ignoreNoEnd:w.opts.ignoreNoEnd,profile:profile()});body.append(directionView(doc,w.data,w.opts,(c,label)=>pick({label},label,c.contacts)));}
+   }catch(e){body.append(el(doc,'p',{style:'padding:12px',text:e.message}));}
+   if(w.search)body.append(w.search);
+   return;
+  }
   if(table.error){body.append(el(doc,'p',{style:'padding:12px',text:table.error}));return;}
   if(!table.rows.length){body.append(el(doc,'p',{style:'padding:12px',text:'Ninguna acción cumple los parámetros elegidos.'}));return;}
   const prof=profile(),showInd=!prof?.hideIndex,showEff=!prof?.hideEfficiency,setCol=w.params.sets==='detail';
@@ -383,8 +422,42 @@ export function installDVAnalysis(win){
   const item=(label,fn,kbd)=>el(doc,'button',{type:'button',role:'menuitem',onclick:()=>{m.remove();fn();}},label,kbd?el(doc,'kbd',{text:kbd}):null);
   m.append(item('Modificar',()=>openParams(w.params.kind,w.params,w.item)),item('Imprimir',()=>printWindow(w),'Ctrl+P'),
    item('Guardar',()=>openSave(w.params,w.item,it=>{w.item=it;paintResult(w);},false)),item('Guardar como',()=>openSave(w.params,w.item,it=>{w.item=it;paintResult(w);},true)),
-   item('Exportar…',()=>exportWindow(w)),item('Opciones',openTables));
+   ...(['zone','directions'].includes(w.params.kind)?[item('Guardar imagen en el archivo…',()=>saveImage(w))]:[item('Exportar…',()=>exportWindow(w))]),
+   ...(stepRotation(w.params,1)?[item('Rotación −',()=>rotate(w,-1),'RePág'),item('Rotación +',()=>rotate(w,1),'AvPág'),item('Rotación − (todos los análisis)',()=>rotateAll(-1),'Ctrl+RePág'),item('Rotación + (todos los análisis)',()=>rotateAll(1),'Ctrl+AvPág')]:[]),
+   item('Ajustes',()=>w.params.kind==='general'?openGeneralSettings(w):w.params.kind==='directions'?openDirSettings(w):openTables()),
+   ...(w.params.kind==='directions'?[item('Cambiar tipo de ataque: '+kindLabel(w.opts?.kind),()=>cycleKind(w),'Alt+Retroceso')]:[]));
   doc.body.append(m);setTimeout(()=>doc.addEventListener('click',()=>m.remove(),{once:true}),0);
+ }
+ const kindLabel=k=>k==='all'||!k?'todos':HIT_KINDS.find(x=>x[0]===k)?.[1];
+ function cycleKind(w){const order=['all','H','P','T'];w.opts.kind=order[(order.indexOf(w.opts.kind||'all')+1)%4];paintResult(w);}
+ function rotate(w,d){const q=stepRotation(w.params,d);if(q){w.params=q;paintResult(w);}}
+ function rotateAll(d){for(const w of st.windows)rotate(w,d);}
+ function openGeneralSettings(w){
+  const d=dialog('Ajustes','vc21400-gsettings');const o=w.opts;const hist=!!w.data?.historical;
+  const ck=(k,l,on=true)=>{const i=el(doc,'input',{type:'checkbox',checked:o[k]?true:null,disabled:on?null:true});i.addEventListener('change',()=>{o[k]=i.checked;});return el(doc,'label',{style:'display:flex;padding:3px 0'},i,' '+l);};
+  d.append(el(doc,'div',{class:'box',style:'margin:12px;min-width:280px;background:#b8403f;color:#fff'},ck('rounding','Redondear valores'),ck('average','Mostrar la media',hist),ck('sd','Mostrar la desviación típica',hist),ck('min','Mostrar el mínimo',hist),ck('max','Mostrar el máximo',hist),ck('empty','Mostrar columnas vacías')),
+   el(doc,'footer',{},el(doc,'button',{type:'button',class:'go',onclick:()=>{d.close();paintResult(w);}},'Ok')));
+  d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();
+ }
+ function openDirSettings(w){
+  const d=dialog('Ajustes del Directions Chart','vc21400-dsettings');const o=w.opts;
+  const ck=(k,l)=>{const i=el(doc,'input',{type:'checkbox',checked:o[k]?true:null});i.addEventListener('change',()=>{o[k]=i.checked;});return el(doc,'label',{style:'display:flex;padding:3px 0'},i,' '+l);};
+  const color=el(doc,'select',{'aria-label':'Color'},...[['grades','Un color por valoración'],['groups','Por grupos (positivo, continúa, negativo)'],['black','Negro']].map(([v,l])=>el(doc,'option',{value:v,selected:o.color===v?true:null},l)));
+  const kind=el(doc,'select',{'aria-label':'Tipo de ataque'},el(doc,'option',{value:'all'},'Todos'),...HIT_KINDS.map(([k,l])=>el(doc,'option',{value:k,selected:o.kind===k?true:null},k+' · '+l)));
+  const min=el(doc,'input',{type:'number',min:'0',max:'100',value:String(o.coneMin||0),'aria-label':'Ocultar conos por debajo de %'});
+  d.append(el(doc,'div',{class:'box',style:'margin:12px;min-width:340px'},
+   el(doc,'div',{class:'row'},el(doc,'button',{type:'button',onclick:()=>{o.rotate=((o.rotate||0)+90)%360;paintResult(w);}},'Girar pista 90°'),el(doc,'button',{type:'button',onclick:()=>{o.invert=!o.invert;paintResult(w);}},'Invertir pista')),
+   el(doc,'label',{style:'display:flex;padding:3px 0'},'Color ',color),ck('directions','Mostrar direcciones'),ck('symbols','Mostrar el símbolo'),ck('ignoreNoEnd','Ignorar direcciones sin zona final'),ck('cones','Mostrar conos'),el(doc,'label',{style:'display:flex;padding:3px 0'},'Ocultar conos con menos del ',min,' %'),el(doc,'label',{style:'display:flex;padding:3px 0'},'Ataques ',kind)),
+   el(doc,'footer',{},el(doc,'button',{type:'button',class:'go','data-vc21400-dsettings-ok':'1',onclick:()=>{o.color=color.value;o.kind=kind.value;o.coneMin=Number(min.value)||0;d.close();paintResult(w);}},'Ok')));
+  d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();
+ }
+ // «Guardar imagen» (pp. 119, 122): SVG file of the chart, ready for a print composition.
+ function saveImage(w){
+  const body=w.node.querySelector('.body');if(!body)return;const r=body.getBoundingClientRect();
+  const clone=body.cloneNode(true);clone.querySelector('[data-vc21400-search]')?.remove();
+  const html=new win.XMLSerializer().serializeToString(clone);const width=Math.ceil(r.width)||900,height=Math.ceil(body.scrollHeight)||600;
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml"><style>${(CSS+VIEW_CSS).replace(/</g,'')}</style>${html}</div></foreignObject></svg>`;
+  const a=el(doc,'a',{href:win.URL.createObjectURL(new win.Blob([svg],{type:'image/svg+xml'})),download:KINDS[w.params.kind].title.replace(/\s+/g,'_')+'.svg'});doc.body.append(a);a.click();a.remove();
  }
  function printWindow(w){doc.body.classList.add('vc21400-print');w.node.classList.add('vc21400-print-me');const end=()=>{doc.body.classList.remove('vc21400-print');w.node.classList.remove('vc21400-print-me');};win.addEventListener('afterprint',end,{once:true});try{win.print();}finally{setTimeout(end,1500);}}
  function exportWindow(w){
@@ -407,13 +480,19 @@ export function installDVAnalysis(win){
  doc.addEventListener('keydown',e=>{
   if(!root?.isConnected||root.hidden||!doc.getElementById('scout-analysis')?.classList.contains('active'))return;
   if(doc.querySelector('dialog[open]')||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName||'')||e.target?.isContentEditable)return;
+  const top=st.windows[0];
+  if(top&&(e.key==='PageUp'||e.key==='PageDown')&&stepRotation(top.params,1)){e.preventDefault();if(e.ctrlKey)rotateAll(e.key==='PageUp'?-1:1);else rotate(top,e.key==='PageUp'?-1:1);return;}
+  if(top&&e.altKey&&e.key==='Backspace'&&top.params.kind==='directions'){e.preventDefault();cycleKind(top);return;}
+  if(e.ctrlKey&&e.key==='Delete'){st.frozen=!st.frozen;return;}
   const a=saved().byShortcut(keyName(e));if(a){e.preventDefault();runSaved(a);}
  });
  // Mount when the analysis view is shown.
  const tryMount=()=>{if(doc.getElementById('scout-analysis'))mount();};
  const nav=win.v11Navigate;
  if(typeof nav==='function'&&!nav.__vc21400){const wrapped=function(...a){const r=nav.apply(this,a);if(a[0]==='analysis')setTimeout(tryMount,0);return r;};wrapped.__vc21400=true;win.v11Navigate=wrapped;}
- win.addEventListener?.('vc:matchstatechange',()=>{if(root?.isConnected){refreshWindows();}});
+ win.addEventListener?.('vc:matchstatechange',()=>{if(!root?.isConnected)return;
+  if(generalOptions().currentRotation&&!st.frozen){const m=bridge()?.getActive?.();if(m)for(const w of st.windows)if(stepRotation(w.params,1)){const r=Number(w.params.team==='ours'?m.rotationNo:m.opponentRotationNo);if(r>=1&&r<=6)w.params={...w.params,rotationList:[r]};}}
+  refreshWindows();});
  tryMount();
  const view=doc.getElementById('scout-analysis');let wasActive=false;
  if(view&&win.MutationObserver)new win.MutationObserver(()=>{const on=view.classList.contains('active');if(on&&!wasActive)mount();wasActive=on;}).observe(view,{attributes:true,attributeFilter:['class']});
