@@ -4,3 +4,6 @@ dist/
 dist-domain/
 *.tsbuildinfo
 npm-debug.log*
+
+# Python cache of the .claude/skills tools
+__pycache__/
