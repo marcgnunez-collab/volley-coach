@@ -148,6 +148,6 @@ test('V20.5.28 integrates telemetry in Gestión without changing the native scor
  assert.ok(read('src/vc2055-entry.ts').includes('installRenderMetricsBridge(window)'));
  assert.ok(require('../../scripts/foundation-suites.json').includes('vc20528-render-optimization.test.cjs'));
  const hash=file=>crypto.createHash('sha256').update(read(file).trimEnd()).digest('hex');
- assert.equal(hash('233-vc20512-match-state-core.js'),'09d9fc3a4c8968103a986fc9539ae27d129ef754cc1808c6c3bd11611ed590b6');
+ assert.equal(hash('233-vc20512-match-state-core.js'),'87e5be32261fc72fc70494a7f03ac6c6a9197ecebf46a30757f60e9f5fd89b57');
  assert.equal(hash('234-vc20512-match-state-adapters.js'),'683e6387048a402526a4ceabe27f75c09599744e42bd37ccbfee11ace231a4a8');
 });

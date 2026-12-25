@@ -11,7 +11,7 @@
  'use strict';
  const VERSION='20.3.3.1',TYPES=['planificacion','historial','jugadores','scoutingMatches','partidos',
   'plantillas','seasonPlan','teamGoals','scoutingGamePlans','scoutLineupTemplatesV690','scoutRivalProfilesV6100','scoutingSettingsProfiles'];
- const MAX_FILE=25*1024*1024,MAX_MANIFEST=400*1024;
+ const MAX_FILE=100*1024*1024,MAX_MANIFEST=400*1024;
  const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
  const arr=v=>Array.isArray(v)?v:[];
  const clone=v=>JSON.parse(JSON.stringify(v));
@@ -652,7 +652,7 @@
      if(recoveryBusy){fileInput.value='';return;}
      const request=++recoveryRequest,file=event.target.files?.[0];context.lastImport=null;context.lastPreview=null;preview.replaceChildren();
      fileInput.value='';if(!file)return;
-     if(file.size>MAX_FILE){row(preview,'El archivo supera el máximo de 25 MB.');return}
+     if(file.size>MAX_FILE){row(preview,'El archivo supera el máximo de 100 MB.');return}
      const deps=recoveryDependencies(request);let review;
      try{review=captureRecoveryReview(deps);}catch(err){row(preview,'Revisión detenida: '+String(err.message||err));return;}
      file.text().then(raw=>{

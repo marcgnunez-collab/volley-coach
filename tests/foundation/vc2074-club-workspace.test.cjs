@@ -16,7 +16,7 @@ const read=name=>{
 };
 const scripts=[
  ['202-vc193191-data-contract.js','c9bde99baae951295259d32261e08e0075e4f0393265c5cdb293c26033d9022c'],
- ['203-vc193191-unified-workspace.js','4c0800d2e5174f0416c4fc75acc813d1d229adebd2c4f2e898a8bb1b6e4d92cc'],
+ ['203-vc193191-unified-workspace.js','b56d936b65d1e4522ed01c71c25be08bea701fee249e44b04f38883908f0ef11'],
  ['204-vc193192-domain-adapters.js','8049ea54896d715873a6948f54bf69cd98b1eeef5b1da4da865baefd487e3d74'],
  ['205-vc193192-club-desk.js','09cc71b4a84b059bb0564e9757f147a870f940b6a6ae0ebb5c291bc2bbee3e45']
 ];

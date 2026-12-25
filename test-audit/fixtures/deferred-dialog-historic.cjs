@@ -48,6 +48,9 @@ function restoreDeferredScoutDialogs(source){
 function restoreDeferredTrainingDialogs(source){
  // V21.21.18: reverse the exact approved training draft/plan changes only.
  // Other byte changes remain visible to the original SHA-256 guards.
+ if(source.includes('VC2149_MARK'))for(const row of require('./vc21490-local-storage.json')){
+  assert.equal(source.split(row.active).length,2,'Unexpected change in the V21.49.0 storage codec');source=source.replace(row.active,()=>row.original);
+ }
  if(source.includes('No timestamp-only edit.'))for(const row of require('./vc212118-training-save-history.json')){
   assert.equal(source.split(row.active).length,2,'Exact approved training save change');
   source=source.replace(row.active,()=>row.original);

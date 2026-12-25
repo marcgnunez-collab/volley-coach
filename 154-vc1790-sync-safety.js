@@ -20,7 +20,7 @@
   'use strict';
   const VERSION='17.9.0';
   const DB_NAME='volley-coach-local-protection-179',STORE='snapshots',MAX_COPIES=12;
-  const MAX_JSON_CHARS=25*1024*1024;
+  const MAX_JSON_CHARS=100*1024*1024;
   let dbPromise=null,lastError='',lastSavedAt=0,savedSession=0,lastReason='',modalOpen=false;
   const state={saving:false};
   const pure={

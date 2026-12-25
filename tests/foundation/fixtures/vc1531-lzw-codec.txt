@@ -1,0 +1,37 @@
+const VC1531_PACK_PREFIX='VC-LZW16-1:';
+let vc1531CompactActive=false;
+function vc1531Pack(raw){
+  const input=new TextEncoder().encode(raw),words=new Map(),codes=[];
+  let code=256,w='';
+  for(let i=0;i<input.length;i++){
+    const c=String.fromCharCode(input[i]),wc=w+c;
+    if(w && words.has(wc)){w=wc;continue}
+    if(w)codes.push(w.length===1?w.charCodeAt(0):words.get(w));
+    if(w && code<65536)words.set(wc,code++);
+    w=c;
+  }
+  if(w)codes.push(w.length===1?w.charCodeAt(0):words.get(w));
+  const buf=new Uint8Array(codes.length*2);
+  for(let i=0;i<codes.length;i++){buf[2*i]=codes[i]&255;buf[2*i+1]=codes[i]>>>8}
+  let binary='';for(let i=0;i<buf.length;i+=16384)binary+=String.fromCharCode(...buf.subarray(i,i+16384));
+  return VC1531_PACK_PREFIX+btoa(binary);
+}
+function vc1531Unpack(packed){
+  const binary=atob(packed.slice(VC1531_PACK_PREFIX.length));
+  if(binary.length%2)throw Error('Estado compacto truncado');
+  const dict=[],parts=[];let next=256,prev='';
+  for(let i=0;i<binary.length;i+=2){
+    const code=binary.charCodeAt(i)|(binary.charCodeAt(i+1)<<8);
+    let entry;
+    if(code<256)entry=String.fromCharCode(code);
+    else if(dict[code]!==undefined)entry=dict[code];
+    else if(code===next&&prev)entry=prev+prev[0];
+    else throw Error('Estado compacto corrupto, código '+code);
+    parts.push(entry);
+    if(prev&&next<65536)dict[next++]=prev+entry[0];
+    prev=entry;
+  }
+  const len=parts.reduce((n,x)=>n+x.length,0),buf=new Uint8Array(len);
+  let pos=0;for(const part of parts)for(let i=0;i<part.length;i++)buf[pos++]=part.charCodeAt(i);
+  return new TextDecoder('utf-8',{fatal:true}).decode(buf);
+}

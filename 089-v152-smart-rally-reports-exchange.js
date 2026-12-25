@@ -144,7 +144,7 @@ window.v152ImportSelected=function(ev){
   if(!target)return alert('No está disponible el centro DVW. No se han modificado datos.');
   target.dispatchEvent(new CustomEvent('vc-dvw-preview',{detail:f}));return;
  }
- if(f.size>25*1024*1024){alert('Archivo demasiado grande. Límite de importación: 25 MB.');return}
+ if(f.size>100*1024*1024){alert('Archivo demasiado grande. Límite de importación: 100 MB.');return}
  const r=new FileReader();r.onload=()=>previewImport(f,String(r.result||''));
  r.onerror=()=>alert('No se ha podido leer el archivo. No se han modificado datos.');r.readAsText(f);
 };
@@ -153,7 +153,7 @@ function requireSafeBackup(){
  let body,kind='estado';
  try{
   const get=window.estadoLocal;
-  if(typeof get==='function'){const state=get();if(state&&typeof state==='object')body=JSON.stringify(state,null,2)}
+  if(typeof get==='function'){const state=get();if(state&&typeof state==='object')body=JSON.stringify(state)}
   if(!body){kind='scoutings';body=JSON.stringify(exchangePayload('season'),null,2)}
   if(!body||body.length<20)throw Error('No hay una copia válida para exportar.');
   download(`VolleyCoach_PreImport_${kind}_${new Date().toISOString().replace(/[:.]/g,'-')}.json`,body,'application/json');

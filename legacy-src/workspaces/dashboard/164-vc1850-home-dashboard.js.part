@@ -41,7 +41,7 @@ function snapshotData(root){
  let teamId='';let teamName='Equipo activo',matches=[],plans=[],history=[];
  try{if(typeof equipoActivo!=='undefined')teamId=clean(equipoActivo)}catch(_){}
  try{if(typeof EQUIPOS!=='undefined'&&EQUIPOS?.[teamId]?.nombre)teamName=clean(EQUIPOS[teamId].nombre)}catch(_){}
- try{if(typeof partidosEquipo!=='undefined')matches=arr(partidosEquipo)}catch(_){}
+ try{if(typeof partidosConScouting==='function')matches=arr(partidosConScouting());else if(typeof partidosEquipo!=='undefined')matches=arr(partidosEquipo)}catch(_){}
  try{if(typeof planificacion!=='undefined')plans=arr(planificacion)}catch(_){}
  try{if(typeof historial!=='undefined')history=arr(historial)}catch(_){}
  let scouts=[];try{scouts=arr(root.VC_SCOUT_VIDEO_BRIDGE?.getMatches?.())}catch(_){}
