@@ -112,3 +112,28 @@ export function directionView(doc,data,opts,onPick){
  if(!data.courts.length)box.append(h(doc,'p',{text:'No hay saques ni ataques con zona de inicio en esta selección.'}));
  return box;
 }
+// ── Point Analysis table (pp. 124–125).
+export function pointTable(doc,data,teamNames,onPick){
+ const t=h(doc,'table',{class:'vc21400-t vc21401-g'});
+ const heads=[['Set','k'],['Equipo','k'],['BP',''],['Ace',''],['%',''],['Ataque BP',''],['%',''],['Bloqueo BP',''],['%',''],['Err. rival en ataque',''],['%',''],['Err. rival total',''],['%',''],['N saques',''],['BP%',''],['N rec.',''],['pSO/Rec',''],];
+ t.append(h(doc,'thead',{},h(doc,'tr',{},h(doc,'th',{class:'k',text:'Rot.'}),...heads.map(([x,c])=>h(doc,'th',{class:c||null,text:x})))));
+ const tb=h(doc,'tbody');const p=v=>v===null||v===undefined?'':Math.round(v)+'%';
+ for(const row of data.rows)row.lines.forEach((l,i)=>{const tr=h(doc,'tr',{class:i===0?'g':null});
+  const cell=(text,list,label)=>h(doc,'td',{text:text===''||text==='0'?'.':String(text),onclick:list?()=>onPick(list,label):null});
+  tr.append(h(doc,'td',{class:'k',text:i===0?(row.key==='all'?'':'P'+row.key):''}),h(doc,'td',{class:'k2',text:i===0?'Partido':''}),h(doc,'td',{class:'k2',text:teamNames[l.team]}),
+   cell(l.bp,l.bpRallies,'BP'),...['ace','attack','block','errAttack','errAll'].flatMap(k=>[cell(String(l.causes[k].n),l.causes[k].rallies,k),cell(p(l.causes[k].pct))]),
+   cell(l.serves),cell(p(l.bpPct)),cell(l.receptions),cell(p(l.soPct),l.soRallies,'Side out'));
+  tb.append(tr);});
+ t.append(tb);return t;
+}
+// ── Combination Analysis table (pp. 125–126).
+export function combinationTable(doc,data,describe,onPick){
+ const t=h(doc,'table',{class:'vc21400-t vc21401-g'});
+ t.append(h(doc,'thead',{},h(doc,'tr',{},h(doc,'th',{class:'k',rowspan:'2',text:'Jugador'}),h(doc,'th',{class:'grp',colspan:'3',text:'Total'}),...data.combos.map(c=>h(doc,'th',{class:'grp',colspan:'3',text:(c+' '+(describe(c)||'')).trim()}))),
+  h(doc,'tr',{},...[null,...data.combos].flatMap(()=>['Tot','Eff%','#%'].map((x,i)=>h(doc,'th',{class:i===0?'sep':null,text:x}))))));
+ const tb=h(doc,'tbody');const p=v=>v===null||v===undefined?'':Math.round(v)+'%';
+ for(const r of data.rows){const tr=h(doc,'tr',{class:r.key==='team'?'g':null},h(doc,'td',{class:'k',text:r.label}));
+  for(const [k,c] of [['Total',r.total],...data.combos.map(x=>[x,r.cells[x]])])tr.append(h(doc,'td',{class:'sep',text:c.tot?String(c.tot):'.',onclick:()=>onPick(c.contacts,r.label+' · '+k)}),h(doc,'td',{class:'pct',text:c.tot?p(c.eff):''}),h(doc,'td',{class:'pct',text:c.tot?p(c.pts):''}));
+  tb.append(tr);}
+ t.append(tb);return t;
+}

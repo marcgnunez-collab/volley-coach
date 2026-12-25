@@ -15,7 +15,10 @@ export const KINDS=Object.freeze({
  rotation:{title:'Análisis por rotación',order:['rotation','player','skill']},
  general:{title:'Estadísticas generales',order:['player']},
  zone:{title:'Zone Chart',order:['skill']},
- directions:{title:'Directions Chart',order:['skill']}
+ directions:{title:'Directions Chart',order:['skill']},
+ points:{title:'Análisis de puntos',order:['rotation']},
+ combination:{title:'Análisis de combinaciones',order:['player']},
+ worksheet:{title:'Worksheet',order:[]}
 });
 export const FILTER_RULES=Object.freeze([
  ['previous','es el anterior'],['next','es el siguiente'],['inRally','está en el rally'],['notInRally','no está en el rally'],

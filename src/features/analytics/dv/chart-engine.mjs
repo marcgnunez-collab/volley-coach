@@ -110,3 +110,55 @@ export function stepRotation(params,delta){
  if(cur===null)return null;const i=cycle.indexOf(cur);return {...params,rotationList:[cycle[(i+delta+6)%6]]};
 }
 export {GRADES};
+// ── Point Analysis (DV4 pp. 124–125): break points of both teams by the skill that won them.
+const otherTeam=t=>t==='ours'?'opponent':'ours';
+/** How a closed rally was won: ace, attack, block, opponent attack error or other opponent error. */
+export function pointCause(rallyContacts,winner){
+ const last=rallyContacts[rallyContacts.length-1];if(!last)return 'other';
+ const prev0=rallyContacts[rallyContacts.length-2];
+ if(last.team!==winner&&last.skill==='R'&&prev0?.team===winner&&prev0.skill==='S')return 'ace';
+ if(last.team!==winner&&last.skill==='D'&&prev0?.team===winner&&prev0.skill==='A')return 'attack';
+ if(last.team===winner&&last.evaluation==='#'){if(last.skill==='S')return 'ace';if(last.skill==='A')return 'attack';if(last.skill==='B')return 'block';}
+ if(last.team!==winner&&(last.evaluation==='='||last.evaluation==='/')){if(last.skill==='A')return last.evaluation==='/'?'block':'errAttack';return 'errOther';}
+ // A kill followed by a dig error is still the attack's point.
+ const prev=rallyContacts[rallyContacts.length-2];
+ if(last.team!==winner&&last.skill==='D'&&prev?.team===winner&&prev.skill==='A')return 'attack';
+ if(last.team!==winner&&last.skill==='R'&&prev?.team===winner&&prev.skill==='S')return 'ace';
+ return 'other';
+}
+export function pointAnalysis(contacts,params){
+ const p={...defaultParams('points'),...params};
+ // Rally-level filters reuse the contact filters through the first contact of each rally.
+ const kept=new Set(filterContacts(contacts.map(c=>({...c,team:p.team})),{...p,players:'team',skills:'all',codeFilters:[],firstTransition:false,ballType:'ignore',attackRow:'ignore',position:'ignore'}).map(c=>c.rally));
+ const rallies=[...new Map(contacts.filter(c=>kept.has(c.rally)).map(c=>[c.rally,c])).values()];
+ const rotOf=(c,t)=>t==='ours'?num(c.rally.rotationBefore):num(c.rally.opponentRotationBefore);
+ const keyOf=c=>p.rotations==='ignore'?'all':String(rotOf(c,p.team)??'?');
+ const groups=new Map();
+ for(const c of rallies){const k=keyOf(c);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(c);}
+ const line=(list,t)=>{
+  const served=list.filter(c=>c.rally.servingBefore===t),received=list.filter(c=>c.rally.servingBefore===otherTeam(t));
+  const bp=served.filter(c=>c.rally.winner===t),so=received.filter(c=>c.rally.winner===t);
+  const by=k=>bp.filter(c=>pointCause(c.rallyContacts,t)===k);
+  const causes={ace:by('ace'),attack:by('attack'),block:by('block'),errAttack:by('errAttack'),errAll:bp.filter(c=>['errAttack','errOther'].includes(pointCause(c.rallyContacts,t)))};
+  return {team:t,bp:bp.length,causes:Object.fromEntries(Object.entries(causes).map(([k,l])=>[k,{n:l.length,pct:bp.length?100*l.length/bp.length:null,rallies:l}])),
+   serves:served.length,bpPct:served.length?100*bp.length/served.length:null,receptions:received.length,soPct:received.length?100*so.length/received.length:null,bpRallies:bp,soRallies:so};
+ };
+ const order=k=>k==='all'?0:[0,1,6,5,4,3,2].indexOf(Number(k));
+ return {rows:[...groups].sort((a,b)=>order(a[0])-order(b[0])).map(([k,l])=>({key:k,lines:[line(l,p.team),line(l,otherTeam(p.team))]}))};
+}
+// ── Combination Analysis (DV4 pp. 125–126): attack combinations as columns.
+export function combinationAnalysis(contacts,params,profile=null){
+ const p={...defaultParams('combination'),...params};
+ if(p.players!=='team'&&(p.rotations!=='ignore'||p.sets==='detail'))return {error:'Con «Detalle de todos los jugadores» no se puede pedir el detalle de rotaciones o de sets. Cámbialo para continuar.'};
+ const skills=p.skills==='list'&&p.skillList.length?p.skillList.filter(s=>['A','AR','AT'].includes(s)):['A'];
+ const list=filterContacts(contacts,{...p,skills:'list',skillList:skills.length?skills:['A']}).filter(c=>c.skill==='A'&&c.combo);
+ const combos=[...new Set(list.map(c=>c.combo))].sort();
+ const rowKey=c=>p.players!=='team'?String(c.number??'?'):p.rotations!=='ignore'?String(c.rotation??'?'):p.sets==='detail'?String(c.set):'team';
+ const keys=['team',...[...new Set(list.map(rowKey))].filter(k=>k!=='team').sort((a,b)=>{if(p.rotations!=='ignore'){const o=[1,6,5,4,3,2];return o.indexOf(Number(a))-o.indexOf(Number(b));}return (Number(a)||99)-(Number(b)||99);})];
+ const names=new Map();for(const c of list)if(c.number!==null&&!names.has(c.number))names.set(c.number,c.name);
+ const cell=l=>{const s=summarize(l,profile);return {tot:l.length,eff:s.eff,pts:s.rated?100*s.counts['#']/s.rated:null,contacts:l};};
+ const rows=keys.map(k=>{const l=k==='team'?list:list.filter(c=>rowKey(c)===k);
+  const label=k==='team'?'Equipo':p.players!=='team'?k+' '+(names.get(Number(k))||''):p.rotations!=='ignore'?'P'+k:'Set '+k;
+  return {key:k,label,total:cell(l),cells:Object.fromEntries(combos.map(cb=>[cb,cell(l.filter(c=>c.combo===cb))]))};});
+ return {combos,rows,total:list.length};
+}
