@@ -3,6 +3,14 @@ import {installAlignment} from '../../video/runtime/code-alignment.mjs';
 import {installQuickExtensions} from './quick-extensions.mjs';
 import {installKeyboardRemap} from './keyboard-remap-panel.mjs';
 import {openTeamDatabase} from './team-database-panel.mjs';
+import {openGeneralOptions,openWebWindow} from './general-options-panel.mjs';
+import {createCapture} from '../../video/capture-panel.mjs';
+import {openConvert} from '../../video/convert-panel.mjs';
+import {openStreaming} from '../../video/streaming-panel.mjs';
+import {installVideoShortcuts} from '../../video/video-shortcuts.mjs';
+import {openSynthesisArchive} from '../../video/synthesis-archive.mjs';
+import {openGuide} from './app-guide.mjs';
+import {sideOutTurn,lineupUnknown,createServeObservations} from '../engine/serve-observations.mjs';
 import {openCodeSyntax} from './code-syntax-panel.mjs';
 import {registerSequence} from '../engine/scout-sequence.mjs';
 import {installMatchSheets} from './match-sheets.mjs';
@@ -39,7 +47,7 @@ export function installProConsole(win){
     return saved.error?{error:saved.error}:normalizeConfiguredDraft(token,saved.profile.draft,saved.profile.normalization,shorthandActive());
    }
   }),
-  resolve:(m,related,grade)=>{if(m!==match()||!teamId())return undefined;const saved=settingsStore.read(teamId());return saved.error?null:saved.profile.compound[related]?.[grade];},prepareSet:(raw,m,set,parse,rivalRole)=>{if(m!==match()||!teamId())return null;const saved=settingsStore.read(teamId());return prepareAutomaticSet(raw,m,set,{enabled:!saved.error&&saved.profile.automaticSet,players:win.VC_SCOUT_VIDEO_BRIDGE?.getPlayers?.()||[],parse,rivalRole});},registerSet:registerAutomaticSet,linkedGrades:(m,skill)=>{if(m!==match()||!teamId())return null;const saved=settingsStore.read(teamId());return saved.error?null:linkedGradeMap(saved.profile.compound,skill);},verification:(m)=>{if(m!==match()||!teamId())return verificationRules(null);const saved=settingsStore.read(teamId());const speed=win.VC_SCOUT_SPEED_2021;return verificationRules(saved.error?null:saved.profile.compound,saved.error?undefined:saved.profile.pointEffects,saved.error?undefined:saved.profile.verification,{combinations:side=>{const c=speed?.readCatalog?.(m,side);return c&&!c.error?c.rows:null;},liberos:[m?.libero?.playerId,m?.libero?.secondPlayerId].filter(Boolean)});},preserveServeTypeEdit,linkedTypeProposal,replaceServeType});
+  resolve:(m,related,grade)=>{if(m!==match()||!teamId())return undefined;const saved=settingsStore.read(teamId());return saved.error?null:saved.profile.compound[related]?.[grade];},prepareSet:(raw,m,set,parse,rivalRole)=>{if(m!==match()||!teamId())return null;const saved=settingsStore.read(teamId());return prepareAutomaticSet(raw,m,set,{enabled:!saved.error&&saved.profile.automaticSet,players:win.VC_SCOUT_VIDEO_BRIDGE?.getPlayers?.()||[],parse,rivalRole});},registerSet:registerAutomaticSet,autoModify:(m,relation)=>{if(m!==match()||!teamId())return false;const saved=settingsStore.read(teamId());const a=saved.error?null:saved.profile.normalization.compoundAuto;const k={'A → B':'AB','A → D':'AD','S → R':'SR'}[relation];return !!(a?.enabled&&k&&a[k]);},linkedGrades:(m,skill)=>{if(m!==match()||!teamId())return null;const saved=settingsStore.read(teamId());return saved.error?null:linkedGradeMap(saved.profile.compound,skill);},verification:(m)=>{if(m!==match()||!teamId())return verificationRules(null);const saved=settingsStore.read(teamId());const speed=win.VC_SCOUT_SPEED_2021;return verificationRules(saved.error?null:saved.profile.compound,saved.error?undefined:saved.profile.pointEffects,saved.error?undefined:saved.profile.verification,{combinations:side=>{const c=speed?.readCatalog?.(m,side);return c&&!c.error?c.rows:null;},liberos:[m?.libero?.playerId,m?.libero?.secondPlayerId].filter(Boolean)});},preserveServeTypeEdit,linkedTypeProposal,replaceServeType});
  const shorthandActive=()=>shorthandEnabled&&shorthandTeam===teamId();
  const el=(tag,text='',attrs={})=>{const n=doc.createElement(tag);n.textContent=text;for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
  const button=(text,action,cls='ghost')=>{const b=el('button',text,{type:'button',class:cls});b.addEventListener('click',action);return b;};
@@ -90,7 +98,7 @@ export function installProConsole(win){
   const serveOrigin=el('input','',{id:'vc21712-serve-origin',type:'checkbox'}),twoHands=el('input','',{id:'vc21712-two-hands',type:'checkbox'});
   const cursor=el('select','',{id:'vc21712-cursor'});for(const [v,t] of [['native','Sin cambiar'],['end','Final del código'],['effect','Antes del efecto']])cursor.append(el('option',t,{value:v}));
   let general=null;
-  function readRules(){return {serveOrigin:serveOrigin.checked,twoHands:twoHands.checked,editCursor:cursor.value,blockInfo:general?.blockInfo()||saved.profile.normalization.blockInfo||'none'};}
+  function readRules(){return {serveOrigin:serveOrigin.checked,twoHands:twoHands.checked,editCursor:cursor.value,blockInfo:general?.blockInfo()||saved.profile.normalization.blockInfo||'none',attackCones:general?.attackCones?.()||saved.profile.normalization.attackCones||{left:false,right:false,center:false},compoundAuto:general?.compoundAuto?.()||saved.profile.normalization.compoundAuto||{enabled:false,AB:true,AD:true,SR:true}};}
   function loadRules(p){serveOrigin.checked=p.serveOrigin;twoHands.checked=p.twoHands;cursor.value=p.editCursor;}
   loadRules(saved.profile.normalization);
   for(const n of [serveOrigin,twoHands,cursor])n.addEventListener('change',()=>{dirty();render();});
@@ -174,6 +182,12 @@ export function installProConsole(win){
   tools.append(button('Sintaxis del código',()=>{if(!sameContext())return;d.close();openCodeSyntax(win,{target});}));
   tools.append(button('Reasignación del teclado',()=>{if(!sameContext())return;d.close();keyboardRemap.open();}));
   tools.append(button('Base de equipos',()=>{if(!sameContext())return;d.close();openTeamDatabase(win);}));
+  tools.append(button('Opciones generales',()=>{if(!sameContext())return;d.close();openGeneralOptions(win);}));
+  tools.append(button('Internet · Ventana web',()=>{if(!sameContext())return;d.close();openWebWindow(win);}));
+  const capture=win.VC_CAPTURE_21330||(win.VC_CAPTURE_21330=createCapture(win));
+  tools.append(button('Vídeo · Captura',()=>{if(!sameContext())return;d.close();capture.open();}),button('Vídeo · Streaming',()=>{if(!sameContext())return;d.close();openStreaming(win);}),button('Vídeo · Convertir',()=>{if(!sameContext())return;d.close();openConvert(win);}));
+  tools.append(button('Archivo de síntesis',()=>{if(!sameContext())return;d.close();openSynthesisArchive(win);}));
+  tools.append(button('Manual de la app',()=>{if(!sameContext())return;d.close();openGuide(win);}));
   tools.append(button('Reconstruir alineación por sacadores',()=>{if(!sameContext())return;d.close();openAutomaticLineup(win,{dialog,el,button,field});}));
   for(const [caption,action] of [['Teclado y mandos DV','keyboard'],['Macros','macros'],['Perfiles tácticos · combinaciones y llamadas','profiles'],['Verificación de rallies','verify'],['Sincronización de vídeo','videosync'],['Preparación del partido','setup'],['Descargar copia JSON','backup']])({verify,videosync:ui.alignment,backup}[action]||tools).append(button(caption,()=>{if(!sameContext()){storeStatus.textContent='El contexto ha cambiado.';return;}d.close();if(!win.VC_PRO_SCOUTING_WORKSPACE_2023?.runAction?.(action))notice('Herramienta no disponible en este contexto.');}));
   for(const [caption,command] of [['Combinaciones de ataque','catalog-open'],['Llamadas del colocador','call-open']])tools.append(button(caption,()=>{if(!sameContext()){storeStatus.textContent='El contexto ha cambiado.';return;}d.close();const api=win.VC_PRO_SCOUTING_WORKSPACE_2023;const ready=api?.ensureHome?.();const target=$('vc2021-dock')?.querySelector(`[data-vc2021-command="${command}"]`);if(!ready||!target||target.disabled){notice('Editor táctico no disponible en este contexto.');return;}target.click();}));
@@ -212,6 +226,28 @@ export function installProConsole(win){
   note.replaceChildren(el('b',`Verificación automática · rally ${ri+1}: ${issues.length} ${issues.length===1?'aviso':'avisos'}`),el('p',issues[0].message),button('Revisar',()=>{note.remove();api.runAction?.('verify');}),button('Cerrar',()=>note.remove()));
  }
  doc.addEventListener('vc:matchstatechange',()=>{win.clearTimeout(autoVerifyTimer);autoVerifyTimer=win.setTimeout(automaticVerification,150);});
+ // DV4 p. 29 «Automatic line up · ask»: after a side-out, ask the dorsal of the new server
+ // when that team's lineup is unknown. The answer feeds «Reconstruir alineación».
+ const serveObs=createServeObservations(()=>win.localStorage);let askKey=null,askTimer=0;
+ function askServer(){
+  const m=match(),t=teamId();if(!m||!t)return;
+  const adv=settingsStore.read(t).profile?.advanced;if(!adv?.autoLineup||adv.lineupMode!=='ask')return;
+  const sets=Array.isArray(m.sets)?m.sets:[],set=sets.find(x=>Number(x?.number)===Number(m.currentSet))||sets.at(-1),turn=sideOutTurn(set);
+  const k=turn?`${m.id}:${turn.set}:${turn.team}:${turn.offset}`:`${m.id}:none`;
+  if(askKey===null||!askKey.startsWith(m.id+':')){askKey=k;return;} // opening a match does not ask about history
+  if(!turn||k===askKey)return;askKey=k;
+  if(!lineupUnknown(set.rallies.at(-1),turn.team)||serveObs.get(m.id,turn.set,turn.team,turn.offset))return;
+  let box=$('vc21380-ask-server');box?.remove();
+  box=el('form','',{id:'vc21380-ask-server',role:'dialog','aria-label':'Dorsal del sacador'});
+  box.style.cssText='position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:40;background:#1d2733;color:#fff;border:1px solid #f0b400;border-radius:8px;padding:10px 12px;display:flex;gap:8px;align-items:center;font:13px Arial,sans-serif;box-shadow:0 6px 20px #0008';
+  const input=el('input','',{type:'text',inputmode:'numeric',maxlength:'2',autocomplete:'off','aria-label':'Dorsal'});input.style.cssText='width:48px;font:700 16px Arial;text-align:center';
+  const close=()=>{box.remove();(doc.getElementById('v800-code')||doc.getElementById('v113-video-code'))?.focus?.();};
+  box.append(el('span',`Side-out · saca ${turn.team==='ours'?'tu equipo':'el rival'} (turno ${turn.offset+1}). Dorsal del sacador:`),input,button('OK',()=>box.requestSubmit()),button('Omitir',close));
+  box.addEventListener('submit',e=>{e.preventDefault();if(input.value&&!serveObs.set(m.id,turn.set,turn.team,turn.offset,input.value)){input.select();return;}close();});
+  box.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();close();}});
+  doc.body.append(box);input.focus();
+ }
+ doc.addEventListener('vc:matchstatechange',()=>{win.clearTimeout(askTimer);askTimer=win.setTimeout(askServer,180);});
  function mount(){
   guardSubstitutionLimit();guardCloseScouting();
   mountSmartTime(win,syncPreferences);
@@ -232,6 +268,7 @@ export function installProConsole(win){
  installMatchSheets(win);
  installQuickExtensions(win,extensions);
  const keyboardRemap=installKeyboardRemap(win,{syncKey:()=>syncPreferences()?.key||'F12',notice});
+ installVideoShortcuts(win);
  const syncPreferences=()=>settingsStore.read(teamId()).profile.sync;
  // DV4 p. 30 «Regulation» (indoor): read by the native set/match closure and the substitution form.
  const indoorRegulation=()=>{const t=teamId();if(!t)return null;const r=settingsStore.read(t);return r.error?null:r.profile.regulation?.indoor||null;};

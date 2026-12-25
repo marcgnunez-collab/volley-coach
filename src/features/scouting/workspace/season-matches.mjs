@@ -3,6 +3,9 @@
  * activateMatch writer (VC_SCOUT_VIDEO_BRIDGE), New Match through window.scoutOpenNewMatch and
  * saving through window.v117ProSave. No new store or writer is introduced. */
 import {openTeamDatabase} from './team-database-panel.mjs';
+import {openSynthesisArchive} from '../../video/synthesis-archive.mjs';
+import {exportDVW,dvwFileName} from '../engine/dvw-export.mjs';
+import {teamCode} from '../engine/team-database.mjs';
 import {createSeasonStore,seasonOfMatch,seasonRows,createSeason,renameSeason,deleteSeason,activateSeason} from '../engine/seasons.mjs';
 const arr=v=>Array.isArray(v)?v:[];
 function setsWon(m){let us=0,op=0;for(const s of arr(m?.sets)){if(!s?.finished)continue;const a=Number(s.scoreUs)||0,b=Number(s.scoreOpponent)||0;if(a>b)us++;else if(b>a)op++;}return {us,op};}
@@ -36,7 +39,15 @@ export function createSeasonWindow(win,{onOpened}={}){
  const seasonSelect=make('select','','vc-season-select');seasonSelect.id='vc21310-season';seasonSelect.setAttribute('aria-label','Temporada activa');
  seasonSelect.addEventListener('change',()=>{const st=seasons.read(teamKey());seasons.save(teamKey(),activateSeason(st,seasonSelect.value).state);render();});
  const seasonLabel=make('label','Temporada activa ','vc-season-active');seasonLabel.append(seasonSelect);
- actionsRow.append(seasonLabel,btn('Nueva temporada',()=>organise(true),'vc-season-newseason'),btn('Organizar temporadas',()=>organise(false),'vc-season-organise'),btn('Equipos',()=>openTeamDatabase(win),'vc-season-teams'));
+ actionsRow.append(seasonLabel,btn('Nueva temporada',()=>organise(true),'vc-season-newseason'),btn('Organizar temporadas',()=>organise(false),'vc-season-organise'),btn('Equipos',()=>openTeamDatabase(win),'vc-season-teams'),btn('Síntesis',()=>openSynthesisArchive(win),'vc-season-synthesis'),btn('Importar',()=>{if(typeof win.v152OpenExchange!=='function'){render('El centro de importación no está disponible.');return;}dialog.close();win.v152OpenExchange();const modal=d.getElementById('v152-exchange-modal');win.VC_COMPAT_AUDIT_19320?.mount?.(modal);modal?.querySelector('[data-vc19320-file]')?.click();},'vc-season-import'));
+ // DV4 §9.4 (pp. 107–108): filter the list by phase or competition and by team.
+ const filters={competition:'',team:''},filterRow=make('div','','vc-season-row vc-season-filters');
+ const compSel=make('select','','vc-season-filter');compSel.setAttribute('aria-label','Filtrar por fase o competición');compSel.id='vc21340-filter-competition';
+ const teamSel=make('select','','vc-season-filter');teamSel.setAttribute('aria-label','Filtrar por equipo');teamSel.id='vc21340-filter-team';
+ compSel.addEventListener('change',()=>{filters.competition=compSel.value;render();});teamSel.addEventListener('change',()=>{filters.team=teamSel.value;render();});
+ const fl=(t,sel)=>{const l=make('label',t+' ');l.append(sel);return l;};
+ filterRow.append(fl('Fase o competición',compSel),fl('Equipo',teamSel));
+ const fillFilter=(sel,values,current,all)=>{sel.replaceChildren(make('option',all),...values.map(v=>{const o=make('option',v);o.value=v;return o;}));sel.options[0].value='';sel.value=values.includes(current)?current:'';return sel.value;};
  win.VC_SEASONS_21310=Object.freeze({active:()=>seasons.read(teamKey()).active});
  function organise(startNew){
   const box=make('dialog','','vc-season-dialog vc-season-organiser');box.id='vc21310-organise';
@@ -63,7 +74,7 @@ export function createSeasonWindow(win,{onOpened}={}){
   inner.append(form,msg,tableBox);box.append(style,h,inner,foot2);d.body.append(box);box.addEventListener('keydown',e=>e.stopPropagation());box.addEventListener('close',()=>box.remove());
   draw();box.showModal();if(startNew){act.checked=true;nameIn.focus();}
  }
- body.append(heading,headline,actionsRow,notice,list);
+ body.append(heading,headline,actionsRow,filterRow,notice,list);
  const closeFoot=btn('Cerrar',()=>dialog.close(),'vc-season-close');foot.append(closeFoot);
  dialog.append(head,body,foot);d.body.append(dialog);
  // Keep scouting shortcuts away from the list while it is open.
@@ -100,9 +111,22 @@ export function createSeasonWindow(win,{onOpened}={}){
    // A finished match is never silently reopened by the engine: it is reviewed in Análisis.
    const cell=make('td'),label=r.active?'Volver':r.finished?'Análisis':'Abrir';
    const open=btn(label,()=>{if(r.active)dialog.close();else if(r.finished){dialog.close();win.v11Navigate?.('analysis');}else openMatch(r.id);},r.active?'':r.finished?'vc-season-review':'vc-season-open');
-   open.setAttribute('aria-label',(r.active?'Volver al scouting ':r.finished?'Ver análisis de ':'Abrir scouting ')+r.opponent+' '+humanDate(r.date));if(r.finished)open.title='Partido acabado: se revisa en Análisis sin reabrirlo';cell.append(open);tr.append(cell);tb.append(tr);
+   open.setAttribute('aria-label',(r.active?'Volver al scouting ':r.finished?'Ver análisis de ':'Abrir scouting ')+r.opponent+' '+humanDate(r.date));if(r.finished)open.title='Partido acabado: se revisa en Análisis sin reabrirlo';cell.append(open);
+   // DV4 §9.1.2 (p. 101): export the scout as a DVW file.
+   const dvw=btn('DVW',()=>exportMatch(r.id),'vc-season-dvw');dvw.title='Exportar scout (DVW)';dvw.setAttribute('aria-label','Exportar scout DVW de '+r.opponent+' '+humanDate(r.date));cell.append(' ',dvw);
+   if(!r.active){const del=btn('Eliminar',()=>{const before=(bridge()?.getMatches?.()||[]).length;win.scoutDeleteSaved?.(r.id);if((bridge()?.getMatches?.()||[]).length<before)render('Scouting eliminado.');},'vc-season-delete');del.setAttribute('aria-label','Eliminar scouting de '+r.opponent+' '+humanDate(r.date));cell.append(' ',del);}tr.append(cell);tb.append(tr);
   }
   t.append(thead,tb);section.append(t);return section;
+ }
+ function exportMatch(id){
+  const b=bridge(),m=(b?.getMatches?.()||[]).find(x=>String(x?.id)===String(id));if(!m){render('Partido no encontrado.');return;}
+  try{
+   const name=b?.teamName?.()||'Equipo',key=String(m.opponent||'').trim().toLowerCase();
+   const rival=(b?.rivalTeams?.()||[]).find(t=>String(t.name||'').trim().toLowerCase()===key);
+   const out=exportDVW(m,{teamName:name,teamCode:teamCode(name),players:b?.getPlayers?.()||[],opponentPlayers:rival?.players||[]});
+   const a=d.createElement('a');a.download=dvwFileName(m);a.href='data:application/octet-stream;charset=utf-8,'+encodeURIComponent(out.text);d.body.append(a);a.click();a.remove();
+   render(`Exportado ${a.download}.`+(out.warnings.length?' '+out.warnings.join(' '):''));
+  }catch(e){render('No se ha podido exportar: '+(e?.message||e));}
  }
  function render(message=''){
   const b=bridge();let matches=[],activeId=null,team='';
@@ -111,6 +135,10 @@ export function createSeasonWindow(win,{onOpened}={}){
   seasonSelect.replaceChildren(...rows.map(r=>{const o=make('option',`${r.name} (${r.matches})`);o.value=r.name;return o;}));seasonSelect.value=st.active;
   title.textContent='My Season · '+st.active;
   matches=matches.filter(m=>seasonOfMatch(m)===st.active||(activeId!=null&&String(m?.id)===String(activeId)));
+  const phaseOf=m=>[m?.competition||m?.scoutSheet?.competition||'',m?.scoutSheet?.phase||m?.phase||m?.scoutSheet?.kind||''].filter(Boolean).join(' · ');
+  filters.competition=fillFilter(compSel,[...new Set(matches.map(phaseOf).filter(Boolean))].sort(),filters.competition,'Todas');
+  filters.team=fillFilter(teamSel,[...new Set(matches.map(m=>String(m?.opponent||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')),filters.team,'Todos');
+  matches=matches.filter(m=>(!filters.competition||phaseOf(m)===filters.competition)&&(!filters.team||String(m?.opponent||'').trim()===filters.team));
   const groups=seasonMatchGroups(matches,activeId),total=groups.started.length+groups.finished.length;
   headline.textContent=[team||'Equipo activo',total===1?'1 scouting':`${total} scoutings`].join(' · ');
   notice.textContent=message;
