@@ -482,7 +482,9 @@ test('VC1 §§4.2–4.7 · match sheet, roster, lineup, keyboard, historical edi
    q('#vc-history-wizard footer button:nth-child(2)').click();
    q('[data-vc19315-cmd="save"]').click();return q('.vc-small-court').querySelectorAll('b').length;
   })()`),12);
-  await until("el('vc19315-modal').hidden&&!scoutV902PerformanceDiagnostics().commitBusy");
+  // On timeout, report the editor's own message (validation note, busy flag) so a CI failure says why the save did not close it.
+  try{await until("el('vc19315-modal').hidden&&!scoutV902PerformanceDiagnostics().commitBusy");}
+  catch(e){const why=await ev("JSON.stringify({hidden:el('vc19315-modal').hidden,commitBusy:scoutV902PerformanceDiagnostics().commitBusy,save:q('[data-vc19315-cmd=\"save\"]')?.disabled,text:el('vc19315-modal').innerText.slice(-600)})").catch(x=>String(x));throw Error(e.message+' editor='+why);}
   assert.equal(await ev("scoutV902Flush()"),true);
   const old=await ev('performance.timeOrigin');
   await command('Page.reload',{ignoreCache:true});await until(`performance.timeOrigin!==${old}&&(${ready})`);
