@@ -11,6 +11,7 @@ const CHART_DETAIL_LABEL=Object.fromEntries(CHART_DETAILS);
 import {consecutiveView,setterCallView,lastHitsView,actionDetailsView,chartSVG,DISTRIBUTION_CSS} from './distribution-views.mjs';
 import {freeSearch,advancedSearch,statisticsSearch,rotationsSearch,createMontageStore,newAnalysis,timelineSegments,defaultClip} from './rallies-engine.mjs';
 import {searchView,statisticsView,rotationsView,clipDialog,montageWindow,partsCode,RALLIES_CSS} from './rallies-views.mjs';
+import {reportDialog,sequenceWindow,compositionWindow,textDialog,createSequenceStore,createPrintCompositionStore,PRINT_CSS} from './print-workspace.mjs';
 import {chartParamsDialog,chartOptionsDialog,setterSettingsDialog,simpleFilterDialog,createCompositionStore} from './distribution-workspace.mjs';
 import {SKILLS,SKILL_LABEL,BALL_TYPES,KINDS,FILTER_RULES,DEVIATIONS,MAX_CODE_FILTERS,GRADES,defaultParams,collectContacts,
  buildTable,analysisLabel,tableToXLS,createSavedAnalyses,parsePattern,patternText,compileFormula} from './analysis-engine.mjs';
@@ -27,7 +28,9 @@ export const MENU=Object.freeze([
  {id:'actionDetails',label:'Action details',ready:true,direct:true,single:true},
  {id:'montage',label:'Montaje',ready:true,group:'Jugadas',montage:true,direct:true},{id:'freeSearch',label:'Búsqueda libre',ready:true,direct:true},
  {id:'searchStats',label:'Búsqueda por estadística',ready:true,direct:true},{id:'searchRotations',label:'Búsqueda por rotación',ready:true,direct:true},
- {id:'search',label:'Búsqueda avanzada',ready:true}
+ {id:'search',label:'Búsqueda avanzada',ready:true},
+ {id:'report',label:'Informe del partido',ready:true,group:'Impresiones',print:'match',single:true},{id:'p2',label:'FIVB P2',ready:true,print:'p2',single:true},{id:'playByPlay',label:'Play by Play',ready:true,print:'play',single:true},
+ {id:'printSequence',label:'Secuencia de impresión',ready:true,direct:true},{id:'printComposition',label:'Composición de impresión',ready:true,direct:true}
 ]);
 const CSS=`
 #vc21400-dv{display:grid;grid-template-columns:250px 1fr;gap:14px;align-items:start;color:#1b1b1b;font:13px/1.35 system-ui,Segoe UI,sans-serif}
@@ -137,7 +140,7 @@ export function installDVAnalysis(win){
  const profile=()=>{try{return win.VC_TEAM_FORMULAS_21274?.current?.()||null;}catch{return null;}};
  const teamName=t=>t==='ours'?(bridge()?.teamName?.()||'Equipo'):(chosen().length===1?chosen()[0].opponent||'Rival':'Rivales');
 
- function ensureStyle(){if(!doc.getElementById('vc21400-style'))doc.head.append(el(doc,'style',{id:'vc21400-style',text:CSS+VIEW_CSS+WORKSHEET_CSS+DISTRIBUTION_CSS+RALLIES_CSS}));}
+ function ensureStyle(){if(!doc.getElementById('vc21400-style'))doc.head.append(el(doc,'style',{id:'vc21400-style',text:CSS+VIEW_CSS+WORKSHEET_CSS+DISTRIBUTION_CSS+RALLIES_CSS+PRINT_CSS}));}
  const generalOptions=()=>{try{return JSON.parse(win.localStorage.getItem('vc21320.general-options')||'{}')?.analysis||{};}catch{return {};}};
  let root=null;
  function mount(){
@@ -155,7 +158,10 @@ export function installDVAnalysis(win){
    const box=el(doc,'div',{class:'it'});
    const b=el(doc,'button',{type:'button',class:'e','data-vc21400-menu':it.id,disabled:it.single&&!single?true:null,title:it.single&&!single?'Solo con un partido abierto':null},it.label,it.ready?el(doc,'i',{text:'▸'}):null);
    if(it.group)menu.append(el(doc,'h3',{text:it.group,style:'margin-top:12px'}));
-   if(it.montage){b.addEventListener('click',()=>{closeMenus();openMontage();});box.append(b);}
+   if(it.print){b.addEventListener('click',()=>{closeMenus();const m=chosen()[0];if(m)reportDialog(part4(),it.print,m,sets=>openPrintCenter(it.print,m,sets));});box.append(b);}
+   else if(it.id==='printSequence'){b.addEventListener('click',()=>{closeMenus();openSequence();});box.append(b);}
+   else if(it.id==='printComposition'){b.addEventListener('click',()=>{closeMenus();openPrintComposition();});box.append(b);}
+   else if(it.montage){b.addEventListener('click',()=>{closeMenus();openMontage();});box.append(b);}
    else if(it.id==='freeSearch'){b.addEventListener('click',()=>{closeMenus();openResult(freeParams());});box.append(b);}
    else if(it.direct){b.addEventListener('click',()=>{closeMenus();openResult(defaultParams(it.id));});box.append(b);}
    else if(it.composition){
@@ -531,6 +537,35 @@ export function installDVAnalysis(win){
   if(p.kind==='consecutive')return [t,(p.skillList||['AR']).map(x=>x==='AT'?'Ataque en transición':'Ataque tras recepción').join(', '),p.rotations==='detail'?'Detalle rotación':p.rotations==='list'?'Rot. '+p.rotationList.join(','):''].filter(Boolean).join(' | ');
   if(p.kind==='setter')return [t,{sum:'Suma de llamadas',detail:'Detalle de llamadas',both:'Suma y detalle'}[p.sc?.mode||'both'],p.rotations==='detail'?'Detalle rotación':''].filter(Boolean).join(' | ');
   return analysisLabel(p,teamName(p.team));};
+ // ── Printings (DV4 §9.7): the report window, then the print centre with the chosen report and sets.
+ async function openPrintCenter(kind,m,sets){
+  if(typeof win.scoutOpenMatchReport!=='function'){win.alert?.('El centro de impresión no está disponible. Recarga Volley Coach.');return false;}
+  await win.scoutOpenMatchReport(m.id);const d=doc.getElementById('vc21170-match-report');if(!d)return false;
+  const k=d.querySelector('[data-report-kind]');if(k){k.value=kind;k.dispatchEvent(new win.Event('change',{bubbles:true}));}
+  if(sets?.length){const r=d.querySelector('input[name="vc21170-scope"][value="sets"]');if(r){r.checked=true;r.dispatchEvent(new win.Event('change',{bubbles:true}));}
+   d.querySelectorAll('input[data-report-set]').forEach(i=>{i.disabled=false;i.checked=sets.includes(Number(i.dataset.reportSet));i.dispatchEvent(new win.Event('change',{bubbles:true}));});}
+  return true;
+ }
+ const printable=a=>a&&KINDS[a.kind]&&a.kind!=='worksheet'&&a.params;
+ function renderBody(it){const a=it.savedId?saved().list().find(x=>x.id===it.savedId):{params:it.params};if(!printable(a)&&!it.params)return null;
+  const w={params:a.params,item:a.id?a:null,node:el(doc,'article',{class:'vc21400-win'})};try{paintResult(w);}catch{return null;}
+  const b=w.node.querySelector('.body');b?.querySelector('[data-vc21400-search]')?.remove();return b;}
+ const pickSavedPrintable=done=>{const all=saved().list().filter(printable);chooseFrom('Añadir análisis guardado',all.map(a=>[a.id,KINDS[a.kind].title+' · '+a.name]),id=>done(all.find(a=>a.id===id)));};
+ function printSequence(seq){
+  const box=el(doc,'section',{class:'vc21400-win'});const list=saved().list();
+  for(const it of seq.items){const a=list.find(x=>x.id===it.id);if(!printable(a))continue;const b=renderBody({savedId:a.id});if(!b)continue;
+   box.append(el(doc,'section',{style:'page-break-after:always;break-after:page'},el(doc,'h3',{style:'font:700 14px system-ui;margin:8px 0',text:KINDS[a.kind].title+' - '+a.name}),b));}
+  if(!box.childNodes.length){win.alert?.('La secuencia no tiene análisis guardados que imprimir.');return;}
+  root.append(box);printNode(box);setTimeout(()=>box.remove(),1600);
+ }
+ function openSequence(){const w={params:{kind:'printSequence'},item:null};
+  w.ws=sequenceWindow({doc,win,el,dialog,store:createSequenceStore(win.localStorage,teamId()),saved:()=>saved().list(),kindTitle:k=>KINDS[k]?.title||k,pickSaved:pickSavedPrintable,printSequence,close:()=>{st.windows=st.windows.filter(x=>x!==w);render();}});
+  w.node=w.ws.node;st.windows.unshift(w);if(st.windows.length>6)st.windows.pop();render();w.node.scrollIntoView?.({block:'start'});return w;}
+ function openPrintComposition(){const w={params:{kind:'printComposition'},item:null};
+  w.ws=compositionWindow({doc,win,el,dialog,store:createPrintCompositionStore(win.localStorage,teamId()),renderBody,pickSaved:pickSavedPrintable,print:node=>printNode(node),textDialog:(t,done)=>textDialog(part4(),t,done),
+   newAnalysis:done=>chooseFrom('Tipo de análisis',['player','skill','rotation','general','zone','directions','points','combination','consecutive','setter'].map(k=>[k,KINDS[k].title]),k=>openParams(k,undefined,null,done)),
+   close:()=>{st.windows=st.windows.filter(x=>x!==w);render();}});
+  w.node=w.ws.node;st.windows.unshift(w);if(st.windows.length>6)st.windows.pop();render();w.node.scrollIntoView?.({block:'start'});return w;}
  // ── Rallies (DV4 §9.6): searches, montage and timeline.
  const freeParams=()=>({kind:'search',mode:'free',parts:{t:'*'},filters:{},clip:defaultClip()});
  function openKeysSearch(rows,label){openResult({kind:'search',mode:'keys',label,keys:rows.map(r=>r.matchId+'|'+r.key),filters:{},clip:defaultClip()});}
