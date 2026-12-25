@@ -28,3 +28,10 @@ test('workspace menu has the Impresiones group wired to the print centre and the
  const v=fs.readFileSync(path.join(__dirname,'../../src/features/analytics/dv/print-workspace.mjs'),'utf8');
  for(const k of ['data-vc21405-seq-print','data-vc21405-saved','data-vc21405-text','data-vc21405-font-ok','nwse-resize'])assert.ok(v.includes(k),k);
 });
+test('old analysis screens are removed: no legacy bridge, a static sheet or the old video-analysis panel',()=>{
+ const w=fs.readFileSync(path.join(__dirname,'../../src/features/analytics/dv/analysis-workspace.mjs'),'utf8');
+ assert.doesNotMatch(w,/openLegacy|VC_PRO_ANALYSIS_19310_STATE/);assert.match(w,/function prune\(view\)/);assert.match(w,/function openExporter/);
+ assert.equal(fs.readFileSync(path.join(__dirname,'../../src/features/analytics/views/analysis.html'),'utf8').trim(),'<section id="scout-analysis" class="view">\n</section>');
+ const v=fs.readFileSync(path.join(__dirname,'../../legacy-src/workspaces/video/119-vc1612-video-analytics.js.part'),'utf8');
+ assert.doesNotMatch(v,/host\.id='vc1612-analytics'/);assert.match(v,/tray\.id='vc1612-video-selection'/);assert.match(v,/function openKeys/);
+});

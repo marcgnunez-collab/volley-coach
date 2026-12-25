@@ -34,7 +34,6 @@ export const MENU=Object.freeze([
 ]);
 const CSS=`
 #vc21400-dv{display:grid;grid-template-columns:250px 1fr;gap:14px;align-items:start;color:#1b1b1b;font:13px/1.35 system-ui,Segoe UI,sans-serif}
-body[data-vc21400=on] #scout-analysis>:not(#vc21400-dv):not(dialog):not(#vc21400-legacy){display:none!important}
 #vc21400-dv button,dialog.vc21400-d button,.vc21400-win button,.vc21400-menu button{text-transform:none;letter-spacing:normal;font-family:inherit;box-shadow:none;min-height:0}
 dialog.vc21400-d input[type=radio],dialog.vc21400-d input[type=checkbox]{width:auto!important;height:auto;display:inline-block!important;margin:0 5px 0 0;vertical-align:middle;accent-color:#3d63c9}
 dialog.vc21400-d label{display:inline-flex;align-items:center;gap:2px;color:inherit;font-size:13px;text-transform:none;letter-spacing:normal;margin:0}
@@ -121,8 +120,7 @@ dialog.vc21400-d .rules label{display:flex;padding:2px 6px}
 .vc21400-menu{position:fixed;z-index:2147483000;background:#b8403f;border:1px solid #6b1a1a;border-radius:3px;box-shadow:0 4px 14px #0007;padding:4px 0;min-width:180px}
 .vc21400-menu button{display:flex;gap:10px;width:100%;background:none;border:0;color:#fff;padding:6px 14px;text-align:left;cursor:pointer;font-size:13px}
 .vc21400-menu button:hover{background:#ffffff2e}.vc21400-menu kbd{margin-left:auto;opacity:.75;font:11px system-ui}
-.vc21400-legacy{display:flex;gap:10px;align-items:center;background:#b8403f;color:#fff;padding:6px 12px;border-radius:4px;margin-bottom:10px}
-.vc21400-legacy button{background:#fff;color:#8f2524;border:0;border-radius:3px;padding:4px 10px;cursor:pointer;font-weight:600}
+.vc21400-export .vc19317-shell{max-height:none}
 @media print{body.vc21400-print *{visibility:hidden}body.vc21400-print .vc21400-print-me,body.vc21400-print .vc21400-print-me *{visibility:visible}body.vc21400-print .vc21400-print-me{position:absolute;left:0;top:0;width:100%}.vc21400-print-me .body{max-height:none!important;overflow:visible!important}}
 `;
 const el=(doc,tag,attrs={},...kids)=>{const n=doc.createElement(tag);for(const [k,v] of Object.entries(attrs)){if(v===undefined||v===null||v===false)continue;if(k==='text')n.textContent=v;else if(k.startsWith('on'))n.addEventListener(k.slice(2),v);else n.setAttribute(k,v===true?'':v);}for(const k of kids)if(k!==null&&k!==undefined&&k!==false)n.append(k);return n;};
@@ -134,7 +132,7 @@ export function installDVAnalysis(win){
  const bridge=()=>win.VC_SCOUT_VIDEO_BRIDGE;
  const teamId=()=>{try{return String(bridge()?.getTeamId?.()||'default');}catch{return 'default';}};
  const saved=()=>createSavedAnalyses(win.localStorage,teamId());
- const st={matchIds:null,windows:[],legacy:null};
+ const st={matchIds:null,windows:[]};
  const matches=()=>{try{return (bridge()?.getMatches?.()||[]).filter(m=>Array.isArray(m?.sets));}catch{return [];}};
  const chosen=()=>{const all=matches();if(st.matchIds===null){const a=bridge()?.getActive?.();const first=a&&all.find(m=>m.id===a.id)||all.slice().sort((x,y)=>String(y.date||'').localeCompare(String(x.date||'')))[0];return first?[first]:[];}return all.filter(m=>st.matchIds.includes(String(m.id)));};
  const profile=()=>{try{return win.VC_TEAM_FORMULAS_21274?.current?.()||null;}catch{return null;}};
@@ -146,7 +144,7 @@ export function installDVAnalysis(win){
  function mount(){
   const view=doc.getElementById('scout-analysis');if(!view)return false;ensureStyle();
   if(!root||!root.isConnected){root=el(doc,'section',{id:'vc21400-dv','aria-label':'Análisis'});view.prepend(root);}
-  if(!st.legacy)doc.body.dataset.vc21400='on';
+  ownView(view);
   render();return true;
  }
  function closeMenus(){doc.querySelectorAll('.vc21400-menu').forEach(n=>n.remove());root?.querySelectorAll('.it.open').forEach(n=>n.classList.remove('open'));}
@@ -178,7 +176,7 @@ export function installDVAnalysis(win){
     const mine=all.filter(a=>a.kind===it.id),folders=[...new Set(mine.map(a=>a.folder))].sort();
     for(const f of folders){if(f)sub.append(el(doc,'b',{text:'📁 '+f}));for(const a of mine.filter(x=>x.folder===f))sub.append(el(doc,'button',{type:'button','data-vc21400-saved':a.id,onclick:()=>{closeMenus();runSaved(a);}},a.name+(a.shortcut?'  ['+a.shortcut+']':'')));}
     box.append(b,sub);
-   }else{b.addEventListener('click',()=>{closeMenus();openLegacy(it);});box.append(b);}
+   }else{b.disabled=true;box.append(b);}
    menu.append(box);
   }
   menu.append(el(doc,'div',{class:'tools'},el(doc,'button',{type:'button','data-vc21400-organise':'1',onclick:openOrganise},'Organizar análisis'),el(doc,'button',{type:'button',onclick:openTables},'Tablas Ind / Eff')));
@@ -197,16 +195,14 @@ export function installDVAnalysis(win){
   const n=chosen().length;
   return el(doc,'div',{class:'ctx'},el(doc,'b',{text:'Partidos'}),sel,el(doc,'small',{text:n>1?`Análisis histórico de ${n} partidos (Ctrl o Mayús para elegir varios).`:n?'Un partido. Ctrl o Mayús para añadir más (análisis histórico).':'No hay partidos guardados.'}));
  }
- // ── Legacy bridge: entries not rebuilt yet open the current screen with a way back.
- function openLegacy(it){
-  const view=doc.getElementById('scout-analysis');st.legacy=it.id;delete doc.body.dataset.vc21400;
-  let bar=doc.getElementById('vc21400-legacy');
-  if(!bar){bar=el(doc,'div',{id:'vc21400-legacy',class:'vc21400-legacy'});view?.prepend(bar);}
-  bar.replaceChildren(el(doc,'span',{text:it.label+' · pantalla anterior, se rehace en las próximas partes.'}),el(doc,'button',{type:'button',onclick:backToMenu},'← Menú de análisis'));
-  try{win.VC_PRO_ANALYSIS_19310_STATE?.show?.(it.legacy);}catch{}
-  root.hidden=true;
- }
- function backToMenu(){st.legacy=null;doc.getElementById('vc21400-legacy')?.remove();root.hidden=false;doc.body.dataset.vc21400='on';render();}
+ // The analysis view belongs only to this workspace (DV4 §9): the screens of earlier versions are
+ // removed from the page when an old module tries to mount them. The Ind/Eff tables stay, closed,
+ // because «Tablas Ind / Eff» shows them in a window.
+ const KEEP=new Set(['vc21400-dv','vc2181-formulas']);let removed=0,owner=null;
+ function prune(view){for(const n of [...view.children]){if(KEEP.has(n.id)){if(n.id==='vc2181-formulas'&&n.parentNode===view)n.hidden=true;continue;}if(n.tagName==='DIALOG')continue;n.remove();removed++;}}
+ function ownView(view){prune(view);if(owner||typeof win.MutationObserver!=='function')return;owner=new win.MutationObserver(()=>prune(view));owner.observe(view,{childList:true});
+  // Leaving Analysis gives the Video Studio player back.
+  new win.MutationObserver(()=>{if(!view.classList.contains('active'))st.windows.filter(w=>w.params.kind==='exportVideo').forEach(w=>w.close());}).observe(view,{attributes:true,attributeFilter:['class']});}
  function openTables(){
   const f=doc.getElementById('vc2181-formulas');if(!f){win.alert?.('Las tablas están en Scouting → Códigos Pro+ → Tablas.');return;}
   const d=dialog('Tablas: índice (Ind) y eficiencia (Eff)');const host=el(doc,'div',{style:'padding:12px;background:#f3f3f3;color:#111;max-height:70vh;overflow:auto'});
@@ -593,6 +589,23 @@ export function installDVAnalysis(win){
  }
  // Export (pp. 146–148): the timeline becomes a synthesis of the match whose video is loaded and synchronised,
  // then the video exporter opens (formats, synthesis archive).
+ // Video exporter (p. 148): formats, annotations, WebM/MP4, in a window of this workspace.
+ function openExporter(match,planId){
+  const mon=win.VC_VIDEO_MONTAGE_19317,eng=win.VC_DATA_ENGINE_1938,iv=win.VC_INTEGRATED_VIDEO_19314;
+  if(!mon?.render||!mon?.mount){win.alert?.('El exportador de vídeo no está disponible. Recarga Volley Coach.');return null;}
+  let projection=null;try{const model=eng?.normalize?.(match);projection=model?{model,base:eng.filter(model,{team:'ours'})}:null;}catch{projection=null;}
+  if(!projection){win.alert?.('No se ha podido preparar el partido para exportar.');return null;}
+  st.windows.filter(w=>w.params.kind==='exportVideo').forEach(w=>w.close?.());
+  const w={params:{kind:'exportVideo'},item:null};
+  const close=()=>{try{mon.unmount?.(win);iv?.park?.(win);}catch{}st.windows=st.windows.filter(x=>x!==w);render();};w.close=close;
+  const body=el(doc,'div',{class:'body vc21400-export'});body.innerHTML=mon.render().html;
+  body.addEventListener('click',e=>{const b=e.target.closest?.('[data-vc19317-act]');if(b&&body.contains(b)){e.preventDefault();if(b.dataset.vc19317Act==='video'){close();win.v11Navigate?.('video');return;}mon.click?.(win,b);}});
+  const onInput=e=>{const t=e.target;if(t?.dataset?.vc19317Input!==undefined)mon.change?.(win,t);};body.addEventListener('input',onInput);body.addEventListener('change',onInput);
+  w.node=el(doc,'article',{class:'vc21400-win','data-vc21400-result':'exportVideo'},el(doc,'header',{},el(doc,'span',{text:'Exportar vídeo - '+(match.opponent||'Partido')}),el(doc,'button',{type:'button',class:'x','aria-label':'Cerrar',onclick:close},'×')),body);
+  st.windows.unshift(w);if(st.windows.length>6)st.windows.pop();render();
+  try{iv?.attach?.(win,w.node,match);if(planId){const ms=mon.getState?.(win);if(ms){ms.id=planId;ms.segmentIndex=0;}}mon.mount(win,body.querySelector('.vc19317-shell'),{match,team:'ours'},projection);}catch(e){console.warn('Exportar vídeo',e);}
+  w.node.scrollIntoView?.({block:'start'});return w;
+ }
  async function exportMontage(m,items){
   const api=win.VC_VIDEO_REVIEW_API,diag=win.v780Diagnostics?.()||{},mon=win.VC_VIDEO_MONTAGE_19317,b=bridge();
   const match=(b?.getMatches?.()||[]).find(x=>String(x.id)===String(diag.match));
@@ -607,7 +620,7 @@ export function installDVAnalysis(win){
   try{match.videoMontages=[...(Array.isArray(old)?old:[]),plan];match.updatedAt=now;const r=b.save?.();if(r===false)throw Error();if(r?.then)await r;}
   catch{if(old===undefined)delete match.videoMontages;else match.videoMontages=old;if(hadUpd)match.updatedAt=prev;else delete match.updatedAt;win.alert?.('No se ha podido guardar la síntesis.');return false;}
   win.alert?.(`Síntesis «${m.name}» creada con ${plan.segments.length} clips${skipped?` (${skipped} códigos sin vídeo en este partido)`:''}. Ahora se abre el exportador de vídeo.`);
-  openLegacy({id:'montage',label:'Exportar vídeo',legacy:'montage'});return true;
+  openExporter(match,plan.id);return true;
  }
  const part4=()=>({doc,win,el,dialog,teamName,openResult,openSave});
  const effColors=()=>generalOptions().symbols==='each'?'each':'group';
@@ -680,6 +693,6 @@ export function installDVAnalysis(win){
  tryMount();
  const view=doc.getElementById('scout-analysis');let wasActive=false;
  if(view&&win.MutationObserver)new win.MutationObserver(()=>{const on=view.classList.contains('active');if(on&&!wasActive)mount();wasActive=on;}).observe(view,{attributes:true,attributeFilter:['class']});
- const api={MENU,openWorksheet,mount,render,openParams,openResult,openLegacy,backToMenu,openSave,openOrganise,runSaved,windows:()=>st.windows.map(w=>({kind:w.params.kind,rows:w.table?.rows?.length||0,name:w.item?.name||null})),setMatches:ids=>{st.matchIds=ids===null?null:ids.map(String);refreshWindows();render();}};
+ const api={MENU,openWorksheet,mount,render,openParams,openResult,openExporter,openSave,openOrganise,runSaved,removedLegacy:()=>removed,windows:()=>st.windows.map(w=>({kind:w.params.kind,rows:w.table?.rows?.length||0,name:w.item?.name||null})),setMatches:ids=>{st.matchIds=ids===null?null:ids.map(String);refreshWindows();render();}};
  win.VC_DV_ANALYSIS_21400=Object.freeze(api);return api;
 }

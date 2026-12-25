@@ -69,6 +69,8 @@ test('saved analyses keep folder and shortcut, refuse duplicated shortcuts; Exce
 test('workspace is installed from the Vite entry and replaces the stacked screens',()=>{
  const entry=fs.readFileSync(path.join(R,'src/vc2054-entry.ts'),'utf8');assert.match(entry,/installDVAnalysis\(window\)/);
  const w=fs.readFileSync(path.join(R,'src/features/analytics/dv/analysis-workspace.mjs'),'utf8');
- assert.match(w,/body\[data-vc21400=on\] #scout-analysis>:not\(#vc21400-dv\)/);
+ // V21.45.0: the old screens are removed from the view, not hidden, and the static sheet is gone.
+ assert.match(w,/function ownView\(view\)/);assert.doesNotMatch(w,/openLegacy|data-vc21400=on/);
+ assert.doesNotMatch(fs.readFileSync(path.join(R,'src/features/analytics/views/analysis.html'),'utf8'),/scout-analysis-shell/);
  for(const label of ['Análisis por jugador','Análisis por fundamento','Análisis por rotación','Estadísticas generales','Zone Chart','Directions Chart','Worksheet','Last Hits','Action details'])assert.ok(w.includes(label),label);
 });
