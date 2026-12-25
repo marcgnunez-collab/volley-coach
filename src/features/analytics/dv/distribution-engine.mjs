@@ -1,7 +1,7 @@
 // V21.43.0 · DV4 §9.5.9–9.5.14 (pp. 130–138): Consecutive Distribution, Setter Call
 // Distribution, Chart Analysis data, Last Hits and Action details. Pure, no DOM, no storage.
 import {filterContacts,summarize,defaultParams,GRADES} from './analysis-engine.mjs';
-import {hitKind} from './chart-engine.mjs';
+import {hitKind,attackZone} from './chart-engine.mjs';
 import {evaluateSheet} from './worksheet-engine.mjs';
 
 export const ROTATION_ORDER=Object.freeze([1,6,5,4,3,2]);
@@ -21,9 +21,9 @@ function sourceOf(c){
  const prev=c.rallyContacts.slice(0,c.index).reverse().find(x=>x.team===c.team&&x.possession===c.possession&&['R','D','F'].includes(x.skill));
  return prev||null;
 }
-function zoneStats(list){
+function zoneStats(list,byPosition=false){
  const zones={};const all=list.length;
- for(const z of [...FRONT,...BACK]){const l=list.filter(c=>c.start===z);const pts=l.filter(c=>c.evaluation==='#').length;
+ for(const z of [...FRONT,...BACK]){const l=list.filter(c=>attackZone(c,byPosition)===z);const pts=l.filter(c=>c.evaluation==='#').length;
   zones[z]={n:l.length,pct:all?100*l.length/all:null,ptsPct:l.length?100*pts/l.length:null,contacts:l};}
  return zones;
 }
@@ -41,10 +41,11 @@ export function consecutiveDistribution(contacts,params,describe=()=>''){
   for(const c of ordered){const setKey=c.matchId+':'+c.set;
    if(setKey!==prevSet){items.push({sep:true,set:c.set,label:'Fin del set '+c.set});prevSet=setKey;}
    const src=sourceOf(c);const s=c.rally.scoreBefore||{};
-   items.push({contact:c,zone:c.start||'',evaluation:c.evaluation,number:c.number,combo:c.combo,description:describe(c.combo)||'',
+   const zone=attackZone(c,!!p.attackFromZone);
+   items.push({contact:c,zone,evaluation:c.evaluation,number:c.number,combo:c.combo,description:describe(c.combo)||'',
     score:`${String(s.us??0).padStart(2,'0')}:${String(s.opponent??0).padStart(2,'0')}`,
-    receiver:src?.number??null,sourceSkill:src?.skill||'',sourceEval:src?.evaluation||'',backrow:BACK_ZONES.has(String(c.start)),hit:hitKind(c)});}
-  return {key:k,label:k==='all'?'Total':'S'+k,n:l.length,zones:zoneStats(l),items,contacts:l};
+    receiver:src?.number??null,sourceSkill:src?.skill||'',sourceEval:src?.evaluation||'',backrow:BACK_ZONES.has(zone),hit:hitKind(c)});}
+  return {key:k,label:k==='all'?'Total':'S'+k,n:l.length,zones:zoneStats(l,!!p.attackFromZone),items,contacts:l};
  });
  return {columns,total:list.length};
 }
@@ -64,18 +65,18 @@ function setterNumberOf(c,team){
  const m=/#?(\d+)/.exec(String(v||''));return {id:null,number:m?Number(m[1]):null};
 }
 export const CALL_TARGET_LABELS=Object.freeze([['C','Central'],['F','Delantero (4)'],['B','Detrás (2)'],['P','Pipe / zaguero'],['S','Colocador'],['-','Recepción negativa']]);
-export function attackTarget(c,team){
+export function attackTarget(c,team,byPosition=false){
  const src=sourceOf(c);if(src?.skill==='R'&&(src.evaluation==='-'||src.evaluation==='/'))return '-';
  const st=setterNumberOf(c,team);
  if((st.id!==null&&String(c.action.playerId)===String(st.id))||(st.number!==null&&c.number===st.number))return 'S';
- const z=String(c.start||'');if(z==='3')return 'C';if(z==='4')return 'F';if(z==='2')return 'B';if(BACK_ZONES.has(z))return 'P';return '';
+ const z=attackZone(c,byPosition);if(z==='3')return 'C';if(z==='4')return 'F';if(z==='2')return 'B';if(BACK_ZONES.has(z))return 'P';return '';
 }
 function callOf(c){
  const e=c.rallyContacts.slice(0,c.index).reverse().find(x=>x.team===c.team&&x.possession===c.possession&&x.skill==='E');
  return String(e?.combo||e?.action?.setterCall||'').toUpperCase();
 }
-function targetStats(list,team){
- const out={};for(const [k] of CALL_TARGET_LABELS){const l=list.filter(c=>attackTarget(c,team)===k);out[k]={n:l.length,pct:list.length?100*l.length/list.length:null,contacts:l};}return out;
+function targetStats(list,team,byPosition=false){
+ const out={};for(const [k] of CALL_TARGET_LABELS){const l=list.filter(c=>attackTarget(c,team,byPosition)===k);out[k]={n:l.length,pct:list.length?100*l.length/list.length:null,contacts:l};}return out;
 }
 export function setterCallDistribution(contacts,params,{calls=[]}={}){
  const p={...defaultParams('setter'),...params};
@@ -86,8 +87,8 @@ export function setterCallDistribution(contacts,params,{calls=[]}={}){
  const allCalls=[...new Set(wanted.map(x=>x.call))].sort();
  const groups=keys.map(k=>{
   const l=byRotation?wanted.filter(x=>rotKey(x.c,p.team)===k):wanted;const cs=l.map(x=>x.c);
-  return {key:k,label:k==='all'?'Tot':'S'+k,total:{code:'Tot',n:cs.length,pct:cs.length?100:null,targets:targetStats(cs,p.team),contacts:cs,calls:[...new Set(l.map(x=>x.call))]},
-   calls:allCalls.map(code=>{const m=l.filter(x=>x.call===code).map(x=>x.c);return {code,n:m.length,pct:cs.length?100*m.length/cs.length:null,targets:targetStats(m,p.team),contacts:m};})};
+  return {key:k,label:k==='all'?'Tot':'S'+k,total:{code:'Tot',n:cs.length,pct:cs.length?100:null,targets:targetStats(cs,p.team,!!p.attackFromZone),contacts:cs,calls:[...new Set(l.map(x=>x.call))]},
+   calls:allCalls.map(code=>{const m=l.filter(x=>x.call===code).map(x=>x.c);return {code,n:m.length,pct:cs.length?100*m.length/cs.length:null,targets:targetStats(m,p.team,!!p.attackFromZone),contacts:m};})};
  });
  return {groups,calls:allCalls,total:wanted.length,availableCalls:[...new Set(list.map(x=>x.call))].sort()};
 }

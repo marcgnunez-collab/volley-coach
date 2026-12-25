@@ -97,6 +97,10 @@ export function directionView(doc,data,opts,onPick){
   if(opts.directions!==false&&!opts.cones)for(const ln of court.lines){
    const serve=ln.contact.skill==='S',a=own(ln.start,serve),b=ln.end?far(ln.end):{x:a.x,y:serve?110:60};const col=colors[ln.evaluation]||'#555';
    const attrs={class:'tr',stroke:col,'stroke-width':1.3,fill:'none',onclick:e=>{e.stopPropagation();onPick({contacts:[ln.contact]},'Trayectoria');}};
+   // p. 23 «Use back direction for / and !»: a blocked attack goes to the net and comes back.
+   if(opts.backDirection&&!serve&&(ln.evaluation==='/'||ln.evaluation==='!')){const t=(90-a.y)/((b.y-a.y)||-1),nx=a.x+(b.x-a.x)*Math.max(0,Math.min(1,t)),back={x:nx+(nx-a.x)*0.35,y:90+Math.min(40,(90-b.y)*0.6)};
+    g.append(s(doc,'polyline',{...attrs,points:`${a.x},${a.y} ${nx},90 ${back.x},${back.y}`,'data-vc21460-back':'1'}));
+    if(opts.symbols!==false)g.append(s(doc,'text',{x:back.x,y:back.y+5,'text-anchor':'middle','font-size':6,'font-weight':700,fill:col,text:ln.evaluation}));continue;}
    if(ln.kind==='P')g.append(s(doc,'polyline',{...attrs,points:zig(a,b)}));
    else if(ln.kind==='T')g.append(s(doc,'path',{...attrs,d:`M${a.x},${a.y} Q${(a.x+b.x)/2},${Math.min(a.y,b.y)-18} ${b.x},${b.y}`,'stroke-dasharray':'3 2'}));
    else g.append(s(doc,'line',{...attrs,x1:a.x,y1:a.y,x2:b.x,y2:b.y}));

@@ -82,7 +82,7 @@ export function openGeneralOptions(win){
   );
   g.children[1].append(
    fs('Orden de las listas',radios(a,'listOrder','vc21320-order',[['number','Por dorsal'],['role','Por puesto'],['name','Por nombre']])),
-   fs('Distribución del ataque',check(a,'attackFromZone','Contar el ataque en la zona desde la que se golpea, no en la de la combinación')),
+   fs('Distribución del ataque',check(a,'attackFromZone','Contar el ataque en la zona del atacante en la rotación, aunque la combinación salga de otra zona')),
    fs('Bloqueo',check(a,'backDirection','Usar dirección «atrás» para / y ! (la línea vuelve tras el bloqueo)')),
    fs('Combinaciones',check(a,'combinationsByCount','Ordenar las combinaciones por número de golpes'))
   );
