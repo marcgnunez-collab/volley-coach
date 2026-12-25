@@ -1,0 +1,24 @@
+{
+ "097-vc156-historical-pro-runtime.js": [
+  {
+   "active": "\n if(key)key=window.VC_V151_SEASON?.matchKey?.(m,key)??key;",
+   "original": ""
+  },
+  {
+   "active": "error=selectionError(ms);if(error){",
+   "original": "error=selectionError(ms);if(ms.some(m=>m.dvImport))state.player='';if(error){"
+  },
+  {
+   "active": "const player=$('v156-player');if(player){player.disabled=state.team==='opponent'||!!error",
+   "original": "const imported=ms.some(m=>m.dvImport),player=$('v156-player');if(player){player.disabled=state.team==='opponent'||imported||!!error"
+  },
+  {
+   "active": "report.disabled=state.team==='opponent'||!!error",
+   "original": "report.disabled=state.team==='opponent'||imported||!!error"
+  },
+  {
+   "active": "</td></tr></tbody>';return;}const all=ms.slice()",
+   "original": "</td></tr></tbody>';return;}if(ms.some(m=>m.dvImport)){players.innerHTML='<tbody><tr><td>Para jugadores DVW, abre Analizar selección → Fundamentos. El código original identifica al jugador entre partidos; la evolución individual por periodos aún no usa ese código.</td></tr></tbody>';return;}const all=ms.slice()"
+  }
+ ]
+}

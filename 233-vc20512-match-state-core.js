@@ -6,7 +6,7 @@ const clone=x=>{try{return JSON.parse(JSON.stringify(x))}catch(_){return x}};
 const bus=new EventTarget();
 let revision=0,lastReason='boot',lastSignature='';
 
-function list(){try{return Array.isArray(scoutingMatches)?scoutingMatches.filter(Boolean):window.VC_SCOUT_VIDEO_BRIDGE?.getMatches?.()||[]}catch(_){return[]}}
+function list(){try{return typeof scoutingMatches!=='undefined'&&Array.isArray(scoutingMatches)?scoutingMatches.filter(Boolean):window.VC_SCOUT_VIDEO_BRIDGE?.getMatches?.()||[]}catch(_){return[]}}
 function byId(id){id=Number(id)||0;return list().find(m=>Number(m?.id)===id)||null}
 function active(){try{return typeof scoutActive==='function'?scoutActive():window.VC_SCOUT_VIDEO_BRIDGE?.getActive?.()||null}catch(_){return null}}
 function setOf(m=active()){try{return typeof scoutSet==='function'?scoutSet(m):window.VC_SCOUT_VIDEO_BRIDGE?.getCurrentSet?.(m)||null}catch(_){return null}}

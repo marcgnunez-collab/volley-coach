@@ -68,7 +68,7 @@
   }
   async function validateFile(file){
    if(!file)return;
-   if(file.size>60*1024*1024){message('El archivo supera 60 MB. No se ha importado ni modificado ningún dato.');return;}
+   if(file.size>100*1024*1024){message('El archivo supera 100 MB. No se ha importado ni modificado ningún dato.');return;}
    try{
     const payload=JSON.parse(await file.text()),api=root.VC193191_DATA_CONTRACT;
     const candidate=api.validateBackup(payload);

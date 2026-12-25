@@ -48,7 +48,7 @@ const hashes={
   "152-vc1770-video-pro.js": "c5f8d8e814538443bc0ef59ff5c0d02b0e029d8a793653034e724b92cabdc6e6",
   "153-vc1780-cross-analysis.js": "a21f153c1ad5fb93cd455aee5d38e4d63c722547200b33f369fa55dd6eb7484c",
   "163-vc1845-video-polish.js": "41bcf5fd164ca37db29fbf2fb004bc79e93934a0ffdffacdd94a4b1f9aad6058",
-  "164-vc1850-home-dashboard.js": "b378109942041870320bc91013fd3e2832f496deb46a52318a70cd94d99eeb53",
+  "164-vc1850-home-dashboard.js": "65cb6f4037cc00a6f540ff4c37de7c360761a13c727d1512b310cc4701fe98bc",
   "165-vc1851-match-center-pro.js": "ca6dddf35b5ee433597abd6746f50a9b825921ef240e20dfaf1b60711e6c1248",
   "166-vc1860-training-planner.js": "22a2529d640587b2517b4eb6789b38edf7de7f8b90e49e7e9ed7544cd9bd0026",
   "184-vc1933-analysis-engine.js": "de18de445cd2367eb9e388c227c700b498e0cb975c4f75be5a75554089daa08a",

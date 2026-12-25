@@ -26,3 +26,14 @@ test('Scouting Studio owns the former Partidos tabs, not other areas',async()=>{
  assert.equal(studioOwnsView('competicion'),true);assert.equal(studioOwnsView('scout-plan'),true);
  assert.equal(studioOwnsView('scout-dashboard'),false);assert.equal(studioOwnsView('scout-analysis'),false);
 });
+
+test('V21.49.0 only the open scouting with its last set closed and a winner can be finished from the list',async()=>{
+ const {seasonMatchGroups}=await import('../../src/features/scouting/workspace/season-matches.mjs');
+ const set=(number,a,b,finished=true)=>({number,scoreUs:a,scoreOpponent:b,finished});
+ const can=(m,active=1)=>{const g=seasonMatchGroups([{id:1,status:'live',...m}],active);return [...g.started,...g.finished][0].canFinish;};
+ assert.equal(can({currentSet:2,sets:[set(1,25,20),set(2,25,20)]}),true);
+ assert.equal(can({currentSet:2,sets:[set(1,25,20),set(2,25,20)]},2),false);
+ assert.equal(can({currentSet:2,sets:[set(1,25,20),set(2,5,2,false)]}),false);
+ assert.equal(can({currentSet:2,sets:[set(1,25,20),set(2,20,25)]}),false);
+ assert.equal(can({status:'finished',currentSet:1,sets:[set(1,25,20)]}),false);
+});

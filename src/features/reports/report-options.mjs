@@ -53,12 +53,24 @@ export function applyReportOptions(html,opts,doc){
  root.dataset.reportOptions=[o.pointsPerRotation===false?'noRotation':'',o.attackPercent===false?'noAttackPct':'',o.perfectReception===false?'noPerfect':'',o.evaluation==='symbol'?'symbol':''].filter(Boolean).join(' ')||'default';
  return t.innerHTML;
 }
+/** V21.49.0 · The own team of an imported DVW is not the active team's roster: its name and its players
+ * travel inside the match, so the report reads them from there instead of showing internal numbers. */
+export function importedReportContext(m,ctx){
+ const dv=m?.dvImport,roster=Array.isArray(dv?.nativeRoster)?dv.nativeRoster:[];if(!ctx||!roster.length)return ctx;
+ const names=new Map(roster.map(p=>['ours:'+p.id,p]));
+ const named=players=>Array.isArray(players)?players.map(st=>{const p=names.get(st?.key);return p?{...st,number:p.number,label:`#${p.number} · ${p.name}`}:st;}).sort((a,b)=>(Number(/#(\d+)/.exec(a.label)?.[1])||9999)-(Number(/#(\d+)/.exec(b.label)?.[1])||9999)):players;
+ const out={...ctx},full=ctx.scoutV61010FullStats,team=ctx.EQUIPOS?.[ctx.equipoActivo];
+ if(typeof ctx.reportPlayers==='function')out.reportPlayers=(...a)=>named(ctx.reportPlayers(...a));
+ if(typeof full==='function')out.scoutV61010FullStats=(...a)=>{const r=full(...a);return r&&{...r,players:named(r.players)};};
+ if(team&&dv.ownTeam)out.EQUIPOS={...ctx.EQUIPOS,[ctx.equipoActivo]:{...team,nombre:String(dv.ownTeam)}};
+ return out;
+}
 /** Wraps the report layout so every Match Report (preview, PDF, image, print) uses the options. The layout
  * is loaded lazily, so the wrap also happens when it is set later. */
 function wrap(win,cur){
  if(!cur||cur.vc21460||typeof cur.officialHTML!=='function')return cur;
  const base=cur.officialHTML;
- return Object.freeze({...cur,vc21460:true,officialHTML:(m,ctx)=>{const html=base(m,ctx);if(['p2','play'].includes(ctx?.reportOptions?.kind))return html;try{return applyReportOptions(html,readReportOptions(win.localStorage),win.document);}catch{return html;}}});
+ return Object.freeze({...cur,vc21460:true,officialHTML:(m,given)=>{const ctx=importedReportContext(m,given),html=base(m,ctx);if(['p2','play'].includes(ctx?.reportOptions?.kind))return html;try{return applyReportOptions(html,readReportOptions(win.localStorage),win.document);}catch{return html;}}});
 }
 export function installReportOptions(win){
  if(!win||win.__vc21460ReportOptions)return false;

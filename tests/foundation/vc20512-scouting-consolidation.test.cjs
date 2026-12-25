@@ -12,13 +12,15 @@ const read=file=>fs.readFileSync(path.join(root,file),'utf8');
 const {cascade}=require('../../test-audit/inline-css.cjs');
 const hash=value=>crypto.createHash('sha256').update(value.trimEnd()).digest('hex');
 
-test('V20.5.12 canonical scripts retain byte parity except the two authorized V21.21.20 navigation changes',()=>{
- assert.equal(hash(read(coreFile)),'09d9fc3a4c8968103a986fc9539ae27d129ef754cc1808c6c3bd11611ed590b6');
+test('V20.5.12 canonical scripts retain byte parity except the authorized V21.21.20 and V21.49.0 navigation changes',()=>{
+ assert.equal(hash(read(coreFile)),'87e5be32261fc72fc70494a7f03ac6c6a9197ecebf46a30757f60e9f5fd89b57');
  const live=read(coreFile);
  const touch='subscribe,sync,touch:emit,get revision()';
  const nav="queueMicrotask(()=>sync('team:changed'))";
+ // V21.49.0: the match list is private to the engine; without this guard the list was always empty and no scouting could be selected.
+ const matches="return typeof scoutingMatches!=='undefined'&&Array.isArray(scoutingMatches)?";assert.equal(live.split(matches).length,2);
  assert.equal(live.split(touch).length,2);assert.equal(live.split(nav).length,2);
- const historical=live.replace(touch,'subscribe,sync,get revision()').replace(nav,"queueMicrotask(()=>emit('team:changed'))");
+ const historical=live.replace(matches,'return Array.isArray(scoutingMatches)?').replace(touch,'subscribe,sync,get revision()').replace(nav,"queueMicrotask(()=>emit('team:changed'))");
  assert.equal(hash(historical),'a718483a44036e299869bfc46b4bddd02719b40d981245056768c1153bb46afe');
  assert.equal(hash(read(adapterFile)),'683e6387048a402526a4ceabe27f75c09599744e42bd37ccbfee11ace231a4a8');
  assert.ok(read(coreFile).startsWith('(()=>{'));
@@ -66,6 +68,15 @@ function nativeHarness(){
  vm.runInNewContext(read(adapterFile),context,{timeout:2000});
  return {state,canonical,window,document,events,calls,listeners};
 }
+
+test('the canonical list reads the engine bridge when the match list is not global, so a scouting can be selected',async()=>{
+ const match={id:7,status:'live',sets:[]},other={id:8,status:'live',sets:[]},classList={add(){},remove(){},toggle(){}};
+ const window={VC_SCOUT_VIDEO_BRIDGE:{getMatches:()=>[match,other],activateMatch:id=>id===8?other:null}};
+ const document={readyState:'loading',body:{classList},getElementById:()=>null,querySelector:()=>null,querySelectorAll:()=>[],addEventListener(){},dispatchEvent(){}};
+ vm.runInNewContext(read(coreFile),{window,document,EventTarget,CustomEvent:Event,scoutActive:()=>match,scoutSet:()=>null,scoutSetsScore:()=>({}),scoutActionCount:()=>0,requestAnimationFrame(){},setTimeout(){},queueMicrotask(){},console,Date,Number});
+ assert.deepEqual([...window.MatchState.list()].map(m=>m.id),[7,8]);
+ assert.equal(await window.MatchState.select(8),other);
+});
 
 test('extracted V13 publisher still exposes the same canonical model and read-only guards',()=>{
  const {state,canonical,window}=nativeHarness();

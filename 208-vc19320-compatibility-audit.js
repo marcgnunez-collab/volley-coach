@@ -217,7 +217,7 @@
   if(videoRefs)warnings.push(`${videoRefs} referencias de vídeo conservadas; requieren vincular el archivo antes de reproducir.`);
   const last=sets.at(-1),lastR=last.rallies.at(-1),ownTeam=d.teams[own?0:1],rival=d.teams[own?1:0];
   const match={id,date:iso,opponent:rival.name,competition:str(meta[3]),status:'finished',currentSet:last.number,servingTeam:lastR.winner,rotationNo:lastR.rotationBefore,opponentRotationNo:lastR.opponentRotationBefore,lineup:lastR.lineupBefore,baseLineup:lastR.lineupBefore,sets,events,liveRally:{id:nextId(),actions:[],startedAt:stamp,scoutStartMs:0},createdAt:stamp,updatedAt:stamp,endedAt:stamp,clockStartedAt:stamp,clockAccumulatedMs:0,dvImport:{sourceDate:rawDate,schema:'vc-dvw-native/1',fingerprint,ownSide,ownTeam:ownTeam.name,teams:d.teams,players:d.players,nativeRoster:d.players.filter(p=>p.side===ownSide&&p.number).map(p=>({id:historicalId(p.number),number:p.number,name:name(p.side,p.number),dvRole:p.role})),catalogs:d.catalogs,videos:d.videos,unmapped:unmapped.map(r=>({line:r.line,code:r.code})),sourceSections:parsed.sections,warnings}};
-  if(JSON.stringify(match).length>1750000)throw Error('El partido convertido supera el tamaño seguro de importación local; se conserva la opción de inspección.');
+  if(JSON.stringify(match).length>6000000)throw Error('El partido convertido supera el tamaño seguro de importación local; se conserva la opción de inspección.');
   return {match,warnings,contacts:converted,rallies:sets.reduce((n,s)=>n+s.rallies.length,0),sets:sets.map(s=>`${s.scoreUs}-${s.scoreOpponent}`),events:events.length};
  }
  function dvwDetailedCSV(details,csvRows){

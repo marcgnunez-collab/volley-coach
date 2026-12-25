@@ -10,7 +10,7 @@
  if(root){root.VC_SYNC_2011_JOURNAL=api.createBrowserJournal(root);if(root.document)api.mount(root);}
 })(typeof window!=='undefined'?window:null,function(){
  'use strict';
- const VERSION='20.1.1',DB='vc2011-sync-journal-v1',STORE='checkpoints',MAX_PENDING=16,MAX_DRAFTS=4,MAX_SIZE=26*1024*1024;
+ const VERSION='20.1.1',DB='vc2011-sync-journal-v1',STORE='checkpoints',MAX_PENDING=16,MAX_DRAFTS=4,MAX_SIZE=100*1024*1024,LARGE=8*1024*1024,MAX_LARGE=4;
  const asText=x=>String(x??'').trim();
  function protectedError(message,code='VC2011_JOURNAL'){
   const e=new Error(message);e.code=code;return e;
@@ -89,7 +89,8 @@
     // Cada lote es una copia completa: el más reciente incluye a los anteriores.
     // Con mala cobertura se retiran los más antiguos en vez de bloquear la subida.
     const uploads=upload?pending.filter(x=>x.mode==='upload'):[];
-    if(uploads.length>=MAX_PENDING)await store.removeMany(uploads.slice(0,uploads.length-MAX_PENDING+1).map(x=>x.id));
+    const room=stateJson.length>LARGE?MAX_LARGE:MAX_PENDING;
+    if(uploads.length>=room)await store.removeMany(uploads.slice(0,uploads.length-room+1).map(x=>x.id));
     const createdAt=now(),id=!upload&&previousDraft?previousDraft.id:'batch-'+createdAt+'-'+makeId();
     if(!upload&&previousDraft&&sameState(previousDraft)){error=null;return {id,reused:true};}
     await store.put({id,accountId:account,createdAt,revision:Number(revision)||0,status:'pending',mode:upload?'upload':'draft',...(session?{session}:{}),stateJson});

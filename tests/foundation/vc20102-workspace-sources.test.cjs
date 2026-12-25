@@ -62,7 +62,7 @@ test('V20.14.0 emits 23 byte-exact workspace assets without tracked duplicates',
  const {createHash}=require('node:crypto');
  const expected={
   "153-vc1780-cross-analysis.js": "8e9a44eb686ec5541b60a69ec6033c7d938ad6f1acb56e0dd6aff3e7434ff350",
-  "166-vc1860-training-planner.js": "1149c231e8e434c5bb6bfefcf81735cc9e4c977edd286b7436a0afb9a1871d1a",
+  "166-vc1860-training-planner.js": "99eec4c3c9c844d8333880ab7313709d0f63a6e067995fd47a45cd7d5c76dca2",
   "134-vc1644-training-planning.js": "6ddcaa9015d7d91a730d8355160a30c992748ad604a97b2f7fbed9d16d893263",
   "181-vc1924-clip-studio-workbench.js": "c66df676f1c5cc0c1ab7c572af2df9ec49ae874badfd14834dcc449363d140ac",
   "030-v752-native-pdf-fix.js": "3a802ef03bc812aeef71d60f7ebe86a70661d5d1be75ab92b3b1cbd1d25a5bc4",
@@ -73,7 +73,7 @@ test('V20.14.0 emits 23 byte-exact workspace assets without tracked duplicates',
   // V21.2.2: native grid makes the code panel display:contents; the zone
   // board now tests the actual input rectangle and V21.2.3 mounts it in the fullscreen host.
   "132-vc1642-video-studio-pro.js": "16085c68131011ddd9c66a0567cd10878fad54024dbf18cca793373e7258685d",
-  "vc2074-club-workspace-unified.js": "0131606ede36cdc11ca1e6d3ab499ca00ee056c80a72ff923a08496dc581cf8d",
+  "vc2074-club-workspace-unified.js": "e5ce7d3fdf74ce0f6488a30669903739bc04ce874bcfab53233235728ceafd3b",
   "vc2075-analysis-ui-unified.js": "e1c8aefdb8a1bd6d5d79213350f87c2dc171ff2887018a722a556ff81d151be6",
   "vc2072-tactical-intelligence-unified.js": "b35457ba6349d0d9385dd7d0d081a7fc3c469fcd976486361df92ea4a6eb3ad1",
   "198-vc193161-distribution-intelligence.js": "d06a356165a4fc29e49d74fb14ec8fd9947574c5bac501053e44cf7dd17e968a",

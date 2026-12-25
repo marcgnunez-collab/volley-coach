@@ -11,28 +11,6 @@
 })(typeof window!=='undefined'?window:null,function(){
  'use strict';
  const VERSION='21.27.0',PREFIX='VC-LZW16-1:',MIN_CHARS=60000,MAX_KNOWN=400;
- /* Mismo LZW de 16 bits que V15.3.1, con un índice numérico en vez de textos. */
- function pack(raw){
-  const input=new TextEncoder().encode(raw),out=new Uint16Array(input.length);
-  const MASK=0x3ffff,keys=new Int32Array(MASK+1).fill(-1),values=new Uint16Array(MASK+1);
-  let next=256,size=0,word=-1;
-  for(let i=0;i<input.length;i++){
-   const byte=input[i];
-   if(word<0){word=byte;continue;}
-   const key=word*256+byte;
-   let slot=Math.imul(key,0x9e3779b1)>>>14;
-   while(keys[slot]!==-1&&keys[slot]!==key)slot=(slot+1)&MASK;
-   if(keys[slot]===key){word=values[slot];continue;}
-   out[size++]=word;
-   if(next<65536){keys[slot]=key;values[slot]=next++;}
-   word=byte;
-  }
-  if(word>=0)out[size++]=word;
-  const buf=new Uint8Array(size*2);
-  for(let i=0;i<size;i++){buf[2*i]=out[i]&255;buf[2*i+1]=out[i]>>>8;}
-  let binary='';for(let i=0;i<buf.length;i+=16384)binary+=String.fromCharCode.apply(null,buf.subarray(i,i+16384));
-  return PREFIX+btoa(binary);
- }
  function digest(text){
   let a=0xdeadbeef,b=0x41c6ce57;
   for(let i=0;i<text.length;i++){const c=text.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677);}
@@ -147,11 +125,10 @@
  function install(win){
   const stats={};
   const swap=(name,make)=>{const original=win[name];if(typeof original==='function')win[name]=make(original);};
-  swap('vc1531Pack',original=>raw=>{try{return pack(raw);}catch(_){return original(raw);}});
   swap('vc1531WriteState',original=>skipRepeated(original,{read:key=>win.localStorage.getItem(key),stats}));
   try{installSpace(win,swap);}catch(err){win.console?.warn?.('V21.27.2 espacio local',err);}
   const normalizeMatch=skipKnown({ready:()=>win.document.readyState==='complete',stats});
   return {VERSION,normalizeMatch,diagnostics:()=>({...stats})};
  }
- return {VERSION,pack,digest,skipKnown,skipRepeated,makeRoom,moveLeftovers,report,install};
+ return {VERSION,digest,skipKnown,skipRepeated,makeRoom,moveLeftovers,report,install};
 });

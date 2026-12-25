@@ -26,7 +26,7 @@ test('review fixes: readable code list, visible code input, readable plan and ti
    jugadoresEquipo.splice(0,jugadoresEquipo.length,...Array.from({length:6},(_,i)=>({id:9001+i,number:i+1,name:'E2E Player '+(i+1),position:'Receptor'})));
    const m=b.createProMatch({opponent:'E2E rival',servingTeam:'opponent',rotationNo:1});
    b.saveProLineup({ours:Object.fromEntries(Array.from({length:6},(_,i)=>['p'+(i+1),9001+i])),opponent:Object.fromEntries(Array.from({length:6},(_,i)=>['p'+(i+1),'#'+(i+7)])),rotationNo:1,opponentRotationNo:1,liberoAuto:false});
-   const skills=['Saque','Recepción','Colocación','Ataque','Bloqueo'];
+   const skills=['S','R','E','A','B'];
    b.getCurrentSet(m).rallies.push(...Array.from({length:24},(_,r)=>({id:7000+r,winner:r%2?'ours':'opponent',rotationBefore:1,opponentRotationBefore:1,servingBefore:'opponent',scoreBefore:{us:(r-1)>>1<0?0:(r-1)>>1,opponent:r>>1},scoreAfter:{us:r>>1,opponent:(r+1)>>1},
     actions:skills.map((skill,i)=>({id:80000+r*10+i,team:i%2?'opponent':'ours',playerId:9001+i,playerNumber:i+1,opponentNumber:String(i+7),skill,evaluation:'+',code:'*0'+(i+1)+'SH+',zone:'1',scoutMs:r*1000+i}))})));
    window.MatchState?.sync?.('e2e-fixture');b.render();window.v11Navigate('scouting');return true;})()`);
@@ -72,6 +72,39 @@ test('review fixes: readable code list, visible code input, readable plan and ti
    assert.deepEqual(await evaluate(`({source:window.VC_V117_PRO.reviewSource(),video:document.getElementById('v780-player-video').checkVisibility(),notice:document.getElementById('v780-video-empty').checkVisibility()})`),{source:'local',video:true,notice:false});
    // The YouTube button has the same path out of the camera view, with one dialog only.
    assert.deepEqual(await evaluate(`(()=>{window.v117ReviewSetSource('live');document.getElementById('v782-youtube-button').click();return {source:window.VC_V117_PRO.reviewSource(),dialogs:document.querySelectorAll('#v782-youtube-url').length};})()`),{source:'youtube',dialogs:1});
+  });
+
+  await t.test('V21.49.0 · matches packed by an earlier version open intact and are saved in the smaller format',async()=>{
+   const old=fs.readFileSync(path.resolve(__dirname,'../foundation/fixtures/vc1531-lzw-codec.txt'),'utf8');
+   await evaluate(`guardarEquipoEnMemoria();guardarEstadoLocalSinCloud();true`);
+   const saved=await evaluate(`(()=>{const v=localStorage.getItem('volleyCoachStateV43'),raw=v.startsWith('VC-')?VC_STORAGE_QUOTA_1531.unpack(v):v;return JSON.stringify(JSON.parse(raw).equiposData.infantil.scoutingMatches);})()`);
+   assert.ok(JSON.parse(saved)[0].sets[0].rallies.length>=24);
+   // A page of the same site without the app, so that nothing saves on the way out.
+   const packed=await evaluate(`(()=>{const v=localStorage.getItem('volleyCoachStateV43'),raw=v.startsWith('VC-')?VC_STORAGE_QUOTA_1531.unpack(v):v;return new Function(${JSON.stringify(old)}+';return vc1531Pack;')()(raw);})()`);
+   await command('Page.navigate',{url:server.url+'favicon-48.png'});await until(`location.pathname.endsWith('favicon-48.png')&&document.readyState==='complete'`);
+   await evaluate(`localStorage.setItem('volleyCoachStateV43',${JSON.stringify(packed)});true`);
+   await command('Page.navigate',{url:server.url});await until(ready);
+   await until(`localStorage.getItem('volleyCoachStateV43').startsWith('VC-LZW16-1:#D1:')`);
+   const after=await evaluate(`(()=>{const v=localStorage.getItem('volleyCoachStateV43');return {size:v.length,matches:JSON.stringify(JSON.parse(VC_STORAGE_QUOTA_1531.unpack(v)).equiposData.infantil.scoutingMatches)};})()`);
+   const sets=x=>JSON.parse(x).map(m=>[m.id,m.opponent,m.status,m.lineup,m.sets.map(s=>[s.scoreUs,s.scoreOpponent,s.rallies.map(r=>[r.id,r.winner,r.actions.map(a=>[a.id,a.code,a.skill,a.evaluation,a.playerId])])])]);
+   assert.deepEqual(sets(after.matches),sets(saved));
+   assert.ok(after.size<packed.length/2,after.size+' against '+packed.length);
+  });
+
+  await t.test('V21.49.0 · a finished match is reopened, corrected and finished again from My Season, and counts as played',async()=>{
+   const press=label=>evaluate(`(()=>{const b=[...document.querySelectorAll('#vc-season button')].find(x=>x.textContent.trim()===${JSON.stringify(label)});if(!b)return false;b.click();return true;})()`);
+   await evaluate(`window.v11Navigate('scouting');true`);await closeSeason();// the first visit opens the list by itself
+   const id=await evaluate(`(()=>{window.confirm=()=>true;const b=window.VC_SCOUT_VIDEO_BRIDGE,m=b.getMatches()[0],s=m.sets[0];Object.assign(s,{finished:true,winner:'ours',scoreUs:25,scoreOpponent:20});m.status='finished';b.replaceMatches(b.getMatches(),null);guardarEquipoEnMemoria();window.VC_SEASON_MATCHES.open();return String(m.id);})()`);
+   const played=()=>evaluate(`(()=>{renderCompetition();return document.getElementById('match-kpi-played').textContent;})()`);
+   assert.equal(await played(),'1');
+   assert.equal(await press('Reabrir'),true);
+   await until(`String(window.VC_SCOUT_VIDEO_BRIDGE.getActive()?.id)===${JSON.stringify(id)}&&window.VC_SCOUT_VIDEO_BRIDGE.getActive().status==='live'&&!document.getElementById('vc-season').open`);
+   assert.equal(await played(),'0');
+   assert.equal(await evaluate(`window.VC_SCOUT_VIDEO_BRIDGE.getActive().sets[0].rallies.length`),24);
+   await settle();await evaluate(`window.VC_SEASON_MATCHES.open()`);
+   assert.equal(await press('Finalizar'),true);
+   await until(`window.VC_SCOUT_VIDEO_BRIDGE.getMatches()[0].status==='finished'`);
+   assert.equal(await played(),'1');
   });
  }finally{browser?.close();server?.close();}
 });

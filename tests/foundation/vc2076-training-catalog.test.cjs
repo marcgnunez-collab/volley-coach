@@ -65,7 +65,8 @@ test('V20.7.6 extracts seven pure training catalogs without altering any origina
   assert.equal(core.includes('const '+name+'='),false,'removed literal from core: '+name);
  }
  assert.ok(Buffer.byteLength(coreBeforeSessionPort)<170000,'original training core remains below 170 KB');
- assert.ok(Buffer.byteLength(core)-Buffer.byteLength(coreBeforeSessionPort)<5000,'canonical generated training routes stay below 5 KB of added code');
+ // V21.49.0 adds the local storage codec (11 KB) to this core; its exact text is in the reversal fixture.
+ assert.ok(Buffer.byteLength(core)-Buffer.byteLength(coreBeforeSessionPort)<16500,'canonical generated training routes and storage codec stay below 16.5 KB of added code');
  assert.ok(Buffer.byteLength(data)>475000,'data is retained in a single independent file');
 });
 

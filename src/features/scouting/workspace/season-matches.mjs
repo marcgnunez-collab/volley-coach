@@ -19,7 +19,8 @@ export function seasonMatchGroups(matches,activeId){
   return {id:m.id,opponent:String(m.opponent||'Rival'),date:m.date||'',competition:String(m.competition||''),finished,
    active:activeId!=null&&String(activeId)===String(m.id),set:Number(m.currentSet)||Number(s?.number)||1,
    score:`${Number(s?.scoreUs)||0}–${Number(s?.scoreOpponent)||0}`,sets:`${won.us}–${won.op}`,actions:actions(m),
-   historical:!!m.dvImport,order:String(m.updatedAt||m.createdAt||m.date||'')};
+   historical:!!m.dvImport,
+   canFinish:!finished&&activeId!=null&&String(activeId)===String(m.id)&&!!s?.finished&&won.us!==won.op,order:String(m.updatedAt||m.createdAt||m.date||'')};
  }).sort((a,b)=>b.order.localeCompare(a.order)||String(b.date).localeCompare(String(a.date)));
  return {started:rows.filter(r=>!r.finished),finished:rows.filter(r=>r.finished)};
 }
@@ -98,6 +99,28 @@ export function createSeasonWindow(win,{onOpened}={}){
   }catch{notice.textContent='No se ha podido abrir el scouting.';}
   finally{busy=false;}
  }
+ /** Reopen a finished scouting through the native scouting manager: it asks, keeps a protected
+  * copy and only then unlocks the match. My Season stays open if the coach cancels. */
+ async function reopenMatch(id){
+  if(busy)return;busy=true;
+  try{
+   await win.VC_MANAGE_SCOUTS_1527?.open?.();
+   const modal=d.getElementById('vc1527-modal'),native=[...modal?.querySelectorAll('[data-act="reopen"]')||[]].find(b=>b.dataset.id===String(id));
+   if(!native){modal?.classList.remove('open');notice.textContent='No se ha podido reabrir el scouting.';return;}
+   native.click();
+   while(modal.classList.contains('open')&&native.disabled)await new Promise(r=>win.setTimeout(r,50));
+   if(modal.classList.contains('open')){modal.classList.remove('open');return;}
+   dialog.close();win.v11Navigate?.('scouting');
+  }catch{notice.textContent='No se ha podido reabrir el scouting.';}
+  finally{busy=false;}
+ }
+ /** Close the active scouting again through the engine's own finishing writer (it asks first). */
+ async function finishMatch(id){
+  if(busy)return;busy=true;
+  try{await win.scoutFinishMatch?.();}catch{}finally{busy=false;}
+  const m=(bridge()?.getMatches?.()||[]).find(x=>String(x?.id)===String(id));
+  render(m?.status==='finished'?'Scouting finalizado ✓':'');
+ }
  function table(caption,rows){
   const section=make('section','','vc-season-section');section.append(make('h3',`${caption} · ${rows.length}`));
   if(!rows.length){section.append(make('p',caption==='En curso'?'No hay scoutings empezados.':'No hay scoutings acabados.','vc-season-empty'));return section;}
@@ -112,6 +135,9 @@ export function createSeasonWindow(win,{onOpened}={}){
    const cell=make('td'),label=r.active?'Volver':r.finished?'Análisis':'Abrir';
    const open=btn(label,()=>{if(r.active)dialog.close();else if(r.finished){dialog.close();win.v11Navigate?.('analysis');}else openMatch(r.id);},r.active?'':r.finished?'vc-season-review':'vc-season-open');
    open.setAttribute('aria-label',(r.active?'Volver al scouting ':r.finished?'Ver análisis de ':'Abrir scouting ')+r.opponent+' '+humanDate(r.date));if(r.finished)open.title='Partido acabado: se revisa en Análisis sin reabrirlo';cell.append(open);
+   // DV4 §9.1.1 (p. 101): modify a finished scout. Imported matches are read only.
+   if(r.finished&&!r.historical){const re=btn('Reabrir',()=>void reopenMatch(r.id),'vc-season-reopen');re.title='Reabrir para corregir; antes se guarda una copia';re.setAttribute('aria-label','Reabrir scouting de '+r.opponent+' '+humanDate(r.date));cell.append(' ',re);}
+   if(r.canFinish){const fin=btn('Finalizar',()=>void finishMatch(r.id),'vc-season-finish');fin.setAttribute('aria-label','Finalizar scouting de '+r.opponent+' '+humanDate(r.date));cell.append(' ',fin);}
    // DV4 §9.1.2 (p. 101): export the scout as a DVW file.
    const dvw=btn('DVW',()=>exportMatch(r.id),'vc-season-dvw');dvw.title='Exportar scout (DVW)';dvw.setAttribute('aria-label','Exportar scout DVW de '+r.opponent+' '+humanDate(r.date));cell.append(' ',dvw);
    if(!r.active){const del=btn('Eliminar',()=>{const before=(bridge()?.getMatches?.()||[]).length;win.scoutDeleteSaved?.(r.id);if((bridge()?.getMatches?.()||[]).length<before)render('Scouting eliminado.');},'vc-season-delete');del.setAttribute('aria-label','Eliminar scouting de '+r.opponent+' '+humanDate(r.date));cell.append(' ',del);}tr.append(cell);tb.append(tr);

@@ -27,7 +27,7 @@ export interface JournalRecoveryRequest{
  readonly before:unknown;
  readonly after:unknown;
 }
-const LIMIT=26*1024*1024;
+const LIMIT=100*1024*1024;
 const report=(status:JournalRecoveryStatus,pendingCount:number|null):Readonly<JournalRecoveryReport>=>
  Object.freeze({version:'20.5.19',source:'existing-v2011-pending-checkpoint',
   status,pendingCount,requiresManualReview:true,autoResumeAllowed:false});

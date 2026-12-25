@@ -1956,7 +1956,7 @@ body.vc2171-unified #vc2023-menubar#vc2023-menubar#vc2023-menubar #vc2025-launch
 #vc-dvr-deck#vc-dvr-deck#vc-dvr-deck .vc-dvr-hint[hidden]{display:none!important}
 @media (max-width:700px){#vc-dvr-deck#vc-dvr-deck#vc-dvr-deck .vc-dvr-row{flex-wrap:wrap!important}}
 /* V21.26.1 · My Season window (VC1 prototype look). */
-dialog#vc-season#vc-season{width:min(760px,96vw)!important;max-height:90vh!important;padding:0!important;border:1px solid #777!important;border-radius:2px!important;background:#a7a9ac!important;color:#22272c!important;box-shadow:0 8px 26px #0007!important;font:13px Arial,sans-serif!important;color-scheme:light!important;overflow:hidden!important;display:none!important;flex-direction:column!important}
+dialog#vc-season#vc-season{width:min(960px,96vw)!important;max-height:90vh!important;padding:0!important;border:1px solid #777!important;border-radius:2px!important;background:#a7a9ac!important;color:#22272c!important;box-shadow:0 8px 26px #0007!important;font:13px Arial,sans-serif!important;color-scheme:light!important;overflow:hidden!important;display:none!important;flex-direction:column!important}
 dialog#vc-season#vc-season[open]{display:flex!important}
 dialog#vc-season#vc-season::backdrop{background:#17202a58!important}
 dialog#vc-season#vc-season *{box-sizing:border-box!important}
@@ -1965,22 +1965,22 @@ dialog#vc-season#vc-season *{box-sizing:border-box!important}
 #vc-season#vc-season .vc-season-body{flex:1!important;min-height:0!important;overflow:auto!important;padding:16px!important;background:linear-gradient(#a6a8ac,#c3c4c6)!important}
 #vc-season#vc-season h2{margin:0 0 14px!important;font:400 22px Arial,sans-serif!important;color:#22272c!important}
 #vc-season#vc-season .vc-season-headline{margin:0!important;font-size:12px!important;color:#2d3f55!important}
-#vc-season#vc-season .vc-season-row{display:flex!important;justify-content:flex-end!important;gap:10px!important;margin-top:8px!important}
+#vc-season#vc-season .vc-season-row{display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:10px!important;margin-top:8px!important}
 #vc-season#vc-season button{font:600 12px Arial,sans-serif!important;text-transform:none!important;letter-spacing:0!important;border:1px solid #fff!important;border-radius:0!important;background:#6c7177!important;color:#fff!important;min-height:27px!important;padding:5px 13px!important;cursor:pointer!important;box-shadow:inset 0 0 0 1px #999!important}
 #vc-season#vc-season button:hover{filter:brightness(1.12)!important}
 #vc-season#vc-season .vc-season-new{min-width:120px!important;background:#365b91!important}
 #vc-season#vc-season .vc-season-notice{min-height:16px!important;margin:6px 0 0!important;font-size:12px!important;font-weight:700!important;color:#14532d!important}
 #vc-season#vc-season .vc-season-notice:empty{display:none!important}
-#vc-season#vc-season .vc-season-section{margin-top:14px!important}
+#vc-season#vc-season .vc-season-section{margin-top:14px!important;overflow-x:auto!important}
 #vc-season#vc-season h3{margin:0 0 4px!important;font:700 12px Arial,sans-serif!important;text-transform:uppercase!important;letter-spacing:.3px!important;color:#2d3f55!important}
 #vc-season#vc-season table{width:100%!important;border-collapse:collapse!important;background:#f4f4f4!important;border:1px solid #8a9099!important;font-size:12px!important}
 #vc-season#vc-season th{background:#6c7177!important;color:#fff!important;text-align:left!important;font-weight:600!important;padding:4px 6px!important}
 #vc-season#vc-season td{padding:3px 6px!important;border-top:1px solid #d4d6d9!important;color:#20242a!important;white-space:nowrap!important}
-#vc-season#vc-season td:nth-child(2){white-space:normal!important}
+#vc-season#vc-season td:nth-child(2),#vc-season#vc-season td:nth-child(3){white-space:normal!important;min-width:84px!important}
 #vc-season#vc-season td small{color:#5b6570!important}
 #vc-season#vc-season td:last-child{text-align:right!important}
 #vc-season#vc-season td button{min-height:22px!important;padding:2px 10px!important}
-#vc-season#vc-season td .vc-season-open{background:#244e86!important}
+#vc-season#vc-season td :is(.vc-season-open,.vc-season-finish){background:#244e86!important}
 #vc-season#vc-season tr.is-active td{background:#fff3c4!important}
 #vc-season#vc-season .vc-season-empty{margin:0!important;padding:10px!important;border:1px solid #8a9099!important;background:#e2e4e6!important;color:#47515d!important;text-align:center!important}
 #vc-season#vc-season .vc-season-blank{margin-top:16px!important;padding:30px!important}
