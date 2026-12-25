@@ -235,7 +235,10 @@ export function buildTable(contacts,params,profile){
    if(playerDetail){parts.player=playerKey(c);add(order.map(k=>parts[k]).concat(setDetail?[parts.set]:[]),c);}
   }
  }
- const players=[...new Set(list.map(playerKey))].sort((a,b)=>(Number(a)||99)-(Number(b)||99));
+ // p. 23 «List order»: by number (default), or in the order given (role or name of the roster).
+ const given=Array.isArray(p.playerOrder)?p.playerOrder.map(String):null;
+ const at=k=>{const i=given?given.indexOf(String(k)):-1;return i<0?1e3+(Number(k)||99):i;};
+ const players=[...new Set(list.map(playerKey))].sort((a,b)=>given?at(a)-at(b):(Number(a)||99)-(Number(b)||99));
  const rank={skill:k=>skillOrder.indexOf(k),player:k=>k==='team'?-1:players.indexOf(k),rotation:k=>k===''?0:k==='1'?1:8-Number(k)};
  const order=KINDS[p.kind]?.order||KINDS.player.order;
  const rows=[...groups.values()].filter(g=>{

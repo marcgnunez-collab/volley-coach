@@ -40,12 +40,12 @@ const clipText=c=>{const cl={...defaultClip(),...c};const l=CLIP_LENGTHS.find(x=
 export function searchView(doc,rows,s,on){
  const wrap=h(doc,'div',{class:'vc21404-s','data-vc21404':'search'});const idx=Math.min(Math.max(0,s.index||0),Math.max(0,rows.length-1));
  const list=h(doc,'div',{class:'codes',tabindex:'0',role:'listbox','aria-label':'Códigos'});
- rows.forEach((r,i)=>{const g=r.contact.evaluation;list.append(h(doc,'div',{class:i===idx?'sel':null,role:'option','data-vc21404-row':String(i),onclick:()=>on.select(i),ondblclick:()=>on.play([r])},
+ rows.forEach((r,i)=>{const g=r.contact.evaluation;list.append(h(doc,'div',{class:i===idx?'sel':null,role:'option','data-vc21404-row':String(i),onclick:()=>on.select(i),ondblclick:()=>(on.edit||on.play)(on.edit?r:[r])},
   h(doc,'span',{text:i===idx?'▶':''}),h(doc,'span',{class:g==='#'?'ok':g==='='||g==='/'?'ko':null,text:r.code}),h(doc,'span',{text:'Set '+r.set}),h(doc,'span',{text:r.score}),h(doc,'i',{text:'P'+(r.rotation??'?')}),h(doc,'em',{text:'a'+(r.opponentRotation??'?')}),h(doc,'span',{text:String(r.contact.match?.opponent||'')})));});
  if(!rows.length)list.append(h(doc,'p',{style:'padding:8px;color:#666;margin:0',text:s.error||'Ningún código cumple la búsqueda.'}));
- list.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();on.select(idx+1);}else if(e.key==='ArrowUp'){e.preventDefault();on.select(idx-1);}else if(e.key==='Enter'&&rows[idx]){e.preventDefault();on.play([rows[idx]]);}});
+ list.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();on.select(idx+1);}else if(e.key==='ArrowUp'){e.preventDefault();on.select(idx-1);}else if(e.key==='Enter'&&rows[idx]){e.preventDefault();if(on.edit)on.edit(rows[idx]);else on.play([rows[idx]]);}});
  const bar=h(doc,'div',{class:'bar'},h(doc,'button',{type:'button',title:'Duración de los clips','data-vc21404-clip':'1',onclick:on.clip},'⏱ '+clipText(s.clip)),
-  h(doc,'button',{type:'button','data-vc21404-play':'1',onclick:()=>on.play(rows.slice(idx))},'▶ Ver en vídeo'),h(doc,'button',{type:'button','data-vc21404-tomontage':'1',onclick:on.toMontage},'🎞 Añadir al montaje'),
+  h(doc,'button',{type:'button','data-vc21404-play':'1',onclick:()=>on.play(rows.slice(idx))},'▶ Ver en vídeo'),on.edit?h(doc,'button',{type:'button','data-vc21460-edit':'1',title:'Doble clic o Intro sobre un código','onclick':()=>rows[idx]&&on.edit(rows[idx])},'✎ Modificar código'):null,h(doc,'button',{type:'button','data-vc21404-tomontage':'1',onclick:on.toMontage},'🎞 Añadir al montaje'),
   h(doc,'span',{class:'n',text:rows.length?`${idx+1} / ${rows.length}`:'0 / 0'}));
  const f=s.filters||{};const num=(label,key,n,prefix)=>sel(doc,label,[['','Todos'],...Array.from({length:n},(_,i)=>[String(i+1),prefix+(i+1)])],f[key]||'',v=>on.filter(key,v));
  const flt=h(doc,'div',{class:'flt'},h(doc,'b',{text:'Set'}),num('Set','set',5,'Set '),h(doc,'b',{text:'Rotación'}),num('Rotación','rotation',6,'P'),h(doc,'b',{text:'a Rotación'}),num('Rotación rival','opponentRotation',6,'P'));

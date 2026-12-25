@@ -212,6 +212,7 @@
  "vc21430-dv-distribution-charts.test.cjs",
  "vc21440-dv-rallies-montage.test.cjs",
  "vc21450-dv-printings.test.cjs",
+ "vc21460-dv-options-applied.test.cjs",
  "vc21221-video-sync.test.cjs",
  "vc21222-tactical-profiles.test.cjs",
  "vc21224-studio-audit.test.cjs",

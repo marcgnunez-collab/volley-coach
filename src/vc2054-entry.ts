@@ -8,6 +8,7 @@ import {installUnifiedStudio} from './features/scouting/workspace/unified-studio
 import {installSingleMatchHub} from './features/scouting/workspace/single-match-hub.mjs';
 
 import {installDVAnalysis} from './features/analytics/dv/analysis-workspace.mjs';
+import {installReportOptions} from './features/reports/report-options.mjs';
 import {installPreciseCourt} from './features/scouting/workspace/precise-court-panel.mjs';
 
 const identity=buildIdentity(import.meta.env.PROD?'vite-production':'vite-development');
@@ -21,7 +22,7 @@ if(typeof document!=='undefined'){
  marker.name='vc-build-identity';
  marker.content=`${identity.version}:${identity.environment}`;
  document.head.appendChild(marker);
- const mount=()=>{installPreciseCourt(window);installProConsole(window);installUnifiedStudio(window);installSingleMatchHub(window);installFormulaPanel(window);installDVAnalysis(window);};
+ const mount=()=>{installPreciseCourt(window);installProConsole(window);installUnifiedStudio(window);installSingleMatchHub(window);installFormulaPanel(window);installDVAnalysis(window);installReportOptions(window);};
  installTeamFormulaProvider(window);
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
 }

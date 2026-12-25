@@ -56,6 +56,9 @@ const positionOf=(c,team)=>{const l=c.rally.lineupBefore?.[team]||{};const id=c.
  for(const [k,v] of Object.entries(l)){if(id!=null&&String(v)===String(id))return Number(k.slice(1));if(c.number!==null&&new RegExp('^#?\\s*'+c.number+'\\b').test(String(v))&&!id)return Number(k.slice(1));if(label&&String(v)===label)return Number(k.slice(1));}
  return null;};
 /** Zone of a contact: start zone (classic) or the attacker's court position (target attacker, setter box «S»). */
+/** DV4 p. 23 «Attack distribution»: the zone of an attack is where it starts (default) or, with the option on,
+ * the court position of the attacker, whatever start zone the combination has. */
+export function attackZone(c,byPosition){if(byPosition&&c.skill==='A'){const pos=positionOf(c,c.team);if(pos)return String(pos);}return c.start||'';}
 export function zoneOf(c,mode){
  if(mode==='target'&&c.skill==='A'){const pos=positionOf(c,c.team);if(pos){if(pos===c.rotation)return 'S';return String(pos);}}
  return c.start||'';
@@ -94,7 +97,7 @@ export function directionChart(contacts,params,{singleCourt=true,combos=[],calls
  const groupKey=c=>p.rotations!=='ignore'?'P'+(c.rotation??'?'):!singleCourt?(c.combo||'Z'+(c.start||'?')):'all';
  const groups=new Map();for(const c of list){const k=groupKey(c);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(c);}
  const order=k=>k==='all'?0:/^P\d$/.test(k)?[0,1,6,5,4,3,2].indexOf(Number(k.slice(1))):k;
- const courts=[...groups].sort((a,b)=>{const x=order(a[0]),y=order(b[0]);return typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y));}).map(([key,l])=>{
+ const courts=[...groups].sort((a,b)=>{if(p.byCount&&!singleCourt&&p.rotations==='ignore')return b[1].length-a[1].length||String(a[0]).localeCompare(String(b[0]));const x=order(a[0]),y=order(b[0]);return typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y));}).map(([key,l])=>{
   const s=summarize(l,profile),rated=s.rated||0;
   const lines=l.filter(c=>c.start&&(c.end||coneOf(c)||!ignoreNoEnd)).map(c=>({start:c.start,end:c.end,cone:coneOf(c),evaluation:c.evaluation,kind:hitKind(c),contact:c}));
   const kinds=Object.fromEntries(HIT_KINDS.map(([k])=>[k,l.filter(c=>hitKind(c)===k).length]));
@@ -152,7 +155,9 @@ export function combinationAnalysis(contacts,params,profile=null){
  if(p.players!=='team'&&(p.rotations!=='ignore'||p.sets==='detail'))return {error:'Con «Detalle de todos los jugadores» no se puede pedir el detalle de rotaciones o de sets. Cámbialo para continuar.'};
  const skills=p.skills==='list'&&p.skillList.length?p.skillList.filter(s=>['A','AR','AT'].includes(s)):['A'];
  const list=filterContacts(contacts,{...p,skills:'list',skillList:skills.length?skills:['A']}).filter(c=>c.skill==='A'&&c.combo);
- const combos=[...new Set(list.map(c=>c.combo))].sort();
+ // p. 23 «Combinations»: by number of hits, or in the order of the combination list.
+ const count=new Map();for(const c of list)count.set(c.combo,(count.get(c.combo)||0)+1);
+ const combos=[...count.keys()].sort((a,b)=>p.byCount?count.get(b)-count.get(a)||a.localeCompare(b):a.localeCompare(b));
  const rowKey=c=>p.players!=='team'?String(c.number??'?'):p.rotations!=='ignore'?String(c.rotation??'?'):p.sets==='detail'?String(c.set):'team';
  const keys=['team',...[...new Set(list.map(rowKey))].filter(k=>k!=='team').sort((a,b)=>{if(p.rotations!=='ignore'){const o=[1,6,5,4,3,2];return o.indexOf(Number(a))-o.indexOf(Number(b));}return (Number(a)||99)-(Number(b)||99);})];
  const names=new Map();for(const c of list)if(c.number!==null&&!names.has(c.number))names.set(c.number,c.name);
