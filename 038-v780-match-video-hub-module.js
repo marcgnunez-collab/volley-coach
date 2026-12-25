@@ -321,6 +321,8 @@ async function loadYouTubeById(id,url=''){
   save();renderAll();
 }
 window.v782OpenYouTubeDialog=function(){
+  // From LIVE/DELAY, leave the camera view first; that call reopens this dialog.
+  if(['live','delay'].includes(window.VC_V117_PRO?.reviewSource?.()))return window.v117ReviewSetSource('youtube');
   document.getElementById('v782-youtube-modal')?.remove();
   const modal=document.createElement('div');modal.id='v782-youtube-modal';modal.className='v782-youtube-modal';
   const saved=meta(currentMatch())?.youtubeUrl||'';
@@ -982,7 +984,7 @@ window.v780Nudge=function(delta){
 window.v780LoadFile=function(ev){
   const f=ev?.target?.files?.[0];if(!f)return;
   if(!String(f.type||'').startsWith('video/')&&!/\.(webm|mp4|mov|m4v)$/i.test(f.name)){alert('Selecciona un archivo de vídeo compatible.');return}
-  try{loadBlob(f,f.name,null)}catch(error){alert(String(error?.message||error))}finally{if(ev?.target)ev.target.value='';}
+  try{if(window.VC_V117_PRO?.reviewSource?.()!=='local')window.v117ReviewSetSource?.('local');loadBlob(f,f.name,null)}catch(error){alert(String(error?.message||error))}finally{if(ev?.target)ev.target.value='';}
 };
 window.v780CreateClip=function(key){
   setSelectedKey(key);renderSelection();
