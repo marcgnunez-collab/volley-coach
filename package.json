@@ -1,6 +1,6 @@
 {
   "name": "volley-coach",
-  "version": "21.47.0",
+  "version": "21.48.0",
   "private": true,
   "scripts": {
     "dev": "vite --host 127.0.0.1",
@@ -36,7 +36,7 @@
     "generate:training-workflow": "node scripts/generate-training-workflow.mjs --write",
     "audit:budget:source": "node scripts/architecture-budget.mjs --source",
     "audit:budget": "node scripts/architecture-budget.mjs --dist",
-    "test:e2e": "node --test --test-force-exit tests/e2e/published-app.test.cjs",
+    "test:e2e": "node --test --test-force-exit tests/e2e/published-app.test.cjs tests/e2e/review-fixes.test.cjs",
     "build:domain:legacy": "npm run build:domain && node scripts/publish-domain.mjs",
     "audit:training-source": "node scripts/assemble-legacy-training.mjs --check",
     "audit:training-menu": "node scripts/generate-training-menu.mjs --check",
