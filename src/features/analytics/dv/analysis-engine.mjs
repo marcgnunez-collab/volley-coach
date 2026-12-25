@@ -23,7 +23,10 @@ export const KINDS=Object.freeze({
  setter:{title:'Distribución de llamadas',order:['rotation']},
  chart:{title:'Chart analysis',order:[]},
  lastHits:{title:'Last Hits',order:['player']},
- actionDetails:{title:'Action details',order:[]}
+ actionDetails:{title:'Action details',order:[]},
+ search:{title:'Búsqueda',order:[]},
+ searchStats:{title:'Búsqueda por estadística',order:['player']},
+ searchRotations:{title:'Búsqueda por rotación',order:['rotation']}
 });
 export const FILTER_RULES=Object.freeze([
  ['previous','es el anterior'],['next','es el siguiente'],['inRally','está en el rally'],['notInRally','no está en el rally'],

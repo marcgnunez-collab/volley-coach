@@ -9,6 +9,8 @@ import {createWorksheetStore} from './worksheet-engine.mjs';
 import {consecutiveDistribution,setterCallDistribution,chartData,lastHits,actionDetails,DEFAULT_CALLS,CHART_DETAILS} from './distribution-engine.mjs';
 const CHART_DETAIL_LABEL=Object.fromEntries(CHART_DETAILS);
 import {consecutiveView,setterCallView,lastHitsView,actionDetailsView,chartSVG,DISTRIBUTION_CSS} from './distribution-views.mjs';
+import {freeSearch,advancedSearch,statisticsSearch,rotationsSearch,createMontageStore,newAnalysis,timelineSegments,defaultClip} from './rallies-engine.mjs';
+import {searchView,statisticsView,rotationsView,clipDialog,montageWindow,partsCode,RALLIES_CSS} from './rallies-views.mjs';
 import {chartParamsDialog,chartOptionsDialog,setterSettingsDialog,simpleFilterDialog,createCompositionStore} from './distribution-workspace.mjs';
 import {SKILLS,SKILL_LABEL,BALL_TYPES,KINDS,FILTER_RULES,DEVIATIONS,MAX_CODE_FILTERS,GRADES,defaultParams,collectContacts,
  buildTable,analysisLabel,tableToXLS,createSavedAnalyses,parsePattern,patternText,compileFormula} from './analysis-engine.mjs';
@@ -22,7 +24,10 @@ export const MENU=Object.freeze([
  {id:'worksheet',label:'Worksheet',ready:true,sheet:true},{id:'consecutive',label:'Distribución consecutiva',ready:true},
  {id:'setter',label:'Distribución de llamadas',ready:true},{id:'chart',label:'Chart Analysis',ready:true},
  {id:'composition',label:'Composición de pantalla',ready:true,composition:true},{id:'lastHits',label:'Last Hits',ready:true,direct:true,single:true},
- {id:'actionDetails',label:'Action details',ready:true,direct:true,single:true}
+ {id:'actionDetails',label:'Action details',ready:true,direct:true,single:true},
+ {id:'montage',label:'Montaje',ready:true,group:'Jugadas',montage:true,direct:true},{id:'freeSearch',label:'Búsqueda libre',ready:true,direct:true},
+ {id:'searchStats',label:'Búsqueda por estadística',ready:true,direct:true},{id:'searchRotations',label:'Búsqueda por rotación',ready:true,direct:true},
+ {id:'search',label:'Búsqueda avanzada',ready:true}
 ]);
 const CSS=`
 #vc21400-dv{display:grid;grid-template-columns:250px 1fr;gap:14px;align-items:start;color:#1b1b1b;font:13px/1.35 system-ui,Segoe UI,sans-serif}
@@ -132,7 +137,7 @@ export function installDVAnalysis(win){
  const profile=()=>{try{return win.VC_TEAM_FORMULAS_21274?.current?.()||null;}catch{return null;}};
  const teamName=t=>t==='ours'?(bridge()?.teamName?.()||'Equipo'):(chosen().length===1?chosen()[0].opponent||'Rival':'Rivales');
 
- function ensureStyle(){if(!doc.getElementById('vc21400-style'))doc.head.append(el(doc,'style',{id:'vc21400-style',text:CSS+VIEW_CSS+WORKSHEET_CSS+DISTRIBUTION_CSS}));}
+ function ensureStyle(){if(!doc.getElementById('vc21400-style'))doc.head.append(el(doc,'style',{id:'vc21400-style',text:CSS+VIEW_CSS+WORKSHEET_CSS+DISTRIBUTION_CSS+RALLIES_CSS}));}
  const generalOptions=()=>{try{return JSON.parse(win.localStorage.getItem('vc21320.general-options')||'{}')?.analysis||{};}catch{return {};}};
  let root=null;
  function mount(){
@@ -149,7 +154,10 @@ export function installDVAnalysis(win){
   for(const it of MENU){
    const box=el(doc,'div',{class:'it'});
    const b=el(doc,'button',{type:'button',class:'e','data-vc21400-menu':it.id,disabled:it.single&&!single?true:null,title:it.single&&!single?'Solo con un partido abierto':null},it.label,it.ready?el(doc,'i',{text:'▸'}):null);
-   if(it.direct){b.addEventListener('click',()=>{closeMenus();openResult(defaultParams(it.id));});box.append(b);}
+   if(it.group)menu.append(el(doc,'h3',{text:it.group,style:'margin-top:12px'}));
+   if(it.montage){b.addEventListener('click',()=>{closeMenus();openMontage();});box.append(b);}
+   else if(it.id==='freeSearch'){b.addEventListener('click',()=>{closeMenus();openResult(freeParams());});box.append(b);}
+   else if(it.direct){b.addEventListener('click',()=>{closeMenus();openResult(defaultParams(it.id));});box.append(b);}
    else if(it.composition){
     b.addEventListener('click',()=>{const open=box.classList.contains('open');closeMenus();if(!open)box.classList.add('open');});
     const sub=el(doc,'div',{class:'sub'},el(doc,'button',{type:'button','data-vc21403-compose':'save',onclick:()=>{closeMenus();saveComposition();}},'Guardar la composición actual…'));
@@ -203,9 +211,10 @@ export function installDVAnalysis(win){
  function dialog(title,id){doc.getElementById(id||'')?.remove();const d=el(doc,'dialog',{class:'vc21400-d',id:id||null},el(doc,'header',{text:title}));doc.body.append(d);return d;}
 
  // ── Parameter window (DV4 pp. 109–111).
- function openParams(kind,initial,savedItem){
+ function openParams(kind,initial,savedItem,onProcess){
   if(kind==='chart')return chartParamsDialog(part4(),initial,savedItem);
-  if(kind==='lastHits'||kind==='actionDetails')return simpleFilterDialog(part4(),{...defaultParams(kind),...initial,kind},q=>openResult(q,savedItem));
+  if(kind==='search'&&initial?.mode==='free')return openResult(initial,savedItem);
+  if(['lastHits','actionDetails','searchStats','searchRotations'].includes(kind))return simpleFilterDialog(part4(),{...defaultParams(kind),...initial,kind},q=>openResult(q,savedItem));
   const p=JSON.parse(JSON.stringify(initial||defaultParams(kind)));p.kind=kind;
   const d=dialog(KINDS[kind].title+' - '+(savedItem?.name||'Sin título'),'vc21400-params');
   const contacts=collectContacts(chosen());
@@ -290,11 +299,13 @@ export function installDVAnalysis(win){
    skills.classList.add('off');}
   if(kind==='consecutive'){/* Only the attack skill (p. 130): after reception or transition. */
    skillBox.querySelectorAll('input[data-g="skill"]').forEach(i=>{if(!['AR','AT'].includes(i.value))i.closest('label').remove();});skillBox.querySelector('input[value="all"]')?.closest('label')?.remove();}
+  const askBox=el(doc,'input',{type:'checkbox',checked:p.ask?true:null});
+  if(kind==='search'&&onProcess)left.append(el(doc,'div',{class:'box'},el(doc,'small',{text:'Jugador'}),el(doc,'label',{},askBox,' ? Preguntar al procesar')));
   if(kind==='general')skills.classList.add('off');
   const err=el(doc,'div',{class:'err',role:'alert'});
   const read=()=>({kind,team:val('team')||'ours',players:val('players')||'team',playerList:list('player').map(Number),skills:val('skills')||'all',skillList:list('skill'),
    rotations:val('rotations')||'ignore',rotationList:list('rotation').map(Number),sets:val('sets')||'ignore',setList:list('set').map(Number),phase:val('phase')||'ignore',
-   ballType:ballSel.value,attackRow:rowSel.value,position:posSel.value,firstTransition:first.checked,codeFilters:filters.map(f=>({...f})),filterMode:val('mode')||'OR',formula:formula.value.trim(),advanced:{...advanced,onCourt:[...advanced.onCourt]},zone:{...zone,items:[...zone.items]},dir:{...dir,combos:[...dir.combos],calls:[...dir.calls]},sc:{...sc,calls:[...sc.calls]}});
+   ballType:ballSel.value,attackRow:rowSel.value,position:posSel.value,firstTransition:first.checked,codeFilters:filters.map(f=>({...f})),filterMode:val('mode')||'OR',formula:formula.value.trim(),advanced:{...advanced,onCourt:[...advanced.onCourt]},zone:{...zone,items:[...zone.items]},dir:{...dir,combos:[...dir.combos],calls:[...dir.calls]},sc:{...sc,calls:[...sc.calls]},...(kind==='search'?{mode:'advanced',ask:askBox.checked,filters:{...(p.filters||{})},clip:{...defaultClip(),...(p.clip||{})}}:{})});
   const validate=q=>{if(q.players==='list'&&!q.playerList.length)return 'Elige al menos un jugador.';if(q.skills==='list'&&!q.skillList.length)return 'Elige al menos un fundamento.';if(q.rotations==='list'&&!q.rotationList.length)return 'Elige al menos una rotación.';if(q.sets==='list'&&!q.setList.length)return 'Elige al menos un set.';if(q.filterMode==='custom'&&q.codeFilters.length){try{compileFormula(q.formula,q.codeFilters.length);}catch(e){return e.message;}}if(!chosen().length)return 'No hay partidos guardados para analizar.';if(q.kind==='combination'&&q.players!=='team'&&(q.rotations!=='ignore'||q.sets==='detail'))return 'Con «Detalle de todos los jugadores» no se puede pedir el detalle de rotaciones o de sets. Cámbialo para continuar.';return '';};
   const sync=()=>{const sk=val('skills')==='all'?SKILLS.map(s=>s.id):list('skill');
    boxRow.classList.toggle('off',!sk.some(s=>['A','AR','AT'].includes(s)));boxPos.classList.toggle('off',!sk.some(s=>['R','D','F','E'].includes(s)));boxFirst.classList.toggle('off',!sk.includes('AT')&&val('skills')!=='all');
@@ -302,7 +313,7 @@ export function installDVAnalysis(win){
   team.addEventListener('change',()=>{p.team=val('team');p.playerList=[];fillPlayers();});
   d.addEventListener('change',()=>{summaries.forEach(f=>f());sync();});
   d.append(el(doc,'div',{class:'cols'},left,right),err,el(doc,'footer',{},
-   el(doc,'button',{type:'button',class:'go','data-vc21400-process':'1',onclick:()=>{const q=read(),e=validate(q);if(e){err.textContent=e;return;}d.close();openResult(q,savedItem);}},'Procesar'),
+   el(doc,'button',{type:'button',class:'go','data-vc21400-process':'1',onclick:()=>{const q=read(),e=validate(q);if(e){err.textContent=e;return;}d.close();if(onProcess)onProcess(q);else openResult(q,savedItem);}},'Procesar'),
    el(doc,'button',{type:'button',class:'sv',onclick:()=>{const q=read(),e=validate(q);if(e){err.textContent=e;return;}openSave(q,savedItem,item=>{d.close();openResult(q,item);});}},'Guardar'),
    el(doc,'button',{type:'button',onclick:()=>d.close()},'Cancelar')));
   summaries.forEach(f=>f());sync();
@@ -405,7 +416,7 @@ export function installDVAnalysis(win){
  }
  function paintResult(w){
   const contacts=collectContacts(chosen());let table;
-  const chart=['general','zone','directions','points','combination','consecutive','setter','chart','lastHits','actionDetails'].includes(w.params.kind);
+  const chart=['general','zone','directions','points','combination','consecutive','setter','chart','lastHits','actionDetails','search','searchStats','searchRotations'].includes(w.params.kind);
   try{table=chart?{rows:[],order:[]}:buildTable(contacts,w.params,profile());}catch(e){table={rows:[],order:KINDS[w.params.kind].order,error:e.message};}
   w.table=table;const n=w.node;n.replaceChildren();
   const title=KINDS[w.params.kind].title+' - '+(w.item?.name||'Sin título');
@@ -421,6 +432,14 @@ export function installDVAnalysis(win){
     if(w.params.kind==='general'){w.opts=w.opts||{rounding:true,average:true};w.data=generalStatistics(contacts,w.params,profile());body.append(generalTable(doc,w.data,w.opts,pick));}
     else if(w.params.kind==='points'){w.data=pointAnalysis(contacts,w.params);body.append(pointTable(doc,w.data,{ours:teamName('ours'),opponent:teamName('opponent')},(list,label)=>pick({label},label,list)));}
     else if(w.params.kind==='combination'){w.data=combinationAnalysis(contacts,w.params,profile());if(w.data.error)body.append(el(doc,'p',{style:'padding:12px',role:'alert',text:w.data.error}));else body.append(combinationTable(doc,w.data,describeCombo(w.params.team),(list,label)=>pick({label},label,list)));}
+    else if(w.params.kind==='search'){const q=w.params,f=q.filters||{};const fl={sets:f.set?[f.set]:[],rotations:f.rotation?[f.rotation]:[],opponentRotations:f.opponentRotation?[f.opponentRotation]:[]};
+     let r;if(q.mode==='free')r=freeSearch(contacts,partsCode(q.parts||{}),fl);else if(q.mode==='keys'){const keys=new Set(q.keys||[]);r=freeSearch(contacts.filter(c=>keys.has(String(c.matchId)+'|'+`a:${c.set}:${c.rally.id}:${c.action.id}`)),'',fl);}else{r={rows:advancedSearch(contacts,q).rows}; r=freeSearch(r.rows.map(x=>x.contact),'',fl);}
+     w.rows=r.rows||[];w.idx=w.idx||0;
+     body.append(searchView(doc,w.rows,{index:w.idx,clip:q.clip,filters:f,mode:q.mode,parts:q.parts,error:r.error},{select:i=>{w.idx=Math.max(0,Math.min(i,w.rows.length-1));paintResult(w);},play:rows=>playRows(rows),
+      clip:()=>clipDialog(part4(),q.clip,c=>{w.params={...w.params,clip:c};paintResult(w);}),toMontage:()=>searchToMontage(w),filter:(k,v)=>{w.params={...w.params,filters:{...f,[k]:v}};w.idx=0;paintResult(w);},code:parts=>{w.params={...w.params,parts};w.idx=0;paintResult(w);}}));
+     setTimeout(()=>w.node.querySelector('.codes')?.focus?.(),0);}
+    else if(w.params.kind==='searchStats'){const q=w.params;w.data=statisticsSearch(contacts,q.team,{sets:q.set?[q.set]:[],rotations:q.rotation?[q.rotation]:[]});body.append(statisticsView(doc,w.data,{pick:(list,label)=>openKeysSearch(list.map(c=>({matchId:String(c.matchId),key:`a:${c.set}:${c.rally.id}:${c.action.id}`})),label)}));}
+    else if(w.params.kind==='searchRotations'){const q=w.params;w.data=rotationsSearch(contacts,q.team,{sets:q.set?[q.set]:[]});body.append(rotationsView(doc,w.data,{rows:(rows,label)=>openKeysSearch(rows,label)}));}
     else if(w.params.kind==='consecutive'){w.data=consecutiveDistribution(contacts,w.params,describeCombo(w.params.team));body.append(consecutiveView(doc,w.data,{colors:effColors()},(list,label)=>pick({label},label,list)));}
     else if(w.params.kind==='setter'){w.opts=w.opts||{flip:false,movement:true,lineUp:true};w.data=setterCallDistribution(contacts,w.params,{calls:w.params.sc?.calls||[]});body.append(setterCallView(doc,w.data,{...w.opts,mode:w.params.sc?.mode||'both'},describeCall,(list,label)=>pick({label},label,list),callPath));}
     else if(w.params.kind==='chart'){w.data=chartData({contacts,matches:chosen(),teamName:teamName(w.params.team),profile:profile()},{...w.params.chart,team:w.params.team});
@@ -464,6 +483,7 @@ export function installDVAnalysis(win){
   const m=el(doc,'div',{class:'vc21400-menu',role:'menu',style:`left:${Math.round(r.left)}px;top:${Math.round(r.bottom+2)}px`});
   const item=(label,fn,kbd)=>el(doc,'button',{type:'button',role:'menuitem',onclick:()=>{m.remove();fn();}},label,kbd?el(doc,'kbd',{text:kbd}):null);
   m.append(item('Modificar',()=>openParams(w.params.kind,w.params,w.item)),item('Imprimir',()=>printWindow(w),'Ctrl+P'),
+   ...(w.params.kind==='search'&&w.params.mode!=='keys'?[item(w.params.mode==='free'?'Cambiar a búsqueda avanzada':'Cambiar a búsqueda libre',()=>{if(w.params.mode==='free')openParams('search',{...defaultParams('search'),clip:w.params.clip});else openResult(freeParams());}),item('Añadir al montaje',()=>searchToMontage(w))]:[]),
    item('Guardar',()=>openSave(w.params,w.item,it=>{w.item=it;paintResult(w);},false)),item('Guardar como',()=>openSave(w.params,w.item,it=>{w.item=it;paintResult(w);},true)),
    ...(['zone','directions','consecutive','setter','chart'].includes(w.params.kind)?[item('Guardar imagen en el archivo…',()=>saveImage(w))]:['lastHits','actionDetails'].includes(w.params.kind)?[]:[item('Exportar…',()=>exportWindow(w))]),
    ...(stepRotation(w.params,1)?[item('Rotación −',()=>rotate(w,-1),'RePág'),item('Rotación +',()=>rotate(w,1),'AvPág'),item('Rotación − (todos los análisis)',()=>rotateAll(-1),'Ctrl+RePág'),item('Rotación + (todos los análisis)',()=>rotateAll(1),'Ctrl+AvPág')]:[]),
@@ -505,10 +525,55 @@ export function installDVAnalysis(win){
  }
  const windowLabel=p=>{const t=p.team==='all'?'Los dos equipos':teamName(p.team);
   if(p.kind==='chart')return [t,CHART_DETAIL_LABEL[p.chart?.detail]||'Equipo',p.chart?.selections?.length+' selecciones'].join(' | ');
-  if(p.kind==='lastHits')return t;if(p.kind==='actionDetails')return [t,p.rotation?'P'+p.rotation:'Todas las rotaciones',p.set?'Set '+p.set:'Todos los sets'].join(' | ');
+  if(p.kind==='lastHits'||p.kind==='searchRotations')return t+(p.set?' | Set '+p.set:'');
+  if(p.kind==='searchStats')return [t,p.set?'Set '+p.set:'',p.rotation?'P'+p.rotation:''].filter(Boolean).join(' | ');
+  if(p.kind==='search')return p.mode==='free'?'Búsqueda libre: '+(partsCode(p.parts||{})||'todos los códigos'):p.mode==='keys'?(p.label||'Selección'):analysisLabel(p,teamName(p.team))+(p.ask?' | ? jugador':'');if(p.kind==='actionDetails')return [t,p.rotation?'P'+p.rotation:'Todas las rotaciones',p.set?'Set '+p.set:'Todos los sets'].join(' | ');
   if(p.kind==='consecutive')return [t,(p.skillList||['AR']).map(x=>x==='AT'?'Ataque en transición':'Ataque tras recepción').join(', '),p.rotations==='detail'?'Detalle rotación':p.rotations==='list'?'Rot. '+p.rotationList.join(','):''].filter(Boolean).join(' | ');
   if(p.kind==='setter')return [t,{sum:'Suma de llamadas',detail:'Detalle de llamadas',both:'Suma y detalle'}[p.sc?.mode||'both'],p.rotations==='detail'?'Detalle rotación':''].filter(Boolean).join(' | ');
   return analysisLabel(p,teamName(p.team));};
+ // ── Rallies (DV4 §9.6): searches, montage and timeline.
+ const freeParams=()=>({kind:'search',mode:'free',parts:{t:'*'},filters:{},clip:defaultClip()});
+ function openKeysSearch(rows,label){openResult({kind:'search',mode:'keys',label,keys:rows.map(r=>r.matchId+'|'+r.key),filters:{},clip:defaultClip()});}
+ function playRows(rows){const byMatch=new Map();for(const r of rows){if(!byMatch.has(r.matchId))byMatch.set(r.matchId,[]);byMatch.get(r.matchId).push(r.key);}
+  const [mid,keys]=[...byMatch][0]||[];if(!mid){win.alert?.('No hay códigos para ver.');return;}
+  if(typeof win.VC_VIDEO_ANALYTICS_1612?.openKeys==='function')win.VC_VIDEO_ANALYTICS_1612.openKeys(mid,keys);else win.alert?.('El vídeo no está disponible para estas acciones.');}
+ const montages=()=>createMontageStore(win.localStorage,teamId());
+ function chooseFrom(title,items,done){const d=dialog(title,'vc21404-choose');const list=el(doc,'select',{size:String(Math.min(12,Math.max(4,items.length))),'aria-label':title,style:'min-width:320px'},...items.map(([v,l])=>el(doc,'option',{value:v},l)));
+  d.append(el(doc,'div',{class:'box',style:'margin:12px'},items.length?list:el(doc,'p',{text:'No hay elementos.'})),el(doc,'footer',{},el(doc,'button',{type:'button',class:'go','data-vc21404-choose-ok':'1',onclick:()=>{if(list.value){d.close();done(list.value);}}},'Ok'),el(doc,'button',{type:'button',onclick:()=>d.close()},'Cancelar')));
+  d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();}
+ function searchToMontage(w){const q=w.params;const items=montages().list().map(m=>[m.id,m.name]);
+  const add=id=>{const st2=montages();const m=st2.get(id);if(!m)return;m.analyses.push(q.mode==='free'?newAnalysis('free',{name:partsCode(q.parts||{})||'Todos los códigos',code:partsCode(q.parts||{}),clip:q.clip}):q.mode==='keys'?newAnalysis('free',{name:q.label||'Selección',code:''}):newAnalysis('advanced',{name:w.item?.name||'Búsqueda avanzada',params:q,ask:q.ask,clip:q.clip}));st2.save(m);openMontage(id);};
+  if(!items.length){const n=win.prompt?.('Aún no hay montajes. Nombre del nuevo montaje');if(n){const r=montages().create(n);if(r.item)add(r.item.id);}return;}chooseFrom('Añadir al montaje',items,add);}
+ let montageWin=null;
+ function openMontage(id){
+  if(montageWin&&st.windows.includes(montageWin)){if(id)montageWin.ws.open(id);render();montageWin.node.scrollIntoView?.({block:'start'});return montageWin;}
+  const w={params:{kind:'montage'},item:null};
+  w.ws=montageWindow({doc,win,el,dialog,store:montages(),contacts:()=>collectContacts(chosen()),saved:()=>saved().list(),close:()=>{st.windows=st.windows.filter(x=>x!==w);montageWin=null;render();},
+   advanced:(done,initial)=>openParams('search',initial||{...defaultParams('search'),mode:'advanced'},null,done),
+   pickSaved:done=>{const all=saved().list().filter(a=>['player','skill','rotation','search'].includes(a.kind)&&a.params?.mode!=='free');chooseFrom('Añadir análisis guardado',all.map(a=>[a.id,KINDS[a.kind].title+' · '+a.name]),id=>done(all.find(a=>a.id===id)));},
+   askPlayer:(a,done)=>{const side=a.params?.team==='opponent'?'opponent':'ours';const m=new Map();for(const c of collectContacts(chosen()))if(c.team===side&&c.number!==null&&!m.has(c.number))m.set(c.number,c.name);chooseFrom('¿Jugador? · '+a.name,[...m].sort((x,y)=>x[0]-y[0]).map(([n,nm])=>[String(n),n+' '+nm]),v=>done(Number(v)));},
+   play:items=>playRows(items),exportVideo:(m,items)=>exportMontage(m,items),share:m=>{const a=el(doc,'a',{download:('Montaje_'+m.name).replace(/[^\wáéíóúñ-]+/gi,'_')+'.json',href:'data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify({format:'vc-montage',version:1,montage:m}))});doc.body.append(a);a.click();a.remove();},
+   importMontage:done=>{const i=el(doc,'input',{type:'file',accept:'.json,application/json'});i.addEventListener('change',async()=>{try{const v=JSON.parse(await i.files[0].text());const src=v?.format==='vc-montage'?v.montage:null;if(!src||!Array.isArray(src.analyses))throw Error();const s2=montages();const r=s2.create(src.name);if(r.item){r.item.analyses=src.analyses.slice(0,40);r.item.timeline=src.timeline||{};s2.save(r.item);}done();}catch{win.alert?.('El archivo no es un montaje válido.');}});i.click();}});
+  w.node=w.ws.node;st.windows.unshift(w);if(st.windows.length>6)st.windows.pop();montageWin=w;if(id)w.ws.open(id);render();w.node.scrollIntoView?.({block:'start'});return w;
+ }
+ // Export (pp. 146–148): the timeline becomes a synthesis of the match whose video is loaded and synchronised,
+ // then the video exporter opens (formats, synthesis archive).
+ async function exportMontage(m,items){
+  const api=win.VC_VIDEO_REVIEW_API,diag=win.v780Diagnostics?.()||{},mon=win.VC_VIDEO_MONTAGE_19317,b=bridge();
+  const match=(b?.getMatches?.()||[]).find(x=>String(x.id)===String(diag.match));
+  if(!match||!api?.loaded?.()||!api?.syncContext?.()||!(diag.duration>0)||!match.video?.sourceKey){win.alert?.('Para exportar, abre en Video Studio el partido con su vídeo cargado y sincronizado.');return false;}
+  const byKey=new Map();for(const row of api.timeline?.()||[])if(row?.type==='action')byKey.set(row.key,row);
+  const rangeOf=k=>{const row=byKey.get(k);if(!row)return null;try{const r=api.rangeForRow(row);return r&&Number.isFinite(r.start)&&Number.isFinite(r.end)?{start:r.start,end:Math.min(r.end,diag.duration)}:null;}catch{return null;}};
+  const {segments,skipped}=timelineSegments(items,match.id,rangeOf,match.video.sourceKey);
+  if(!segments.length){win.alert?.('Ningún código del montaje tiene vídeo en este partido.');return false;}
+  const now=new Date().toISOString();const plan=mon?.validateMontage?.({id:'vc21440-'+Date.now().toString(36),name:m.name,createdAt:now,updatedAt:now,segments});
+  if(!plan?.segments?.length){win.alert?.('No se ha podido preparar el montaje.');return false;}
+  const old=match.videoMontages,hadUpd=Object.hasOwn(match,'updatedAt'),prev=match.updatedAt;
+  try{match.videoMontages=[...(Array.isArray(old)?old:[]),plan];match.updatedAt=now;const r=b.save?.();if(r===false)throw Error();if(r?.then)await r;}
+  catch{if(old===undefined)delete match.videoMontages;else match.videoMontages=old;if(hadUpd)match.updatedAt=prev;else delete match.updatedAt;win.alert?.('No se ha podido guardar la síntesis.');return false;}
+  win.alert?.(`Síntesis «${m.name}» creada con ${plan.segments.length} clips${skipped?` (${skipped} códigos sin vídeo en este partido)`:''}. Ahora se abre el exportador de vídeo.`);
+  openLegacy({id:'montage',label:'Exportar vídeo',legacy:'montage'});return true;
+ }
  const part4=()=>({doc,win,el,dialog,teamName,openResult,openSave});
  const effColors=()=>generalOptions().symbols==='each'?'each':'group';
  // Setter calls of the team (DV4 p. 18 handbook): description and the middle blocker's path, e.g. 6>3>2.

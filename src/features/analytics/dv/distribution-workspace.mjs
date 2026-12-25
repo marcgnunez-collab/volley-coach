@@ -88,12 +88,12 @@ export function setterSettingsDialog(x,w,done){
 }
 /** Filters of Last Hits (team) and Action details (team, rotation, set), p. 137–138. */
 export function simpleFilterDialog(x,params,done){
- const {doc,el}=x;const p={...params};const d=x.dialog(p.kind==='lastHits'?'Last Hits':'Action details','vc21400-params');
+ const {doc,el}=x;const p={...params};const d=x.dialog({lastHits:'Last Hits',actionDetails:'Action details',searchStats:'Búsqueda por estadística',searchRotations:'Búsqueda por rotación'}[p.kind]||'Filtro','vc21400-params');
  const sel=(label,opts,value)=>el(doc,'select',{'aria-label':label},...opts.map(([k,l])=>el(doc,'option',{value:k,selected:String(k)===String(value)?true:null},l)));
  const team=sel('Equipo',[...(p.kind==='actionDetails'?[['all','Los dos equipos']]:[]),['ours',x.teamName('ours')],['opponent',x.teamName('opponent')]],p.team);
  const rot=sel('Rotación',[['0','Todas'],...[1,6,5,4,3,2].map(r=>[String(r),'P'+r])],p.rotation||0),set=sel('Set',[['0','Todos'],...[1,2,3,4,5].map(n=>[String(n),'Set '+n])],p.set||0);
  const lab=(t,c)=>el(doc,'label',{style:'display:flex;gap:8px;align-items:center;margin:4px 0'},el(doc,'small',{text:t,style:'min-width:70px'}),c);
- d.append(el(doc,'div',{class:'box',style:'margin:12px;min-width:300px'},lab('Equipo',team),...(p.kind==='actionDetails'?[lab('Rotación',rot),lab('Set',set)]:[])),
+ d.append(el(doc,'div',{class:'box',style:'margin:12px;min-width:300px'},lab('Equipo',team),...(['actionDetails','searchStats'].includes(p.kind)?[lab('Rotación',rot)]:[]),...(['actionDetails','searchStats','searchRotations'].includes(p.kind)?[lab('Set',set)]:[])),
   el(doc,'footer',{},el(doc,'button',{type:'button',class:'go','data-vc21400-process':'1',onclick:()=>{d.close();done({...p,team:team.value,rotation:Number(rot.value)||0,set:Number(set.value)||0});}},'Procesar'),el(doc,'button',{type:'button',onclick:()=>d.close()},'Cancelar')));
  d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();return d;
 }
