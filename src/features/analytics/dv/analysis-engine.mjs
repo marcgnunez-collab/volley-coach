@@ -18,7 +18,12 @@ export const KINDS=Object.freeze({
  directions:{title:'Directions Chart',order:['skill']},
  points:{title:'Análisis de puntos',order:['rotation']},
  combination:{title:'Análisis de combinaciones',order:['player']},
- worksheet:{title:'Worksheet',order:[]}
+ worksheet:{title:'Worksheet',order:[]},
+ consecutive:{title:'Distribución consecutiva',order:['rotation']},
+ setter:{title:'Distribución de llamadas',order:['rotation']},
+ chart:{title:'Chart analysis',order:[]},
+ lastHits:{title:'Last Hits',order:['player']},
+ actionDetails:{title:'Action details',order:[]}
 });
 export const FILTER_RULES=Object.freeze([
  ['previous','es el anterior'],['next','es el siguiente'],['inRally','está en el rally'],['notInRally','no está en el rally'],
@@ -38,7 +43,7 @@ function ballType(a){
  return /^[HMQTUON]$/.test(String(t||'').toUpperCase())?String(t).toUpperCase():'';
 }
 export function defaultParams(kind='player'){
- return {kind,team:'ours',players:'team',playerList:[],skills:'all',skillList:[],rotations:kind==='rotation'?'detail':'ignore',rotationList:[],
+ return {kind,team:'ours',players:'team',playerList:[],skills:kind==='consecutive'?'list':'all',skillList:kind==='consecutive'?['AR']:[],rotations:['rotation','consecutive'].includes(kind)?'detail':'ignore',rotationList:[],
   sets:'ignore',setList:[],phase:'ignore',ballType:'ignore',attackRow:'ignore',position:'ignore',firstTransition:false,
   codeFilters:[],filterMode:'OR',formula:'',
   advanced:{part:false,from:0,to:99,deviation:'none',setterZone:0,onCourt:[]}};

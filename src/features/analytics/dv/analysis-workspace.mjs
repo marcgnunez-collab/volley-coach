@@ -6,6 +6,10 @@ import {pointAnalysis,combinationAnalysis,generalStatistics,zoneChart,directionC
 import {generalTable,zoneView,directionView,pointTable,combinationTable,VIEW_CSS} from './chart-views.mjs';
 import {worksheetWindow,WORKSHEET_CSS} from './worksheet-view.mjs';
 import {createWorksheetStore} from './worksheet-engine.mjs';
+import {consecutiveDistribution,setterCallDistribution,chartData,lastHits,actionDetails,DEFAULT_CALLS,CHART_DETAILS} from './distribution-engine.mjs';
+const CHART_DETAIL_LABEL=Object.fromEntries(CHART_DETAILS);
+import {consecutiveView,setterCallView,lastHitsView,actionDetailsView,chartSVG,DISTRIBUTION_CSS} from './distribution-views.mjs';
+import {chartParamsDialog,chartOptionsDialog,setterSettingsDialog,simpleFilterDialog,createCompositionStore} from './distribution-workspace.mjs';
 import {SKILLS,SKILL_LABEL,BALL_TYPES,KINDS,FILTER_RULES,DEVIATIONS,MAX_CODE_FILTERS,GRADES,defaultParams,collectContacts,
  buildTable,analysisLabel,tableToXLS,createSavedAnalyses,parsePattern,patternText,compileFormula} from './analysis-engine.mjs';
 
@@ -15,10 +19,10 @@ export const MENU=Object.freeze([
  {id:'rotation',label:'Análisis por rotación',ready:true},{id:'general',label:'Estadísticas generales',ready:true},
  {id:'zone',label:'Zone Chart',ready:true},{id:'directions',label:'Directions Chart',ready:true},
  {id:'points',label:'Análisis de puntos',ready:true},{id:'combination',label:'Análisis de combinaciones',ready:true},
- {id:'worksheet',label:'Worksheet',ready:true,sheet:true},{id:'consecutive',label:'Distribución consecutiva',legacy:'distribution'},
- {id:'setter',label:'Distribución de llamadas',legacy:'distribution'},{id:'chart',label:'Chart Analysis',legacy:'charts'},
- {id:'composition',label:'Composición de pantalla',legacy:'composition'},{id:'lastHits',label:'Last Hits',legacy:'lastHits',single:true},
- {id:'actionDetails',label:'Action details',legacy:'actionDetails',single:true}
+ {id:'worksheet',label:'Worksheet',ready:true,sheet:true},{id:'consecutive',label:'Distribución consecutiva',ready:true},
+ {id:'setter',label:'Distribución de llamadas',ready:true},{id:'chart',label:'Chart Analysis',ready:true},
+ {id:'composition',label:'Composición de pantalla',ready:true,composition:true},{id:'lastHits',label:'Last Hits',ready:true,direct:true,single:true},
+ {id:'actionDetails',label:'Action details',ready:true,direct:true,single:true}
 ]);
 const CSS=`
 #vc21400-dv{display:grid;grid-template-columns:250px 1fr;gap:14px;align-items:start;color:#1b1b1b;font:13px/1.35 system-ui,Segoe UI,sans-serif}
@@ -128,7 +132,7 @@ export function installDVAnalysis(win){
  const profile=()=>{try{return win.VC_TEAM_FORMULAS_21274?.current?.()||null;}catch{return null;}};
  const teamName=t=>t==='ours'?(bridge()?.teamName?.()||'Equipo'):(chosen().length===1?chosen()[0].opponent||'Rival':'Rivales');
 
- function ensureStyle(){if(!doc.getElementById('vc21400-style'))doc.head.append(el(doc,'style',{id:'vc21400-style',text:CSS+VIEW_CSS+WORKSHEET_CSS}));}
+ function ensureStyle(){if(!doc.getElementById('vc21400-style'))doc.head.append(el(doc,'style',{id:'vc21400-style',text:CSS+VIEW_CSS+WORKSHEET_CSS+DISTRIBUTION_CSS}));}
  const generalOptions=()=>{try{return JSON.parse(win.localStorage.getItem('vc21320.general-options')||'{}')?.analysis||{};}catch{return {};}};
  let root=null;
  function mount(){
@@ -145,7 +149,15 @@ export function installDVAnalysis(win){
   for(const it of MENU){
    const box=el(doc,'div',{class:'it'});
    const b=el(doc,'button',{type:'button',class:'e','data-vc21400-menu':it.id,disabled:it.single&&!single?true:null,title:it.single&&!single?'Solo con un partido abierto':null},it.label,it.ready?el(doc,'i',{text:'▸'}):null);
-   if(it.ready){
+   if(it.direct){b.addEventListener('click',()=>{closeMenus();openResult(defaultParams(it.id));});box.append(b);}
+   else if(it.composition){
+    b.addEventListener('click',()=>{const open=box.classList.contains('open');closeMenus();if(!open)box.classList.add('open');});
+    const sub=el(doc,'div',{class:'sub'},el(doc,'button',{type:'button','data-vc21403-compose':'save',onclick:()=>{closeMenus();saveComposition();}},'Guardar la composición actual…'));
+    for(const c of compositions().list()){const cb=el(doc,'button',{type:'button','data-vc21403-composition':c.id,title:'Clic: abrir · botón derecho: más opciones',onclick:()=>{closeMenus();openComposition(c);}},c.name+' ('+c.windows.length+')');
+     cb.addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();compositionMenu(c,e);});sub.append(cb);}
+    box.append(b,sub);
+   }
+   else if(it.ready){
     b.addEventListener('click',()=>{const open=box.classList.contains('open');closeMenus();if(!open)box.classList.add('open');});
     const sub=el(doc,'div',{class:'sub'},el(doc,'button',{type:'button','data-vc21400-new':it.id,onclick:()=>{closeMenus();if(it.sheet)openWorksheet();else openParams(it.id);}},'Nuevo…'));
     if(it.sheet)for(const x of sheets().list())sub.append(el(doc,'button',{type:'button','data-vc21400-sheet':x.id,onclick:()=>{closeMenus();openWorksheet(x);}},x.sheet.name));
@@ -192,6 +204,8 @@ export function installDVAnalysis(win){
 
  // ── Parameter window (DV4 pp. 109–111).
  function openParams(kind,initial,savedItem){
+  if(kind==='chart')return chartParamsDialog(part4(),initial,savedItem);
+  if(kind==='lastHits'||kind==='actionDetails')return simpleFilterDialog(part4(),{...defaultParams(kind),...initial,kind},q=>openResult(q,savedItem));
   const p=JSON.parse(JSON.stringify(initial||defaultParams(kind)));p.kind=kind;
   const d=dialog(KINDS[kind].title+' - '+(savedItem?.name||'Sin título'),'vc21400-params');
   const contacts=collectContacts(chosen());
@@ -267,11 +281,20 @@ export function installDVAnalysis(win){
    cs.addEventListener('change',()=>{dir.combos=[...cs.selectedOptions].map(o=>o.value);});ks.addEventListener('change',()=>{dir.calls=[...ks.selectedOptions].map(o=>o.value);});
    right.append(el(doc,'div',{class:'row'},el(doc,'div',{class:'box'},el(doc,'small',{text:'Pista'}),el(doc,'label',{},single,' Una sola pista')),
     el(doc,'div',{class:'box'},el(doc,'small',{text:'Filtro de combinaciones o zona de inicio (ninguna = todas)'}),cs),el(doc,'div',{class:'box'},el(doc,'small',{text:'Filtro de llamadas (ninguna = todas)'}),ks)));}
+  const sc={mode:p.sc?.mode||'both',calls:[...(p.sc?.calls||[])]};
+  if(kind==='setter'){const calls=[...new Set(contacts.filter(c=>c.skill==='E'&&c.combo).map(c=>c.combo))].sort();
+   const mode=el(doc,'select',{'aria-label':'Pistas de las llamadas'},...[['sum','Suma de llamadas (una pista)'],['detail','Detalle de llamadas (una pista por llamada)'],['both','Suma y detalle de llamadas']].map(([v,l])=>el(doc,'option',{value:v,selected:sc.mode===v?true:null},l)));
+   const ks=el(doc,'select',{multiple:true,size:String(Math.min(6,Math.max(2,calls.length))),'aria-label':'Llamadas'},...calls.map(c=>el(doc,'option',{value:c,selected:sc.calls.includes(c)?true:null},(c+' '+(describeCall(c)||'')).trim())));
+   mode.addEventListener('change',()=>{sc.mode=mode.value;});ks.addEventListener('change',()=>{sc.calls=[...ks.selectedOptions].map(o=>o.value);});
+   left.append(el(doc,'div',{class:'box'},el(doc,'small',{text:'Pistas'}),mode),el(doc,'div',{class:'box'},el(doc,'small',{text:'Llamadas (ninguna = todas)'}),calls.length?ks:el(doc,'span',{text:'No hay llamadas anotadas.'})));
+   skills.classList.add('off');}
+  if(kind==='consecutive'){/* Only the attack skill (p. 130): after reception or transition. */
+   skillBox.querySelectorAll('input[data-g="skill"]').forEach(i=>{if(!['AR','AT'].includes(i.value))i.closest('label').remove();});skillBox.querySelector('input[value="all"]')?.closest('label')?.remove();}
   if(kind==='general')skills.classList.add('off');
   const err=el(doc,'div',{class:'err',role:'alert'});
   const read=()=>({kind,team:val('team')||'ours',players:val('players')||'team',playerList:list('player').map(Number),skills:val('skills')||'all',skillList:list('skill'),
    rotations:val('rotations')||'ignore',rotationList:list('rotation').map(Number),sets:val('sets')||'ignore',setList:list('set').map(Number),phase:val('phase')||'ignore',
-   ballType:ballSel.value,attackRow:rowSel.value,position:posSel.value,firstTransition:first.checked,codeFilters:filters.map(f=>({...f})),filterMode:val('mode')||'OR',formula:formula.value.trim(),advanced:{...advanced,onCourt:[...advanced.onCourt]},zone:{...zone,items:[...zone.items]},dir:{...dir,combos:[...dir.combos],calls:[...dir.calls]}});
+   ballType:ballSel.value,attackRow:rowSel.value,position:posSel.value,firstTransition:first.checked,codeFilters:filters.map(f=>({...f})),filterMode:val('mode')||'OR',formula:formula.value.trim(),advanced:{...advanced,onCourt:[...advanced.onCourt]},zone:{...zone,items:[...zone.items]},dir:{...dir,combos:[...dir.combos],calls:[...dir.calls]},sc:{...sc,calls:[...sc.calls]}});
   const validate=q=>{if(q.players==='list'&&!q.playerList.length)return 'Elige al menos un jugador.';if(q.skills==='list'&&!q.skillList.length)return 'Elige al menos un fundamento.';if(q.rotations==='list'&&!q.rotationList.length)return 'Elige al menos una rotación.';if(q.sets==='list'&&!q.setList.length)return 'Elige al menos un set.';if(q.filterMode==='custom'&&q.codeFilters.length){try{compileFormula(q.formula,q.codeFilters.length);}catch(e){return e.message;}}if(!chosen().length)return 'No hay partidos guardados para analizar.';if(q.kind==='combination'&&q.players!=='team'&&(q.rotations!=='ignore'||q.sets==='detail'))return 'Con «Detalle de todos los jugadores» no se puede pedir el detalle de rotaciones o de sets. Cámbialo para continuar.';return '';};
   const sync=()=>{const sk=val('skills')==='all'?SKILLS.map(s=>s.id):list('skill');
    boxRow.classList.toggle('off',!sk.some(s=>['A','AR','AT'].includes(s)));boxPos.classList.toggle('off',!sk.some(s=>['R','D','F','E'].includes(s)));boxFirst.classList.toggle('off',!sk.includes('AT')&&val('skills')!=='all');
@@ -382,7 +405,7 @@ export function installDVAnalysis(win){
  }
  function paintResult(w){
   const contacts=collectContacts(chosen());let table;
-  const chart=['general','zone','directions','points','combination'].includes(w.params.kind);
+  const chart=['general','zone','directions','points','combination','consecutive','setter','chart','lastHits','actionDetails'].includes(w.params.kind);
   try{table=chart?{rows:[],order:[]}:buildTable(contacts,w.params,profile());}catch(e){table={rows:[],order:KINDS[w.params.kind].order,error:e.message};}
   w.table=table;const n=w.node;n.replaceChildren();
   const title=KINDS[w.params.kind].title+' - '+(w.item?.name||'Sin título');
@@ -390,7 +413,7 @@ export function installDVAnalysis(win){
   n.append(el(doc,'header',{},el(doc,'span',{text:title}),el(doc,'button',{type:'button','aria-label':'Minimizar',onclick:()=>{n.classList.toggle('min');n.classList.remove('max');}},'−'),el(doc,'button',{type:'button','aria-label':'Maximizar',onclick:()=>{n.classList.toggle('max');n.classList.remove('min');}},'+'),el(doc,'button',{type:'button',class:'x','aria-label':'Cerrar',onclick:close},'×')));
   const ham=el(doc,'button',{type:'button',class:'h','aria-label':'Menú del análisis','data-vc21400-ham':'1'},'☰');
   ham.addEventListener('click',e=>{e.stopPropagation();openMenu(w,ham);});n.addEventListener('contextmenu',e=>{e.preventDefault();openMenu(w,{getBoundingClientRect:()=>({left:e.clientX,bottom:e.clientY})});});
-  n.append(el(doc,'div',{class:'lab'},ham,el(doc,'button',{type:'button',class:'l',title:'Modificar los parámetros',onclick:()=>openParams(w.params.kind,w.params,w.item)},analysisLabel(w.params,teamName(w.params.team))),el(doc,'small',{text:w.item?.shortcut||'atajo'})));
+  n.append(el(doc,'div',{class:'lab'},ham,el(doc,'button',{type:'button',class:'l',title:'Modificar los parámetros',onclick:()=>openParams(w.params.kind,w.params,w.item)},windowLabel(w.params)),el(doc,'small',{text:w.item?.shortcut||'atajo'})));
   const body=el(doc,'div',{class:'body'});n.append(body);
   if(chart){
    const pick=(row,label,list)=>openRallies(w,{playerLabel:row.label||label},list||row.contacts,label);
@@ -398,6 +421,13 @@ export function installDVAnalysis(win){
     if(w.params.kind==='general'){w.opts=w.opts||{rounding:true,average:true};w.data=generalStatistics(contacts,w.params,profile());body.append(generalTable(doc,w.data,w.opts,pick));}
     else if(w.params.kind==='points'){w.data=pointAnalysis(contacts,w.params);body.append(pointTable(doc,w.data,{ours:teamName('ours'),opponent:teamName('opponent')},(list,label)=>pick({label},label,list)));}
     else if(w.params.kind==='combination'){w.data=combinationAnalysis(contacts,w.params,profile());if(w.data.error)body.append(el(doc,'p',{style:'padding:12px',role:'alert',text:w.data.error}));else body.append(combinationTable(doc,w.data,describeCombo(w.params.team),(list,label)=>pick({label},label,list)));}
+    else if(w.params.kind==='consecutive'){w.data=consecutiveDistribution(contacts,w.params,describeCombo(w.params.team));body.append(consecutiveView(doc,w.data,{colors:effColors()},(list,label)=>pick({label},label,list)));}
+    else if(w.params.kind==='setter'){w.opts=w.opts||{flip:false,movement:true,lineUp:true};w.data=setterCallDistribution(contacts,w.params,{calls:w.params.sc?.calls||[]});body.append(setterCallView(doc,w.data,{...w.opts,mode:w.params.sc?.mode||'both'},describeCall,(list,label)=>pick({label},label,list),callPath));}
+    else if(w.params.kind==='chart'){w.data=chartData({contacts,matches:chosen(),teamName:teamName(w.params.team),profile:profile()},{...w.params.chart,team:w.params.team});
+     const errs=w.data.series.flatMap(x=>x.values.map(v=>v.error).filter(Boolean));
+     body.append(el(doc,'div',{class:'vc21403-chart'},chartSVG(doc,w.data,{...w.params.chart.options,type:w.params.chart.type},(list,label)=>pick({label},label,list))));if(errs.length)body.append(el(doc,'p',{style:'padding:4px 12px;color:#b00',role:'alert',text:'Función con error: '+errs[0]}));}
+    else if(w.params.kind==='lastHits'){w.data=lastHits(contacts,w.params.team,profile());body.append(lastHitsView(doc,w.data,{colors:effColors()},(list,label)=>pick({label},label,list)));}
+    else if(w.params.kind==='actionDetails'){w.data=actionDetails(chosen(),contacts,w.params);body.append(actionDetailsView(doc,w.data,(list,label)=>pick({label},label,list)));}
     else if(w.params.kind==='zone'){w.data=zoneChart(contacts,w.params,{items:w.params.zone?.items,mode:w.params.zone?.mode,profile:profile()});body.append(zoneView(doc,w.data,(c,label)=>pick({label},label,c.contacts)));}
     else{w.opts=w.opts||{color:generalOptions().symbols==='groups'?'groups':'grades',directions:true,symbols:true,ignoreNoEnd:true,kind:'all'};w.data=directionChart(contacts,w.params,{...w.params.dir,kind:w.opts.kind,ignoreNoEnd:w.opts.ignoreNoEnd,profile:profile()});body.append(directionView(doc,w.data,w.opts,(c,label)=>pick({label},label,c.contacts)));}
    }catch(e){body.append(el(doc,'p',{style:'padding:12px',text:e.message}));}
@@ -435,9 +465,10 @@ export function installDVAnalysis(win){
   const item=(label,fn,kbd)=>el(doc,'button',{type:'button',role:'menuitem',onclick:()=>{m.remove();fn();}},label,kbd?el(doc,'kbd',{text:kbd}):null);
   m.append(item('Modificar',()=>openParams(w.params.kind,w.params,w.item)),item('Imprimir',()=>printWindow(w),'Ctrl+P'),
    item('Guardar',()=>openSave(w.params,w.item,it=>{w.item=it;paintResult(w);},false)),item('Guardar como',()=>openSave(w.params,w.item,it=>{w.item=it;paintResult(w);},true)),
-   ...(['zone','directions'].includes(w.params.kind)?[item('Guardar imagen en el archivo…',()=>saveImage(w))]:[item('Exportar…',()=>exportWindow(w))]),
+   ...(['zone','directions','consecutive','setter','chart'].includes(w.params.kind)?[item('Guardar imagen en el archivo…',()=>saveImage(w))]:['lastHits','actionDetails'].includes(w.params.kind)?[]:[item('Exportar…',()=>exportWindow(w))]),
    ...(stepRotation(w.params,1)?[item('Rotación −',()=>rotate(w,-1),'RePág'),item('Rotación +',()=>rotate(w,1),'AvPág'),item('Rotación − (todos los análisis)',()=>rotateAll(-1),'Ctrl+RePág'),item('Rotación + (todos los análisis)',()=>rotateAll(1),'Ctrl+AvPág')]:[]),
-   item('Ajustes',()=>w.params.kind==='general'?openGeneralSettings(w):w.params.kind==='directions'?openDirSettings(w):openTables()),
+   w.params.kind==='chart'?item('Opciones del gráfico…',()=>chartOptionsDialog(part4(),w,w.data,(type,options)=>{w.params={...w.params,chart:{...w.params.chart,type,options}};paintResult(w);})):
+   item('Ajustes',()=>w.params.kind==='general'?openGeneralSettings(w):w.params.kind==='directions'?openDirSettings(w):w.params.kind==='setter'?setterSettingsDialog(part4(),w,()=>paintResult(w)):openTables()),
    ...(w.params.kind==='directions'?[item('Cambiar tipo de ataque: '+kindLabel(w.opts?.kind),()=>cycleKind(w),'Alt+Retroceso')]:[]));
   doc.body.append(m);setTimeout(()=>doc.addEventListener('click',()=>m.remove(),{once:true}),0);
  }
@@ -471,6 +502,44 @@ export function installDVAnalysis(win){
   const html=new win.XMLSerializer().serializeToString(clone);const width=Math.ceil(r.width)||900,height=Math.ceil(body.scrollHeight)||600;
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml"><style>${(CSS+VIEW_CSS).replace(/</g,'')}</style>${html}</div></foreignObject></svg>`;
   const a=el(doc,'a',{href:win.URL.createObjectURL(new win.Blob([svg],{type:'image/svg+xml'})),download:KINDS[w.params.kind].title.replace(/\s+/g,'_')+'.svg'});doc.body.append(a);a.click();a.remove();
+ }
+ const windowLabel=p=>{const t=p.team==='all'?'Los dos equipos':teamName(p.team);
+  if(p.kind==='chart')return [t,CHART_DETAIL_LABEL[p.chart?.detail]||'Equipo',p.chart?.selections?.length+' selecciones'].join(' | ');
+  if(p.kind==='lastHits')return t;if(p.kind==='actionDetails')return [t,p.rotation?'P'+p.rotation:'Todas las rotaciones',p.set?'Set '+p.set:'Todos los sets'].join(' | ');
+  if(p.kind==='consecutive')return [t,(p.skillList||['AR']).map(x=>x==='AT'?'Ataque en transición':'Ataque tras recepción').join(', '),p.rotations==='detail'?'Detalle rotación':p.rotations==='list'?'Rot. '+p.rotationList.join(','):''].filter(Boolean).join(' | ');
+  if(p.kind==='setter')return [t,{sum:'Suma de llamadas',detail:'Detalle de llamadas',both:'Suma y detalle'}[p.sc?.mode||'both'],p.rotations==='detail'?'Detalle rotación':''].filter(Boolean).join(' | ');
+  return analysisLabel(p,teamName(p.team));};
+ const part4=()=>({doc,win,el,dialog,teamName,openResult,openSave});
+ const effColors=()=>generalOptions().symbols==='each'?'each':'group';
+ // Setter calls of the team (DV4 p. 18 handbook): description and the middle blocker's path, e.g. 6>3>2.
+ const callRow=c=>{let rows=[];try{rows=win.VC_SCOUT_SPEED_2021?.readCalls?.(chosen()[0],'ours')?.rows||[];}catch{}const r=rows.find(x=>String(x.code||'').toUpperCase()===c);if(r)return r;const d=DEFAULT_CALLS[c];return d?{code:c,label:d[0],path:d[1]}:null;};
+ const describeCall=c=>callRow(c)?.label||'';
+ const callPath=c=>String(callRow(c)?.path||'').split('>').filter(Boolean);
+ // ── Screen Composition (p. 137).
+ const compositions=()=>createCompositionStore(win.localStorage,teamId());
+ const layout=()=>st.windows.slice().reverse().map(w=>w.ws?{kind:'worksheet',sheet:w.ws.id?.()||null,size:sizeOf(w)}:{kind:w.params.kind,params:w.params,item:w.item?.id||null,opts:w.opts||null,size:sizeOf(w)}).filter(x=>x.kind!=='worksheet'||x.sheet);
+ const sizeOf=w=>w.node.classList.contains('min')?'min':w.node.classList.contains('max')?'max':'';
+ function saveComposition(existing){
+  const d=dialog('Composición de pantalla','vc21403-compose');const name=el(doc,'input',{type:'text',value:existing?.name||'','aria-label':'Nombre de la composición de análisis',placeholder:'Nombre'});const err=el(doc,'div',{class:'err',role:'alert'});
+  const n=layout().length;
+  d.append(el(doc,'div',{class:'box',style:'margin:12px;min-width:320px'},el(doc,'p',{style:'margin:0 0 6px',text:n?`Se guardan los ${n} análisis abiertos, en este orden y tamaño.`:'Abre antes los análisis que quieras guardar juntos.'}),name),err,
+   el(doc,'footer',{},el(doc,'button',{type:'button',class:'go','data-vc21403-compose-ok':'1',onclick:()=>{const r=compositions().save(name.value,layout(),existing?.id);if(r.error){err.textContent=r.error;return;}d.close();render();}},'Guardar'),el(doc,'button',{type:'button',onclick:()=>d.close()},'Cancelar')));
+  d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();name.focus?.();
+ }
+ function openComposition(c){
+  st.windows=[];const items=saved().list(),ws=sheets().list();
+  for(const x of c.windows){let w;
+   if(x.kind==='worksheet'){const s=ws.find(y=>y.id===x.sheet);if(!s)continue;w=openWorksheet(s);}
+   else{w=openResult(x.params,items.find(a=>a.id===x.item)||null);if(x.opts){w.opts=x.opts;paintResult(w);}}
+   if(x.size)w.node.classList.add(x.size);}
+  render();
+ }
+ function compositionMenu(c,e){
+  closeMenus();const m=el(doc,'div',{class:'vc21400-menu',role:'menu',style:`left:${Math.round(e.clientX)}px;top:${Math.round(e.clientY)}px`});
+  const item=(label,fn)=>el(doc,'button',{type:'button',role:'menuitem',onclick:()=>{m.remove();fn();}},label);
+  m.append(item('Abrir',()=>openComposition(c)),item('Actualizar con la pantalla actual',()=>{compositions().save(c.name,layout(),c.id);render();}),
+   item('Renombrar',()=>{const n=win.prompt?.('Nombre',c.name);if(n){compositions().rename(c.id,n);render();}}),item('Borrar',()=>{if(win.confirm?.('¿Borrar «'+c.name+'»?')){compositions().remove(c.id);render();}}));
+  doc.body.append(m);setTimeout(()=>doc.addEventListener('click',()=>m.remove(),{once:true}),0);
  }
  const describeCombo=team=>{let rows=[];try{const m=chosen()[0];rows=win.VC_SCOUT_SPEED_2021?.readCatalog?.(m,team)?.rows||[];}catch{}const map=new Map(rows.map(r=>[String(r.code||r.id||'').toUpperCase(),r.description||r.name||r.label||'']));return c=>map.get(c)||'';};
  function printNode(node){doc.body.classList.add('vc21400-print');node.classList.add('vc21400-print-me');const end=()=>{doc.body.classList.remove('vc21400-print');node.classList.remove('vc21400-print-me');};win.addEventListener('afterprint',end,{once:true});try{win.print();}finally{setTimeout(end,1500);}}

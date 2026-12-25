@@ -20,11 +20,11 @@ export const MACRO_FUNCTIONS=Object.freeze([
  ['MATCHN','Partido n.º*'],['DATE','Fecha*'],['TIME','Hora*'],['CITY','Ciudad*'],['HALL','Pabellón*'],['REFEREES','Árbitros*']
 ]);
 /** Wizard: statistical function → formula text. */
-export function wizardFormula({fn,team='*',player='',grade='',value='count',filters=[]}){
+export function wizardFormula({fn,team='*',player='',type='',grade='',value='count',filters=[]}){
  const side=team==='a'?'a':'*',f=filters.filter(Boolean).join(' ');
  if(['WON','LOST','WONUE','LOSTUE'].includes(fn))return `=${fn}("${side}"${f?`,"${f}"`:''})`;
  const skill=fn==='AR'||fn==='AT'?'A':fn;const sub=fn==='AR'||fn==='AT'?[fn]:[];
- const pattern=side+(player?String(player).padStart(2,'0'):'')+skill+(grade||'');
+ const pattern=side+(player?String(player).padStart(2,'0'):'')+skill+(type||'')+(grade||'');
  const fl=[...sub,...filters].filter(Boolean).join(' ');const name=value==='eff'?'EFF':value==='ind'?'IND':value==='pct'?'PCT':'N';
  return `=${name}("${pattern}"${fl?`,"${fl}"`:''})`;
 }
@@ -65,6 +65,7 @@ function applyFilters(list,filters){
  const toks=String(filters||'').toUpperCase().split(/[\s,]+/).filter(Boolean);
  return list.filter(c=>toks.every(t=>{let m;
   if(t==='AR'||t==='AT')return c.sub===t;if(t==='BP'||t==='SO')return c.phase===t;
+  if(t==='FR'||t==='BR'){const front=['2','3','4'].includes(String(c.start));return c.start?(t==='FR'?front:!front):false;}
   if((m=/^S([1-5])$/.exec(t)))return c.set===Number(m[1]);if((m=/^P([1-6])$/.exec(t)))return c.rotation===Number(m[1]);
   return true;}));
 }
