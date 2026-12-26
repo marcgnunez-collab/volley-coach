@@ -70,6 +70,7 @@ import {installTrainingFilterBridge} from './features/training/library-filter-ru
 import {readCanonicalMatch,readCanonicalLiveActions,canonicalReaders} from './state/match-state-contract';
 import {mountRallyShadowPanel} from './diagnostics/domain-rally-shadow-runtime';
 import {installMultiDeviceAPI,mountMultiDevicePanel} from './infrastructure/sync/multi-device-runtime';
+import {installCloudChanges} from './infrastructure/sync/cloud-changes.mjs';
 import {mountVideoLibraryHealth} from './features/video/library-health';
 import {installMatchReportLoader} from './features/reports/report-runtime';
 export {installMatchReportLoader} from './features/reports/report-runtime';
@@ -316,6 +317,7 @@ if(typeof window!=='undefined'&&window.document){
   ['installClubLocalStoreBridge',()=>{ return installClubLocalStoreBridge(window);}],
   ['installClubSnapshotBridge',()=>{ return installClubSnapshotBridge(window);}],
   ['installMultiDeviceAPI',()=>{ return installMultiDeviceAPI(window);}],
+  ['installCloudChanges',()=>{ return installCloudChanges(window);}],
  ]);
  runStartupGroup(window,'analysis-video',[
   ['installRenderMetricsBridge',()=>{ return installRenderMetricsBridge(window);}],

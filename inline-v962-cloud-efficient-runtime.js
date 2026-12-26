@@ -153,19 +153,32 @@ async function readRemote(expectedUserId,columns='state,updated_at'){
     }
     if(response.error)throw response.error;
   }catch(err){switchBaseline=null;lastReadSucceeded=false;lastReadErrorAt=Date.now();throw err;}
+  return noteRead(response?.data||null,expectedUserId,columns);
+}
+// V21.50: solo lo que ha cambiado desde la versión común. Sin esa opción, null.
+async function readChanges(expectedUserId,base){
+  let data=null;
+  try{data=await window.VC_CLOUD_CHANGES?.pull({client:cloudClient,base,limit:x=>bounded(x,READ_TIMEOUT_MS)});assertAccount(expectedUserId);}
+  catch(err){switchBaseline=null;lastReadSucceeded=false;lastReadErrorAt=Date.now();throw err;}
+  return data?noteRead(data,expectedUserId):null;
+}
+function noteRead(data,expectedUserId,columns=''){
   reads++;persistCounters();lastReadAt=Date.now();
-  lastObservedRemoteStamp=String(response?.data?.updated_at||'');
-  lastObservedAccountId=String(expectedUserId);lastReadSucceeded=columns==='updated_at'?!!response?.data:!!response?.data?.state;
+  lastObservedRemoteStamp=String(data?.updated_at||'');
+  lastObservedAccountId=String(expectedUserId);lastReadSucceeded=columns==='updated_at'?!!data:!!data?.state;
   if(switchBaseline&&(switchBaseline.account!==lastObservedAccountId||switchBaseline.stamp!==lastObservedRemoteStamp||!lastReadSucceeded))switchBaseline=null;
   try{localStorage.setItem('v962_last_read_at',String(lastReadAt))}catch(_){}
-  return response?.data||null;
+  return data;
  }
 function nextStamp(previous){const prev=Date.parse(previous||'')||0;return new Date(Math.max(Date.now(),prev+1)).toISOString()}
-async function writeRemote(state,remote,expectedUserId){
+async function writeRemote(state,remote,expectedUserId,base=null){
   assertAccount(expectedUserId);
   const updatedAt=nextStamp(remote?.updated_at),payload={state,updated_at:updatedAt};
   let response;
-  if(remote?.updated_at){
+  const partial=base&&remote?.updated_at===base.stamp?await window.VC_CLOUD_CHANGES?.push({client:cloudClient,base,state,stamp:updatedAt,limit:x=>bounded(x,WRITE_TIMEOUT_MS)}):null;
+  if(partial){
+    response={data:partial.conflict?null:{updated_at:partial.stamp}};
+  }else if(remote?.updated_at){
     /* PostgreSQL performs the condition and UPDATE atomically. If another device
        wrote after our SELECT, the row does not match and we must merge/retry. */
     response=await bounded(cloudClient.from('volley_state').update(payload).eq('user_id',expectedUserId).eq('updated_at',remote.updated_at).select('updated_at').maybeSingle(),WRITE_TIMEOUT_MS);
@@ -267,7 +280,7 @@ async function automaticCycle({merger,journal,account,reason,manual,allowWrite,p
     if(!direct){
       // Con una versión común basta con preguntar si la nube ha cambiado.
       const light=base&&!announced&&attempt===0?await readRemote(account,'updated_at'):null;
-      if(!light||String(light.updated_at||'')!==base.stamp)remote=await readRemote(account);
+      if(!light||String(light.updated_at||'')!==base.stamp)remote=base&&await readChanges(account,base)||await readRemote(account);
       exists=!!(light||remote?.state);
       if(remote?.state&&(!base||String(remote.updated_at||'')!==base.stamp)){
         await receiveRemote(merger,base,remote,account,reason);
@@ -286,7 +299,7 @@ async function automaticCycle({merger,journal,account,reason,manual,allowWrite,p
     }
     const staged=await journal.prepare({accountId:account,revision,state});
     assertAccount(account);
-    const result=await writeRemote(state,exists?{updated_at:base?.stamp||null}:null,account);
+    const result=await writeRemote(state,exists?{updated_at:base?.stamp||null}:null,account,base);
     assertAccount(account);
     if(result.conflict){conflictCount++;lastWriteConflict=Date.now();continue;}
     merger.base.set(account,result.stamp,state,state);

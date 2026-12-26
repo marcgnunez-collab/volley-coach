@@ -343,5 +343,7 @@
  "vc2127-automatic-sync.test.cjs",
  "vc2127-large-club-speed.test.cjs",
  "vc21271-update-notice.test.cjs",
- "vc21272-local-space.test.cjs"
+ "vc21272-local-space.test.cjs",
+ "vc21500-cloud-changes.test.cjs",
+ "vc21500-cloud-changes-devices.test.cjs"
 ]
