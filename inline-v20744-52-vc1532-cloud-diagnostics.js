@@ -16,6 +16,7 @@ window.vc1532ShowCloudDiagnostic=function(){
     'Último error: '+String(v.lastSyncError||'ninguno'),
     'Última lectura: '+(v.lastReadAt?new Date(v.lastReadAt).toLocaleString('es-ES'):'ninguna'),
     'Última escritura: '+(v.lastWriteAt?new Date(v.lastWriteAt).toLocaleString('es-ES'):'ninguna'),
+    'Envío a la nube: '+String(window.VC_CLOUD_CHANGES?.report?.()||'copia completa'),
     'Modo almacenamiento: '+String(window.VC_STORAGE_QUOTA_1531?.getMode?.()||'sin datos'),
     'Espacio en este dispositivo: '+String(window.VC_LOCAL_SPACE?.report?.()||'sin datos'),
     'Conectividad navegador: '+(navigator.onLine?'online':'offline')

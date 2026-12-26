@@ -23,5 +23,10 @@
   "id": "vc1532-cloud-diagnostics",
   "active": "    'Modo almacenamiento: '+String(window.VC_STORAGE_QUOTA_1531?.getMode?.()||'sin datos'),\n    'Espacio en este dispositivo: '+String(window.VC_LOCAL_SPACE?.report?.()||'sin datos'),",
   "original": "    'Modo almacenamiento: '+String(window.VC_STORAGE_QUOTA_1531?.getMode?.()||'sin datos'),"
+ },
+ {
+  "id": "vc1532-cloud-diagnostics",
+  "active": "    'Envío a la nube: '+String(window.VC_CLOUD_CHANGES?.report?.()||'copia completa'),\n",
+  "original": ""
  }
 ]

@@ -5,13 +5,11 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const vm=require('node:vm');
 const root=path.resolve(__dirname,'../..');
 const Merge=require('../../236-vc2127-sync-merge.js');
 const Journal=require('../../210-vc2011-durable-sync-journal.js');
-const policy=require('../../209-vc2001-sync-reliability.js');
-const casSource=require('../../test-audit/fixtures/production-cas-script.cjs');
 const clone=v=>JSON.parse(JSON.stringify(v));
+const {cloud,device:create}=require('./fixtures/sync-devices.cjs');
 const T=n=>new Date(Date.UTC(2026,11,22,10,0,n)).toISOString();
 const club=(over={})=>({version:15.23,equiposData:{infantil:{planificacion:[],historial:[],jugadores:[],scoutingMatches:[],...over}},updatedAt:T(0)});
 const team=s=>s.equiposData.infantil;
@@ -112,36 +110,7 @@ test('la versión común de otra pestaña se descarta',async()=>{
 });
 
 /* Motor real: una nube con compare-and-set y dispositivos independientes. */
-function cloud(){
- const db={row:null,writes:0,fullReads:0,beforeWrite:null};
- const write=async(body,ok)=>{if(db.beforeWrite){const f=db.beforeWrite;db.beforeWrite=null;await f();}
-  db.writes++;if(!ok())return {data:null,error:null};db.row=clone({state:body.state,updated_at:body.updated_at});return {data:{updated_at:body.updated_at},error:null};};
- db.client={from:()=>({
-  select:columns=>({eq:()=>({maybeSingle:async()=>{if(columns==='updated_at')return {data:db.row&&{updated_at:db.row.updated_at},error:null};db.fullReads++;return {data:db.row&&clone(db.row),error:null};}})}),
-  insert:body=>({select:()=>({maybeSingle:()=>write(body,()=>!db.row)})}),
-  update:body=>({eq:()=>({eq:(_,stamp)=>({select:()=>({maybeSingle:()=>write(body,()=>db.row?.updated_at===stamp)})})})})
- })};
- return db;
-}
-function device(db,{data=club(),local=new Map(),copies=[],drafts=new Map()}={}){
- const d={data:clone(data),copies,drafts,announced:[]};let id=0,clock=100;
- const ls={getItem:k=>local.has(k)?local.get(k):null,setItem:(k,v)=>local.set(k,String(v)),removeItem:k=>local.delete(k)};
- d.journal=Journal.createJournal({now:()=>++clock,makeId:()=>String(++id),store:{list:async()=>[...drafts.values()],put:async x=>{drafts.set(x.id,clone(x));},removeMany:async ids=>ids.forEach(x=>drafts.delete(x))}});
- const saved=new Map(),base=Merge.createBaseStore({tab:'x',read:async a=>saved.get(a),write:async e=>{saved.set(e.account,e);},setTimer:()=>1,clearTimer(){}});
- const doc={visibilityState:'visible',addEventListener(){},querySelector:()=>null,getElementById:()=>null};
- const win=d.win={document:doc,dispatchEvent(){},VC_SYNC_200_POLICY:policy,VC_SYNC_2011_JOURNAL:d.journal,
-  VC_SYNC_MERGE:{mergeStates:Merge.mergeStates,commonLocal:Merge.commonLocal,sameContent:Merge.sameContent,keepDeviceView:Merge.keepDeviceView,base},
-  VC_V179_SYNC_SAFETY:{backupConflict:async x=>{copies.push(clone(x));}},
-  VC_DEVICE_SYNC:{notifyWorkspaceChanged:x=>d.announced.push(x.stamp)},aplicarEstadoCloud:s=>{d.data=clone(s);}};
- vm.runInNewContext(casSource(),{window:win,document:doc,console:{warn(){}},navigator:{onLine:true},Date,CustomEvent:class{},localStorage:ls,
-  sessionStorage:{getItem:()=>null,setItem(){}},cloudClient:db.client,cloudUser:{id:'club'},cloudApplying:false,estadoLocal:()=>clone(d.data),setCloudUI(){},alert(){},
-  setTimeout:()=>1,clearTimeout(){},setInterval(){}},{timeout:1000});
- d.api=win.VC_V962_CLOUD_EFFICIENT;d.local=local;
- d.edit=f=>{f(team(d.data));d.api.markDirty('test');};
- d.push=()=>d.api.sync({reason:'dirty:test',allowWrite:true});
- d.pull=stamp=>d.api.sync({reason:'v138-db-change',allowWrite:false,pullOnly:true,announcedStamp:stamp});
- return d;
-}
+const device=(db,options)=>create(db,{data:club(),...options});
 async function pair(data=club()){const db=cloud(),a=device(db,{data});a.api.markDirty('seed');await a.push();const b=device(db);await b.pull();return {db,a,b};}
 const ids=d=>team(d.data).planificacion.map(p=>p.id).sort((x,y)=>x-y);
 
