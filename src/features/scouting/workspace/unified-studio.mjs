@@ -257,8 +257,14 @@ export function installUnifiedStudio(win){
   const {m,snap}=current(),{kind,side,id}=e.detail;
   if(!m||!snap?.id||snap.id!==id)return;
   if(kind==='timeout'){
-   if(prepareTimeout(side,snap))e.preventDefault();
-   return;
+   // V21.52.0 · DV4 p. 73: T / aT record the time-out on Enter, through the native event writer.
+   if(!prepareTimeout(side,snap))return;
+   const type='timeout_'+side,count=()=>matchEventRows(current().m).filter(x=>x.type===type).length,before=count();
+   try{win.v120SaveEvent?.();}catch{}
+   if(count()!==before+1)return void e.preventDefault(); // the native window stays open to finish by hand
+   if($('v120-event-modal')?.classList.contains('open'))win.v120CloseEvent?.();
+   status.textContent=(side==='ours'?'Tiempo muerto propio':'Tiempo muerto rival')+' registrado';
+   renderControl();e.preventDefault();return;
   }
   if(kind==='notes'){
    if(!m.dvImport&&snap.canChange&&run('event')&&armGuard('v120-event-modal',snap)){

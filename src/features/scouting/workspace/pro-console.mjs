@@ -28,6 +28,7 @@ import {EFFECT_SKILLS,effectSymbols,withEffectSymbols,pointEffectsDefaults} from
 import {createScoutingSettings,createSharedScoutingSettings,settingsDefaults,validateSettings} from '../engine/scouting-settings.mjs';
 import {SKILLS,GRADES,typesFor,previewDraft} from '../engine/pro-draft.mjs';
 import {youtubeVideoId} from '../../video/runtime/youtube-link.mjs';
+import {nextAutoVerify,createExitRelease} from './live-checks.mjs';
 /** Vite workspace extension. Delegates all writes and media lifecycle to the existing runtime. */
 export function installProConsole(win){
  const doc=win.document,$=id=>doc.getElementById(id);
@@ -219,8 +220,7 @@ export function installProConsole(win){
   const m=match(),api=win.VC_PRO_SCOUTING_WORKSPACE_2023;if(!m||!teamId()||typeof api?.rallyAudit!=='function')return;
   const rules=win.VC_COMPOUND_PROFILE_2174?.verification?.(m);if(!rules?.automatic)return;
   const sets=Array.isArray(m.sets)?m.sets:[],si=sets.length-1,rallies=Array.isArray(sets[si]?.rallies)?sets[si].rallies:[],ri=rallies.length-1;
-  const key=`${m.id}:${si}:${ri}`;if(ri<0||key===autoVerifyKey)return;
-  const first=!autoVerifyKey;autoVerifyKey=key;if(first)return; // opening a match does not re-check history
+  const step=nextAutoVerify(autoVerifyKey,m,Date.now());autoVerifyKey=step.key;if(!step.check)return; // opening a match does not re-check history
   const issues=api.rallyAudit(m,'partial',rules).issues.filter(x=>x.si===si&&x.ri===ri);
   let note=$('vc21278-auto-verify');
   if(!issues.length){note?.remove();return;}
@@ -251,7 +251,7 @@ export function installProConsole(win){
  }
  doc.addEventListener('vc:matchstatechange',()=>{win.clearTimeout(askTimer);askTimer=win.setTimeout(askServer,180);});
  function mount(){
-  guardSubstitutionLimit();guardCloseScouting();
+  guardSubstitutionLimit();guardCloseScouting();exitRelease();
   mountSmartTime(win,syncPreferences);
   add(doc.querySelector('#vc52-presence-bar .vc52-scout-actions'),'vc217-dvw','Importar DVW',openImport);
   add(doc.querySelector('#v800-empty > div'),'vc217-dvw-empty','Importar DVW',openImport);
@@ -298,9 +298,19 @@ export function installProConsole(win){
     const report=api.rallyAudit(m,'partial',win.VC_COMPOUND_PROFILE_2174?.verification?.(m)||null);
     if(report.errors>0&&win.confirm(`La verificación ha encontrado ${report.errors} ${report.errors===1?'error':'errores'} en los códigos. ¿Quieres revisarlos antes de cerrar?`)){api.runAction?.('verify');return false;}
    }
-   return exit.apply(this,args);
+   const id=m?.id;
+   return Promise.resolve(exit.apply(this,args)).then(out=>{if(id!=null&&!match())exitRelease()?.released(id);return out;});
   };
   guarded.vc21300=true;win.scoutV6102SaveAndExit=guarded;
+ }
+ // V21.52.0: after «Guardar y salir» the studio re-entry (v800Open) must not resume the saved match.
+ let release=null;
+ function exitRelease(){
+  const bridge=win.VC_SCOUT_VIDEO_BRIDGE;if(!bridge||typeof bridge.activateMatch!=='function')return null;
+  if(!release||release.bridge!==bridge){release=createExitRelease(bridge);release.bridge=bridge;}
+  const open=win.v800Open;
+  if(typeof open==='function'&&!open.vc21520){const wrapped=function(...a){return release.automatic(()=>open.apply(this,a));};wrapped.vc21520=true;win.v800Open=wrapped;}
+  return release;
  }
  installAlignment(win,syncPreferences);
  installAutomaticServe(win,settingsStore);
