@@ -33,7 +33,7 @@ export function mountGrammarPanel(win:GrammarWindow):Readonly<GrammarAPI>|null{
  const result=node('div','vc2058-result');
  const examples=node('p','vc2058-examples','Ejemplos: 7R#.6 · 12A#.4B>5D*DC · 3B#.4&12 · 12A#.4B>C5::31~T');
  section.append(heading,help,row,status,result,examples,
-  node('p','vc2058-note','Los códigos introducidos no se guardan en el informe, en el historial ni en la nube. No se incorpora todavía la sintaxis completa DV4 (.dvw).'));
+  node('p','vc2058-note','Los códigos introducidos no se guardan en el informe, en el historial ni en la nube. No se incorpora todavía la sintaxis completa (.dvw).'));
  const anchor=doc.getElementById('vc2057-committed')||doc.getElementById('vc2056-shadow');
  if(anchor?.parentNode===host)anchor.insertAdjacentElement('afterend',section);
  else host.insertAdjacentElement('afterbegin',section);

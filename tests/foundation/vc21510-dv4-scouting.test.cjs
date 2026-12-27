@@ -32,3 +32,11 @@ test('the DV4 composition: scouting window left, tall code list right, bar under
  assert.ok(c.h>=b.h-2,'the code list takes the whole height');
  assert.ok(bar.y>=s.y+s.h&&bar.x===s.x&&bar.w===s.w,'the bar sits under the scouting window');
 });
+test('the new view and its texts are called VC1, never DV4 or Data Volley (Marc, 27-12)',()=>{
+ const fs=require('node:fs'),path=require('node:path'),root=path.resolve(__dirname,'../..');
+ const visible=f=>fs.readFileSync(path.join(root,f),'utf8').split('\n').filter(l=>!/^\s*(\/\/|\/\*|\*)/.test(l)).join('\n').match(/(['"`])(?:(?!\1).)*\1/g)||[];
+ for(const f of ['floating-desktop.mjs','dv4-view.mjs','pro-console.mjs','unified-studio.mjs','app-guide.mjs'].map(n=>'src/features/scouting/workspace/'+n).concat('src/features/analytics/formula-profiles/formula-panel.ts')){
+  assert.deepEqual(visible(f).filter(s=>/\bDV4\b|Data ?Volley/.test(s)&&!/DV4_VIEW_KEY/.test(s)),[],f);
+ }
+ assert.match(fs.readFileSync(path.join(root,'src/features/scouting/workspace/floating-desktop.mjs'),'utf8'),/\['dv4','VC1'\]/);
+});

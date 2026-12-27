@@ -3,7 +3,7 @@
  * Layout preferences are local to the browser, never part of a match.
  */
 const KEY='vc1.scout.desktop.v1',LIBRARY_KEY='vc1.scout.compositions.v1',HEADER=30;
-export const FLOATING_PRESETS=Object.freeze([['match','Match Control'],['video','Vídeo prioritario'],['balanced','Equilibrado'],['scout','Scouting sin vídeo'],['codes','Edición de códigos'],['only-video','Solo vídeo'],['dv4','Data Volley 4']].map(Object.freeze));
+export const FLOATING_PRESETS=Object.freeze([['match','Match Control'],['video','Vídeo prioritario'],['balanced','Equilibrado'],['scout','Scouting sin vídeo'],['codes','Edición de códigos'],['only-video','Solo vídeo'],['dv4','VC1']].map(Object.freeze));
 const DEFS=Object.freeze({
  video:{selector:'.v112-video-card',title:'Vídeo · Live & Delay',min:[280,160]},
  scoreboard:{selector:'#vc2171-match-control',title:'Control del partido',min:[280,150]},
