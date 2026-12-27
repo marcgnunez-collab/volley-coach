@@ -19,7 +19,7 @@ export function installDv4View(win,{drawer,presetGroup,floating,ensureFloating})
  const read=()=>{try{return win.localStorage.getItem(DV4_VIEW_KEY)==='on';}catch{return false;}};
  const write=on=>{try{win.localStorage.setItem(DV4_VIEW_KEY,on?'on':'off');}catch{}};
  const make=(text,title)=>{const b=d.createElement('button');b.type='button';b.textContent=text;b.title=title;b.setAttribute('aria-label',title);return b;};
- const dv4=make('DV4','Scouting como Data Volley 4: pista y lista de códigos, vídeo en otra ventana');
+ const dv4=make('VC1','Vista VC1: pista y lista de códigos, vídeo en otra ventana');
  dv4.dataset.preset='dv4';dv4.setAttribute('aria-pressed','false');presetGroup.append(dv4);
  const videoButton=make('Vídeo en ventana','Abrir el vídeo en una ventana aparte, que puedes llevar a otra pantalla');
  videoButton.id='vc-dv4-video-window';videoButton.hidden=true;presetGroup.append(videoButton);

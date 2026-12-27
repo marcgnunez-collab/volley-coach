@@ -25,6 +25,15 @@ function historicalReportProjection(pdf){
  const a=pdf.indexOf(start),b=pdf.indexOf(end);
  assert.ok(a>=0&&b>a);return pdf.slice(0,a)+block+pdf.slice(b+end.length);
 }
+// V21.51.1: approved visible-text edits (no DV4 / Data Volley name), reversed newest first.
+const brandRows=require('../../scripts/dv229-approved-ui.json').reportBrandTexts||[];
+function restoreReportBrandTexts(text,strict=false){
+ for(const row of [...brandRows].reverse()){
+  if(strict)assert.equal(text.split(row.active).length-1,row.count,'Unexpected report brand text: '+row.active);
+  text=text.split(row.active).join(row.original);
+ }
+ return text;
+}
 // Exact approved report-only replacement, for the later tactical migration digest.
 // Both the active and archived blocks are authenticated; all other bytes are tested unchanged.
 function restoreProfessionalReportBlock(pdf){
@@ -33,9 +42,9 @@ function restoreProfessionalReportBlock(pdf){
  const a=pdf.indexOf(start),b=pdf.indexOf(end,a)+end.length;
  assert.ok(a>=0&&b>a&&pdf.indexOf(start,a+1)<0);
  const fixture=require('./vc21171-report-layout-history.json'),sha=s=>require('node:crypto').createHash('sha256').update(s).digest('hex');
- assert.equal(sha(pdf.slice(a,b)),fixture.activeSha256,'exact approved professional report block');
+ assert.equal(sha(restoreReportBrandTexts(pdf.slice(a,b),true)),fixture.activeSha256,'exact approved professional report block');
  const archived=require('node:zlib').gunzipSync(Buffer.from(fixture.originalGzip,'base64')).toString('utf8');
  assert.equal(sha(archived),fixture.originalSha256,'historical report block checksum');
  return pdf.slice(0,a)+archived+pdf.slice(b);
 }
-module.exports={historicalReportProjection,original,restoreProfessionalReportBlock};
+module.exports={historicalReportProjection,original,restoreProfessionalReportBlock,restoreReportBrandTexts};

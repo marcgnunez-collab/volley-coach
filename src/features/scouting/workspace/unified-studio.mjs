@@ -76,7 +76,7 @@ export function installUnifiedStudio(win){
  const title=make('strong','VC1 · Partido','vc25-studio-title'),scoreSummary=make('span','','vc25-studio-score');bar.append(title,scoreSummary,sourceMenu,layouts,status);drawer.prepend(bar);
  // The DV4 match window is a read-only projection of the native match state.
  // All mutations continue through the existing match-management commands.
- const control=make('section','','vc2171-match-control');control.setAttribute('aria-label','Control de partido · disposición DV4');
+ const control=make('section','','vc2171-match-control');control.setAttribute('aria-label','Control de partido · disposición VC1');
  const controlHead=make('div','','vc2171-match-head'),rosterGrid=make('div','','vc2171-roster-grid'),commandRail=make('div','','vc2171-match-commands');
  // V21.26.0: team tools above and rotation tools below the court, as in the VC1 Match Control prototype.
  const teamRow=make('div','','vc-team-row'),rotationRow=make('div','','vc-rotation-row');

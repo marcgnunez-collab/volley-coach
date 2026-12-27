@@ -37,7 +37,7 @@ test('active report helpers agree with frozen V20.7.51 over grade mixtures, phas
  }
 });
 test('untouched helpers and Pro report are byte-identical; official report changes are explicit',()=>{
- const reference=read('test-audit/fixtures/v20751-report-layout-reference.mjs'),current=read('src/features/reports/match-report-layout.mjs');
+ const reference=read('test-audit/fixtures/v20751-report-layout-reference.mjs'),current=require('../../test-audit/fixtures/report-historical-projection.cjs').restoreReportBrandTexts(read('src/features/reports/match-report-layout.mjs'),true);
  const blocks=(s,tag)=>new Map([...s.matchAll(new RegExp(`/\\* ${tag}_BEGIN:([^ ]+) \\*/\\n([\\s\\S]*?)\\n/\\* ${tag}_END:\\1 \\*/`,'g'))].map(m=>[m[1],m[2]]));
  const a=blocks(reference,'VC2079_HELPER'),b=blocks(current,'VC2079_HELPER');assert.equal(a.size,26);assert.equal(b.size,26);
  assert.deepEqual([...a.keys()].filter(k=>a.get(k)!==b.get(k)),['v757Pct','v757SkillRows','v757Impact','v757PlayerStats','v757PhaseAttack','v757TableTeam','v890PdfPct','v890PdfOutcome','v961Pct','v961Group']);
