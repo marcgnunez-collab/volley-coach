@@ -25,7 +25,7 @@ function original(name){
  const a=archived.indexOf(start),b=archived.indexOf(end,a+start.length);
  const body='{'+archived.slice(a+start.length,b).slice(injected.length);
  assert.equal(sha(body),hash[name],'archived original generator remains byte for byte');
- if(name==='v757ProPages')assert.equal('{'+moved.slice(injected.length),body);
+ if(name==='v757ProPages')assert.equal('{'+require('../../test-audit/fixtures/report-historical-projection.cjs').restoreReportBrandTexts(moved.slice(injected.length)),body);
  return {moved,source:`function ${name}(m)`+body};
 }
 function fixture(){
@@ -78,7 +78,7 @@ test('report HTML matches the original generator on a minimal no-rallies fixture
   const actual=movedFn(match,deps);
   if(name==='v757OfficialHTML')assert.equal(typeof actual,'string');
   else assert.ok(Array.isArray(actual)&&Array.isArray(expected),'multi-page HTML');
-  assert.equal(JSON.stringify(actual),JSON.stringify(expected),name+' HTML parity');
+  assert.equal(require('../../test-audit/fixtures/report-historical-projection.cjs').restoreReportBrandTexts(JSON.stringify(actual)),JSON.stringify(expected),name+' HTML parity');
  }
 });
 

@@ -6,6 +6,8 @@ const ledger=JSON.parse(readFileSync(new URL('./dv229-approved-ui.json',import.m
 const digest=s=>createHash('sha256').update(s).digest('hex');
 export function restoreDv229Html(html){
  // V21.2.15: reverse only the exact approved Studio navigation changes.
+ // V21.51.1: visible texts no longer show the DV4 / Data Volley name; reverse them first (newest edit).
+ for(const row of [...(ledger.brandTexts||[])].reverse()){assert.equal(html.split(row.active).length-1,row.count,'Unexpected brand text');html=html.replaceAll(row.active,row.original);}
  // V21.45.0: retired screens are restored only for the frozen migration hashes.
  for(const row of ledger.retiredScreens||[]){assert.equal(html.split(row.active).length-1,row.count,'Unexpected retired screen markup');html=html.replace(row.active,row.original);}
  for(const row of ledger.studioReplacements||[]){assert.equal(html.split(row.active).length-1,row.count,"Unexpected Studio markup");html=html.replaceAll(row.active,row.original);}

@@ -8,7 +8,7 @@
       <label><span>Rival</span><select id="scout-v670-rival" onchange="scoutV670RivalChanged()"></select></label>
       <label><span>Muestra histórica</span><select id="scout-v670-period" onchange="scoutV670Render()"><option value="all">Todo el histórico</option><option value="3">Últimos 3 partidos</option><option value="5">Últimos 5 partidos</option><option value="10">Últimos 10 partidos</option></select></label>
       <label><span>Set</span><select id="scout-v670-set" onchange="scoutV670Render()"><option value="">Todos</option><option value="1">Set 1</option><option value="2">Set 2</option><option value="3">Set 3</option><option value="4">Set 4</option><option value="5">Set 5</option></select></label>
-      <label><span>Base de rotación</span><select id="scout-v670-basis" onchange="scoutV670RivalChanged()"><option value="recorded">Rotación registrada</option><option value="setter">Posición de ambos colocadores (DV4)</option></select></label>
+      <label><span>Base de rotación</span><select id="scout-v670-basis" onchange="scoutV670RivalChanged()"><option value="recorded">Rotación registrada</option><option value="setter">Posición de ambos colocadores en pista</option></select></label>
       <label><span>Métrica principal</span><select id="scout-v670-metric" onchange="scoutV670Render()"><option value="point">Puntos ganados</option><option value="sideout">Side-out</option><option value="break">Break point</option></select></label>
       <label><span>Muestra mínima</span><select id="scout-v670-min" onchange="scoutV670Render()"><option value="3">3 rallies</option><option value="5" selected>5 rallies</option><option value="10">10 rallies</option></select></label>
       <div class="actions"><button class="ghost" onclick="scoutV670Reset()">Limpiar</button></div>
@@ -37,7 +37,7 @@
 <div id="scout-v6100-court-modal" class="pro-modal" onclick="if(event.target===this)scoutV6100CloseCourt()">
   <div class="pro-modal-card scout-v6100-court-card v880-court-card">
     <div class="pro-modal-head">
-      <div><span class="pro-kicker">DATAVOLLEY COURT · V8.8</span><h2>Pista interactiva 1–9</h2><p id="scout-v880-court-help">Selecciona origen y destino con zonas DataVolley. Puedes trabajar por zona, subzona A–D o coordenada exacta.</p></div>
+      <div><span class="pro-kicker">DATAVOLLEY COURT · V8.8</span><h2>Pista interactiva 1–9</h2><p id="scout-v880-court-help">Selecciona origen y destino con zonas de pista. Puedes trabajar por zona, subzona A–D o coordenada exacta.</p></div>
       <button class="modal-close" onclick="scoutV6100CloseCourt()">×</button>
     </div>
     <div class="scout-v6100-court-form v880-court-form">
@@ -47,7 +47,7 @@
       <label id="scout-v880-court-attack-mode-wrap"><span>Ataque</span><select id="scout-v880-court-attack-mode"><option value="zones">Destino por zonas</option><option value="cones">Dirección por conos</option></select></label>
       <label class="v880-court-actions"><span>Acción</span><div class="actions"><button class="ghost" onclick="scoutV6100CourtClear()">Limpiar</button><button class="ghost" onclick="scoutV6100CourtApply(false)">Aplicar</button><button class="primary" onclick="scoutV6100CourtApply(true)">Registrar</button></div></label>
     </div>
-    <div class="v880-dv-orientation"><b>Orientación DataVolley · nuestro campo:</b><span>RED arriba · fondo abajo · 4-3-2 / 7-8-9 / 5-6-1</span></div>
+    <div class="v880-dv-orientation"><b>Orientación · nuestro campo:</b><span>RED arriba · fondo abajo · 4-3-2 / 7-8-9 / 5-6-1</span></div>
     <div class="scout-v6100-zone-layout v880-zone-layout">
       <section id="scout-v880-origin-panel" class="scout-v6100-zone-panel v880-zone-panel">
         <h3>Zona de origen</h3>
@@ -64,7 +64,7 @@
     </div>
     <div class="v880-court-foot">
       <span><b>Subzonas:</b> A = abajo derecha · B = arriba derecha · C = arriba izquierda · D = abajo izquierda.</span>
-      <span><b>Recepción/defensa:</b> el toque físico se guarda como <code>contact_zone</code>; la trayectoria DataVolley se hereda automáticamente del saque/ataque anterior.</span>
+      <span><b>Recepción/defensa:</b> el toque físico se guarda como <code>contact_zone</code>; la trayectoria se hereda automáticamente del saque/ataque anterior.</span>
     </div>
   </div>
 </div>
