@@ -78,5 +78,19 @@ test('DV4 scouting: short codes, set close confirmation, **Nset, undo end rally,
    assert.equal(pos.scrolls,true);
    assert.ok(pos.lastTop>=pos.boxTop&&pos.lastTop<=pos.boxBottom,`last code at ${pos.lastTop}, list ${pos.boxTop}–${pos.boxBottom}`);
   });
+
+  await t.test('the DV4 view is one more choice; its video opens in its own window and comes back',async()=>{
+   await ev(`q('[data-preset=dv4]').click();true`);await settle();
+   const view=await ev(`(()=>{const box=s=>q(s).getBoundingClientRect();const c=box('#vc212-code-history'),m=box('#vc2171-match-control');
+    return {on:el('v112-video-drawer').dataset.vcDv4,video:q('.v112-video-card').hasAttribute('data-vc25-hidden'),button:el('vc-dv4-video-window').checkVisibility(),codesRight:c.left>=m.right,codesTaller:c.height>m.height};})()`);
+   assert.deepEqual(view,{on:'on',video:true,button:true,codesRight:true,codesTaller:true});
+   const at=await ev(`(()=>{const b=el('vc-dv4-video-window').getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2];})()`);
+   for(const type of ['mousePressed','mouseReleased'])await command('Input.dispatchMouseEvent',{type,x:at[0],y:at[1],button:'left',clickCount:1});
+   await until(`!!documentPictureInPicture.window?.document.querySelector('.v112-video-card')&&!document.querySelector('.v112-video-card')`);
+   await ev(`VC_DV4_VIEW_21510.closeVideo();true`);
+   await until(`!!el('v112-video-drawer').querySelector('.v112-video-card')`);
+   await ev(`q('[data-preset=match]').click();true`);await settle();
+   assert.deepEqual(await ev(`[el('v112-video-drawer').dataset.vcDv4??null,q('.v112-video-card').hasAttribute('data-vc25-hidden'),el('vc-dv4-video-window').checkVisibility()]`),[null,false,false],'Match Control stays as it was');
+  });
  }finally{browser?.close();server?.close();}
 });

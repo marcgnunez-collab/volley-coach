@@ -3,7 +3,7 @@
  * Layout preferences are local to the browser, never part of a match.
  */
 const KEY='vc1.scout.desktop.v1',LIBRARY_KEY='vc1.scout.compositions.v1',HEADER=30;
-export const FLOATING_PRESETS=Object.freeze([['match','Match Control'],['video','Vídeo prioritario'],['balanced','Equilibrado'],['scout','Scouting sin vídeo'],['codes','Edición de códigos'],['only-video','Solo vídeo']].map(Object.freeze));
+export const FLOATING_PRESETS=Object.freeze([['match','Match Control'],['video','Vídeo prioritario'],['balanced','Equilibrado'],['scout','Scouting sin vídeo'],['codes','Edición de códigos'],['only-video','Solo vídeo'],['dv4','Data Volley 4']].map(Object.freeze));
 const DEFS=Object.freeze({
  video:{selector:'.v112-video-card',title:'Vídeo · Live & Delay',min:[280,160]},
  scoreboard:{selector:'#vc2171-match-control',title:'Control del partido',min:[280,150]},
@@ -103,7 +103,11 @@ export function defaultFloatingLayout(b,preset='match'){
  const specs={video:{x:0,y:0,w:left,h:H-bottom-g},scoreboard:{x:left+g,y:0,w:right,h:mid},codes:{x:left+g,y:mid+g,w:right,h:H-mid-g},scouting:{x:0,y:H-bottom,w:left,h:bottom}};
  if(preset==='scout'){specs.scoreboard={...specs.video};specs.codes={x:left+g,y:0,w:right,h:H};}
  if(preset==='only-video')specs.video={x:0,y:0,w:W,h:H};
- return Object.fromEntries(IDS.map((id,i)=>[id,{rect:fitFloatingRect(specs[id],b,DEFS[id].min),mode:preset==='scout'&&id==='video'||preset==='only-video'&&id!=='video'?'closed':'open',dock:'float',max:false,z:i}]));
+ // DV4 pp. 62–65: the scouting window (court between both rosters) on the left with the bar under it,
+ // the code list as a tall column on the right; the video lives in its own window.
+ if(preset==='dv4'){const list=clamp(Math.round(W*.36),280,Math.max(280,W-280-g)),main=W-list-g;
+  specs.scoreboard={x:0,y:0,w:main,h:H-bottom-g};specs.scouting={x:0,y:H-bottom,w:main,h:bottom};specs.codes={x:main+g,y:0,w:list,h:H};}
+ return Object.fromEntries(IDS.map((id,i)=>[id,{rect:fitFloatingRect(specs[id],b,DEFS[id].min),mode:(preset==='scout'||preset==='dv4')&&id==='video'||preset==='only-video'&&id!=='video'?'closed':'open',dock:'float',max:false,z:i}]));
 }
 // Version 2 uses relative coordinates; version 1 (pixel coordinates) remains readable.
 export function encodeFloatingLayout(states,b){

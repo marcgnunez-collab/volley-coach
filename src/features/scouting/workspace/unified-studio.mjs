@@ -1,3 +1,4 @@
+import {installDv4View} from './dv4-view.mjs';
 import {matchManagementAvailability} from './match-control-summary.mjs';
 import {matchStartGate} from './match-start-gate.mjs';
 import {createFloatingDesktop} from './floating-desktop.mjs';
@@ -96,6 +97,7 @@ export function installUnifiedStudio(win){
   const b=btn(caption,null,()=>{if(selectedLayout!=='floating')setLayout('floating');if(zonesOpen||videoFocus){zonesOpen=false;videoFocus=false;sync();}if(floating.applyPreset(key)){for(const x of presetGroup.children)x.setAttribute('aria-pressed',String(x===b));}});
   b.dataset.preset=key;b.title=title;b.setAttribute('aria-pressed','false');presetGroup.append(b);
  }
+ win.VC_DV4_VIEW_21510=installDv4View(win,{drawer,presetGroup,floating,ensureFloating:()=>{if(selectedLayout!=='floating')setLayout('floating');if(zonesOpen||videoFocus){zonesOpen=false;videoFocus=false;sync();}}});
  const saveScouting=btn('Guardar scouting','vc-save-scouting',()=>{void season.saveAndOpen();});saveScouting.title='Guardar el scouting y ver la lista de la temporada';
  const dvrOptions=btn('Opciones DVR','vc-hdr-dvr-options',()=>{$('v802-live-delay-btn')?.click();});dvrOptions.title='Abrir Live Delay: cámara, búfer y calidad';
  title.after(liveGroup,hdrScore);layouts.prepend(presetGroup);layouts.append(dvrOptions,saveScouting);
