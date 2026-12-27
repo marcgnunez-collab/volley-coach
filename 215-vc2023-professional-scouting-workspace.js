@@ -285,6 +285,9 @@
   if(setter&&+setter[1])return {kind:'setter',side,number:+setter[1]};
   const change=q.match(/^A?C(\d{1,2})\.(\d{1,2})$/);
   if(change&&+change[1]&&+change[2]&&+change[1]!==+change[2])return {kind:'sub',side,out:+change[1],incoming:+change[2]};
+  // V21.52.0 · DV4 p. 73: a double substitution is two pairs separated by a space, «C6.7 3.2».
+  const double=q.match(/^A?C(\d{1,2})\.(\d{1,2}) (\d{1,2})\.(\d{1,2})$/);
+  if(double){const n=double.slice(1).map(Number);if(n.every(Boolean)&&new Set(n).size===4)return {kind:'sub',side,out:n[0],incoming:n[1],then:{out:n[2],incoming:n[3]}};}
   return null;
  }
  function substitutionTarget(snapshot,command){if(!snapshot?.canChange||command?.kind!=='sub'||!['ours','opponent'].includes(command.side))return null;const list=snapshot[command.side]||[],matches=list.filter(r=>Number(r.number)===command.out);if(matches.length!==1||list.some(r=>Number(r.number)===command.incoming))return null;const out=matches[0];if(!out.id||!out.observed||out.isLib||out.base!==out.id)return null;let incomingId='';if(command.side==='ours'){const candidates=(snapshot.bench||[]).filter(p=>Number(p.number)===command.incoming&&!p.libero);if(candidates.length!==1)return null;incomingId=candidates[0].id;if(!incomingId)return null;}return {side:command.side,pos:out.pos,incomingId,incoming:command.incoming};}
@@ -314,7 +317,7 @@
  function commandPreview(raw,s){
   const c=parseMatchCommand(raw),q=text(raw).toUpperCase();
   if(!c){
-   if(/^A?C\d+\.\d+\s/.test(q))return {error:'El cambio doble no está disponible. No se ha registrado ningún cambio.'};
+   if(/^A?C\d+\.\d+\s/.test(q))return {error:'Cambio doble: C6.7 3.2 (cuatro dorsales distintos).'};
    const options=commandOptions(q);
    return {error:options.length===1?options[0][1]:'Elige un comando o revisa el formato.'};
   }
@@ -338,8 +341,10 @@
   if(c.kind==='timeout')return plan('Preparar tiempo muerto '+team);
   if(c.kind!=='sub')return plan(KEYBOARD_COMMANDS[q]);
   const target=substitutionTarget(s,c);
-  return target?{command:c,target,label:'Cambio '+team+' · Sale #'+c.out+' y entra #'+c.incoming+' ('+target.pos.toUpperCase()+')'}:
-   {error:'Revisa los dorsales, el líbero y el banquillo.'};
+  const second=c.then?substitutionTarget(s,{kind:'sub',side:c.side,...c.then}):null;
+  if(!target||c.then&&(!second||second.pos===target.pos))return {error:'Revisa los dorsales, el líbero y el banquillo.'};
+  const pair=(x,t)=>'Sale #'+x.out+' y entra #'+x.incoming+' ('+t.pos.toUpperCase()+')';
+  return {command:c,target,...(second?{second}:{}),label:(second?'Cambio doble ':'Cambio ')+team+' · '+pair(c,target)+(second?' · '+pair(c.then,second):'')};
  }
  function keyboardMessage(message){const node=byId('vc219-message');if(node)node.textContent=message;else status(message);}
  let keyboardPreviewKey='',keyboardMatch=null;
@@ -425,9 +430,17 @@
    status('El panel de partido no está disponible.');return false;
   }
   if(kind!=='sub')return false;
-  const target=plan.target;if(!safeFunction('v120OpenChanges','sub')||!byId('v120-changes-modal')?.classList.contains('open'))return false;const fail=()=>{safeFunction('v120CloseChanges');status('No se pudo preparar la sustitución. No se ha registrado.');return false;};const team=byId('v120-change-team'),position=byId('v120-change-position');if(!team||!position)return fail();team.value=target.side;position.value=target.pos;if(!safeFunction('v120RefreshChangeForm'))return fail();
-  if(target.side==='ours'){const sel=byId('v120-change-in');if(!sel||![...sel.options].some(o=>o.value===target.incomingId))return fail();sel.value=target.incomingId;sel.dispatchEvent(new root.Event('change',{bubbles:true}));}else{const input=byId('v120-change-rival-in');if(!input)return fail();input.value='#'+target.incoming;input.dispatchEvent(new root.Event('input',{bubbles:true}));}
-  return true;
+  // V21.52.0 · DV4 p. 73: Enter in the command window records the substitution (the preview
+  // above already showed it). Each change goes through the native form and its writer.
+  const events=()=>(match()?.events||[]).filter(e=>e?.type==='substitution').length;
+  const record=target=>{if(!safeFunction('v120OpenChanges','sub')||!byId('v120-changes-modal')?.classList.contains('open'))return false;const team=byId('v120-change-team'),position=byId('v120-change-position');if(!team||!position)return false;team.value=target.side;position.value=target.pos;if(!safeFunction('v120RefreshChangeForm'))return false;
+   if(target.side==='ours'){const sel=byId('v120-change-in');if(!sel||![...sel.options].some(o=>o.value===target.incomingId))return false;sel.value=target.incomingId;sel.dispatchEvent(new root.Event('change',{bubbles:true}));}else{const input=byId('v120-change-rival-in');if(!input)return false;input.value='#'+target.incoming;input.dispatchEvent(new root.Event('input',{bubbles:true}));}
+   const before=events();safeFunction('v120SaveChange');return events()===before+1;};
+  const targets=[plan.target,plan.second].filter(Boolean);let done=0;
+  for(const target of targets){if(!record(target))break;done++;}
+  if(done===targets.length){safeFunction('v120CloseChanges');status(plan.label+' · registrado');bridge.render?.();return true;}
+  status(done?'Solo se ha registrado el primer cambio. Revisa el segundo en la ventana de cambios.':'No se pudo registrar el cambio. Revísalo en la ventana de cambios.');
+  return false;
  }
  function keyboardMarkup(p){const opts=(values,selected)=>['',...values].map(v=>`<option value="${escapeHtml(v)}"${v===selected?' selected':''}>${escapeHtml(v||'Sin valor')}</option>`).join('');return `<header><h2 id="vc219-title">Comandos de partido</h2><span id="vc219-context"></span></header>
   <form id="vc219-command-form">

@@ -329,13 +329,16 @@ test('VC1 §4.6 · real command dialog, service, setter, court and substitution 
   assert.deepEqual(court,[true,'opponent','ours',true]);
   assert.equal(await ev(`el('vc2171-dual-court').querySelector('[data-side=opponent][data-position=p3]').click();el('v120-change-team').value+' '+el('v120-change-position').value`),'opponent p3');
   await ev('v120CloseChanges();true');
-  assert.equal(await ev(`sendCommand('C6.7 3.2')`),false);
+  assert.equal(await ev(`sendCommand('C6.7 6.2')`),false);
+  // V21.52.0 · DV4 p. 73: Enter records the substitution and the time-out, with no second window.
   assert.equal(await ev(`el('vc219-keyboard').close();sendCommand('C6.7')`),true);
-  assert.match(await ev(`document.querySelector('[data-vc-sub-proposal]').textContent`),/Jugador 6.*Jugador 7/);
-  assert.equal(await ev(`B.getActive().baseLineup.ours.p6`),9006);
-  assert.equal(await ev(`v120SaveChange();v120CloseChanges();prepare('C7.')`),'C7.6');
-  assert.equal(await ev(`el('vc219-keyboard').close();sendCommand('aT')&&el('v120-event-type').value`),'timeout_opponent');
-  assert.equal(await ev(`v120CloseEvent();sendCommand('NOTES')&&el('v119-new-match-modal').classList.contains('open')&&!!el('v119-new-opponent').value`),true);
+  assert.equal(await ev(`B.getActive().baseLineup.ours.p6`),9007);
+  assert.equal(await ev(`el('v120-changes-modal').classList.contains('open')`),false);
+  assert.equal(await ev(`prepare('C7.')`),'C7.6');
+  const timeouts=`(B.getActive().workflow?.events||[]).concat(B.getActive().events||[]).filter(e=>e.type==='timeout_opponent').length`;
+  assert.equal(await ev(`el('vc219-keyboard').close();sendCommand('aT')&&${timeouts}`),1);
+  assert.equal(await ev(`el('v120-event-modal').classList.contains('open')`),false);
+  assert.equal(await ev(`sendCommand('NOTES')&&el('v119-new-match-modal').classList.contains('open')&&!!el('v119-new-opponent').value`),true);
   assert.equal(await ev(`v119CloseNewMatch();sendCommand('LIST')&&el('vc-match-roster').open&&document.querySelector('.vc-roster-list').textContent.includes('Jugador 6')`),true);
   assert.equal(await ev(`el('vc-match-roster').close();sendCommand('aLIST')&&el('vc-match-roster').open&&document.querySelector('.vc-roster-list').textContent.includes('10')`),true);
   assert.equal(await ev(`el('vc-match-roster').close();sendCommand('REPORT1')&&document.querySelector('[name=vc21170-scope]:checked').value`),'sets');
