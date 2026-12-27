@@ -345,5 +345,6 @@
  "vc21271-update-notice.test.cjs",
  "vc21272-local-space.test.cjs",
  "vc21500-cloud-changes.test.cjs",
- "vc21500-cloud-changes-devices.test.cjs"
+ "vc21500-cloud-changes-devices.test.cjs",
+ "vc21510-dv4-scouting.test.cjs"
 ]

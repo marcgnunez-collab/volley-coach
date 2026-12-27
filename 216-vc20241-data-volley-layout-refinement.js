@@ -519,9 +519,18 @@
    const score=rally?.scoreAfter;
    if(plain&&r.rally&&r.ordinal===rally?.actions?.length&&['ours','opponent'].includes(r.winner)&&Number.isInteger(score?.us)&&Number.isInteger(score?.opponent))
     automatic((r.winner==='ours'?'*':'a')+'p'+String(score.us).padStart(2,'0')+':'+String(score.opponent).padStart(2,'0'));
+   // DV4 p. 75: a closed set ends with its **Nset code.
+   const closed=plain&&r.rally&&r.ordinal===rally?.actions?.length?(match?.sets||[]).find(x=>Number(x?.number)===Number(r.set)):null;
+   if(closed?.finished&&closed.rallies?.at?.(-1)===rally)automatic('**'+closed.number+'set');
   }
   if(!rows.length)fragment.append(make('p','No hay contactos para estos filtros.'));fragment.append(menu);
-  const wasBottom=list.scrollHeight-list.scrollTop-list.clientHeight<24,hadFocus=list.contains(d.activeElement);list.replaceChildren(fragment);if(wasBottom)list.scrollTop=list.scrollHeight;updateDetail();
+  // DV4 p. 65: the list follows the last code. A list drawn while hidden (My Season open, another view)
+  // has no height yet, so it keeps following and scrolls down as soon as it is shown.
+  const laidOut=list.clientHeight>0,matchKey=String(match?.id??'');if(list.dataset.vcFollowMatch!==matchKey){list.dataset.vcFollowMatch=matchKey;list.dataset.vcFollow='1';}
+  const wasBottom=laidOut?list.scrollHeight-list.scrollTop-list.clientHeight<24:list.dataset.vcFollow!=='0',hadFocus=list.contains(d.activeElement);list.replaceChildren(fragment);if(wasBottom)list.scrollTop=list.scrollHeight;
+  if(!list.vcFollowWatch){list.vcFollowWatch=true;list.addEventListener('scroll',()=>{if(list.clientHeight>0)list.dataset.vcFollow=list.scrollHeight-list.scrollTop-list.clientHeight<24?'1':'0';},{passive:true});
+   if(typeof root.ResizeObserver==='function')new root.ResizeObserver(()=>{if(list.clientHeight>0&&list.dataset.vcFollow!=='0')list.scrollTop=list.scrollHeight;}).observe(list);}
+  updateDetail();
   const buttons=()=>[...list.querySelectorAll('.vc212-code-row')];
   list.onkeydown=e=>{if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;const b=buttons();const focused=b.indexOf(e.target.closest?.('.vc212-code-row')),index=focused>=0?focused:b.findIndex(x=>x.getAttribute('aria-pressed')==='true');if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeMenu();focusCode();return;}if(!b.length)return;if(e.key==='ContextMenu'||e.shiftKey&&e.key==='F10'){const line=b[index]||b.at(-1),r=line.getBoundingClientRect();if(openMenu(line,r.left,r.bottom)){e.preventDefault();e.stopPropagation();}return;}if(e.key==='Insert'){e.preventDefault();e.stopPropagation();if(index>=0){b[index].click();openSelected(studioCodeRef(match,selected()),'insert');}return;}if(e.key==='Delete'){e.preventDefault();e.stopPropagation();if(index>=0){b[index].click();openSelected(studioCodeRef(match,selected()),'delete');}return;}
    if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(e.key)){e.preventDefault();e.stopPropagation();const next=b[nextCodeIndex(index,b.length,e.key,Math.max(1,Math.floor(list.clientHeight/30)))];next.click();next.focus({preventScroll:true});next.scrollIntoView({block:'nearest'});}
