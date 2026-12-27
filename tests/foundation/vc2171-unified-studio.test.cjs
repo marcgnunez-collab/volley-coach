@@ -174,11 +174,11 @@ test('professional floating mode is default, and only a valid explicit choice is
  for(const id of ['desktop','dv4','floating','video','complete','court','codes'])assert.equal(preferredDesktopLayout({getItem:key=>key===DESKTOP_MODE_KEY?id:null}),id);
  assert.equal(preferredDesktopLayout({getItem:()=> '__proto__'}),'floating');
 });
-test('all six compositions use non-overlapping in-bounds windows, with appropriate visible tools',async()=>{
+test('all seven compositions (V21.51 adds DV4) use non-overlapping in-bounds windows, with appropriate visible tools',async()=>{
  const {defaultFloatingLayout,FLOATING_PRESETS}=await import('../../src/features/scouting/workspace/floating-desktop.mjs');
  for(const b of [{w:600,h:310},{w:760,h:420},{w:1130,h:510},{w:1550,h:820}]){
   for(const [preset] of FLOATING_PRESETS){const states=defaultFloatingLayout(b,preset),open=Object.values(states).filter(s=>s.mode==='open').map(s=>s.rect);
-   assert.equal(open.length,preset==='scout'?3:preset==='only-video'?1:4);
+   assert.equal(open.length,preset==='scout'||preset==='dv4'?3:preset==='only-video'?1:4);
    for(const [i,r] of open.entries()){assert.ok(r.x>=0&&r.y>=0&&r.x+r.w<=b.w&&r.y+r.h<=b.h);for(const q of open.slice(i+1))assert.ok(r.x+r.w<=q.x||q.x+q.w<=r.x||r.y+r.h<=q.y||q.y+q.h<=r.y,preset+' overlaps at '+JSON.stringify(b));}
   }
  }

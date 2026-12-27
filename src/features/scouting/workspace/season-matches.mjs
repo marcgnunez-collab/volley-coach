@@ -8,7 +8,11 @@ import {exportDVW,dvwFileName} from '../engine/dvw-export.mjs';
 import {teamCode} from '../engine/team-database.mjs';
 import {createSeasonStore,seasonOfMatch,seasonRows,createSeason,renameSeason,deleteSeason,activateSeason} from '../engine/seasons.mjs';
 const arr=v=>Array.isArray(v)?v:[];
-function setsWon(m){let us=0,op=0;for(const s of arr(m?.sets)){if(!s?.finished)continue;const a=Number(s.scoreUs)||0,b=Number(s.scoreOpponent)||0;if(a>b)us++;else if(b>a)op++;}return {us,op};}
+// A finished match also counts a set that reached its target with two points of lead but was never closed
+// (an earlier version, or a scouting finished before closing the set). A live match counts closed sets only.
+function setTarget(no){const t=Number(globalThis.VC_SCOUT_SET_TARGET_21300?.(no));return Number.isInteger(t)&&t>=1&&t<=99?t:Number(no)===5?15:25;}
+function setsWon(m){let us=0,op=0;const done=m?.status==='finished';for(const s of arr(m?.sets)){const a=Number(s?.scoreUs)||0,b=Number(s?.scoreOpponent)||0;
+ if(!s?.finished&&!(done&&Math.max(a,b)>=setTarget(s?.number)&&Math.abs(a-b)>=2))continue;if(a>b)us++;else if(b>a)op++;}return {us,op};}
 function currentSet(m){return arr(m?.sets).find(s=>Number(s?.number)===Number(m?.currentSet))||arr(m?.sets).at(-1)||null;}
 function actions(m){return arr(m?.sets).reduce((n,s)=>n+arr(s?.rallies).reduce((x,r)=>x+arr(r?.actions).length,0),0)+arr(m?.liveRally?.actions).length;}
 export function humanDate(value){const p=String(value||'').slice(0,10).split('-');return p.length===3&&p.every(Boolean)?`${p[2]}/${p[1]}/${p[0]}`:(value?String(value):'—');}

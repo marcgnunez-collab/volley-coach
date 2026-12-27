@@ -64,7 +64,7 @@ export function installKeyboardRemap(win,{syncKey=()=> 'F12',notice=msg=>win.ale
  }
  function runPreset(id){
   const a=api();
-  if(id==='undoRally'){void win.v121UndoRally?.();return true;}
+  if(id==='undoRally'){void undoRallyToBar(win);return true;}
   if(id==='verify')return a?.runAction?.('verify')!==false;
   if(id==='closeAnalysis')return a?.runAction?.('closeall')!==false;
   if(id==='search'){if(a?.runAction?.('list')===false)return false;win.setTimeout(()=>{const f=doc.querySelector('#vc2017-code-list input[type=search],[data-vc-code-search],#vc2017-search');f?.focus();},60);return true;}
@@ -141,4 +141,21 @@ export function installKeyboardRemap(win,{syncKey=()=> 'F12',notice=msg=>win.ale
  const exposed=Object.freeze({open,read:()=>structuredClone(table),runCommand,runPreset});
  win.VC_KEYBOARD_REMAP_21280=exposed;
  return exposed;
+}
+
+/** Bar text of a recorded contact: the rival's «R» becomes the DV4 «a» prefix. */
+export function barCode(a){const c=String(a?.code||'').trim();return a?.team==='opponent'?c.replace(/^R/i,'a'):c.replace(/^\*/,'');}
+/** DV4 §4.8.1 (p. 74): undoing the end rally puts that rally's codes back in the scouting bar to correct them.
+ * Only when the bar is empty, and only the contacts the undo restored to the open rally. */
+export async function undoRallyToBar(win){
+ const bridge=win.VC_SCOUT_VIDEO_BRIDGE,input=win.document.getElementById('v113-video-code'),m=bridge?.getActive?.(),set=m&&bridge.getCurrentSet?.(m);
+ const before=set?.rallies?.length??0;
+ await win.v121UndoRally?.();
+ const now=bridge?.getActive?.(),after=now&&bridge.getCurrentSet?.(now);
+ if(!input||input.value.trim()||now!==m||after!==set||(after?.rallies?.length??0)!==before-1)return false;
+ const actions=[...(now.liveRally?.actions||[])],codes=actions.map(barCode);
+ if(!codes.length||codes.some(c=>!c)||typeof win.scoutDeleteLastAction!=='function')return false;
+ for(let i=0;i<actions.length;i++)win.scoutDeleteLastAction();
+ input.value=codes.join(' ');input.dispatchEvent(new win.Event('input',{bubbles:true}));input.focus();
+ return true;
 }
