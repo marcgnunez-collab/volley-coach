@@ -53,7 +53,7 @@ export function renderRallySearchView(data:NormalizedAnalysis,result:SearchResul
  _filters:Readonly<Record<string,unknown>>={}):RallySearchView{
  const c=catalogRallySearch(data),
   selectOptions=(choices:readonly string[])=>[['','Todos'],...choices.map(x=>[x,x])];
- const filterBlock=`<div class="vc1939-search" aria-label="Buscar rallies con filtros cruzados"><div class="vc1939-intro"><strong>RALLY SEARCH PRO</strong><small>Búsqueda libre DV · * propio, a rival, ? ambos · máscaras sobre un solo contacto</small></div>
+ const filterBlock=`<div class="vc1939-search" aria-label="Buscar rallies con filtros cruzados"><div class="vc1939-intro"><strong>BÚSQUEDA DE RALLIES</strong><small>Búsqueda libre DV · * propio, a rival, ? ambos · máscaras sobre un solo contacto</small></div>
   <div class="vc1939-grid vc1939-basic"><label>Código / texto<input data-vc1939-filter="code" maxlength="100" placeholder="Ej.: *05, a??AH#, *??A?#~~~4?B" title="Formato: equipo, dorsal, fundamento, tipo, valoración. ? o ~ omiten campos en la máscara VC. Ej.: *05AH#X1, a??SQ=, *??A?#~~~4?B. Otros textos usan búsqueda literal."></label>
   ${field('Fundamento','skill',selectors.skill)}${field('Jugador','player',selectOptions(c.players))}${field('Valoración','evaluation',selectors.evaluation)}</div>
   ${createFreeSearchWizard().render()}

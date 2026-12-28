@@ -17,13 +17,13 @@
   source=normalizeSource(source);
   if(source==='file')return {kind:'file',label:'Archivo local',help:'Abre un vídeo guardado para revisarlo. No inicia ninguna cámara.'};
   if(source==='remote'&&captureRunning&&!remoteConnected)return {kind:'disconnected',label:'Señal remota interrumpida',help:'La captura estaba activa pero se ha perdido el móvil. Comprueba la reconexión antes de continuar.'};
-  if(captureRunning)return {kind:'running',label:recording?'Live + Delay y REC activos':'Live + Delay activo',help:'La captura utiliza el motor original. Cambia entre directo y Delay sin detenerla.'};
+  if(captureRunning)return {kind:'running',label:recording?'Live + Delay y REC activos':'Live + Delay activo',help:'Cambia entre directo y Delay sin detener la cámara.'};
   if(source==='local'){
    if(!secure||!mediaDevices)return {kind:'blocked',label:'Cámara no disponible',help:'Abre Volley Coach con HTTPS y comprueba los permisos de cámara del navegador.'};
    return {kind:'local',label:'Cámara local seleccionada',help:'Inicia Live + Delay cuando quieras comenzar a capturar; el navegador puede pedir permiso.'};
   }
   if(remoteConnected)return {kind:'connected',label:'Móvil conectado',help:'La señal de vídeo ha llegado. Inicia Live + Delay para grabar o usar el retraso.'};
-  if(remotePreparing)return {kind:'waiting',label:'Preparando conexión',help:'Creando la sesión y estableciendo WebRTC…'};
+  if(remotePreparing)return {kind:'waiting',label:'Preparando conexión',help:'Creando la sesión y esperando al móvil…'};
   if(remoteError)return {kind:'disconnected',label:'Error de conexión remota',help:'La cámara no transmite. Comprueba los permisos y pulsa Reconectar.'};
   if(remoteWanted&&hasLink)return {kind:'waiting',label:'Esperando señal del móvil',help:'Escanea el QR y pulsa Iniciar transmisión en el móvil.'};
   if(hasLink)return {kind:'disconnected',label:'Móvil sin señal',help:'Comprueba la transmisión del móvil o pulsa Reconectar.'};
@@ -54,18 +54,21 @@
    if(!studio||!panel||!root.VC_VIDEO_WORKSPACES_1830)return false;
    const hub=doc.createElement('section');hub.id='vc1920-connection-hub';hub.className='vc1920-hub';
    hub.setAttribute('aria-label','Centro de conexiones de vídeo');
-   hub.innerHTML=`<div class="vc1920-heading"><div><span>V19.2.0 · CONNECTION HUB</span><h3>Conexión de vídeo</h3><p>Un solo origen de captura para Live, Delay y grabación.</p></div><strong id="vc1920-status" class="vc1920-status" role="status" aria-live="polite">Comprobando…</strong></div>
-    <label class="vc1920-picker">Fuente de vídeo<select id="vc1920-source" aria-label="Fuente de vídeo"><option value="local">Cámara de este dispositivo</option><option value="remote">Móvil por QR / WebRTC</option><option value="file">Vídeo guardado</option></select></label>
+   hub.innerHTML=`<div class="vc1920-heading"><h3>Conexión</h3><strong id="vc1920-status" class="vc1920-status" role="status" aria-live="polite">Comprobando…</strong></div>
+    <label class="vc1920-picker">Fuente de vídeo<select id="vc1920-source" aria-label="Fuente de vídeo"><option value="local">Cámara de este dispositivo</option><option value="remote">Móvil por QR</option><option value="file">Vídeo guardado</option></select></label>
     <div class="vc1920-source-help" id="vc1920-help" role="status" aria-live="polite"></div><small id="vc1920-signal-meta" class="vc1920-signal-meta">Sin información de calidad de señal</small>
-    <div id="vc1920-remote" class="vc1920-remote" hidden>
+    <details id="vc1920-remote" class="vc1920-remote" hidden><summary>Conectar el móvil con QR</summary>
      <div class="vc1920-steps"><span><b>1.</b> Preparar QR en el ordenador</span><span><b>2.</b> Abrir en móvil y transmitir</span><span><b>3.</b> Activar Live + Delay</span></div>
      <div class="vc1920-pair"><div id="vc1920-qr" class="vc1920-qr" aria-label="Código QR para cámara móvil"><span>Pulsa «Generar QR»</span></div>
       <div class="vc1920-connect-actions"><button type="button" data-vc1920-action="prepare" class="primary">Generar QR / conectar</button><button type="button" data-vc1920-action="copy">Copiar enlace</button><button type="button" data-vc1920-action="retry">Reconectar</button><button type="button" data-vc1920-action="reset">Nuevo QR</button><button type="button" data-vc1920-action="disconnect">Desconectar móvil</button></div></div>
-     <p class="vc1920-security">El QR incluye una clave privada temporal: compártelo solo con el dispositivo de grabación. La conexión requiere señalización por Internet.</p>
-    </div>
-    <div class="vc1920-footer"><button type="button" data-vc1920-action="start" class="primary" id="vc1920-start">Iniciar Live + Delay</button><button type="button" data-vc1920-action="stop" id="vc1920-stop">Detener Live + Delay</button><button type="button" data-vc1920-action="advanced">Opciones de cámara</button><button type="button" data-vc1920-action="diagnostics">Diagnóstico</button></div>
-    <p class="vc1920-feedback" id="vc1920-feedback" role="status" aria-live="polite">Selecciona la fuente y prepara la conexión.</p>`;
+     <p class="vc1920-security">El QR incluye una clave privada temporal: compártelo solo con el dispositivo de grabación. Necesita conexión a Internet.</p>
+    </details>
+    <div class="vc1920-footer"><button type="button" data-vc1920-action="start" class="primary" id="vc1920-start">Iniciar Live + Delay</button><button type="button" data-vc1920-action="stop" id="vc1920-stop">Detener Live + Delay</button><button type="button" data-vc1920-action="diagnostics">Diagnóstico</button></div>
+    <p class="vc1920-feedback" id="vc1920-feedback" role="status" aria-live="polite"></p>`;
    panel.insertBefore(hub,panel.firstChild);
+   // Diagnostics are occasional: they live with the rest of the advanced options.
+   const more=panel.querySelector('.vc1845-more'),diagnosticsButton=hub.querySelector('[data-vc1920-action="diagnostics"]');
+   if(more)more.append(diagnosticsButton);
    studio.classList.add('vc1920-ready');
    const label=panel.querySelector('[data-vc1845-group="source"] .vc1845-group-heading strong');
    if(label)label.textContent='Estado de captura';
@@ -137,7 +140,7 @@
      const cfg=track?.getSettings?.()||{};
      const size=(cfg.width&&cfg.height)?cfg.width+'×'+cfg.height:'Resolución no informada';
      const fps=cfg.frameRate?' · '+Math.round(cfg.frameRate)+' fps':'';
-     signal.textContent=state.source==='remote'?(track?'Señal recibida: '+size+fps:'No hay fotogramas remotos confirmados'):'Fuente: '+(state.source==='local'?'cámara del dispositivo':'archivo local');
+     signal.textContent=state.source==='remote'?(track?'Señal recibida: '+size+fps:'Todavía no llega imagen del móvil'):'Fuente: '+(state.source==='local'?'cámara del dispositivo':'archivo local');
     }
     const rem=$('vc1920-remote');if(rem)rem.hidden=state.source!=='remote';
     const start=$('vc1920-start');if(start){
@@ -164,7 +167,7 @@
      if(!remote().viewerWanted&&!root.VC_REMOTE_CAMERA?.isConnected?.())return retry();
      report('El QR actual sigue activo. Escanéalo en el móvil.');update();return true
     }
-    state.busy=true;update();report('Preparando la conexión WebRTC…');
+    state.busy=true;update();report('Preparando la conexión…');
     try{await root.vcRemotePrepare(force);report('QR preparado. Inicia la transmisión en el móvil.');return true}
     catch(err){report('Error preparando la cámara: '+String(err?.message||err),true);return false}
     finally{state.busy=false;state.lastQrSignature='';update()}
@@ -183,25 +186,25 @@
     if(state.source==='remote'&&!root.VC_REMOTE_CAMERA?.isConnected?.()){report('No se recibe vídeo del móvil. Escanea el QR e inicia la transmisión.',true);return false}
     const button=$('vc183-start');
     if(!button||button.disabled){report('El motor Live + Delay no está listo o ya está capturando.',true);return false}
-    button.click();report('Iniciando el motor original de Live + Delay…');return true;
+    button.click();report('Iniciando Live + Delay…');return true;
    }
    function stopCapture(){
     if(isRecording()){report('Finaliza y guarda REC antes de detener la cámara.',true);return false}
     const btn=$('vc183-stop');
     if(!btn||btn.disabled){report('La cámara ya está detenida o no hay una captura activa.',true);return false}
-    btn.click();report('Deteniendo el motor original de Live + Delay…');return true;
+    btn.click();report('Deteniendo Live + Delay…');return true;
    }
    function exportDiagnostics(){
     const payload={...snapshot(),generatedAt:new Date().toISOString(),lastError:state.lastError.slice(0,200)};
     // Avoid writing arbitrary error messages with sensitive URLs.
     delete payload.lastError;
     const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
-    const url=URL.createObjectURL(blob);const a=doc.createElement('a');a.href=url;a.download='volley-coach-video-diagnostico-v19.2.0.json';
+    const url=URL.createObjectURL(blob);const a=doc.createElement('a');a.href=url;a.download='volley-coach-video-diagnostico.json';
     doc.body.appendChild(a);a.click();a.remove();root.setTimeout?.(()=>URL.revokeObjectURL(url),500);
     report('Diagnóstico descargado sin enlaces de cámara ni credenciales.');return payload;
    }
-   $('vc1920-source').addEventListener('change',event=>chooseSource(event.target.value));
-   hub.addEventListener('click',async event=>{
+   $('vc1920-source').addEventListener('change',event=>{if(chooseSource(event.target.value)&&state.source==='remote')$('vc1920-remote').open=true;});
+   panel.addEventListener('click',async event=>{
     const btn=event.target.closest('[data-vc1920-action]');if(!btn||btn.disabled)return;
     const action=btn.dataset.vc1920Action;
     try{
@@ -219,10 +222,6 @@
      }
      else if(action==='start')startCapture();
      else if(action==='stop')stopCapture();
-     else if(action==='advanced'){
-      if(typeof root.v117ReviewConfigureLive==='function')root.v117ReviewConfigureLive();
-      else report('No está disponible el panel avanzado de cámara.',true);
-     }
      else if(action==='diagnostics')exportDiagnostics();
     }catch(err){report('Error de conexión: '+String(err?.message||err),true)}
     update();

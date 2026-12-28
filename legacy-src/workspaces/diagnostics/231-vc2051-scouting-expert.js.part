@@ -128,7 +128,7 @@
   if(!byId('vc2051-native-actions')){
    const original=byId('vc2021-dock');
    const bar=doc.createElement('div');bar.id='vc2051-native-actions';bar.className='vc2051-actions';
-   bar.innerHTML='<span>SCOUTING EXPERT · V20.5.1</span><button type="button" data-vc2051-action="substitution">⇄ Sustitución</button><small>Alt+Mayús+S: abrir control de sustituciones · No registra acciones automáticamente</small>';
+   bar.innerHTML='<span>SCOUTING</span><button type="button" data-vc2051-action="substitution">⇄ Sustitución</button><small>Alt+Mayús+S: abrir control de sustituciones · No registra acciones automáticamente</small>';
    const anchor=original||byId('vc2020-matchbar');
    anchor?.insertAdjacentElement('afterend',bar);
    bar.addEventListener('click',event=>{

@@ -122,7 +122,7 @@
    const base=doc.getElementById('vc16040-sync-modal')?.querySelector('.vc16040-card');if(!base)return;
    if(doc.getElementById('vc2033-live-note'))return;
    const n=doc.createElement('section');n.id='vc2033-live-note';n.style.cssText='border:1px solid #a5c8df;background:#f1f9ff;color:#244a64;border-radius:10px;padding:12px;margin:10px 0;font:12px/1.4 system-ui';
-   const strong=doc.createElement('strong');strong.textContent='V20.3.3 · Sincronización de datos entre dispositivos';
+   const strong=doc.createElement('strong');strong.textContent='Sincronización de datos entre dispositivos';
    const p=doc.createElement('p');p.textContent='Los cambios guardados se envían por el motor seguro y se reflejan tras recibir la versión confirmada. Sin conexión se conservan pendientes. La cámara, el vídeo local y el cursor no se transmiten como datos de club.';
    n.append(strong,p);base.append(n);
   }

@@ -155,7 +155,7 @@ export function mountMultiDevicePanel(win:DeviceWindow):Readonly<DevicePanelMoun
   if(!container)return false;
   panel=node('section');panel.id='vc2012-multi-validation';
   panel.className='vc2012-validation';
-  panel.innerHTML=`<div class="vc2012-heading"><div><small>V21.21.23 · VALIDACIÓN PC + MÓVIL</small><h3>Comprobar la entrega entre dispositivos</h3></div><span>Solo lectura</span></div>
+  panel.innerHTML=`<div class="vc2012-heading"><div><small>VALIDACIÓN PC + MÓVIL</small><h3>Comprobar la entrega entre dispositivos</h3></div><span>Solo lectura</span></div>
     <p>Supabase debe confirmar el envío y el otro dispositivo debe aplicar la misma versión. Realtime conectado no demuestra la recepción. La lectura debe ser reciente y corresponder a la cuenta activa. La evidencia caduca a los dos minutos.</p>
     <div class="vc2012-versions"><div><span>Última versión vista en la nube</span><b id="vc2012-observed">—</b></div><div><span>Última versión procesada aquí</span><b id="vc2012-applied">—</b></div><div><span>Última versión subida aquí</span><b id="vc2012-uploaded">—</b></div><div><span>Diario local pendiente</span><b id="vc2012-pending">—</b></div></div>
     <p>Estado de evidencia: <b id="vc2012-evidence">—</b></p>

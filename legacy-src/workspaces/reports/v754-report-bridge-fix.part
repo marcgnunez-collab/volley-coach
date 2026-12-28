@@ -191,7 +191,7 @@ window.scoutExportPDF=window.scoutV754ExportOfficialPDF;
 window.scoutExportAnalysisPDF=window.scoutV754ExportAnalysisPDF;
 
 const badge=document.getElementById('scout-v753-pdf-ready');
-if(badge){badge.id='scout-v754-pdf-ready';badge.textContent='PDF 7.5.7 ✓';badge.title='PDF V7.5.6 cargado y conectado al puente del scouting'}
+if(badge){badge.id='scout-v754-pdf-ready';badge.textContent='PDF ✓';badge.title='PDF cargado y conectado al puente del scouting'}
 
 window.scoutV754PDFDiagnostics=function(){
   return {

@@ -1628,3 +1628,49 @@ body.v11-shell.vc-design-v1 #v120-changes-modal #v120-change-pane-sub :is(input,
 body.v11-shell.vc-design-v1 #v120-changes-modal:has(#v120-change-tab-sub.active) .v120-modal-foot{position:sticky;bottom:0;z-index:2;background:#1c2c40!important;border-top:1px solid #34465b;padding:8px 12px!important}
 body.v11-shell.vc-design-v1 #v120-changes-modal:has(#v120-change-tab-sub.active) .v120-modal-foot button{min-height:34px!important;border-radius:3px!important;font-size:12px!important}
 /* VC21306_SUBSTITUTION_END */
+
+/* V21.55.0 · Simpler screens: basics in sight, the rest on request. */
+@media screen {
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready .vc181-chrome{grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready .vc181-titlebar{display:contents!important}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready .vc181-contexts{grid-row:1;grid-column:2;width:min(100%,420px)!important}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready .vc181-status{grid-row:1;grid-column:3;width:auto!important}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready .vc181-chrome>.vc183-navigation{grid-column:1/-1;min-width:0}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready[data-vc183-screen="camara"] .vc183-screen-heading{min-height:0!important;padding:6px 14px!important}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready .vc183-screen-heading :is(#vc183-kicker,#vc183-description):empty{display:none!important}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready[data-vc183-screen="camara"] .vc183-heading-actions{display:flex;flex:0 1 auto;flex-direction:row;align-items:center;justify-content:flex-end;gap:8px}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready[data-vc183-screen="camara"] .vc183-heading-actions .vc183-match-slot{padding:4px 8px;margin:0}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready[data-vc183-screen="camara"] #vc1923-links{display:none!important}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready :is(#vc183-note,#vc1920-feedback):empty{display:none!important}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready #vc1920-connection-hub{display:grid;background:#fff;border:1px solid var(--vc-ui-line);border-radius:12px}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready #vc1920-connection-hub[hidden]{display:none}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready #vc1920-connection-hub .vc1920-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready #vc1920-connection-hub h3{margin:0!important;padding:0!important;border:0!important;font-size:14px!important}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready #vc1920-connection-hub .vc1920-picker{display:grid;gap:4px}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready #vc1920-connection-hub :is(.vc1920-source-help,.vc1920-security,.vc1920-feedback){margin:0;font-size:12px;line-height:1.4}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready #vc1920-connection-hub .vc1920-footer>button{flex:1 1 130px}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready #vc1920-remote>summary{display:flex;align-items:center;justify-content:center;min-height:44px;border:1px solid var(--vc-ui-blue);border-radius:8px;color:var(--vc-ui-blue);background:var(--vc-ui-blue-soft);font-weight:700;font-size:13px;cursor:pointer;list-style:none}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready #vc1920-remote>summary::-webkit-details-marker{display:none}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready #vc1920-remote[hidden]{display:none!important}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready #vc1920-qr :is(img,canvas){display:block;max-width:100%;height:auto;margin:6px auto}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready .vc1845-more{border:1px solid var(--vc-ui-line);border-radius:10px}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready .vc1845-more>summary{font-weight:700;font-size:13px}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready .vc1845-more>:not(summary){margin:8px!important}
+ body.v11-shell.vc-design-v1 #vc1850-home :is(.vc1850-match-hero,.vc1850-training-feature).is-empty{display:flex!important;flex-direction:row!important;align-items:center!important;min-height:0!important;padding:10px 16px!important}
+ body.v11-shell.vc-design-v1 #vc1850-home .vc1850-feature-row:has(.vc1850-match-hero.is-empty){grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))}
+ body.v11-shell.vc-design-v1 #vc1850-home .vc1850-match-hero.is-empty .vc1850-match-copy{display:contents}
+ body.v11-shell.vc-design-v1 #vc1850-home .is-empty :is(#vc1850-match-details,#vc1850-training-details,.vc1850-feature-label){display:none!important}
+ body.v11-shell.vc-design-v1 #vc1850-home .is-empty h3{font-size:15px!important;margin:0!important;flex:1;min-width:0}
+ body.v11-shell.vc-design-v1 #vc1850-home .is-empty button{margin:0!important;align-self:center!important}
+ body.v11-shell.vc-design-v1 #vc1850-home .vc1850-shortcut-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.v11-shell.vc-design-v1 #jugadores .vc193192-bottomgrid{grid-template-columns:minmax(0,1fr)}
+ body.v11-shell.vc-design-v1 #v11-topbar #global-quick-actions{position:relative;right:auto;bottom:auto;z-index:auto;gap:0}
+ body.v11-shell.vc-design-v1 #v11-topbar #quick-actions-trigger{width:36px;height:36px;min-height:0;border-radius:8px!important;font-size:20px!important;line-height:1!important;box-shadow:none!important}
+ body.v11-shell.vc-design-v1 #v11-topbar #quick-actions-menu{position:absolute;top:calc(100% + 8px);right:0;z-index:1900}
+}
+@media screen and (max-width:760px){
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready .vc181-contexts{grid-row:2;grid-column:1/-1;width:100%!important;max-width:none!important}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready .vc181-chrome{grid-template-columns:minmax(0,1fr) auto}
+ body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready .vc181-status{grid-column:2}
+ body.v11-shell.vc-design-v1 #vc1850-home .vc1850-shortcut-grid{grid-template-columns:minmax(0,1fr)}
+}

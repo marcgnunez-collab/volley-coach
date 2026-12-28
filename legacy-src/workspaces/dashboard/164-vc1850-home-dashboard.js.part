@@ -66,10 +66,10 @@ function mount(root){
    </div>
    <div class="vc1850-feature-row">
     <article class="vc1850-match-hero" aria-label="Próximo partido">
-     <div class="vc1850-match-copy"><div class="vc1850-feature-label">◷ PRÓXIMO PARTIDO</div><h3 id="vc1850-next-match">Sin partido programado</h3><p id="vc1850-match-details">Programa tu siguiente encuentro para verlo aquí.</p><button type="button" data-vc1850-action="open-match">Abrir partidos <span aria-hidden="true">→</span></button></div>
+     <div class="vc1850-match-copy"><div class="vc1850-feature-label">◷ PRÓXIMO PARTIDO</div><h3 id="vc1850-next-match">Sin partido programado</h3><p id="vc1850-match-details">Programa tu siguiente encuentro para verlo aquí.</p><button type="button" data-vc1850-action="open-match">Programar <span aria-hidden="true">→</span></button></div>
      <!-- VC2149 retired decorative artwork -->
     </article>
-    <article class="vc1850-training-feature"><div class="vc1850-feature-label">◉ PRÓXIMO ENTRENAMIENTO</div><h3 id="vc1850-next-training">Sin sesión programada</h3><div id="vc1850-training-details">Planifica el próximo entrenamiento del equipo.</div><button type="button" data-vc1850-action="open-training">Abrir planificación <span aria-hidden="true">→</span></button></article>
+    <article class="vc1850-training-feature"><div class="vc1850-feature-label">◉ PRÓXIMO ENTRENAMIENTO</div><h3 id="vc1850-next-training">Sin sesión programada</h3><div id="vc1850-training-details">Planifica el próximo entrenamiento del equipo.</div><button type="button" data-vc1850-action="open-training">Ver calendario <span aria-hidden="true">→</span></button></article>
    </div>
    <section class="vc1850-kpis" aria-label="Indicadores del equipo">
     <div class="vc1850-kpi"><span class="vc1850-kpi-icon blue">▣</span><span class="vc1850-kpi-label">Partidos jugados</span><strong id="vc1850-kpi-games">—</strong><small>Con resultado registrado</small></div>
@@ -81,8 +81,7 @@ function mount(root){
     <section class="vc1850-panel vc1850-activity"><div class="vc1850-panel-head"><h3>Actividad reciente</h3><button type="button" data-vc1850-action="go-activity">Ver partidos →</button></div><div id="vc1850-activity-list" class="vc1850-activity-list" aria-live="polite"></div></section>
     <section class="vc1850-panel vc1850-performance"><div class="vc1850-panel-head"><div><h3>Resultados recientes</h3><p>Porcentaje de sets ganados por partido</p></div><span>Últimos 6 partidos</span></div><div class="vc1850-chart" id="vc1850-chart" role="img" aria-label="Resultados recientes"></div><div class="vc1850-result-summary"><div><small>Victorias</small><strong id="vc1850-results-wins">—</strong></div><div><small>Derrotas</small><strong id="vc1850-results-losses">—</strong></div><div><small>Porcentaje de victorias</small><strong id="vc1850-results-pct">—</strong></div></div></section>
    </div>
-   <section class="vc1850-shortcuts"><h3>Accesos rápidos</h3><div class="vc1850-shortcut-grid"><button type="button" data-vc1850-action="scouting"><span class="vc1850-shortcut-icon">⌁</span><span><strong>Scouting en directo</strong><small>Registra y analiza el partido</small></span><b aria-hidden="true">›</b></button><button type="button" data-vc1850-action="camera"><span class="vc1850-shortcut-icon">▹</span><span><strong>Cámara + Delay</strong><small>Captura, revisa y graba con retraso</small></span><b aria-hidden="true">›</b></button><button type="button" data-vc1850-action="analysis"><span class="vc1850-shortcut-icon">▥</span><span><strong>Análisis de partido</strong><small>Estadísticas, tendencias y rotaciones</small></span><b aria-hidden="true">›</b></button></div></section>
-   <p class="vc1850-footnote">Los indicadores se calculan con los registros del equipo activo. Las grabaciones de vídeo y la presencia de dispositivos son independientes del guardado del scouting.</p>`;
+   <section class="vc1850-shortcuts"><h3>Accesos rápidos</h3><div class="vc1850-shortcut-grid"><button type="button" data-vc1850-action="scouting"><span class="vc1850-shortcut-icon">⌁</span><span><strong>Scouting en directo</strong><small>Registra y analiza el partido</small></span><b aria-hidden="true">›</b></button><button type="button" data-vc1850-action="camera"><span class="vc1850-shortcut-icon">▹</span><span><strong>Cámara + Delay</strong><small>Captura, revisa y graba con retraso</small></span><b aria-hidden="true">›</b></button></div></section>`;
   dashboard.prepend(shell);dashboard.classList.add('vc1850-ready');
   let nextMatchId=null,needsUpdate=true,lastSignature='';let scheduled=false;let refreshes=0;
   const $=id=>doc.getElementById(id);
@@ -115,8 +114,11 @@ function mount(root){
    if(!needsUpdate&&signature===lastSignature)return false;needsUpdate=false;lastSignature=signature;refreshes++;
    const m=data.game,p=data.session;nextMatchId=m?.id??null;
    set('vc1850-next-match',m?`${data.teamName} vs ${clean(m.opponent||'Rival')}`:'Sin partido programado');
-   set('vc1850-match-details',m?[dateLabel(m.date),m.time||'',m.competition||'',m.venue||''].filter(Boolean).join(' · '):'Programa el próximo encuentro desde Partidos.');
-   const mButton=shell.querySelector('[data-vc1850-action="open-match"]');if(mButton)mButton.firstChild.textContent=m?'Preparar partido ':'Abrir partidos ';
+   set('vc1850-match-details',m?[dateLabel(m.date),m.time||'',m.competition||'',m.venue||''].filter(Boolean).join(' · '):'Sin fecha todavía.');
+   const mButton=shell.querySelector('[data-vc1850-action="open-match"]');if(mButton)mButton.firstChild.textContent=m?'Preparar partido ':'Programar ';
+   // With nothing scheduled there is nothing to read: the card shrinks to one line.
+   shell.querySelector('.vc1850-match-hero')?.classList.toggle('is-empty',!m);
+   shell.querySelector('.vc1850-training-feature')?.classList.toggle('is-empty',!p);
    set('vc1850-next-training',p?dateLabel(p.fecha,{weekday:'long',day:'numeric',month:'short'}):'Sin sesión programada');
    set('vc1850-training-details',p?[p.objetivo||'Entrenamiento',p.hora||'',p.duracion?`${p.duracion} min`:''].filter(Boolean).join(' · '):'Organiza tu siguiente sesión desde la planificación.');
    set('vc1850-kpi-games',data.stats.played.length);set('vc1850-kpi-wins',data.stats.wins);set('vc1850-kpi-training',data.history.length);set('vc1850-kpi-clips',data.clips===null?'—':data.clips);
@@ -127,14 +129,21 @@ function mount(root){
   function schedule(){if(scheduled)return;scheduled=true;(root.requestAnimationFrame||setTimeout)(()=>{scheduled=false;update()});}
   function route(view,group){return root.VC17_WORKSPACE?.route?.(view,group)!==false;}
   function action(name,id){
-   if(name==='new-match'){if(route('competicion','matches'))root.abrirPartidoModal?.();return;}
+   if(name==='new-match'){
+    if(!route('scout-match-mode','studio'))return;
+    // My Season may open by itself on entering the studio: New Match replaces it.
+    root.setTimeout?.(()=>{const season=doc.getElementById('vc-season');if(season?.open)season.close();root.scoutOpenNewMatch?.();},700);
+    return;
+   }
    if(name==='new-training'){if(!route('planificacion','training'))return;root.abrirCreadorPlanificacion?.('', 'training');return;}
-   if(name==='open-match'){if(!nextMatchId)return route('scout-dashboard','matches');if(!route('competicion','matches'))return;root.abrirPartidoModal?.(nextMatchId);return;}
+   if(name==='open-match'){if(!route('competicion','matches'))return;if(nextMatchId)root.abrirPartidoModal?.(nextMatchId);else root.abrirPartidoModal?.();return;}
    if(name==='open-training')return route('planificacion','training');
    if(name==='scouting')return route(root.VC_SCOUT_VIDEO_BRIDGE?.getActive?.()?'scout-match-mode':'scout-dashboard','matches');
    if(name==='camera'){if(route('scout-video-hub','training'))root.VC_VIDEO_WORKSPACES_1830?.setScreen?.('camara');return;}
-   if(name==='analysis')return route('scout-analysis','analysis');
-   if(name==='go-activity')return route('competicion','matches');
+   if(name==='go-activity'){
+    if(route('scout-match-mode','studio'))root.setTimeout?.(()=>{if(!doc.getElementById('vc-season')?.open)root.VC_SEASON_MATCHES?.open?.();},350);
+    return;
+   }
    if(name==='match'){if(route('competicion','matches')&&id)root.abrirPartidoModal?.(Number(id));return;}
    if(name==='training')return route('historial','training');
   }

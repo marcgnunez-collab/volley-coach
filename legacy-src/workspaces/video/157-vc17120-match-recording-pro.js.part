@@ -61,7 +61,7 @@ function mount(win){
  function readMatch(){return matchSnapshot(win.VC_SCOUT_VIDEO_BRIDGE)}
  let lastKey='',autoRallies=false,autoBaseline=null,recordBound=null;
  const matchPanel=doc.createElement('section');matchPanel.id='vc1712-match-panel';matchPanel.setAttribute('aria-label','Grabación de partidos Pro');
- matchPanel.innerHTML=`<div class="vc1712-head"><div><strong>Grabación de partido · V17.12</strong><div id="vc1712-match-title" class="vc1712-status">Sin partido seleccionado</div></div><span id="vc1712-match-rec" class="vc1712-status">REC detenida</span></div>
+ matchPanel.innerHTML=`<div class="vc1712-head"><div><strong>Grabación de partido</strong><div id="vc1712-match-title" class="vc1712-status">Sin partido seleccionado</div></div><span id="vc1712-match-rec" class="vc1712-status">REC detenida</span></div>
 <div class="vc1712-buttons"><button type="button" data-vc1712="connect" class="vc1712-primary">Conectar cámara del móvil</button><button type="button" data-vc1712="record">● Iniciar REC</button><button type="button" data-vc1712="mark">Marcar rally</button><button type="button" data-vc1712="markset">Marcar set</button><button type="button" data-vc1712="stop">■ Finalizar REC</button><button type="button" data-vc1712="library">Ver grabaciones</button></div>
 <label class="vc1712-input"><input id="vc1712-auto-rallies" type="checkbox"> Crear marcador al cerrar un rally (según el scouting local)</label>
 <div id="vc1712-match-status" class="vc1712-status" role="status">Selecciona el scouting del partido. La cámara y el grabador son independientes de la nube.</div>
@@ -158,7 +158,7 @@ function mount(win){
   const url=win.URL.createObjectURL(blob),link=doc.createElement('a');link.href=url;link.download=name;doc.body.append(link);link.click();link.remove();win.setTimeout(()=>win.URL.revokeObjectURL(url),30000);return true;
  }
  function phoneMount(){const container=$('vc-publisher-overlay')?.querySelector('.vc-publisher-bottom');if(!container||$('vc1712-phone-panel'))return false;
-  const block=doc.createElement('section');block.id='vc1712-phone-panel';block.innerHTML=`<div class="vc1712-head"><strong>Grabación local de partido · V17.12</strong><span class="vc1712-status" data-vc1712-phone-state>REC detenida</span></div>
+  const block=doc.createElement('section');block.id='vc1712-phone-panel';block.innerHTML=`<div class="vc1712-head"><strong>Grabación local de partido</strong><span class="vc1712-status" data-vc1712-phone-state>REC detenida</span></div>
 <div class="vc1712-buttons"><button type="button" class="vc1712-primary" data-vc1712-phone="start">● Grabar en este móvil</button><button type="button" data-vc1712-phone="stop">■ Finalizar y guardar</button><button type="button" data-vc1712-phone="refresh">Grabaciones guardadas</button></div>
 <div class="vc1712-status" data-vc1712-phone-feedback role="status">La transmisión WebRTC y la grabación en este móvil son independientes. Pulsa primero «Iniciar transmisión».</div><p class="vc1712-help">Se guardan fragmentos recuperables en este navegador, no en la nube ni automáticamente en el portátil. Descarga el vídeo cuando termines. Mantén la pantalla y la cámara activas; comprueba el espacio libre. Cambiar de cámara u orientación durante REC puede interrumpirla.</p><div id="vc1712-phone-list" class="vc1712-library"></div>`;container.append(block);
   block.addEventListener('click',async e=>{const b=e.target.closest('button[data-vc1712-phone]');if(!b||b.disabled)return;

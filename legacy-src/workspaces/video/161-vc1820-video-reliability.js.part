@@ -21,7 +21,7 @@
    if(!studio||!$('vc181-transport')||!root.VC_VIDEO_STUDIO_1810)return false;
    const panel=doc.createElement('section');panel.id='vc182-panel';panel.className='vc182-panel';
    panel.setAttribute('aria-label','Estado de grabación y Delay');
-   panel.innerHTML=`<div class="vc182-heading"><div><span class="vc182-kicker">V18.2 · SEGURIDAD DE VÍDEO</span><h3>Grabación y Delay</h3><p>Estado real de este dispositivo. No representa una copia en la nube.</p></div><span id="vc182-health" class="vc182-pill" data-level="idle">Preparado</span></div>
+   panel.innerHTML=`<div class="vc182-heading"><div><span class="vc182-kicker">SEGURIDAD DE VÍDEO</span><h3>Grabación y Delay</h3><p>Estado real de este dispositivo. No representa una copia en la nube.</p></div><span id="vc182-health" class="vc182-pill" data-level="idle">Preparado</span></div>
     <div class="vc182-metrics">
       <div class="vc182-metric"><span>Grabación</span><strong id="vc182-rec-label">Comprobando…</strong><small id="vc182-rec-detail">—</small></div>
       <div class="vc182-metric"><span>Fragmentos confirmados</span><strong id="vc182-durable">—</strong><small id="vc182-pending">—</small></div>

@@ -327,7 +327,7 @@ window.v782OpenYouTubeDialog=function(){
   const modal=document.createElement('div');modal.id='v782-youtube-modal';modal.className='v782-youtube-modal';
   const saved=meta(currentMatch())?.youtubeUrl||'';
   modal.innerHTML=`<div class="v782-youtube-card">
-    <span class="pro-kicker">V7.8.2 · YOUTUBE</span>
+    <span class="pro-kicker">YOUTUBE</span>
     <h3>Abrir vídeo de YouTube</h3>
     <p>Pega el enlace del partido. Después podrás sincronizarlo y usar rallies, rotaciones, jugadores y playlists igual que con un vídeo local.</p>
     <div class="v782-youtube-input-row">
@@ -1114,7 +1114,7 @@ window.v780OpenRecordingPicker=async function(){
     const list=all.filter(s=>recordingMatches(s,currentMatch()));
     document.getElementById('v780-recording-modal')?.remove();
     const modal=document.createElement('div');modal.id='v780-recording-modal';modal.className='v780-recording-modal';
-    modal.innerHTML=`<div class="v780-recording-card"><div class="v780-section-head"><div><span class="pro-kicker">RECORDING STUDIO</span><h3>Grabaciones disponibles</h3></div><button class="ghost" id="v780-rec-close">Cerrar</button></div><div class="v780-recording-list">${list.length?list.map(s=>`<div class="v780-recording-row"><div><strong>${esc(s.filename||s.id)}</strong><small>${esc(s.startedAt||'')} · ${esc(s.source||'')} · ${s.mode==='browser'?'Navegador':'Disco'}${s.match?.opponent?' · '+esc(s.match.opponent):''}</small></div><button class="primary" data-rec="${esc(s.id)}">Abrir</button></div>`).join(''):'<div class="match-empty">No hay grabaciones compatibles para este partido.</div>'}</div></div>`;
+    modal.innerHTML=`<div class="v780-recording-card"><div class="v780-section-head"><div><span class="pro-kicker">GRABACIÓN</span><h3>Grabaciones disponibles</h3></div><button class="ghost" id="v780-rec-close">Cerrar</button></div><div class="v780-recording-list">${list.length?list.map(s=>`<div class="v780-recording-row"><div><strong>${esc(s.filename||s.id)}</strong><small>${esc(s.startedAt||'')} · ${esc(s.source||'')} · ${s.mode==='browser'?'Navegador':'Disco'}${s.match?.opponent?' · '+esc(s.match.opponent):''}</small></div><button class="primary" data-rec="${esc(s.id)}">Abrir</button></div>`).join(''):'<div class="match-empty">No hay grabaciones compatibles para este partido.</div>'}</div></div>`;
     document.body.appendChild(modal);
     const close=()=>{modal.remove();stillCurrent.finish();};
     modal.onclick=e=>{if(e.target===modal)close()};

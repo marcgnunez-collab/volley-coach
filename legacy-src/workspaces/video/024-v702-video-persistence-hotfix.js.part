@@ -422,7 +422,7 @@
     const modal = document.getElementById('scout-v700-video-modal');
 
     if (!modal) {
-      alert('No se encuentra el panel de vídeo. Recarga la aplicación con la versión V7.0.2.');
+      alert('No se encuentra el panel de vídeo. Recarga la aplicación.');
       return;
     }
 
@@ -459,7 +459,7 @@
       const empty = document.getElementById('scout-v700-video-empty');
       if (empty && !empty.textContent.includes('modo seguro')) {
         const note = document.createElement('span');
-        note.textContent = 'Panel abierto en modo seguro V7.0.2.';
+        note.textContent = 'Panel abierto en modo seguro.';
         empty.appendChild(note);
       }
     }

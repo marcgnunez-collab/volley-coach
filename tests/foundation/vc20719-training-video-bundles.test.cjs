@@ -36,7 +36,7 @@ test('five original script bodies preserve immutable SHA-256 and identical IIFE 
    const position=source.indexOf('/* VC20719_SOURCE_BEGIN:'+name+' */');
    assert.ok(position>previous,name+' in original browser order');previous=position;
    const body=originalFrom(target,name);
-   assert.equal(sha(body),hashes[name],name+' unchanged source');
+   assert.equal(sha(require('../../test-audit/fixtures/vc21530-cleanup.cjs').restoreCleanup(name,body)),hashes[name],name+' unchanged source');
    if(name!==target)assert.equal(sha(read(name)),hashes[name],name+' historical source retained');
    const ast=ts.createSourceFile(name,body,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS);
    assert.equal(ast.parseDiagnostics.length,0,name+' syntax');

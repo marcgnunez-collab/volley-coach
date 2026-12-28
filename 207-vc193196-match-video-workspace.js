@@ -29,7 +29,7 @@
  function visible(){return !!byId('scout-match-mode')?.classList?.contains('active')}
  function videoMode(){const shell=byId('v800-shell');return !!shell&&currentMode(shell)==='video'&&shell.classList.contains('v112-video-open')}
  function commandBarHTML(){
-  return `<div class="vc196-head"><div><span class="vc196-eyebrow">V19.3.19.6 · MATCH WORKSPACE</span><strong>Espacio operativo del partido</strong><small id="vc196-mode-label">Vista de partido</small></div><span class="vc196-nondata-note">Sin duplicar el scouting</span></div>
+  return `<div class="vc196-head"><div><span class="vc196-eyebrow">PARTIDO</span><strong>Espacio operativo del partido</strong><small id="vc196-mode-label">Vista de partido</small></div><span class="vc196-nondata-note">Sin duplicar el scouting</span></div>
    <div class="vc196-controls">
     <div class="vc196-view-options" role="group" aria-label="Disposición de vídeo y codificación">
      ${LAYOUTS.map(layout=>`<button type="button" data-vc196-layout="${layout}" aria-pressed="false">${LAYOUT_LABELS[layout]}</button>`).join('')}

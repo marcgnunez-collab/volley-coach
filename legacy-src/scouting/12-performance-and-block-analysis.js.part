@@ -300,7 +300,7 @@ window.scoutV680RenderRallyEditor=function(){
         </div>
       </div>`).join('')||'<div class="match-empty">Este rally no tiene acciones.</div>'}</div>
     <div class="scout-v840-add"><input id="scout-v680-new-code" placeholder="Añadir acción · ej. 4B#.3@2&12" spellcheck="false" onkeydown="if(event.key==='Enter'){event.preventDefault();scoutV840AddAt('end')}"><button class="ghost" onclick="scoutV840AddAt('start')">＋ Al inicio</button><button class="primary" onclick="scoutV840AddAt('end')">＋ Al final</button></div>
-    <div class="scout-v840-editor-help"><b>Editor profesional:</b> puedes corregir códigos, reordenar ↑↓, duplicar, eliminar o insertar acciones. Al guardar se vuelve a interpretar cada código con la gramática actual V8.4. Marcador, ganador y rotaciones siguen protegidos para evitar romper el partido.</div>`;
+    <div class="scout-v840-editor-help"><b>Editor profesional:</b> puedes corregir códigos, reordenar ↑↓, duplicar, eliminar o insertar acciones. Al guardar se vuelve a interpretar cada código con la gramática actual. Marcador, ganador y rotaciones siguen protegidos para evitar romper el partido.</div>`;
   if(footer)footer.innerHTML=`<div><button class="ghost" onclick="scoutV680OpenSetEditor(${c.setNo})">← Volver al set</button></div><div><button class="ghost" onclick="scoutV680CloseRallyEditor()">Cancelar</button><button class="primary" onclick="scoutV680SaveRallyEdit()">Guardar rally</button></div>`;
 };
 

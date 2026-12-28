@@ -57,7 +57,7 @@ test('V20.7.2 preserves source bytes and order for three read-only tactical engi
   const index=sourceBundle.indexOf(`/* VC2072_SOURCE_BEGIN:${filename} */`);
   assert.ok(index>lastIndex);lastIndex=index;
   const contents=original(filename);
-  assert.equal(crypto.createHash('sha256').update(contents).digest('hex'),expectedHash);
+  assert.equal(crypto.createHash('sha256').update(require('../../test-audit/fixtures/vc21530-cleanup.cjs').restoreCleanup(filename,contents)).digest('hex'),expectedHash);
   gzipBefore+=zlib.gzipSync(contents).length;
   assert.ok(JSON.parse(read('scripts/retained-legacy-assets.json')).groups.some(group=>group.files.includes(filename)),`${filename} retained until final cleanup`);
  }

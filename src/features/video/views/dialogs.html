@@ -1,6 +1,6 @@
 <div id="scout-v700-video-modal" class="pro-modal" onclick="if(event.target===this)scoutV700CloseVideo()">
   <div class="pro-modal-card scout-v700-modal-card">
-    <div class="pro-modal-head"><div><span class="pro-kicker">V7.2 · VIDEO ANALYSIS + CLIP STUDIO</span><h2>Vídeo, análisis y clips</h2><p id="scout-v700-subtitle">Analiza el partido sincronizado y crea clips de rallies, acciones o intervalos manuales sin salir del scouting.</p></div><button class="modal-close" onclick="scoutV700CloseVideo()">×</button></div>
+    <div class="pro-modal-head"><div><span class="pro-kicker">VÍDEO Y CLIPS</span><h2>Vídeo, análisis y clips</h2><p id="scout-v700-subtitle">Analiza el partido sincronizado y crea clips de rallies, acciones o intervalos manuales sin salir del scouting.</p></div><button class="modal-close" onclick="scoutV700CloseVideo()">×</button></div>
     <div class="scout-v700-toolbar">
       <label><span>Scouting</span><select id="scout-v700-match" onchange="scoutV700MatchChanged()"></select></label>
       <label style="flex:1"><span>Archivo de vídeo local</span><input id="scout-v700-file" type="file" accept="video/*" onchange="scoutV700LoadFile(event)"></label>
@@ -12,7 +12,7 @@
       <div class="scout-v700-player-side">
         <div class="scout-v700-video-wrap">
           <video id="scout-v700-player" controls playsinline preload="metadata"></video>
-          <div id="scout-v710-overlay" class="scout-v710-overlay"><b>V7.1</b><span>Sin segmento activo</span></div>
+          <div id="scout-v710-overlay" class="scout-v710-overlay"><b>Vídeo</b><span>Sin segmento activo</span></div>
           <div id="scout-v700-video-empty" class="scout-v700-video-empty"><b>Sin vídeo cargado</b><span>Selecciona el archivo grabado del partido. El vídeo permanece en tu dispositivo; Volley Coach guarda solo la referencia y la sincronización.</span></div>
         </div>
         <div class="scout-v700-current"><span id="scout-v700-current-label">Sin segmento seleccionado</span><b id="scout-v700-current-time">00:00.0</b></div>
@@ -40,7 +40,7 @@
         <section id="scout-v720-studio" class="scout-v720-studio">
           <div class="scout-v720-head">
             <div>
-              <span class="pro-kicker">V7.2 · CLIP STUDIO</span>
+              <span class="pro-kicker">CLIPS</span>
               <strong>Crear y organizar clips</strong>
               <small>Los tiempos y la biblioteca de clips se guardan dentro de este scouting.</small>
             </div>
@@ -102,7 +102,7 @@
           <select id="scout-v710-eval" onchange="scoutV700RenderTimeline()"><option value="">Todas las valoraciones</option><option value="#"># Máxima / punto</option><option value="+">+ Positiva</option><option value="!">! Neutra</option><option value="-">− Negativa</option><option value="/">/ Muy negativa</option><option value="=">= Error</option></select>
           <input id="scout-v700-search" placeholder="Buscar código, jugador, set…" oninput="scoutV700RenderTimeline()">
         </div>
-        <div class="scout-v700-help"><b>V7.2.</b> Filtra el análisis como en V7.1 y pulsa <b>Clip</b> en cualquier rally/acción para guardarlo automáticamente. También puedes marcar IN/OUT sobre el vídeo. G-P mantiene <b>G = #</b> y <b>P = =</b>.</div>
+        <div class="scout-v700-help">Filtra el análisis y pulsa <b>Clip</b> en cualquier rally/acción para guardarlo automáticamente. También puedes marcar IN/OUT sobre el vídeo. G-P mantiene <b>G = #</b> y <b>P = =</b>.</div>
         <div id="scout-v700-timeline" class="scout-v700-timeline"></div>
       </div>
     </div>
@@ -114,7 +114,7 @@
   <div class="pro-modal-card live-delay-card">
     <div class="pro-modal-head">
       <div>
-        <span class="pro-kicker">V16.0.3.2 · VIDEO ENGINE PRO</span>
+        <span class="pro-kicker">VÍDEO</span>
         <h2>Vídeo en directo con retraso</h2>
         <p id="live-delay-subtitle">Captura la cámara y revisa la acción unos segundos después sin detener la grabación.</p>
       </div>
@@ -246,7 +246,7 @@
     </div>
 
     <div id="vc160-video-health" class="vc160-health" role="status" aria-live="polite">
-      <div class="vc160-health-header"><strong>V16.0 · Estado del vídeo</strong><button type="button" class="ghost" onclick="vc160CopyDiagnostics()">Copiar diagnóstico</button></div>
+      <div class="vc160-health-header"><strong>Estado del vídeo</strong><button type="button" class="ghost" onclick="vc160CopyDiagnostics()">Copiar diagnóstico</button></div>
       <div class="vc160-health-grid"><span id="vc160-health-remote">Cámara remota: —</span><span id="vc160-health-delay">Delay: detenido</span><span id="vc160-health-rec">REC: detenido</span><span id="vc160-health-queue">Fragmentos pendientes: 0</span></div>
       <small>Las alertas del delay no detienen REC. Para un partido largo prioriza la grabación directa a un archivo.</small>
     </div>
@@ -297,7 +297,7 @@
     </div>
 
     <section id="vc1922-review-transport" aria-label="Línea de tiempo de revisión del Delay">
-      <div class="vc1922-head"><strong>REVISIÓN EN DIRECTO · V19.2.2</strong><span id="vc1922-review-mode">DELAY AUTOMÁTICO</span></div>
+      <div class="vc1922-head"><strong>REVISIÓN EN DIRECTO</strong><span id="vc1922-review-mode">DELAY AUTOMÁTICO</span></div>
       <input type="range" id="vc1922-scrub" min="0" max="1000" step="1" value="0" disabled
              aria-label="Buscar dentro del vídeo retrasado"
              oninput="liveDelayPreviewScrub(this.value)"
@@ -312,7 +312,7 @@
     </section>
 
     <section class="vc-video-pro-health" aria-label="Diagnóstico de Video Engine Pro">
-      <div class="vc-video-pro-head"><strong>VIDEO ENGINE <span id="live-delay-engine-label">ENGINE PRO</span></strong>
+      <div class="vc-video-pro-head"><strong>VIDEO ENGINE <span id="live-delay-engine-label">MOTOR DE VÍDEO</span></strong>
         <div class="vc-video-pro-actions">
           <button class="ghost" type="button" onclick="liveDelayRecoverPlayback()">Recuperar delay</button>
           <button class="ghost" type="button" onclick="liveDelayCopyDiagnostics()">Copiar diagnóstico Pro</button>
@@ -338,7 +338,7 @@
     <section id="vc-recording-studio" class="vc-recording-studio">
       <div class="vc-recording-head">
         <div>
-          <span class="pro-kicker">V16.0.3.4 · RECORDING STUDIO</span>
+          <span class="pro-kicker">GRABACIÓN</span>
           <strong>Grabar partido o entrenamiento completo</strong>
           <small>La grabación usa el vídeo directo y funciona a la vez que el Live Delay.</small>
         </div>
@@ -382,7 +382,7 @@
 
       <section id="vc-rec34" class="vc-rec34" aria-label="Grabación profesional">
         <div class="vc-rec34-banner">
-          <div><span class="vc-rec34-kicker">VIDEO ENGINE / RECORDING PRO</span><h3>Control de grabación</h3><p>Sesiones largas, recuperación y acceso directo a los clips del scouting.</p></div>
+          <div><span class="vc-rec34-kicker">VÍDEO Y GRABACIÓN</span><h3>Control de grabación</h3><p>Sesiones largas, recuperación y acceso directo a los clips del scouting.</p></div>
           <div id="vc-rec34-health" class="vc-rec34-health" role="status">Preparado</div>
         </div>
         <div class="vc-rec34-metrics" aria-live="off">
@@ -413,7 +413,7 @@
 
       <div id="vc-recording-markers" class="vc-recording-markers"></div>
 
-      <div class="v959-rec-health-note"><b>Protección V9.5.9:</b> REC comprueba fotogramas LIVE, intenta recuperar la señal si se corta y detiene el archivo si no vuelve para evitar grabaciones largas congeladas.</div><div class="vc-recording-help">
+      <div class="v959-rec-health-note"><b>Protección:</b> REC comprueba fotogramas LIVE, intenta recuperar la señal si se corta y detiene el archivo si no vuelve para evitar grabaciones largas congeladas.</div><div class="vc-recording-help">
         <b>Modo cámara:</b> graba directamente a un archivo normal del dispositivo. Al iniciar eliges dónde guardarlo una sola vez y, al finalizar, el vídeo ya está allí. Volley Coach prioriza <b>MP4</b> si el navegador/dispositivo puede grabarlo.
         <b>Fotos / Galería:</b> pensado para móvil. Al finalizar prepara el vídeo y abre el guardado/compartir nativo del sistema para pasarlo a Fotos o Galería. iOS/Android pueden exigir un último toque por seguridad.
         <b>Navegador:</b> mantiene una copia recuperable en IndexedDB. Live Delay por sí solo no graba: debes pulsar <b>● Iniciar REC</b>.

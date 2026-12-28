@@ -64,7 +64,7 @@
   try{
    const data=await rpc('vc2031_capabilities');
    if(data.version!==VERSION||data.status!=='ready'||data.scope!=='owner-only'||data.idempotent!==true)
-    throw Error('El servidor no cumple el contrato de seguridad V20.3.1.');
+    throw Error('El servidor no cumple el contrato de seguridad.');
    await store.list(); // Proof that the durable command journal works BEFORE any write.
    available=true;lastCapability='Esquema piloto disponible · operaciones manuales';
   }catch(err){lastCapability='Piloto no instalado/no disponible: '+text(err.message).slice(0,200)}
@@ -168,7 +168,7 @@
    check.disabled=!available||busy;
    check.addEventListener('click',()=>action(()=>reconcile(row.command.commandId)));
    button.addEventListener('click',()=>{
-    if(!confirm('V20.3.1 PILOTO: se escribirá UNA COPIA INDEPENDIENTE de este entrenamiento en las nuevas tablas. No modifica el entrenamiento normal ni activa la migración. ¿Continuar?'))return;
+    if(!confirm('PILOTO: se escribirá UNA COPIA INDEPENDIENTE de este entrenamiento en las nuevas tablas. No modifica el entrenamiento normal ni activa la migración. ¿Continuar?'))return;
     action(()=>send(row.command.commandId));
    });
    item.append(note,check,button);el.append(item);
@@ -183,7 +183,7 @@
   const base=$('vc16040-sync-modal')?.querySelector('.vc16040-card');if(!base)return false;
   if($('vc2031-pilot'))return true;
   const section=doc.createElement('section');section.id='vc2031-pilot';
-  section.innerHTML=`<div class="vc2031-heading"><small>V20.3.1 · OPERACIONES POR REGISTRO</small><strong>Piloto aislado y seguro</strong></div>
+  section.innerHTML=`<div class="vc2031-heading"><small>OPERACIONES POR REGISTRO</small><strong>Piloto aislado y seguro</strong></div>
   <p>La sincronización normal continúa siendo la principal. Este piloto no migra ni sobrescribe automáticamente entrenamientos, scouting o vídeos.</p>
   <div class="vc2031-actions"><button type="button" id="vc2031-check">Comprobar esquema SQL</button><button type="button" id="vc2031-inventory">Inventario local (solo lectura)</button></div>
   <p id="vc2031-capability">Piloto sin activar · esquema no comprobado</p>
