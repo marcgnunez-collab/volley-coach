@@ -684,7 +684,7 @@
      if(!doc.getElementById('vc1915-style')){
        const css=element('style');css.id='vc1915-style';css.textContent='#vc1915-panel{padding:14px;margin:12px 0;border:1px solid #c6d9ea;border-radius:11px;background:#f7fbfe;color:#1d4057;font:12px/1.5 system-ui}#vc1915-panel h4{margin:0 0 8px;font-size:15px}#vc1915-panel button{margin:5px 6px 4px 0;padding:9px 12px;border:1px solid #b4cfe2;border-radius:8px;background:white;color:#195377;font-size:12px;font-weight:700;cursor:pointer}#vc1915-panel .vc1915-item{border-top:1px solid #d3e3ee;padding:10px 0}#vc1915-panel p{margin:5px 0}';doc.head.append(css);
      }
-     wrapper=element('section');wrapper.id='vc1915-panel';wrapper.append(element('h4','V20.2.5.3 · Conflictos protegidos y restauración JSON'));
+     wrapper=element('section');wrapper.id='vc1915-panel';wrapper.append(element('h4','Conflictos protegidos y restaurar una copia'));
      summary=element('p');list=element('div');preview=element('div');fileInput=element('input');fileInput.type='file';fileInput.accept='.json,application/json';fileInput.hidden=true;fileInput.addEventListener('change',openRecovery);
      const select=element('button','Examinar copia JSON');select.type='button';select.addEventListener('click',()=>fileInput.click());
      const cloudStatus=doc.getElementById('cloud-status');
@@ -839,7 +839,7 @@
                check.disabled=true;
                try{
                  const proof=await win.VC_V962_CLOUD_EFFICIENT?.compareCurrentRecord?.(pending);
-                 if(!proof)throw Error('No está disponible el comprobador V20.2.5.3. Actualiza todos los archivos.');
+                 if(!proof)throw Error('No está disponible el comprobador de copias. Actualiza todos los archivos.');
                  if(proof.dirty||proof.lastSyncError)
                    throw Error(proof.lastSyncError||'Todavía hay cambios locales sin confirmar. No se puede cerrar el aviso.');
                  if(!proof.identical&&!proof.equivalentAfterNormalization)

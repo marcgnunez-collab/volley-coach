@@ -168,7 +168,7 @@
       if(modal)return modal;
       modal=el('div');modal.id='vc179-protection';modal.hidden=true;modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-label','Copias de protección locales');
       const card=el('section',null,'vc179-card'),head=el('div',null,'vc179-head');
-      const left=el('div');left.append(el('small','VOLLEY COACH · V17.9 · PROTECCIÓN DE DATOS'),el('h2','Copias protegidas'));
+      const left=el('div');left.append(el('small','PROTECCIÓN DE DATOS'),el('h2','Copias protegidas'));
       const close=el('button','Cerrar');close.type='button';close.addEventListener('click',()=>{modal.hidden=true;modalOpen=false;});head.append(left,close);
       const intro=el('p','Antes de fusionar un cambio remoto con modificaciones locales pendientes se guarda una copia recuperable en este navegador. No se restaura automáticamente para evitar sobrescrituras.');
       const warning=el('div','Las copias locales pueden desaparecer si se borran los datos del navegador. Descarga un JSON en un lugar seguro. Una copia local no confirma el guardado en la nube.','vc179-warning');

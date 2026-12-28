@@ -103,7 +103,7 @@ const oldBadge=document.getElementById('scout-v754-pdf-ready')||document.getElem
 if(oldBadge){
   oldBadge.id='scout-v755-pdf-ready';
   oldBadge.textContent='PDF 7.5.7 ✓';
-  oldBadge.title='PDF V7.5.6: selección directa desde la lista de scoutings';
+  oldBadge.title='PDF: selección directa desde la lista de scoutings';
 }
 
 window.scoutV755PDFDiagnostics=function(){

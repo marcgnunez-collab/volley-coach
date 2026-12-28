@@ -107,7 +107,7 @@ function makeSidebar(doc){
  const aside=doc.getElementById('v11-sidebar');if(!aside)return false;
  const footer=aside.querySelector('.v11-sidebar-footer');
  const wrapper=doc.createElement('div');wrapper.className='vc17-sidebar-frame';
- wrapper.innerHTML=`<div class="vc17-brand"><div class="vc17-brand-mark" aria-hidden="true"><img src="./vc-logo-mark.png?v=17.0.2" alt=""></div><div><strong>Volley Coach</strong><span>PROFESSIONAL WORKSPACE</span></div><button type="button" class="vc17-side-close" aria-label="Cerrar menú" data-vc17-close>×</button></div>
+ wrapper.innerHTML=`<div class="vc17-brand"><div class="vc17-brand-mark" aria-hidden="true"><img src="./vc-logo-mark.png?v=17.0.2" alt=""></div><div><strong>Volley Coach</strong><span>ESPACIO DEL ENTRENADOR</span></div><button type="button" class="vc17-side-close" aria-label="Cerrar menú" data-vc17-close>×</button></div>
  <nav class="vc17-primary-nav" aria-label="Áreas de la aplicación">${GROUPS.filter(g=>!g.auxiliary).map(g=>`<div class="vc17-nav-group" data-vc17-group="${g.id}">
   <button type="button" class="vc17-nav-main" data-vc17-main="${g.id}" aria-current="false"><span class="vc17-nav-icon" aria-hidden="true">${navIcon(g.id)}</span><span>${g.label}</span></button></div>`).join('')}</nav>`;
  aside.replaceChildren(wrapper);
@@ -123,6 +123,8 @@ function makeTopbar(doc){
  <button type="button" id="vc1741-devices-button" class="vc1741-devices-button vc-ds-button" aria-label="Presencia de dispositivos sin confirmar" title="Ver dispositivos conectados"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="15" height="11" rx="1.5"/><path d="M6 20h7M9.5 15v5"/><rect x="18" y="9" width="4" height="10" rx="1"/></svg><b id="vc1741-devices-number">—</b><span>dispositivos</span></button>
  <button type="button" id="vc17-search-open" class="vc17-search-button vc-ds-button" aria-label="Buscar una sección" title="Buscar una sección (Ctrl+K)">⌕ <span>Buscar</span> <kbd>Ctrl K</kbd></button>`;
  if(original)original.style.display='none';bar.appendChild(cloud);
+ // Quick actions live in the top bar, where they do not cover any screen.
+ const quick=doc.getElementById('global-quick-actions');if(quick)cloud.appendChild(quick);
  const left=bar.querySelector('.v11-topbar-left');if(left){const button=left.querySelector('.v11-menu-toggle');if(button){button.textContent='☰';button.setAttribute('aria-label','Abrir navegación');button.setAttribute('aria-expanded','false')}}
 }
 function makeContext(doc){
@@ -134,7 +136,7 @@ function makeContext(doc){
 function makeDashboard(doc){
  const dashboard=doc.getElementById('dashboard');if(!dashboard)return;
  const home=doc.createElement('div');home.id='vc17-dashboard';
- home.innerHTML=`<div class="vc17-hero"><div class="vc17-hero-copy"><span>VOLLEY COACH · V19.3.19.2</span><h2>Tu centro de trabajo</h2><p>Prepara entrenamientos, continúa un partido o revisa tus datos desde un mismo lugar.</p><div class="vc17-hero-actions"><button type="button" data-vc17-link="entrenamiento" class="vc17-primary">Continuar sesión</button><button type="button" data-vc17-link="scout-dashboard" class="vc17-secondary">Abrir partidos</button></div></div><div class="vc17-hero-art" aria-hidden="true"><img src="./vc-logo-icon.png?v=17.0.2" alt=""><small>COACHING · SCOUTING · ANALYSIS</small></div></div>
+ home.innerHTML=`<div class="vc17-hero"><div class="vc17-hero-copy"><span>VOLLEY COACH</span><h2>Tu centro de trabajo</h2><p>Prepara entrenamientos, continúa un partido o revisa tus datos desde un mismo lugar.</p><div class="vc17-hero-actions"><button type="button" data-vc17-link="entrenamiento" class="vc17-primary">Continuar sesión</button><button type="button" data-vc17-link="scout-dashboard" class="vc17-secondary">Abrir partidos</button></div></div><div class="vc17-hero-art" aria-hidden="true"><img src="./vc-logo-icon.png?v=17.0.2" alt=""><small>ENTRENAR · SCOUTING · ANÁLISIS</small></div></div>
  <div class="vc17-section-header"><div><span>ÁREAS DE TRABAJO</span><h3>¿Qué necesitas hacer?</h3></div></div>
  <div class="vc17-workspaces">${GROUPS.filter(g=>!['home','management'].includes(g.id)&&!g.auxiliary).map(g=>`<button type="button" class="vc17-workspace-card" data-vc17-link="${g.defaultView}"><span class="vc17-work-icon">${navIcon(g.id)}</span><strong>${g.label}</strong><small>${({training:'Planifica y dirige tus sesiones',matches:'Calendario y preparación',studio:'Scouting y banquillo',analysis:'Estadísticas, táctica e informes',video:'Reproductor, Delay y clips',team:'Plantilla y desarrollo',settings:'Nube, copias y ajustes'})[g.id]}</small><span class="vc17-work-arrow" aria-hidden="true">↗</span></button>`).join('')}</div>
  <div class="vc17-section-header vc17-space"><div><span>ESTADO DEL EQUIPO</span><h3>Actividad y accesos rápidos</h3></div><button type="button" class="vc17-text-button" id="vc17-refresh">Actualizar</button></div>

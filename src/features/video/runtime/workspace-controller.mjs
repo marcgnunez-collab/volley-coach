@@ -21,7 +21,7 @@ export function createVideoWorkspaceController({root,studio,menu,clipsHead,stats
    else{b.removeAttribute('aria-current');b.setAttribute('aria-pressed','false')}
   }
   const desc={
-   camara:['LIVE Y DELAY CONECTADOS','Cámara + Delay','La misma captura alimenta la vista en directo, el búfer de Delay y la grabación local.'],
+   camara:['','Cámara + Delay',''],
    revision:['REVISIÓN TÁCTICA','Revisión de vídeo','Abre una grabación y consulta las jugadas o los ejercicios asociados a su tiempo.'],
    clips:['CLIPS STUDIO','Edición y comparación','Guarda referencias IN/OUT y crea listas de jugadas sin tocar el vídeo original.'],
    biblioteca:['VIDEOTECA','Grabaciones locales','Recupera vídeos de partidos y entrenamientos en este dispositivo.']

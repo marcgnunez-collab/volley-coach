@@ -59,7 +59,7 @@ function csv(){if(!lastRallies.length)return alert('No hay rallies para exportar
 function ensure(){const root=$('v151-season-root');if(!root)return;const nav=root.querySelector('.v151-tabs');if(nav&&!nav.querySelector('[data-tab="opponentPro"]')){const b=document.createElement('button');b.type='button';b.dataset.tab='opponentPro';b.innerHTML='<span>◎</span> Rival Pro';b.addEventListener('click',()=>window.v151Tab?.('opponentPro'));nav.appendChild(b)}
  if($('v157-opponent'))return;
  const section=document.createElement('section');section.id='v157-opponent';section.className='v151-panel';section.dataset.tab='opponentPro';section.innerHTML=`
- <div class="v157-intro"><span class="v157-eyebrow">VOLLEY COACH · V15.7 · INTELIGENCIA TÁCTICA</span><h3>Análisis avanzado del rival</h3><p>Explora las rotaciones, los K1/K2 y la distribución ofensiva rival a partir de rallies cerrados. Los filtros se pueden combinar y cada cifra indica su muestra.</p></div>
+ <div class="v157-intro"><span class="v157-eyebrow">ANÁLISIS TÁCTICO</span><h3>Análisis avanzado del rival</h3><p>Explora las rotaciones, los K1/K2 y la distribución ofensiva rival a partir de rallies cerrados. Los filtros se pueden combinar y cada cifra indica su muestra.</p></div>
  <div class="v157-filters">
  <label>Rival<select id="v157-rival"><option value="">Todos los rivales</option></select></label>
  <label>Rotación rival<select id="v157-rotation"><option value="">R1–R6</option><option value="1">R1</option><option value="2">R2</option><option value="3">R3</option><option value="4">R4</option><option value="5">R5</option><option value="6">R6</option></select></label>

@@ -66,7 +66,7 @@
    const missing=missingModules(),el=$('vc20321-modules');if(!el)return;
    const message=missing.length?
     'AVISO: Migración controlada no disponible. Comprueba que están publicados los archivos 220, 221, 222 y 223 junto con este index.html. Módulos pendientes: '+missing.join(', '):
-    'Migración controlada V20.3.2 instalada. Aparece en este mismo panel, debajo del piloto V20.3.1; solo prepara entrenamientos, no altera partidos.';
+    'Migración controlada instalada. Aparece en este mismo panel, debajo del piloto; solo prepara entrenamientos, no altera partidos.';
    if(el.textContent!==message)el.textContent=message;
    const kind=missing.length?'warning':'ok';if(el.dataset.kind!==kind)el.dataset.kind=kind;
   }
@@ -116,7 +116,7 @@
    const base=$('vc16040-sync-modal')?.querySelector('.vc16040-card');if(!base)return false;
    if($('vc20321-panel')){showInstallStatus();return true}
    const section=doc.createElement('section');section.id='vc20321-panel';section.innerHTML=`
-    <strong>V20.3.2.1 · Partido y resultados: diagnóstico de sincronización</strong>
+    <strong>Partido y resultados: diagnóstico de sincronización</strong>
     <p>Compara cada partido y su marcador contra la nube. Solo lectura; nunca reemplaza versiones.</p>
     <div id="vc20321-modules" role="status"></div>
     <button id="vc20321-verify" type="button">Comparar partidos y resultados</button>

@@ -39,8 +39,7 @@
   return `<nav id="vc2023-menubar" class="vc2023-menubar" aria-label="Grupos de trabajo de Scouting Studio">
    <span class="vc2023-brand">VC <small>SCOUTING STUDIO</small></span>
    <div class="vc2023-menulist" role="menubar">${MENUS.map((m,i)=>`<div class="vc2023-menu"><button type="button" id="vc2023-menu-${i}" role="menuitem" aria-haspopup="menu" aria-expanded="false" data-vc2023-menu="${i}">${m.name}<span aria-hidden="true">⌄</span></button><div class="vc2023-dropdown" role="menu" aria-labelledby="vc2023-menu-${i}" hidden>${m.items.map(([id,label])=>`<button type="button" role="menuitem" data-vc2023-action="${id}">${escapeHtml(label)}</button>`).join('')}</div></div>`).join('')}</div>
-   <button type="button" class="vc2023-return" data-vc2023-action="home" title="Restaurar vídeo, código y pista">◩ Principal</button>
-   <span class="vc2023-readonly">V${VERSION}</span></nav>
+   <button type="button" class="vc2023-return" data-vc2023-action="home" title="Restaurar vídeo, código y pista">◩ Principal</button></nav>
    <div id="vc2023-status" class="vc2023-status" role="status" aria-live="polite" hidden></div>
    <div id="vc2023-windows" aria-label="Ventanas auxiliares del scouting"></div>`;
  }
@@ -183,7 +182,7 @@
  function setupCourt(rows,side){return `<section class="vc216-court-card"><h3>${side==='ours'?'Nuestro equipo':'Equipo rival'}</h3><div class="vc216-net">RED</div><div class="vc216-court">${rows.map(r=>`<div><small>${r.pos.toUpperCase()}</small><b>${escapeHtml(r.number?'#'+r.number:'—')}</b><span>${escapeHtml(r.name||'Sin asignar')}</span><small>${escapeHtml(r.role||'Rol sin confirmar')}</small></div>`).join('')}</div></section>`;}
  function setupMarkup(s){const button=(id,label,disabled=false)=>`<button type="button" data-vc216-action="${id}"${disabled?' disabled':''}>${label}</button>`;
   if(!s.id)return `<header><h2>Preparación del partido</h2>${button('close','Cerrar')}</header><p>Crea o abre un scouting para configurar el encuentro.</p><div class="vc216-actions">${button('new','Nuevo scouting')}${button('open','Abrir scouting')}</div>`;
-  return `<header><div><small>MATCH SETUP PROFESSIONAL</small><h2>${escapeHtml(s.opponent||'Partido activo')}</h2><p>${escapeHtml([s.date,s.competition,'Saque: '+s.serving].filter(Boolean).join(' · '))}</p></div>${button('close','Cerrar')}</header>
+  return `<header><div><small>PREPARAR EL PARTIDO</small><h2>${escapeHtml(s.opponent||'Partido activo')}</h2><p>${escapeHtml([s.date,s.competition,'Saque: '+s.serving].filter(Boolean).join(' · '))}</p></div>${button('close','Cerrar')}</header>
   ${s.hasRallies?'<p class="vc216-warning">Partido iniciado. Los cambios se realizan mediante los editores originales; no se reinicia el marcador ni la alineación.</p>':''}
   <div class="vc216-courts">${setupCourt(s.ownRows,'ours')}${setupCourt(s.rivalRows,'opponent')}</div>
   <div class="vc216-actions">${button('lineup','Alineaciones y líberos',s.finished)}${button('rival','Plantilla rival')}${button('rotation','Rotaciones',s.finished)}</div>

@@ -72,7 +72,7 @@
    const base=$('vc16040-sync-modal')?.querySelector('.vc16040-card');if(!base)return null;
    let panel=$('vc200-sync-reliability');if(panel)return panel;
    panel=el('section','vc200-sync-reliability');panel.id='vc200-sync-reliability';panel.setAttribute('aria-label','Estado avanzado de sincronización');
-   panel.innerHTML=`<div class="vc200-head"><div><small>V20.1 · SYNC ENGINE 2.0</small><h3>Fiabilidad y cambios pendientes</h3></div><strong id="vc200-sync-label" aria-live="polite">Comprobando</strong></div>
+   panel.innerHTML=`<div class="vc200-head"><div><small>SINCRONIZACIÓN</small><h3>Fiabilidad y cambios pendientes</h3></div><strong id="vc200-sync-label" aria-live="polite">Comprobando</strong></div>
    <p id="vc200-sync-message" class="vc200-explanation"></p>
    <div class="vc200-sync-grid"><div><span>Guardado en nube</span><b id="vc200-last-write">—</b></div><div><span>Última consulta</span><b id="vc200-last-read">—</b></div><div><span>Tiempo de reintento</span><b id="vc200-retry">—</b></div><div><span>Conflictos CAS</span><b id="vc200-conflicts">—</b></div><div><span>Realtime</span><b id="vc200-realtime">—</b></div><div><span>Cambios locales pendientes</span><b id="vc200-pending">—</b></div></div>
    <div class="vc200-actions"><button type="button" id="vc200-retry-now">Comprobar y sincronizar</button><button type="button" id="vc200-backup">Crear copia protegida</button><button type="button" id="vc200-export-diagnostic">Descargar diagnóstico</button></div>

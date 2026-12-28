@@ -19,7 +19,7 @@
  command.setAttribute('aria-label','Video Studio Pro · controles unificados');
  command.innerHTML=`
   <div class="vc1642-header">
-   <div class="vc1642-heading"><span>VOLLEY COACH · VIDEO STUDIO PRO 3.0</span><strong>Captura, revisión y clips</strong><small>Un único reproductor y el mismo scouting, sin copias paralelas</small></div>
+   <div class="vc1642-heading"><span>VOLLEY COACH · VIDEO STUDIO</span><strong>Captura, revisión y clips</strong><small>Un único reproductor y el mismo scouting, sin copias paralelas</small></div>
    <div class="vc1642-indicators" role="status" aria-live="polite"><span id="vc1642-source-state">Fuente: —</span><span id="vc1642-sync-state">Sincronización: —</span><span id="vc1642-clip-state">Clips: —</span></div>
   </div>
   <nav class="vc1642-modes" aria-label="Espacios de vídeo">

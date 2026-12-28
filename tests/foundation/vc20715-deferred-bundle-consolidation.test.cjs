@@ -54,10 +54,10 @@ test('all 11 deferred scripts preserve approved bytes and relative order',()=>{
    last=start;
    const code=original(bundled,name);
    if(name==='162-vc1830-video-workspaces.js'){
-    assert.equal(sha(code),'8df658129454cfde4b0665a263bc0aa66ccdd22fbf40b837d82f5727d60f1715','approved V21.20.5 presentation controller SHA-256');
-    assert.equal(sha(require('../../test-audit/fixtures/dv229-historical.cjs').videoPresentation(code)),hash,'original canonical-compatibility SHA-256: '+name);
+    assert.equal(sha(require('../../test-audit/fixtures/vc21530-cleanup.cjs').restoreCleanup(name,code)),'8df658129454cfde4b0665a263bc0aa66ccdd22fbf40b837d82f5727d60f1715','approved V21.20.5 presentation controller SHA-256');
+    assert.equal(sha(require('../../test-audit/fixtures/dv229-historical.cjs').videoPresentation(require('../../test-audit/fixtures/vc21530-cleanup.cjs').restoreCleanup(name,code))),hash,'original canonical-compatibility SHA-256: '+name);
    }else if(name==='160-vc1810-video-studio-layout.js'){
-    assert.equal(sha(code),'baebfb6652dc3f622204ec3256f2a0fcb3b30cdb30ba7f70b20ad20b03957003','approved V21.21.1 timeline capture recovery SHA-256');
+    assert.equal(sha(require('../../test-audit/fixtures/vc21530-cleanup.cjs').restoreCleanup(name,code)),'baebfb6652dc3f622204ec3256f2a0fcb3b30cdb30ba7f70b20ad20b03957003','approved V21.21.1 timeline capture recovery SHA-256');
     assert.equal(sha(require('../../test-audit/fixtures/dv229-historical.cjs').workspace(name,code)),hash,'original canonical-compatibility SHA-256: '+name);
    }else assert.equal(sha(require('../../test-audit/fixtures/vc21530-cleanup.cjs').restoreCleanup(name,code)),hash,'approved canonical-compatibility SHA-256: '+name);
    if(name!==target)assert.equal(sha(read(name)),hash,'canonical component checksum: '+name);

@@ -33,7 +33,7 @@
    const state={context:selectContext(root.VC17_VIDEO_UNIFIED?.getKind?.()),tab:'directo',updates:0,lastError:''};
    const html=`
     <div class="vc181-titlebar">
-      <div class="vc181-identity"><span class="vc181-logo" aria-hidden="true">VC</span><div><span class="vc181-eyebrow">VOLLEY COACH · VIDEO STUDIO PRO</span><h2 id="vc181-title">Vídeo de partido</h2><p id="vc181-subtitle">Grabación, directo y revisión en un mismo espacio</p></div></div>
+      <div class="vc181-identity"><h2 id="vc181-title">Vídeo de partido</h2></div>
       <div class="vc181-status"><span id="vc181-source-state" class="vc181-status-chip">FUENTE · Sin conectar</span><span id="vc181-record-state" class="vc181-status-chip">REC · Detenido</span></div>
     </div>
     <div class="vc181-contexts" role="group" aria-label="Contexto de vídeo">
@@ -117,9 +117,7 @@
    function showPanel(){
     studio.dataset.vc181Context=state.context;
     const name=state.context==='partido'?'Vídeo de partido':state.context==='entrenamiento'?'Vídeo de entrenamiento':'Análisis de vídeo';
-    const description=state.context==='partido'?'Grabación, directo y scouting simultáneo':state.context==='entrenamiento'?'Delay, grabación y revisión técnica':'Revisión de rallies, acciones y clips';
     if($('vc181-title')?.textContent!==name)$('vc181-title').textContent=name;
-    if($('vc181-subtitle')?.textContent!==description)$('vc181-subtitle').textContent=description;
     for(const el of chrome.querySelectorAll('[data-vc181-context]'))el.setAttribute('aria-pressed',String(el.dataset.vc181Context===state.context));
     for(const el of chrome.querySelectorAll('[data-vc181-tab]'))el.setAttribute('aria-pressed',String(el.dataset.vc181Tab===state.tab));
     for(const panel of side.querySelectorAll('[data-vc181-panel]'))panel.hidden=panel.dataset.vc181Panel!==state.context;

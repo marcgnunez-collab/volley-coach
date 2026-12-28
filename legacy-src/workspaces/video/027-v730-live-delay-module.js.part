@@ -950,7 +950,7 @@ window.liveDelaySetEngine=function(mode){
   state.engine=engine;savePrefs();updateUi();updateProMetrics();
   setStatus(engine==='pro'
     ?'<b>Engine Pro seleccionado.</b> Control suave del retraso, monitorización de cortes y recuperación supervisada.'
-    :'<b>Motor clásico seleccionado.</b> Conserva el comportamiento de reproducción de la V16.0.2.9.','good');
+    :'<b>Motor clásico seleccionado.</b> Conserva el comportamiento de reproducción anterior.','good');
 };
 window.liveDelayCopyDiagnostics=async function(){
   // Deliberately exclude pairing URLs, session identifiers and camera device IDs.

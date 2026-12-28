@@ -23,7 +23,7 @@ const timeFmt=t=>{if(!Number.isFinite(Number(t)))return '—';t=Math.max(0,Numbe
 function actionRow(row){return row?.type==='action'&&row.a}
 const panel=document.createElement('section');panel.id='vc1610-smart-panel';panel.setAttribute('aria-label','Smart Video · Accesos a jugadas');
 panel.innerHTML=`
- <div class="vc1610-head"><div><span class="vc1610-kicker">SMART VIDEO · V16.1.0</span><h3>Jugada directa</h3><p>Busca una acción y abre su tramo en el reproductor actual.</p></div><span class="vc1610-count" id="vc1610-count">—</span></div>
+ <div class="vc1610-head"><div><span class="vc1610-kicker">VÍDEO</span><h3>Jugada directa</h3><p>Busca una acción y abre su tramo en el reproductor actual.</p></div><span class="vc1610-count" id="vc1610-count">—</span></div>
  <div class="vc1610-shortcuts">
   <button type="button" data-vc1610="rally">▶ Último rally</button>
   <button type="button" data-vc1610="action">▶ Última acción</button>

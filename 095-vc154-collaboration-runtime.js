@@ -29,7 +29,7 @@ function ensureUI(){
     if(host){const b=document.createElement('button');b.id='vc154-presence-button';b.type='button';b.onclick=()=>window.v154OpenCollaboration();b.innerHTML='<span id="vc154-presence-dot"></span><span id="vc154-presence-count">Equipo conectado</span>';host.appendChild(b)}
   }
   if(!$('vc154-collab-modal')){
-    const modal=document.createElement('div');modal.id='vc154-collab-modal';modal.innerHTML='<div id="vc154-collab-card"><header><h3>Colaboración · V15.4</h3><button type="button" id="vc154-collab-close">Cerrar</button></header><p>Dispositivos conectados a la misma cuenta de Supabase. Presencia en tiempo real; no sustituye usuarios y permisos independientes.</p><div id="vc154-collab-info"></div><h4>En línea</h4><ul id="vc154-peers"></ul><h4>Historial reciente de actividad</h4><ul id="vc154-activity"></ul></div>';
+    const modal=document.createElement('div');modal.id='vc154-collab-modal';modal.innerHTML='<div id="vc154-collab-card"><header><h3>Colaboración</h3><button type="button" id="vc154-collab-close">Cerrar</button></header><p>Dispositivos conectados a la misma cuenta de Supabase. Presencia en tiempo real; no sustituye usuarios y permisos independientes.</p><div id="vc154-collab-info"></div><h4>En línea</h4><ul id="vc154-peers"></ul><h4>Historial reciente de actividad</h4><ul id="vc154-activity"></ul></div>';
     modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.remove('open')});document.body.appendChild(modal);$('vc154-collab-close').onclick=()=>modal.classList.remove('open');
   }
 }

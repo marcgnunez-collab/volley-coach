@@ -154,7 +154,7 @@
  `;document.head.appendChild(style);
   rail=document.createElement('div');rail.className='vc1655-sidebar';
   dock=document.createElement('section');dock.className='vc1655-dock';dock.id='vc1655-video-dock';dock.setAttribute('aria-label','Reproductor táctico integrado');dock.hidden=true;
-  dock.innerHTML=`<div class="vc1655-head"><div><small>TACTICAL VIDEO · V16.5.5</small><strong>Vídeo del Laboratorio</strong></div><span class="vc1655-chip">Reproductor original</span></div>
+  dock.innerHTML=`<div class="vc1655-head"><div><small>VÍDEO TÁCTICO</small><strong>Vídeo del Laboratorio</strong></div><span class="vc1655-chip">Reproductor original</span></div>
  <div class="vc1655-statusline"><span id="vc1655-linked">Sin partido vinculado</span><span id="vc1655-loaded">Vídeo no cargado</span></div><div id="vc1655-frame-slot"></div>
  <div class="vc1655-toolbar"><button id="vc1655-prev" type="button" title="Jugada anterior">← Anterior</button><button id="vc1655-play" class="vc1655-main" type="button">▶ Jugada</button><button id="vc1655-next" type="button" title="Siguiente jugada">Siguiente →</button><button id="vc1655-back8" type="button">−8 s</button><button id="vc1655-forward5" type="button">+5 s</button></div>
  <div class="vc1655-actions"><button type="button" id="vc1655-bind">Vincular scouting</button><button type="button" id="vc1655-open-studio">Abrir Video Studio</button><button type="button" id="vc1655-playlist">▶ Playlist filtrada</button><button type="button" id="vc1655-save">＋ Guardar clips filtrados</button></div>

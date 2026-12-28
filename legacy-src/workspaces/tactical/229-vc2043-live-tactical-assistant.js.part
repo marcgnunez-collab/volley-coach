@@ -89,7 +89,7 @@
   if(!anchor){if(mountAttempts++<10)root?.setTimeout?.(mount,900);return false;}
   if(doc.getElementById('vc2043-assistant'))return true;
   const panel=doc.createElement('details');panel.id='vc2043-assistant';panel.className='vc2043-assistant';panel.open=true;
-  panel.innerHTML='<summary><span><b>LIVE TACTICAL ASSISTANT</b><small>Solo scouting real · V20.4.3</small></span><em data-vc2043-count>Analizando rallies…</em></summary><div id="vc2043-output" aria-live="polite"></div>';
+  panel.innerHTML='<summary><span><b>ASISTENTE TÁCTICO</b><small>Solo scouting real</small></span><em data-vc2043-count>Analizando rallies…</em></summary><div id="vc2043-output" aria-live="polite"></div>';
   anchor.insertAdjacentElement('afterend',panel);
   panel.addEventListener('click',event=>{if(!event.target?.closest?.('[data-vc2043-review]'))return;
    if(typeof root?.VC_MATCH_WORKSPACE_2020?.navigate==='function')root.VC_MATCH_WORKSPACE_2020.navigate('revisar');

@@ -1,7 +1,7 @@
 <section id="scout-matchup" class="view">
   <div class="scout-v670-shell">
     <div class="scout-v670-hero">
-      <div><span class="pro-kicker">ROTATION MATCH-UP CENTER</span><h2>Match-up de rotaciones</h2><p>Compara nuestra R1–R6 contra la R1–R6 rival. Detecta cruces favorables, rotaciones críticas y patrones de ataque a partir de los rallies realmente scoutados.</p></div>
+      <div><span class="pro-kicker">ROTACIONES</span><h2>Match-up de rotaciones</h2><p>Compara nuestra R1–R6 contra la R1–R6 rival. Detecta cruces favorables, rotaciones críticas y patrones de ataque a partir de los rallies realmente scoutados.</p></div>
       <div class="scout-v670-actions"><button class="ghost" onclick="showView('scout-plan',botonVista('scout-plan'))">Plan de partido</button><button class="ghost" onclick="scoutV670ExportCSV()">CSV matriz</button><button class="primary dashboard-main-btn" onclick="scoutV670Render()">Actualizar análisis</button></div>
     </div>
     <div class="scout-v670-toolbar">
@@ -25,7 +25,7 @@
 
 <div id="scout-v670-drill-modal" class="pro-modal" onclick="if(event.target===this)scoutV670CloseDrill()">
   <div class="pro-modal-card scout-v670-modal-card">
-    <div class="pro-modal-head"><div><span class="pro-kicker">ROTATION MATCH-UP</span><h2 id="scout-v670-drill-title">R1 vs R1</h2><p id="scout-v670-drill-subtitle">Detalle de rallies y patrones</p></div><button class="modal-close" onclick="scoutV670CloseDrill()">×</button></div>
+    <div class="pro-modal-head"><div><span class="pro-kicker">CRUCE DE ROTACIONES</span><h2 id="scout-v670-drill-title">R1 vs R1</h2><p id="scout-v670-drill-subtitle">Detalle de rallies y patrones</p></div><button class="modal-close" onclick="scoutV670CloseDrill()">×</button></div>
     <div id="scout-v670-drill-kpis" class="scout-v670-drill-kpis"></div>
     <div id="scout-v670-drill-body"></div>
   </div>
@@ -37,7 +37,7 @@
 <div id="scout-v6100-court-modal" class="pro-modal" onclick="if(event.target===this)scoutV6100CloseCourt()">
   <div class="pro-modal-card scout-v6100-court-card v880-court-card">
     <div class="pro-modal-head">
-      <div><span class="pro-kicker">DATAVOLLEY COURT · V8.8</span><h2>Pista interactiva 1–9</h2><p id="scout-v880-court-help">Selecciona origen y destino con zonas de pista. Puedes trabajar por zona, subzona A–D o coordenada exacta.</p></div>
+      <div><span class="pro-kicker">PISTA</span><h2>Pista interactiva 1–9</h2><p id="scout-v880-court-help">Selecciona origen y destino con zonas de pista. Puedes trabajar por zona, subzona A–D o coordenada exacta.</p></div>
       <button class="modal-close" onclick="scoutV6100CloseCourt()">×</button>
     </div>
     <div class="scout-v6100-court-form v880-court-form">
@@ -80,7 +80,7 @@
 
 <div id="scout-v6100-post-modal" class="pro-modal" onclick="if(event.target===this)scoutV6100ClosePostMatch()">
   <div class="pro-modal-card scout-v6100-post-card">
-    <div class="pro-modal-head"><div><span class="pro-kicker">POST-MATCH REPORT</span><h2 id="scout-v6100-post-title">Partido completado</h2><p id="scout-v6100-post-subtitle">Resumen automático del registro.</p></div><button class="modal-close" onclick="scoutV6100ClosePostMatch()">×</button></div>
+    <div class="pro-modal-head"><div><span class="pro-kicker">INFORME DEL PARTIDO</span><h2 id="scout-v6100-post-title">Partido completado</h2><p id="scout-v6100-post-subtitle">Resumen automático del registro.</p></div><button class="modal-close" onclick="scoutV6100ClosePostMatch()">×</button></div>
     <div id="scout-v6100-post-kpis" class="scout-v6100-post-kpis"></div><div id="scout-v6100-post-body" class="scout-v6100-post-grid"></div>
     <div class="player-form-actions"><button class="ghost" onclick="scoutV690OpenReview()">Revisar scout</button><button class="ghost" onclick="return scoutV752ExportOfficialPDF()">PDF hoja oficial</button><button class="primary" onclick="scoutV6100ClosePostMatch()">Cerrar</button></div>
   </div>
@@ -88,7 +88,7 @@
 
 <div id="scout-v690-workflow-modal" class="pro-modal" onclick="if(event.target===this)scoutV690CloseWorkflow()">
   <div class="pro-modal-card scout-v690-modal-card">
-    <div class="pro-modal-head"><div><span class="pro-kicker">SCOUTING WORKFLOW PRO</span><h2>Configuración de trabajo</h2><p>Atajos, códigos personalizados y flujo de entrada rápida.</p></div><button class="modal-close" onclick="scoutV690CloseWorkflow()">×</button></div>
+    <div class="pro-modal-head"><div><span class="pro-kicker">PASOS DEL SCOUTING</span><h2>Configuración de trabajo</h2><p>Atajos, códigos personalizados y flujo de entrada rápida.</p></div><button class="modal-close" onclick="scoutV690CloseWorkflow()">×</button></div>
     <div class="scout-v690-settings-grid">
       <section class="scout-v690-settings-card"><h3>Atajos de partido</h3><div class="scout-v690-shortcuts">
         <label><span>Punto nuestro</span><select id="scout-v690-key-ours"><option value="ALT_UP">Alt + ↑</option><option value="CTRL_UP">Ctrl + ↑</option></select></label>
@@ -122,7 +122,7 @@ BLOQUEO=6B#"></textarea></label><div class="scout-v690-help">Los favoritos se re
 <div id="scout-v892-recovery-modal" class="pro-modal" onclick="if(event.target===this)scoutV892CloseRecoveryCenter()">
   <div class="pro-modal-card scout-v892-card">
     <div class="pro-modal-head">
-      <div><span class="pro-kicker">V8.9.2 · RECUPERACIÓN AVANZADA</span><h2>Centro de recuperación de scoutings</h2><p>Busca copias en todas las fuentes locales sin sobrescribirlas.</p></div>
+      <div><span class="pro-kicker">RECUPERACIÓN AVANZADA</span><h2>Centro de recuperación de scoutings</h2><p>Busca copias en todas las fuentes locales sin sobrescribirlas.</p></div>
       <button class="modal-close" onclick="scoutV892CloseRecoveryCenter()">×</button>
     </div>
     <div class="scout-v892-toolbar">
@@ -135,12 +135,12 @@ BLOQUEO=6B#"></textarea></label><div class="scout-v690-help">Los favoritos se re
     <div id="scout-v892-status" class="scout-v892-status">Preparando inventario…</div>
     <div id="scout-v892-sources" class="scout-v892-sources"></div>
     <div id="scout-v892-list" class="scout-v892-list"></div>
-    <div class="scout-v892-note"><b>No borres los datos del sitio.</b> Si el scouting no aparece aquí, este navegador ya no conserva una copia local recuperable. Entonces hará falta un JSON anterior, backup V7.9, nube con versión anterior u otro dispositivo.</div>
+    <div class="scout-v892-note"><b>No borres los datos del sitio.</b> Si el scouting no aparece aquí, este navegador ya no conserva una copia local recuperable. Entonces hará falta un JSON anterior, una copia exportada, nube con versión anterior u otro dispositivo.</div>
   </div>
 </div>
 <div id="scout-v680-recovery-modal" class="pro-modal" onclick="if(event.target===this)scoutV680CloseRecovery()">
   <div class="pro-modal-card scout-v680-modal-card">
-    <div class="pro-modal-head"><div><span class="pro-kicker">MATCH RELIABILITY · V6.8</span><h2>Centro de recuperación</h2><p>Estado local, integridad y copias independientes del scouting activo.</p></div><button class="modal-close" onclick="scoutV680CloseRecovery()">×</button></div>
+    <div class="pro-modal-head"><div><span class="pro-kicker">FIABILIDAD</span><h2>Centro de recuperación</h2><p>Estado local, integridad y copias independientes del scouting activo.</p></div><button class="modal-close" onclick="scoutV680CloseRecovery()">×</button></div>
     <div id="scout-v680-recovery-status" class="scout-v680-status-grid"></div>
     <div id="scout-v680-recovery-snapshots" class="scout-v680-recovery-grid"></div>
     <div style="margin-top:13px"><div class="scout-panel-head"><div><span class="pro-kicker">VALIDACIÓN</span><h3>Integridad del partido</h3></div></div><div id="scout-v680-issues" class="scout-v680-issues"></div></div>

@@ -66,7 +66,7 @@ export function reportDeviceValidation({cloud={},device={},journal={},now=Date.n
 export function parseDeviceValidation(input:unknown):MultiDeviceReport{
  const raw=asRecord(typeof input==='string'?JSON.parse(input):input);
  if(!raw||raw.schema!==MULTI_DEVICE_SCHEMA||raw.version!==MULTI_DEVICE_VERSION)
-  throw Error('Informe incompatible: deben ser diagnósticos V20.1.2.');
+  throw Error('Informe incompatible: deben ser diagnósticos de esta aplicación.');
  if(!Number.isFinite(Date.parse(String(raw.createdAt))))throw Error('Informe sin fecha válida.');
  for(const key of ['connected','dirty','blocked','realtimeSubscribed'])
   if(typeof raw[key]!=='boolean')throw Error('Campo inválido: '+key);
