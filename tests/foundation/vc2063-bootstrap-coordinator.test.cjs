@@ -143,11 +143,9 @@ test('all effective legacy installers and panel mounts remain inside one ordered
  assert.ok(installers.length>=40,`installed ${installers.length}`);
  assert.equal(new Set(installers).size,installers.length,'No duplicated installers');
  assert.equal(new Set(mounts).size,mounts.length,'No duplicated mounts');
- assert.equal(mounts.length,19);
+ assert.equal(mounts.length,4);
  assert.deepEqual(installers.slice(0,3),['installStabilityDiagnostics(window)','installMatchReportLoader(window)','installTrainingPlanningBridge(window)']);
  assert.equal(installers.at(-1),'installAnalysisExportBridge(window)');
- assert.equal(mounts[0],'mountObservablePanel(window)');
- assert.equal(mounts.at(-1),'mountRuntimeHealthPanel(window)');
  assert.ok(section.includes('installNativeRallyPlan(window)'));
  assert.ok(section.includes('installSharedMatchContext(window)'));
  assert.ok(section.includes('installSharedRallyTimeline(window)'));
@@ -165,7 +163,6 @@ test('V20.6.3 version, cache, Vite bundle and automation remain wired',()=>{
  const pkg=JSON.parse(read('package.json')),html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..'));
  assert.equal(pkg.version,require('../../scripts/retained-legacy-assets.json').updatedIn);
  assert.ok(require('../../scripts/foundation-suites.json').includes('vc2063-bootstrap-coordinator.test.cjs'));
- assert.ok(html.includes('V20.6.3 · ARRANQUE ÚNICO'));
  assert.ok(html.includes('vc2055-domain-core.mjs?v=20.7.0'));
  assert.ok(read('service-worker.js').includes('single-bootstrap-20.6.3'));
  assert.ok(read('src/vc2055-entry.ts').includes('installBootstrapCoordinator(window'));

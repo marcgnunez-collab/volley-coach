@@ -1,109 +1,28 @@
 /* V20.5.5 · Domain checks, only in Gestión. */
 #v11-management .vc2055-domain{margin:12px 0 18px;padding:15px;background:#f5faff;color:#153755;border:1px solid #a7c5e2;border-radius:8px;font:500 12px/1.5 system-ui}
-#v11-management .vc2055-heading{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
-#v11-management .vc2055-heading small{color:#226ba7;font-size:10px;letter-spacing:.06em;font-weight:800}
-#v11-management .vc2055-heading h3{font-size:17px;margin:2px 0 5px}
-#v11-management .vc2055-heading>span{white-space:nowrap;background:#e7f4ed;color:#22583e;border-radius:20px;padding:4px 8px;font-size:10px;font-weight:800}
 #v11-management .vc2055-domain p{margin:7px 0}
 #v11-management .vc2055-status{font-weight:750;color:#236ca4}
 #v11-management .vc2055-domain[data-state=available] .vc2055-status{color:#23714c}
-#v11-management .vc2055-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:10px 0}
-#v11-management .vc2055-metrics>div{display:flex;flex-direction:column;gap:4px;padding:9px;background:#fff;border:1px solid #d4e2ee;border-radius:5px}
-#v11-management .vc2055-metrics small{color:#596f84;font-size:10px}
-#v11-management .vc2055-metrics strong{font:750 16px/1.25 ui-monospace,Consolas,monospace;color:#174e7c;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-#v11-management .vc2055-refresh{border:1px solid #165b9d;background:#1667b5;color:white;border-radius:5px;padding:8px 12px;cursor:pointer;font-weight:750}
-#v11-management .vc2055-note{color:#647b90;font-size:11px}
-@media(max-width:850px){#v11-management .vc2055-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#v11-management .vc2055-heading>span{display:none}}
+@media(max-width:850px){}
 
 /* V20.5.6 · Passive code comparison panel; no scouting controls affected. */
-#v11-management .vc2056-shadow{margin:12px 0 18px;padding:15px;border:1px solid #a5c4e2;border-radius:8px;background:#f4f9ff;color:#193b59;font:500 12px/1.5 system-ui}
-#v11-management .vc2056-heading{display:flex;justify-content:space-between;align-items:start;gap:12px}
-#v11-management .vc2056-heading small{color:#286ba6;font-size:10px;font-weight:800;letter-spacing:.06em}
-#v11-management .vc2056-heading h3{font-size:17px;margin:2px 0 6px}
-#v11-management .vc2056-heading>span{font-size:10px;font-weight:800;color:#1b6848;background:#e6f4ec;border-radius:18px;padding:4px 8px;white-space:nowrap}
-#v11-management .vc2056-shadow p{margin:7px 0 11px}
-#v11-management .vc2056-stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin:10px 0}
-#v11-management .vc2056-stats>div{padding:8px;border:1px solid #d5e4f1;border-radius:5px;background:#fff;display:grid;gap:3px}
-#v11-management .vc2056-stats small{font-size:10px;color:#586f83}
-#v11-management .vc2056-stats strong{font:750 18px/1.2 ui-monospace,Consolas,monospace;color:#19537d;font-variant-numeric:tabular-nums}
-#v11-management .vc2056-shadow[data-state=review] .vc2056-stats>div:nth-child(4) strong{color:#b45309}
-#v11-management .vc2056-actions{display:flex;gap:7px;flex-wrap:wrap}
-#v11-management .vc2056-actions button{border:1px solid #aac7e0;background:white;border-radius:5px;color:#195e9f;font-weight:750;padding:8px 10px;cursor:pointer}
-#v11-management .vc2056-actions button:nth-child(2){border-color:#1e67ab;background:#1768b6;color:white}
-#v11-management .vc2056-actions button:last-child{color:#745969}
-#v11-management .vc2056-shadow h4{font-size:12px;margin:13px 0 7px}
 #v11-management .vc2056-recent{display:grid;gap:5px}
-#v11-management .vc2056-finding{display:flex;gap:9px;align-items:flex-start;background:#fff;border:1px solid #dce8f2;border-radius:4px;padding:7px;font-size:11px}
-#v11-management .vc2056-finding strong{white-space:nowrap;color:#265f8f;font:750 11px/1.5 ui-monospace,Consolas,monospace}
-#v11-management .vc2056-note{font-size:11px;color:#637c91}
-@media(max-width:950px){#v11-management .vc2056-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:560px){#v11-management .vc2056-stats{grid-template-columns:repeat(2,minmax(0,1fr))}#v11-management .vc2056-heading>span{display:none}.vc2056-finding{flex-direction:column;gap:3px}}
+@media(max-width:950px){}
+@media(max-width:560px){}
 
 /* V20.5.7 · Canonical recorded-action audit, executed only on demand in Gestión. */
-#v11-management .vc2057-committed{margin:12px 0 18px;padding:15px;border:1px solid #a7c1df;border-radius:8px;background:#f5f9fe;color:#183953;font:500 12px/1.5 system-ui}
-#v11-management .vc2057-heading{display:flex;gap:12px;justify-content:space-between;align-items:flex-start}
-#v11-management .vc2057-heading small{font-size:10px;font-weight:850;color:#2263a0;letter-spacing:.06em}
-#v11-management .vc2057-heading h3{font-size:17px;margin:2px 0 6px}
-#v11-management .vc2057-heading>span{font-size:10px;font-weight:800;color:#1a6948;background:#e7f4ec;border-radius:16px;padding:4px 8px;white-space:nowrap}
-#v11-management .vc2057-committed p{margin:8px 0 10px}
 #v11-management .vc2057-status{font-size:12px;color:#275f91;font-weight:750}
-#v11-management .vc2057-committed[data-state=review] .vc2057-status{color:#ad4b36}
-#v11-management .vc2057-committed[data-state=partial] .vc2057-status,#v11-management .vc2057-committed[data-state=stale] .vc2057-status{color:#916521}
-#v11-management .vc2057-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:10px 0}
-#v11-management .vc2057-stats>div{padding:8px;min-width:0;display:flex;flex-direction:column;gap:4px;background:#fff;border:1px solid #d3e2ef;border-radius:5px}
-#v11-management .vc2057-stats small{font-size:10px;color:#587186}
-#v11-management .vc2057-stats strong{font:800 18px/1.25 ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums;color:#18517b}
-#v11-management .vc2057-committed[data-state=review] .vc2057-stats>div:nth-child(3) strong,#v11-management .vc2057-committed[data-state=review] .vc2057-stats>div:nth-child(n+8) strong{color:#b04c34}
-#v11-management .vc2057-actions{display:flex;gap:8px;flex-wrap:wrap}
-#v11-management .vc2057-actions button{padding:8px 11px;border:1px solid #2267a5;background:#fff;color:#165a98;border-radius:5px;font-weight:800;cursor:pointer}
-#v11-management .vc2057-actions button:first-child{background:#1868b4;color:#fff}
-#v11-management .vc2057-actions button:disabled{opacity:.45;cursor:not-allowed}
-#v11-management .vc2057-committed h4{font-size:12px;margin:14px 0 8px}
 #v11-management .vc2057-recent{display:grid;gap:5px}
-#v11-management .vc2057-finding{display:flex;gap:9px;padding:7px;background:#fff;border:1px solid #dae7f3;border-radius:4px;font-size:11px}
-#v11-management .vc2057-finding strong{font:800 11px/1.5 ui-monospace,Consolas,monospace;color:#245e8c;white-space:nowrap}
-#v11-management .vc2057-note{font-size:11px;color:#657c90}
-@media(max-width:920px){#v11-management .vc2057-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:560px){#v11-management .vc2057-stats{grid-template-columns:repeat(2,minmax(0,1fr))}#v11-management .vc2057-heading>span{display:none}#v11-management .vc2057-finding{flex-direction:column;gap:3px}}
+@media(max-width:920px){}
+@media(max-width:560px){}
 
 /* V20.5.8 · Native-inspired TypeScript grammar explorer (read-only). */
-#v11-management .vc2058-grammar{margin:12px 0 18px;padding:15px;background:#f4f9fe;color:#193a58;border:1px solid #a7c6e4;border-radius:8px;font:500 12px/1.5 system-ui}
-#v11-management .vc2058-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-#v11-management .vc2058-heading small{color:#2369a6;letter-spacing:.06em;font-size:10px;font-weight:850}
-#v11-management .vc2058-heading h3{font-size:17px;margin:2px 0 6px}
-#v11-management .vc2058-heading>span{white-space:nowrap;color:#21604a;background:#e9f4ed;border-radius:18px;padding:4px 8px;font-size:10px;font-weight:850}
-#v11-management .vc2058-grammar p{margin:8px 0 11px}
-#v11-management .vc2058-entry{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-#v11-management .vc2058-entry label{font-size:11px;font-weight:850}
-#v11-management .vc2058-entry input{flex:1 1 250px;min-width:0;padding:8px 10px;border-radius:5px;border:1px solid #a8c6e0;background:#fff;color:#123b60;font:650 13px/1.4 ui-monospace,Consolas,monospace;letter-spacing:.02em}
-#v11-management .vc2058-entry button{padding:8px 11px;border:1px solid #1f69a8;border-radius:5px;background:#1767b6;color:white;font-weight:800;cursor:pointer}
 #v11-management .vc2058-status{font-weight:750;color:#245f92}
-#v11-management .vc2058-grammar[data-state=unsupported] .vc2058-status{color:#af582c}
-#v11-management .vc2058-grammar[data-state=candidate] .vc2058-status{color:#276747}
-#v11-management .vc2058-result{display:flex;gap:6px;flex-wrap:wrap}
-#v11-management .vc2058-token{display:flex;align-items:baseline;gap:6px;padding:5px 7px;border-radius:4px;border:1px solid #d4e5f3;background:#fff}
-#v11-management .vc2058-token small{font-size:10px;color:#657d90}
-#v11-management .vc2058-token b{font:800 12px/1.3 ui-monospace,Consolas,monospace;color:#155888}
-#v11-management .vc2058-examples{font:600 11px/1.5 ui-monospace,Consolas,monospace;color:#4a6b89}
-#v11-management .vc2058-note{font-size:11px;color:#5f7688}
-@media(max-width:560px){#v11-management .vc2058-heading>span{display:none}#v11-management .vc2058-entry button{width:100%}}
+@media(max-width:560px){}
 
 /* V20.5.9 · Small selector-driven status panel; no heavyweight tables while scouting. */
-#v11-management .vc2059-observable{margin:12px 0 18px;padding:15px;background:#f3f9fd;color:#183b56;border:1px solid #9fbfdb;border-radius:7px;font:500 12px/1.5 system-ui}
-#v11-management .vc2059-heading{display:flex;justify-content:space-between;gap:12px;align-items:start}
-#v11-management .vc2059-heading small{font-size:10px;font-weight:850;color:#2369a6;letter-spacing:.06em}
-#v11-management .vc2059-heading h3{font-size:17px;margin:2px 0 6px}
-#v11-management .vc2059-heading>span{font-size:10px;font-weight:800;white-space:nowrap;color:#1c6447;background:#e4f4ea;border-radius:12px;padding:4px 8px}
-#v11-management .vc2059-observable p{margin:8px 0 10px}
 #v11-management .vc2059-status{color:#236a9f;font-weight:750}
-#v11-management .vc2059-observable[data-state=available] .vc2059-status{color:#217149}
-#v11-management .vc2059-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}
-#v11-management .vc2059-metrics>div{display:flex;flex-direction:column;gap:4px;min-width:0;padding:9px;background:#fff;border:1px solid #d4e4ef;border-radius:5px}
-#v11-management .vc2059-metrics small{font-size:10px;color:#586f83}
-#v11-management .vc2059-metrics strong{font:800 16px/1.25 ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums;color:#184f7b;overflow-wrap:anywhere}
-#v11-management .vc2059-refresh{padding:8px 11px;background:#1767b6;color:#fff;border:1px solid #1b5c94;border-radius:5px;font-weight:800;cursor:pointer}
-#v11-management .vc2059-note{font-size:11px;color:#667e91}
-@media(max-width:660px){#v11-management .vc2059-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#v11-management .vc2059-heading>span{display:none}}
+@media(max-width:660px){}
 
 /* V20.5.10 · Small confirmed/provisional LIVE boxscore within the native scouting panel. */
 #scout-workspace-v900 .vc20510-live-stats{margin:0 0 12px;padding:11px;border:1px solid #aec6dc;background:#f1f7fd;border-radius:7px;color:#163653;font:500 12px/1.4 system-ui}
@@ -146,42 +65,8 @@
 @media(max-width:600px){#scout-workspace-v900 .vc20511-boxscore{padding:10px}#scout-workspace-v900 .vc20511-head{flex-direction:column;gap:6px}#scout-workspace-v900 .vc20511-controls label{flex:1 1 100%}}
 
 /* V20.5.15 · Compact delayed, read-only comparator in Gestión. */
-#v11-management .vc20515-shadow{margin:12px 0 18px;padding:15px;border:1px solid #aac7dc;border-radius:7px;background:#f4f9fd;color:#173e5c;font:500 12px/1.5 system-ui}
-#v11-management .vc20515-heading{display:flex;justify-content:space-between;align-items:start;gap:12px}
-#v11-management .vc20515-heading small{font-size:10px;font-weight:850;color:#2369a6;letter-spacing:.06em}
-#v11-management .vc20515-heading h3{font-size:17px;margin:3px 0 6px;color:#153c58}
-#v11-management .vc20515-heading>span{padding:4px 8px;border-radius:10px;background:#e5f5ec;color:#246647;font-size:10px;font-weight:850;white-space:nowrap}
-#v11-management .vc20515-shadow p{margin:8px 0 10px}
 #v11-management .vc20515-status{font-weight:750;color:#216c99}
-#v11-management .vc20515-shadow[data-state=review] .vc20515-status{color:#b43838}
-#v11-management .vc20515-shadow[data-state=partial] .vc20515-status{color:#a0631c}
-#v11-management .vc20515-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:11px 0}
-#v11-management .vc20515-stats>div{min-width:0;padding:9px;border:1px solid #d1e2ee;border-radius:5px;background:#fff;display:flex;flex-direction:column;gap:4px}
-#v11-management .vc20515-stats small{font-size:10px;color:#54738a}
-#v11-management .vc20515-stats strong{font:850 19px/1.2 ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums;color:#175884}
-#v11-management .vc20515-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
-#v11-management .vc20515-actions button{padding:7px 11px;background:#e9f3fb;color:#195989;border:1px solid #a8c7df;border-radius:5px;font-weight:800;cursor:pointer}
-#v11-management .vc20515-actions button:hover{background:#daeefa}
-#v11-management .vc20515-shadow h4{font-size:12px;color:#173e5c;margin:12px 0 7px}
-#v11-management .vc20515-finding{display:flex;justify-content:space-between;gap:10px;padding:7px 9px;background:#fff;border:1px solid #d7e5ef;border-radius:5px;margin:5px 0}
-#v11-management .vc20515-finding strong{color:#a65328;font-size:11px}
-#v11-management .vc20515-finding span{font:650 10px/1.35 ui-monospace,Consolas,monospace;color:#43667d;text-align:right}
-#v11-management .vc20515-note{font-size:10px;color:#627f93}
-@media(max-width:700px){#v11-management .vc20515-stats{grid-template-columns:repeat(2,minmax(0,1fr))}#v11-management .vc20515-heading>span{display:none}}
+@media(max-width:700px){}
 
 /* V20.5.23 · Compact, on-demand local timing diagnostics for tactical queries. */
-#v11-management .vc20523-query-metrics{margin:12px 0 18px;padding:14px;border:1px solid #acc7db;border-radius:7px;background:#f3f8fc;color:#163951;font:500 12px/1.5 system-ui}
-#v11-management .vc20523-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-#v11-management .vc20523-heading small{font-size:10px;font-weight:850;letter-spacing:.075em;color:#286d9c}
-#v11-management .vc20523-heading h3{margin:3px 0 7px;font-size:17px;color:#153b58}
-#v11-management .vc20524-subheading{font-size:12px;letter-spacing:.02em;color:#2c5b79;margin:12px 0 6px}
-#v11-management .vc20523-heading>span{white-space:nowrap;font-size:10px;font-weight:800;border:1px solid #b6d6c7;background:#e8f6ed;color:#23654d;border-radius:9px;padding:4px 9px}
-#v11-management .vc20523-query-metrics p{margin:6px 0 10px;color:#507088}
-#v11-management .vc20523-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}
-#v11-management .vc20523-values>div{min-width:0;padding:9px;background:#fff;border:1px solid #d3e2ec;border-radius:5px;display:flex;flex-direction:column;gap:4px}
-#v11-management .vc20523-values small{font-size:10px;color:#557389}
-#v11-management .vc20523-values strong{font:850 17px/1.2 ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums;color:#195985;overflow-wrap:anywhere}
-#v11-management .vc20523-refresh{padding:8px 12px;border:1px solid #2274b3;border-radius:5px;background:#1464a8;color:#fff;font-weight:800;cursor:pointer}
-#v11-management .vc20523-refresh:hover{background:#0d537e}
-#v11-management .vc20523-note{font-size:10px;color:#667f91}
-@media(max-width:640px){#v11-management .vc20523-values{grid-template-columns:repeat(2,minmax(0,1fr))}#v11-management .vc20523-heading>span{display:none}}
+@media(max-width:640px){}

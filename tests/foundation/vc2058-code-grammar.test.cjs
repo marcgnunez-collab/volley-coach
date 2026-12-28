@@ -171,41 +171,6 @@ test('source remains pure and the original scouting records can be rechecked wit
  assert.ok(!JSON.stringify(report).includes('12A#.'));
 });
 
-test('Gestión reference mounts after the committed audit, only runs when requested and disposes',async()=>{
- const {mountGrammarPanel}=await compiled();
- class Element extends EventTarget{
-  constructor(tag,doc){super();this.tagName=tag;this.doc=doc;this.className='';this.children=[];this.parentNode=null;this.textContent='';this.dataset={};this.attrs={};this.value='';}
-  set id(v){this._id=v;this.doc.nodes.set(v,this)}
-  get id(){return this._id||''}
-  append(...els){for(const e of els){e.parentNode=this;this.children.push(e)}}
-  setAttribute(k,v){this.attrs[k]=v}
-  insertAdjacentElement(where,el){assert.equal(where,'afterend');const p=this.parentNode;p.children.splice(p.children.indexOf(this)+1,0,el);el.parentNode=p}
-  replaceChildren(...els){this.children=[];this.append(...els)}
-  remove(){if(!this.parentNode)return;const p=this.parentNode;p.children.splice(p.children.indexOf(this),1);this.parentNode=null}
- }
- class Document extends EventTarget{
-  constructor(){super();this.nodes=new Map()}
-  createElement(tag){return new Element(tag,this)}
-  getElementById(id){return this.nodes.get(id)||null}
- }
- const doc=new Document(),host=doc.createElement('section');host.id='v11-management';
- const anchor=doc.createElement('section');anchor.id='vc2057-committed';host.append(anchor);
- const win={document:doc},api=mountGrammarPanel(win);
- assert.equal(api.version,'20.5.8');assert.equal(api.readOnly,true);
- assert.equal(host.children[1].id,'vc2058-grammar');
- assert.strictEqual(mountGrammarPanel(win),api);
- const input=doc.getElementById('vc2058-code'),panel=host.children[1];
- const row=panel.children.find(child=>child.className==='vc2058-entry');
- input.value='7A#.4B>C5::31~T';
- row.children[2].dispatchEvent(new Event('click'));
- assert.equal(panel.dataset.state,'candidate');
- const result=panel.children.find(child=>child.className==='vc2058-result');
- assert.ok(result.children.length>=4);
- const tokens=result.children.map(child=>child.children.map(item=>item.textContent).join(':'));
- assert.ok(tokens.includes('Destino:C5'));
- const reference=api.inspect('7A#');assert.equal(reference.state,'candidate');
- api.dispose();assert.equal(host.children.length,1);
-});
 
 test('versioned bundle, stylesheet and cache stay aligned with existing PWA publishing',async()=>{
  const html=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,'index.html');
@@ -216,9 +181,8 @@ test('versioned bundle, stylesheet and cache stay aligned with existing PWA publ
  assert.ok(require('../../scripts/foundation-suites.json').includes('vc2058-code-grammar.test.cjs'));
  assert.ok(html.includes('vc2055-domain-core.mjs?v=20.7.0'));
  assert.ok(html.includes('vc2055-domain.css?v=20.7.0'));
- assert.ok(css.includes('.vc2058-grammar'));
  assert.ok(sw.includes('code-grammar-20.5.8'));
- for(const file of ['src/domain/code-grammar.ts','src/diagnostics/domain-grammar-runtime.ts']){
+ for(const file of ['src/domain/code-grammar.ts']){
   const source=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,file);
   for(const forbidden of ['scoutSave(', 'scoutPushAction(', 'localStorage', 'indexedDB', 'supabase', 'cloudClient.', 'v121AwardPoint=', 'window.MatchState='])
    assert.equal(source.includes(forbidden),false,file+' '+forbidden);

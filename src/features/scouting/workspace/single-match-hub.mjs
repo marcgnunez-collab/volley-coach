@@ -1,8 +1,8 @@
 /** V21.26.2 · One place for matches: the Scouting Studio with My Season.
  * Presentation over the existing V17 router. The Partidos area is hidden from the
- * sidebar; its match centre (scout-dashboard) sends the user to the Scouting Studio,
+ * sidebar; its old route (scout-dashboard) only sends the user to the Scouting Studio,
  * where My Season lists and opens the matches. Calendario and Preparación are kept as
- * extra Scouting Studio tabs. No route, view or business data is removed. */
+ * extra Scouting Studio tabs. No route or business data is removed. */
 export const STUDIO_TABS=Object.freeze([['scout-match-mode','Scouting'],['vc155-bench','Banquillo'],['competicion','Calendario'],['scout-plan','Preparación']]);
 const MOVED=new Set(['competicion','scout-plan']);
 /** Views of the former Partidos area that now belong to the Scouting Studio. */

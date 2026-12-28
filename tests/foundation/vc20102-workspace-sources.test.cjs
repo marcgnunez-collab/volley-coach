@@ -2,10 +2,10 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const root=path.resolve(__dirname,'../..'),read=name=>require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,name);
-test('106 feature-owned sources rebuild 23 legacy assets; reject unregistered files and drift',async()=>{
+test('102 feature-owned sources rebuild 23 legacy assets; reject unregistered files and drift',async()=>{
  const {assembleWorkspaces,BUILD_ONLY_WORKSPACES}=await import('../../scripts/assemble-workspace-sources.mjs');
  const m=JSON.parse(read('legacy-src/workspaces/manifest.json'));
- assert.deepEqual(assembleWorkspaces(root),{bundles:23,parts:106,bytes:m.bundles.reduce((n,b)=>n+Buffer.byteLength(read(b.output)),0)});
+ assert.deepEqual(assembleWorkspaces(root),{bundles:23,parts:102,bytes:m.bundles.reduce((n,b)=>n+Buffer.byteLength(read(b.output)),0)});
  assert.equal(new Set(m.bundles.flatMap(b=>b.parts.map(p=>p.file.split('/')[0]))).size,13);
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'vc20102-'));
  try{
@@ -54,6 +54,13 @@ test('workflow generator is wired into prebuild, cache revision and scoped inval
  for(const file of ['index.html','service-worker.js'])assert.doesNotMatch(read(file),/legacy-src\/workspaces/);
 });
 
+// V21.54.0 withdrew four technical/obsolete segments. Put those exact bytes back
+// before checking the frozen hashes; any other edit still fails them.
+const retiredSegments=JSON.parse(require('node:zlib').gunzipSync(fs.readFileSync(path.join(root,'test-audit/fixtures/vc21540-retired-segments.json.gz'))).toString('utf8'));
+function restoreRetired(name,source){
+ for(const row of retiredSegments[name]||[]){assert.equal(source.split(row.active).length,2,'Unexpected change next to a retired segment: '+name);source=source.replace(row.active,()=>row.original);}
+ return source;
+}
 // Frozen migration baseline from the V20.13.1 tracked outputs. Update a hash
 // only after an intentional change to the corresponding canonical source.
 test('V20.14.0 emits 23 byte-exact workspace assets without tracked duplicates',async()=>{
@@ -93,7 +100,7 @@ test('V20.14.0 emits 23 byte-exact workspace assets without tracked duplicates',
   assert.ok(Object.hasOwn(CLASSIC_BUILD_SOURCES,name));
   assert.ok(!fs.existsSync(path.join(root,name)),name+' must not be stored in Git');
   const bytes=renderClassicAsset(root,name);
-  let historical=require('../../test-audit/fixtures/vc21530-cleanup.cjs').restoreCleanup(name,bytes.toString('utf8'));
+  let historical=require('../../test-audit/fixtures/vc21530-cleanup.cjs').restoreCleanup(name,restoreRetired(name,bytes.toString('utf8')));
   const project=require('../../test-audit/fixtures/dv229-historical.cjs').workspace;
   for(const segment of name==='132-vc1642-video-studio-pro.js'?['118-vc1611-video-sync-assistant.js','119-vc1612-video-analytics.js','120-vc1613-zone-board.js','131-vc1641-code-assistant.js']:name==='099-vc158-bench-runtime.js'?['097-vc156-historical-pro-runtime.js']:name==='vc2073-diagnostics-unified.js'?['231-vc2051-scouting-expert.js']:name==='198-vc193161-distribution-intelligence.js'?['195-vc19314-integrated-video-workspace.js',name]:name==='vc2075-analysis-ui-unified.js'?['206-vc193195-professional-tactical-tables.js','191-vc19310-professional-analysis-architecture.js']:name==='vc2075-review-tools-unified.js'?['199-vc19317-video-montage-pro.js','200-vc19318-worksheets-reports-pro.js']:[]){
    const begin='SOURCE_BEGIN:'+segment+' */\n',end='\n/*';const a=historical.indexOf(begin)+begin.length;const b=historical.indexOf(end+' VC'+(name.startsWith('132')?'20714':name.startsWith('198')||name.startsWith('099')?'20718':['vc2075-analysis-ui-unified.js','vc2075-review-tools-unified.js'].includes(name)?'2075':'2073')+'_SOURCE_END:'+segment+' */',a);

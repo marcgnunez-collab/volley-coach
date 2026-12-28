@@ -28,7 +28,6 @@ const groups={
  ['148-vc1750-ui-scheduler.js','41616dc84e0935d7d7a05a8cdb54ce7f825170178f37559b81a87e12b4541aa0'],
  ['170-vc1900-unified-workflow.js','6b99df0bd26d5cb131ed03293f78298c091af552b50aa776b51fce0d8ae31fd8'],
  ['143-vc1700-professional-workspace.js','7a7a03bf54b08207cd9fdc603345154281baf052ec190a9f33643b04b6a8ccd9'],
- ['144-vc1703-functional-audit.js','9723661cd601c93b051971811359b76a84e5cf6ced10c7c7ce3c2a3f2a43eaf6'],
  ['145-vc1710-training-workspace.js','f3823aa8d837a18ab2bae343bb6223ae10971691a1e4f47fce54a48b0adf0e7f'],
  ['146-vc1720-match-workspace.js','060523706eab64d2d90491876e4b3d0445c3ab3070b9846ec336c7bb17333621'],
  ['147-vc1730-analysis-workspace.js','db7ca1c7b9ae918ee3e2c5e70b607b6c0acc78c8a20754d4e595bc76f8a64641']
@@ -41,7 +40,7 @@ function section(bundle,name){
  return bundle.slice(a+begin.length,b);
 }
 
-test('ten original UI scripts are byte-identical and keep their original execution order',()=>{
+test('nine original UI scripts are byte-identical and keep their original execution order',()=>{
  let count=0;
  for(const [target,names] of Object.entries(groups)){
   const bundle=read(target);new vm.Script(bundle,{filename:target});
@@ -61,7 +60,7 @@ test('ten original UI scripts are byte-identical and keep their original executi
    count++;
   }
  }
- assert.equal(count,10);
+ assert.equal(count,9);
 });
 
 test('HTML requests exactly two bundles and preserves synchronous versus defer execution',()=>{
@@ -77,15 +76,15 @@ test('HTML requests exactly two bundles and preserves synchronous versus defer e
  assert.equal(old.length,8);
 });
 
-test('source-preserving bundles save more than 6KB gzip and eight requests',()=>{
+test('source-preserving bundles save more than 5KB gzip and seven requests',()=>{
  let before=0,after=0;
  for(const [target,names] of Object.entries(groups)){
   const bundle=read(target);
   for(const [name] of names)before+=zlib.gzipSync(Buffer.from(section(bundle,name)),{level:9}).length;
   after+=zlib.gzipSync(Buffer.from(bundle),{level:9}).length;
  }
- assert.ok(before-after>6000,'compressed JS transfer drops at least 6KB');
- assert.equal(Object.values(groups).flat().length-Object.keys(groups).length,8);
+ assert.ok(before-after>5000,'compressed JS transfer drops at least 5KB');
+ assert.equal(Object.values(groups).flat().length-Object.keys(groups).length,7);
 });
 
 test('new offline entries and 67 retirement candidates remain audited',async()=>{
@@ -99,7 +98,8 @@ test('new offline entries and 67 retirement candidates remain audited',async()=>
  assert.ok(result.retainedCandidates>=67,'newer releases may add candidates');
  const manifest=JSON.parse(read('scripts/retained-legacy-assets.json'));
  const names=manifest.groups.find(x=>x.identifiedIn==='20.7.16')?.files;
- assert.deepEqual(names,Object.values(groups).flat().map(row=>row[0]).filter(name=>!Object.keys(groups).includes(name)));
+ // V21.54.0 withdrew 144 (technical audit) from the bundle; it stays listed as retired.
+ assert.deepEqual(names.filter(name=>name!=='144-vc1703-functional-audit.js'),Object.values(groups).flat().map(row=>row[0]).filter(name=>!Object.keys(groups).includes(name)));
  assert.ok(manifest.groups.flatMap(x=>x.files).length>=67);
  assert.equal(manifest.updatedIn,require('../../package.json').version);
  assert.equal(manifest.policy,'KEEP_UNTIL_MIGRATION_FINISHED');

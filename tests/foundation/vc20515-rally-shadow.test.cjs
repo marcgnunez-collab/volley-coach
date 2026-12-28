@@ -139,44 +139,6 @@ test('privacy-safe findings remain bounded after a long sequence of mismatches',
  assert.equal(Object.isFrozen(report.recent),true);
 });
 
-test('Gestión keeps one passive observer and defers reads outside the notification handler',async()=>{
- const {mountRallyShadowPanel}=await compiled();
- class Element extends EventTarget{
-  constructor(tag,document){super();this.tagName=tag;this.document=document;this.children=[];this.parentNode=null;this.className='';this.textContent='';this.dataset={};this.attributes={};}
-  set id(value){this._id=value;this.document.items.set(value,this)}get id(){return this._id||''}
-  get classList(){return {contains:name=>this.className.split(/\s+/).includes(name)}}
-  append(...children){for(const child of children){this.children.push(child);child.parentNode=this}}
-  setAttribute(k,v){this.attributes[k]=v}
-  insertAdjacentElement(position,element){const parent=position==='afterbegin'?this:this.parentNode;const index=position==='afterbegin'?0:parent.children.indexOf(this)+1;parent.children.splice(index,0,element);element.parentNode=parent}
-  replaceChildren(...children){for(const child of this.children)child.parentNode=null;this.children=[];this.append(...children)}
-  remove(){if(!this.parentNode)return;this.parentNode.children.splice(this.parentNode.children.indexOf(this),1);this.parentNode=null}
- }
- class Document extends EventTarget{constructor(){super();this.items=new Map()}createElement(tag){return new Element(tag,this)}getElementById(id){return this.items.get(id)||null}}
- const document=new Document(),host=document.createElement('main');host.id='v11-management';host.className='view active';
- const anchor=document.createElement('section');anchor.id='vc2059-observable';host.append(anchor);
- const match=fixture(),listeners=new Set(),pending=new Map();
- let readCount=0,nextTimer=0;
- const native={getActive(){readCount++;return match}};
- const store={subscribe(topic,fn){assert.equal(topic,'change');listeners.add(fn);return()=>listeners.delete(fn)}};
- const win={document,MatchState:native,VC_STATE_2059:store,
-  setTimeout(fn){const id=++nextTimer;pending.set(id,fn);return id},clearTimeout(id){pending.delete(id)}};
- const api=mountRallyShadowPanel(win);
- assert.strictEqual(api,mountRallyShadowPanel(win));
- assert.equal(api.readOnly,true);assert.equal(listeners.size,1);
- assert.equal(readCount,1,'mount only takes a constant-time baseline');
- confirm(match);
- for(const fn of listeners){fn();fn();fn();}
- assert.equal(readCount,1,'a native event does not synchronously inspect the match');
- assert.equal(pending.size,1,'coalesced into one task');
- pending.values().next().value();pending.clear();
- assert.equal(readCount,2);
- assert.equal(api.getReport().counters.agree,1);
- api.clearReport();assert.equal(api.getReport().counters.observed,0);
- confirm(match);for(const fn of listeners)fn();
- assert.equal(pending.size,1);
- api.dispose();assert.equal(pending.size,0);assert.equal(listeners.size,0);
- assert.equal(win.VC_SHADOW_20515,undefined);assert.equal(host.children.length,1);
-});
 
 test('release keeps only typed readers and one original writer while publishing the Gestión panel',()=>{
  const html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..')),sw=read('service-worker.js'),css=require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(require('node:path').resolve(__dirname,'../..'),'vc2055-domain.css'),pkg=require('../../package.json');
@@ -185,9 +147,7 @@ test('release keeps only typed readers and one original writer while publishing 
  assert.ok(html.includes('vc2055-domain-core.mjs?v=20.7.0'));
  assert.ok(html.includes('vc2055-domain.css?v=20.7.0'));
  assert.ok(sw.includes('rally-shadow-20.5.15'));
- assert.ok(css.includes('.vc20515-shadow'));
- assert.ok(read('src/vc2055-entry.ts').includes('mountRallyShadowPanel(window)'));
- for(const file of ['src/domain/rally-shadow.ts','src/diagnostics/domain-rally-shadow-runtime.ts']){
+ for(const file of ['src/domain/rally-shadow.ts']){
   const text=read(file);
   for(const illegal of ['scoutSave(', 'scoutPushAction(', 'localStorage', 'indexedDB', 'supabase',
    'cloudClient.', 'getSnapshot(', 'v121AwardPoint=', 'window.scoutAwardPoint='])

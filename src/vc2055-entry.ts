@@ -1,17 +1,13 @@
 import {runStartupGroup} from './app/startup-plan';
 /* V20.5.5 · typed volleyball-domain library, with a read-only live consumer. */
-import {mountDomainDiagnostic,inspectMatchDomain} from './diagnostics/domain-runtime';
-import {mountShadowPanel} from './diagnostics/domain-shadow-runtime';
-import {mountCommittedPanel} from './diagnostics/domain-committed-runtime';
-import {mountGrammarPanel} from './diagnostics/domain-grammar-runtime';
-import {mountObservablePanel} from './state/runtime';
+import {installObservableMatch} from './state/runtime';
 import {createObservableMatchStore,projectObservableMatch} from './state/match-observable';
 import {inspectLiveSetStatistics} from './features/analytics/live-statistics';
 import {mountLiveStatisticsPanel} from './features/analytics/live-statistics-runtime';
 import {inspectPlayerBoxscore} from './features/players/player-boxscore';
 import {mountPlayerBoxscore} from './features/players/player-boxscore-runtime';
 import {createScoutingProjectionStore,mountScoutingProjectionStore} from './features/scouting/state/scouting-projections';
-import {installAnalysisQueryBridge,mountAnalysisQueryPerformance} from './features/analytics/analysis-query-runtime';
+import {installAnalysisQueryBridge} from './features/analytics/analysis-query-runtime';
 import {installAnalysisNormalizeBridge} from './features/analytics/analysis-normalize-runtime';
 import {installAnalysisOperationsBridge} from './features/analytics/analysis-operations-runtime';
 import {installAnalysisExportBridge} from './features/analytics/analysis-export-runtime';
@@ -39,7 +35,7 @@ import {installNativeRallyPlan} from './features/match/scout-native-rally-plan-r
 import {installSharedMatchContext} from './state/shared-match-context-runtime';
 import {installSharedRallyTimeline} from './state/shared-rally-timeline-runtime';
 import {installBootstrapCoordinator} from './app/bootstrap-coordinator';
-import {installRuntimeHealthBridge,mountRuntimeHealthPanel} from './diagnostics/runtime-health-runtime';
+import {installRuntimeHealthBridge} from './diagnostics/runtime-health-runtime';
 import {installScoutActionMetadataBridge} from './features/scouting/engine/scout-action-metadata-runtime';
 import {installScoutActionNormalizerBridge} from './features/scouting/engine/scout-action-normalizer-runtime';
 import {installScoutTacticalFieldsBridge} from './features/scouting/engine/scout-action-tactical-fields-runtime';
@@ -57,28 +53,16 @@ import {installLocalReadbackBridge} from './infrastructure/storage/scout-local-r
 import {installScoutIndexedJournalBridge} from './infrastructure/storage/scout-indexed-journal-runtime';
 import {installClubLocalStoreBridge} from './infrastructure/storage/club-local-store-runtime';
 import {installClubSnapshotBridge} from './infrastructure/storage/club-snapshot-runtime';
-import {mountClubPilotPanel} from './infrastructure/storage/club-repository-runtime';
-import {mountClubEntityPanel} from './infrastructure/storage/club-entity-runtime';
-import {mountClubRecoveryPanel} from './infrastructure/recovery/club-recovery-runtime';
-import {mountClubRehydrationPanel} from './infrastructure/recovery/club-entity-rehydration-runtime';
-import {mountPlayerShadowPanel} from './infrastructure/storage/player-shadow-runtime';
-import {mountTrainingShadowPanel} from './infrastructure/storage/training-shadow-runtime';
 import {installStabilityDiagnostics} from './diagnostics/stability-runtime';
 import {installTrainingPlanningBridge} from './features/training/planning-runtime';
 import {installTrainingCatalogBridge} from './features/training/catalog-runtime';
 import {installTrainingFilterBridge} from './features/training/library-filter-runtime';
 import {readCanonicalMatch,readCanonicalLiveActions,canonicalReaders} from './state/match-state-contract';
-import {mountRallyShadowPanel} from './diagnostics/domain-rally-shadow-runtime';
 import {installMultiDeviceAPI,mountMultiDevicePanel} from './infrastructure/sync/multi-device-runtime';
 import {installCloudChanges} from './infrastructure/sync/cloud-changes.mjs';
 import {mountVideoLibraryHealth} from './features/video/library-health';
 import {installMatchReportLoader} from './features/reports/report-runtime';
 export {installMatchReportLoader} from './features/reports/report-runtime';
-import {mountConfirmedStoragePanel} from './infrastructure/storage/confirmed-storage-check-runtime';
-export {CONFIRMED_CLUB_STORAGE_KEY,CONFIRMED_CLUB_PACKED_PREFIX,
- readConfirmedClubState} from './infrastructure/storage/confirmed-club-state';
-export {inspectConfirmedStorage,mountConfirmedStoragePanel}
- from './infrastructure/storage/confirmed-storage-check-runtime';
 export {LIBRARY_HEALTH_VERSION,formatLibraryBytes,recordingKind,recordingLabel,
  inspectLibraryQuota,auditLibraryIndices,classifyLibraryRecording,inspectLibraryChunks,
  mountVideoLibraryHealth} from './features/video/library-health';
@@ -104,34 +88,6 @@ export {writeClubLocalState} from './infrastructure/storage/club-local-store';
 export {installClubLocalStoreBridge} from './infrastructure/storage/club-local-store-runtime';
 export {serializeClubSnapshot,serializeClubIndependentLibrary} from './infrastructure/storage/club-snapshot';
 export {installClubSnapshotBridge} from './infrastructure/storage/club-snapshot-runtime';
-export {planClubPartitions,sameClubPartitionPlan,MAX_CLUB_PARTITION_CHARS} from './infrastructure/storage/club-partitions';
-export {pilotClubPartitions,removeClubPilot,CLUB_PILOT_DB} from './infrastructure/storage/club-repository';
-export {mountClubPilotPanel} from './infrastructure/storage/club-repository-runtime';
-export {planClubEntities,sameClubEntityData,MAX_ENTITY_ROWS} from './infrastructure/storage/club-entity-plan';
-export {pilotClubEntityDelta} from './infrastructure/storage/club-entity-repository';
-export {mountClubEntityPanel} from './infrastructure/storage/club-entity-runtime';
-export {inspectClubEntityRecovery} from './infrastructure/recovery/club-recovery';
-export {previewHistoricIds,rehearseHistoricIds} from './infrastructure/recovery/club-id-migration';
-export {mountClubRecoveryPanel} from './infrastructure/recovery/club-recovery-runtime';
-export {reconstructClubEntityFields,rehearseClubEntityRecovery} from './infrastructure/recovery/club-entity-rehydration';
-export {mountClubRehydrationPanel} from './infrastructure/recovery/club-entity-rehydration-runtime';
-export {planPlayerShadow,writePlayerShadow,inspectPlayerShadow,deletePlayerShadow,
- PLAYER_SHADOW_DB} from './infrastructure/storage/player-shadow';
-export {mountPlayerShadowPanel} from './infrastructure/storage/player-shadow-runtime';
-export {tryAcquirePlayerShadowLock,PLAYER_SHADOW_LOCK} from './infrastructure/storage/player-shadow-lock';
-export {preparePlayerShadowBackup,reconstructPlayersForBackup} from './infrastructure/storage/player-shadow-backup';
-export {PLAYER_REOPEN_TICKET_KEY,parsePlayerReopenTicket,digestOriginalClub,
- preparePlayerReopenTicket,verifyPlayerReopenTicket} from './infrastructure/storage/player-shadow-reopen';
-export {PLAYER_COLD_REOPEN_KEY,preparePlayerColdReopen,
- verifyPlayerColdReopen} from './infrastructure/storage/player-shadow-cold-recovery';
-export {TRAINING_SHADOW_DB,TRAINING_FIELDS,planTrainingShadow,writeTrainingShadow,
- inspectTrainingShadow,deleteTrainingShadow} from './infrastructure/storage/training-shadow';
-export {TRAINING_SHADOW_LOCK,mountTrainingShadowPanel} from './infrastructure/storage/training-shadow-runtime';
-export {reconstructTrainingsForBackup,prepareTrainingShadowBackup}
- from './infrastructure/storage/training-shadow-backup';
-export {TRAINING_COLD_REOPEN_KEY,parseTrainingColdTicket,
- prepareTrainingColdReopen,verifyTrainingColdReopen}
- from './infrastructure/storage/training-shadow-cold-recovery';
 export {classifyTrainingPlan,formatTrainingLocalDate,startOfTrainingWeek,totalTrainingMinutes}
  from './features/training/planning-core';
 export {TRAINING_CATALOG_SCHEMA,TRAINING_GROUP_COUNTS,loadTrainingCatalog,loadTrainingGroup}
@@ -149,24 +105,18 @@ export {inspectJournalRecovery} from './infrastructure/recovery/journal-recovery
 export {reportDeviceValidation,parseDeviceValidation,compareDeviceValidation}
  from './infrastructure/sync/multi-device-validation';
 export {installMultiDeviceAPI,mountMultiDevicePanel};
-export {mountRallyShadowPanel};
 export {attackEfficiency,sideOutBreakPoint} from './domain/statistics';
 export {CONTACT_GRADES,emptyContactTally,recordContactGrade,tallySkillContacts,mergeContactTallies,attackCounts,receptionCounts} from './domain/contact-statistics';
 export {wholePercent,tenthPercent,attackRate} from './domain/statistical-rates';
 export {summarizeDVReference,validDVRule,DV_REFERENCE_PROFILE,DV_GRADES} from './domain/dv-reference-statistics';
 export {inspectSubstitution} from './domain/substitutions';
-export {inspectMatchDomain,mountDomainDiagnostic};
-export {classifyPreflight,createShadowSession} from './domain/shadow-validation';
-export {mountShadowPanel};
 export {classifyStoredAction,auditCommittedMatch} from './domain/committed-audit';
-export {mountCommittedPanel};
-export {mountGrammarPanel};
-export {mountObservablePanel,createObservableMatchStore,projectObservableMatch};
+export {installObservableMatch,createObservableMatchStore,projectObservableMatch};
 export {inspectLiveSetStatistics,mountLiveStatisticsPanel};
 export {inspectPlayerBoxscore,mountPlayerBoxscore};
 export {createScoutingProjectionStore,mountScoutingProjectionStore};
 export {queryRallies,normalizeRallySearchFilters,SEARCH_FILTERS} from './features/analytics/analysis-query';
-export {installAnalysisQueryBridge,mountAnalysisQueryPerformance};
+export {installAnalysisQueryBridge};
 export {normalizeAnalysisMatch,normalizeAnalysisZone} from './features/analytics/analysis-normalizer';
 export {installAnalysisNormalizeBridge};
 export {filterAnalysis,evaluateAnalysisContacts,calculateAnalysisPoints,
@@ -238,7 +188,7 @@ export {listClosedRallyRefs,lastClosedRallyRef,listClosedRallies,
 export {installSharedRallyTimeline} from './state/shared-rally-timeline-runtime';
 export {installBootstrapCoordinator} from './app/bootstrap-coordinator';
 export {inspectRuntimeHealth} from './diagnostics/runtime-health';
-export {installRuntimeHealthBridge,mountRuntimeHealthPanel} from './diagnostics/runtime-health-runtime';
+export {installRuntimeHealthBridge} from './diagnostics/runtime-health-runtime';
 export {projectDataVolleyFields,readActionVideoTime,normalizeActionVideoTimestamp}
  from './features/scouting/engine/scout-action-metadata';
 export {installScoutActionMetadataBridge};
@@ -333,29 +283,13 @@ if(typeof window!=='undefined'&&window.document){
  },
  mountUi:()=>{
  runStartupGroup(window,'ui-scouting',[
-  ['mountObservablePanel',()=>{ return mountObservablePanel(window);}],
+  ['installObservableMatch',()=>{ return installObservableMatch(window);}],
   ['mountScoutingProjectionStore',()=>{ return mountScoutingProjectionStore(window);}],
-  ['mountAnalysisQueryPerformance',()=>{ return mountAnalysisQueryPerformance(window);}],
-  ['mountDomainDiagnostic',()=>{ return mountDomainDiagnostic(window);}],
-  ['mountShadowPanel',()=>{ return mountShadowPanel(window);}],
-  ['mountCommittedPanel',()=>{ return mountCommittedPanel(window);}],
-  ['mountGrammarPanel',()=>{ return mountGrammarPanel(window);}],
   ['mountLiveStatisticsPanel',()=>{ return mountLiveStatisticsPanel(window);}],
   ['mountPlayerBoxscore',()=>{ return mountPlayerBoxscore(window);}],
-  ['mountRallyShadowPanel',()=>{ return mountRallyShadowPanel(window);}],
  ]);
  runStartupGroup(window,'ui-club',[
   ['mountMultiDevicePanel',()=>{ return mountMultiDevicePanel(window);}],
-  ['mountClubPilotPanel',()=>{ return mountClubPilotPanel(window);}],
-  ['mountClubEntityPanel',()=>{ return mountClubEntityPanel(window);}],
-  ['mountClubRecoveryPanel',()=>{ return mountClubRecoveryPanel(window);}],
-  ['mountClubRehydrationPanel',()=>{ return mountClubRehydrationPanel(window);}],
-  ['mountPlayerShadowPanel',()=>{ return mountPlayerShadowPanel(window);}],
-  ['mountTrainingShadowPanel',()=>{ return mountTrainingShadowPanel(window);}],
- ]);
- runStartupGroup(window,'ui-health',[
-  ['mountConfirmedStoragePanel',()=>{ return mountConfirmedStoragePanel(window);}],
-  ['mountRuntimeHealthPanel',()=>{ return mountRuntimeHealthPanel(window);}],
  ]);
  }});
  bootstrap.start();

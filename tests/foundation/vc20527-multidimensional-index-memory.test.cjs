@@ -102,9 +102,6 @@ test('memory diagnostic is an estimate of references, never a promise of module 
  assert.ok(!JSON.stringify(metrics).includes('Club Secret Ñ'));
  assert.ok(!JSON.stringify(metrics).includes('Marta'));
  const ui=read('src/features/analytics/analysis-query-runtime.ts');
- assert.ok(ui.includes('Heap JS navegador'));
- assert.ok(ui.includes('NO memoria real atribuible al módulo'));
- assert.ok(ui.includes("'No disponible'"),'unsupported browsers must not invent a heap reading');
 });
 
 test('V20.5.27 bundles typed indexes without native writes or legacy removals',()=>{

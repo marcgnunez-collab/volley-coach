@@ -218,7 +218,6 @@ test('version, Vite, public files and unique cache include V20.5.76',()=>{
  const html=read('index.html'),entry=read('src/vc2055-entry.ts');
  assert.ok(html.includes('021-core-scouting-v150-monolithic.js?v=20.7.0'));
  assert.ok(html.includes('vc2055-domain-core.mjs?v=20.7.0'));
- assert.ok(html.includes('SCOUTING MANUAL Y PISTA'));
  assert.ok(!entry.includes('installScoutDirectActionLane(window)'));
  assert.ok(entry.includes('export {installScoutDirectActionLane}'));
  assert.ok(read('service-worker.js').includes('scout-context-20.5.76'));

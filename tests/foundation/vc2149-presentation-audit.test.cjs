@@ -9,12 +9,12 @@ test('all 35 canonical styles parse and no longer contain the retired selectors'
  assert.equal(Object.keys(STYLE_SOURCES).length,35);
  for(const [name,file] of Object.entries(STYLE_SOURCES))postcss.parse(read(file),{from:file}).walkRules(rule=>assert.doesNotMatch(rule.selector,retired,name));
 });
-test('decorative assets are absent from the published home/match bundle; all original actions and IDs remain',async()=>{
- const cases=['dashboard/164-vc1850-home-dashboard.js','match/165-vc1851-match-center-pro.js'];
+test('decorative assets are absent from the published home bundle; all original actions and IDs remain',async()=>{
+ const cases=['dashboard/164-vc1850-home-dashboard.js'];
  for(const name of cases){const s=read('legacy-src/workspaces/'+name+'.part');const old=retiredPresentation(path.basename(name),s);const re=/<div class="(?:vc1850-court|vc1851-hero-art)" aria-hidden="true"><img src="data:image\/webp;base64,[A-Za-z0-9+/=]+" alt="" loading="lazy" decoding="async"><\/div>/g;
   assert.equal([...old.matchAll(re)].length,1);assert.equal(old.replace(re,'<!-- VC2149 retired decorative artwork -->'),s);assert.doesNotMatch(s,re);
  }
- const {renderClassicAsset}=await import('../../scripts/build-classic-assets.mjs');const bundle=renderClassicAsset(root,'166-vc1860-training-planner.js').toString('utf8');assert.doesNotMatch(bundle,/class="(?:vc1850-court|vc1851-hero-art)"/);assert.equal((bundle.match(/VC2149 retired decorative artwork/g)||[]).length,2);
+ const {renderClassicAsset}=await import('../../scripts/build-classic-assets.mjs');const bundle=renderClassicAsset(root,'166-vc1860-training-planner.js').toString('utf8');assert.doesNotMatch(bundle,/class="(?:vc1850-court|vc1851-hero-art)"/);assert.equal((bundle.match(/VC2149 retired decorative artwork/g)||[]).length,1);
 });
 test('all canonical work areas resolve to actual native view IDs, without duplicate destinations',()=>{
  const {GROUPS}=require('../../legacy-src/workspaces/app/170-vc1900-unified-workflow.js.part');const html=readIndexHtml(root);const destinations=GROUPS.flatMap(g=>g.items.length?g.items.map(i=>i[0]):[g.defaultView]);

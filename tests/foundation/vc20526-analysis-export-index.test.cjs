@@ -139,7 +139,6 @@ test('V20.5.26 deployment leaves native writers and storage untouched',()=>{
  assert.ok(sw.includes('analysis-export-index-20.5.26'));
  assert.ok(entry.includes('installAnalysisExportBridge(window)'));
  assert.ok(require('../../scripts/foundation-suites.json').includes('vc20526-analysis-export-index.test.cjs'));
- assert.ok(read('src/features/analytics/analysis-query-runtime.ts').includes('Exportación CSV e índices temporales'));
  for(const file of ['src/features/analytics/analysis-export.ts','src/features/analytics/analysis-index.ts',
   'src/features/analytics/analysis-export-runtime.ts'])for(const forbidden of ['localStorage','indexedDB','supabase',
    'scoutSave(','scoutPushAction(','v121AwardPoint=','window.MatchState='])

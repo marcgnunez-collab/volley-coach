@@ -138,71 +138,13 @@ test('legacy planning calls TypeScript bridge for dates, weeks and all plan stat
  assert.ok(Object.isFrozen(bridge));
 });
 
-test('cold ticket contains only SHA-256/count and survives a new runtime instance',async()=>{
- const mod=await compiled(),src=fixture(),raw=JSON.stringify(src),mem=memory(),lock=locks();
- await mod.writeTrainingShadow({factory:mem.factory,plan:mod.planTrainingShadow(raw,'first')});
- const store=localStore(raw),first=view(mem.factory,store,lock.port);
- const api=mod.mountTrainingShadowPanel(first.win);await api.prepareCold();
- const marker=store.getItem(mod.TRAINING_COLD_REOPEN_KEY);
- assert.ok(marker);assert.equal(marker.includes('ENTRENO_PRIVADO'),false);
- assert.equal(marker.includes('JUGADORA_PRIVADA'),false);
- assert.equal(marker.includes('equiposData'),false);
- assert.equal(JSON.parse(marker).records,3);
- assert.equal(first.elements['vc20574-verify-training-cold'].disabled,false);
- api.dispose();await api.whenIdle();
- const second=view(mem.factory,store,lock.port),next=mod.mountTrainingShadowPanel(second.win);
- assert.match(second.elements['vc20574-training-cold-status'].textContent,/pendiente/);
- const result=await next.verifyCold();
- assert.equal(result.status,'verified');assert.equal(result.records,3);
- assert.equal(result.readOnly,true);assert.equal(result.authoritative,false);
- assert.equal(store.getItem(mod.TRAINING_COLD_REOPEN_KEY),null);
- assert.equal(store.getItem('volleyCoachStateV43'),raw);
- assert.ok(mem.operations.filter(op=>op.mode==='readonly').length>=2);
- next.dispose();
-});
 
-test('changed source, damaged replica, missing replica, invalid and expired tickets fail closed',async()=>{
- const mod=await compiled(),src=fixture(),raw=JSON.stringify(src),mem=memory();
- const plan=mod.planTrainingShadow(raw,'before');
- await mod.writeTrainingShadow({factory:mem.factory,plan});
- const ticket=await mod.prepareTrainingColdReopen({raw,factory:mem.factory,subtle:webcrypto.subtle,now:Date.now()});
- const base={ticket,raw,factory:mem.factory,subtle:webcrypto.subtle,now:Date.now()};
- assert.equal((await mod.verifyTrainingColdReopen({...base,raw:raw.replace('PASE','CAMBIADO')})).status,'different');
- const db=mem.databases.get(mod.TRAINING_SHADOW_DB);
- const first=plan.rows[0];db.__stores.get('trainingRows').rows.set(first.key,{...copy(first),dataJson:'{}'});
- assert.equal((await mod.verifyTrainingColdReopen(base)).status,'different');
- assert.equal((await mod.verifyTrainingColdReopen({...base,factory:memory().factory})).status,'missing');
- assert.equal((await mod.verifyTrainingColdReopen({...base,ticket:'{bad'})).status,'invalid');
- const expired=JSON.parse(ticket);expired.createdAt-=25*60*60*1000;
- assert.equal((await mod.verifyTrainingColdReopen({...base,ticket:JSON.stringify(expired)})).status,'expired');
- const invalid=fixture();invalid.equiposData.infantil.historial.push({nombre:'NO_ID'});
- await assert.rejects(mod.prepareTrainingColdReopen({...base,raw:JSON.stringify(invalid)}),/incomplete/);
-});
 
-test('locked second tab cannot consume cold marker and cancellation touches marker only',async()=>{
- const mod=await compiled(),src=fixture(),raw=JSON.stringify(src),mem=memory(),lock=locks();
- await mod.writeTrainingShadow({factory:mem.factory,plan:mod.planTrainingShadow(raw,'first')});
- const store=localStore(raw),page=view(mem.factory,store,lock.port),api=mod.mountTrainingShadowPanel(page.win);
- const occupancy=lock.occupy();await Promise.resolve();
- await assert.rejects(api.prepareCold(),/Otra pestaña/);
- assert.equal(store.getItem(mod.TRAINING_COLD_REOPEN_KEY),null);
- lock.release();await occupancy;
- await api.prepareCold();assert.ok(store.getItem(mod.TRAINING_COLD_REOPEN_KEY));
- const occupancy2=lock.occupy();await Promise.resolve();
- await assert.rejects(api.verifyCold(),/Otra pestaña/);
- assert.ok(store.getItem(mod.TRAINING_COLD_REOPEN_KEY),'blocked verification preserves marker');
- lock.release();await occupancy2;
- await api.cancelCold();assert.equal(store.getItem(mod.TRAINING_COLD_REOPEN_KEY),null);
- assert.equal(store.getItem('volleyCoachStateV43'),raw);
- api.dispose();
-});
 
 test('V20.5.74 release preserves classic writer and exposes only manual read-only cold controls',()=>{
  const pkg=JSON.parse(read('package.json')),html=read('index.html');
  assert.equal(pkg.version,require('../../scripts/retained-legacy-assets.json').updatedIn);
  assert.ok(require('../../scripts/foundation-suites.json').includes('vc20574-training-restructure.test.cjs'));
- assert.ok(html.includes('id="vc20574-prepare-training-cold" disabled'));
- assert.ok(html.includes('id="vc20574-verify-training-cold" disabled'));
  assert.ok(html.includes('vc2055-domain-core.mjs?v=20.7.0'));
  assert.ok(read('service-worker.js').includes('training-cold-20.5.74-planning-core'));
  assert.ok(read('src/vc2055-entry.ts').includes('installTrainingPlanningBridge(window)'));

@@ -113,32 +113,6 @@
         connectedDevicesCounterRetained: !!doc.getElementById('vc1741-devices-button')
       }, noBusinessDataChanges: true };
   }
-  function attachAudit(doc) {
-    const host = doc.getElementById('v11-management');
-    if (!host || doc.getElementById('vc19-workspace-audit')) return false;
-    const section = doc.createElement('section');
-    section.id = 'vc19-workspace-audit';
-    const heading = doc.createElement('h3');
-    heading.textContent = 'V19 · Espacio de trabajo';
-    const intro = doc.createElement('p');
-    intro.textContent = 'Siete áreas operativas y configuración. Esta comprobación no modifica datos ni sincronización.';
-    const btn = doc.createElement('button');
-    btn.type = 'button'; btn.textContent = 'Comprobar estructura';
-    const out = doc.createElement('p');
-    out.setAttribute('role', 'status');
-    out.textContent = 'Pulsa para verificar rutas y detectar accesos antiguos.';
-    btn.addEventListener('click', () => {
-      const report = inspect(doc);
-      out.textContent = `${report.sevenAreas.length} áreas · ${report.routedCount} rutas · ` +
-        `${report.missingRoutes.length} rutas ausentes · ${report.duplicatedRoutes.length} duplicadas. ` +
-        (report.legacyViewsRetained.length ?
-          'Vistas heredadas conservadas por compatibilidad: ' + report.legacyViewsRetained.join(', ') + '.' :
-          'No quedan vistas heredadas fuera del mapa.');
-    });
-    section.append(heading, intro, btn, out);
-    host.appendChild(section);
-    return true;
-  }
   function mount(root) {
     const doc = root.document;
     root.VC19_UNIFIED_WORKFLOW = {
@@ -149,8 +123,6 @@
         obsoleteStepperRemoved: !doc.getElementById('vc19-workflow'),
         connectedDevicesPreserved: !!doc.getElementById('vc1741-devices-button') })
     };
-    if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', () => attachAudit(doc), { once: true });
-    else attachAudit(doc);
     return true;
   }
   return { VERSION, GROUPS, VIEW_GROUP, VIEW_TO_AREA, WORKFLOWS, nextStep, activeContext, canonicalMatchRoute, navigateView, inspect, mount };

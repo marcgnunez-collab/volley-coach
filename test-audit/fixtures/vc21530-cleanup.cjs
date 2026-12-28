@@ -1,5 +1,5 @@
 'use strict';
-// V21.53.0 removed code that was already overridden by a later version or that
+// V21.53.0 and V21.54.0 removed code that was already overridden by a later version or that
 // nobody called. Test-only: put those exact bytes back before checking the frozen
 // migration hashes, so any other edit still fails them. Never published.
 const assert=require('node:assert/strict');

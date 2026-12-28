@@ -2,9 +2,13 @@
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
+import {gunzipSync} from 'node:zlib';
 const ledger=JSON.parse(readFileSync(new URL('./dv229-approved-ui.json',import.meta.url),'utf8'));
+const retired=JSON.parse(gunzipSync(readFileSync(new URL('../test-audit/fixtures/vc21540-retired-screens.json.gz',import.meta.url))).toString('utf8'));
 const digest=s=>createHash('sha256').update(s).digest('hex');
 export function restoreDv229Html(html){
+ // V21.54.0: technical panels and the old match centre were retired (newest edit, reversed first).
+ for(const row of retired){assert.equal(html.split(row.active).length,2,'Unexpected retired V21.54 markup');html=html.replace(row.active,()=>row.original);}
  // V21.2.15: reverse only the exact approved Studio navigation changes.
  // V21.51.1: visible texts no longer show the DV4 / Data Volley name; reverse them first (newest edit).
  for(const row of [...(ledger.brandTexts||[])].reverse()){assert.equal(html.split(row.active).length-1,row.count,'Unexpected brand text');html=html.replaceAll(row.active,row.original);}
