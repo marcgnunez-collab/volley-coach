@@ -11,7 +11,7 @@
  if(root&&root.document)root.VC_SYNC_MERGE=api.install(root);
 })(typeof window!=='undefined'?window:null,function(){
  'use strict';
- const VERSION='21.27.0',DB='vc-sync-base-v1',STORE='base',OWNER_KEY='vc2127_state_owner';
+ const VERSION='21.27.0',DB='vc-sync-base-v1',STORE='base',OWNER_KEY='vc2127_state_owner',SAVED_KEY='vc2156_state_saved';
  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
  const isObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
  const obj=v=>isObj(v)?v:{};
@@ -254,8 +254,8 @@
   return equal(strip(a),strip(b));
  }
 
- function createBaseStore({read,write,saveDelay=3000,setTimer=setTimeout,clearTimer=clearTimeout,tab='',owns=o=>o===tab,beforeWrite=()=>{},onError=()=>{}}={}){
-  let current=null,loaded='',timer=null;
+ function createBaseStore({read,write,saveDelay=3000,setTimer=setTimeout,clearTimer=clearTimeout,tab='',owns=o=>o===tab,diskAtOpen=0,diskNow=()=>0,beforeWrite=()=>{},onError=()=>{}}={}){
+  let current=null,loaded='',timer=null,newer=null;
   /* La versión común solo es válida para los datos que guardó esta misma
      pestaña. Si otra pestaña ha escrito después, se vuelve a leer la nube. */
   async function load(account){
@@ -263,7 +263,13 @@
    let saved=null;
    try{saved=await read(account);}catch(err){onError(err);}
    if(loaded===account)return current;
-   current=saved&&saved.owner&&owns(saved.owner)&&isObj(saved.local)&&isObj(saved.remote)?saved:null;
+   const complete=!!saved&&!!saved.owner&&isObj(saved.local)&&isObj(saved.remote);
+   /* V21.56: el navegador escribe localStorage en el disco con retraso. Tras un
+      apagón puede volver uno anterior a esta versión común: compararlos haría
+      pasar por borrado lo que solo falta en el disco. Se recupera primero. */
+   const behind=complete&&Number(saved.disk)>diskAtOpen;
+   if(behind)newer={account,state:saved.local,at:Number(saved.at)||0};
+   current=complete&&(behind||owns(saved.owner))?saved:null;
    loaded=account;return current;
   }
   async function flush(){
@@ -271,13 +277,15 @@
    if(!current)return;
    // Los datos locales se guardan antes: una versión común más nueva que ellos
    // haría pasar por ediciones lo que solo es un estado antiguo.
-   try{beforeWrite();await write({...current,owner:tab});}catch(err){onError(err);}
+   try{beforeWrite();await write({...current,owner:tab,disk:diskNow()});}catch(err){onError(err);}
   }
   function set(account,stamp,remote,local){
-   current={account,stamp:String(stamp),remote,local};loaded=account;
+   current={account,stamp:String(stamp),remote,local,at:Date.now()};loaded=account;
    if(timer!==null)clearTimer(timer);timer=setTimer(()=>void flush(),saveDelay);
   }
-  return {load,set,flush,get:account=>loaded===account?current:null};
+  /** Lo que este dispositivo tenía y su disco ha perdido: {state,at}, una sola vez. */
+  const takeNewer=account=>{const x=newer?.account===account?newer:null;if(x)newer=null;return x;};
+  return {load,set,flush,takeNewer,get:account=>loaded===account?current:null};
  }
  function browserStore(win){
   let opening=null;
@@ -301,15 +309,20 @@
  }
  function install(win){
   const tab=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
-  const claim=()=>{try{win.localStorage.setItem(OWNER_KEY,tab);}catch(_){}};
+  // Va en el mismo almacén que los datos: si el disco pierde uno, pierde los dos.
+  let disk=0;try{disk=Number(win.localStorage.getItem(SAVED_KEY))||0;}catch(_){}
+  const diskAtOpen=disk;
+  const claim=()=>{disk=Math.max(Date.now(),disk+1);try{win.localStorage.setItem(OWNER_KEY,tab);win.localStorage.setItem(SAVED_KEY,String(disk));}catch(_){}};
   // Se lee antes de que esta pestaña guarde nada.
   let previous='';try{previous=win.localStorage.getItem(OWNER_KEY)||'';}catch(_){}
-  const base=createBaseStore({...browserStore(win),tab,owns:o=>o===tab||o===previous,
+  const base=createBaseStore({...browserStore(win),tab,owns:o=>o===tab||o===previous,diskAtOpen,
+   // Sin espacio, lo último no ha llegado al disco: la versión común es la más nueva.
+   diskNow:()=>win.VC_LOCAL_SPACE?.full?Math.max(Date.now(),disk+1):disk,
    beforeWrite:()=>{win.guardarEquipoEnMemoria?.();win.guardarEstadoLocalSinCloud?.();},
    setTimer:(f,ms)=>win.setTimeout(f,ms),clearTimer:t=>win.clearTimeout(t),
    onError:e=>win.console?.warn?.('V21.27 versión común',e)});
   win.document.addEventListener('visibilitychange',()=>{if(win.document.visibilityState==='hidden')void base.flush();});
-  return {VERSION,mergeStates,commonLocal,sameContent,keepDeviceView,claim,base};
+  return {VERSION,mergeStates,commonLocal,sameContent,keepDeviceView,claim,base,diskAtOpen};
  }
  return {VERSION,mergeStates,commonLocal,sameContent,keepDeviceView,createBaseStore,equal,install};
 });

@@ -8,7 +8,7 @@ const crypto = require('node:crypto');
 const root = path.resolve(__dirname, '../..');
 const ID = 'v962-cloud-efficient-runtime';
 const FILE = 'inline-v962-cloud-efficient-runtime.js';
-const SHA256 = 'd52f1d00e641b432a1ad6557ea08b349b717e5b05046f03bff73d3c8ffef4598';
+const SHA256 = 'd9d7f255a3d0a0dd349dde8e2413c11d65a0fa7488c46a8a4824640a7220b85b';
 
 module.exports = function productionCasSource() {
   const html = require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..'));
@@ -22,6 +22,6 @@ module.exports = function productionCasSource() {
     'Journal must load before the production CAS writer');
   const source = fs.readFileSync(path.join(root, FILE), 'utf8');
   assert.equal(crypto.createHash('sha256').update(source).digest('hex'), SHA256,
-    'Tests must exercise the exact production CAS engine for V21.50.0');
+    'Tests must exercise the exact production CAS engine for V21.56.0');
   return source;
 };

@@ -397,6 +397,8 @@ function v902FastRender(m){
     try{window.v900RenderFast?.()}catch(_){}
   }
 }
+/* V21.56: lo que dejó la sesión anterior, leído antes de que esta escriba nada. */
+window.scoutV902JournalAtOpen=window.scoutV902JournalReadAll();
 function v902RequestFullRender(){
   if(window.VC_SCOUT_RENDER_V92?.request){window.VC_SCOUT_RENDER_V92.request('critical-save');return}
   if(v902RenderFrame)return;

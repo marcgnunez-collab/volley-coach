@@ -106,8 +106,9 @@ body.v11-shell.vc1644-theater-lock #scout-match-mode #v800-shell.v112-video-open
     if(playback?.parentElement===card)card.insertBefore(el,playback);
     else card.appendChild(el);
    }
-   d.classList.add('vc1770-video-pro-ready');
-   d.classList.toggle('vc1770-video-focus',layout==='big');
+   // Reescribir una clase que ya está vuelve a despertar a stateObserver: sería un bucle sin fin.
+   if(!d.classList.contains('vc1770-video-pro-ready'))d.classList.add('vc1770-video-pro-ready');
+   if(d.classList.contains('vc1770-video-focus')!==(layout==='big'))d.classList.toggle('vc1770-video-focus',layout==='big');
    update();
    return true;
   }

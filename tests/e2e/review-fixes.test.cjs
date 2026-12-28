@@ -28,7 +28,7 @@ test('review fixes: readable code list, visible code input, readable plan and ti
    b.saveProLineup({ours:Object.fromEntries(Array.from({length:6},(_,i)=>['p'+(i+1),9001+i])),opponent:Object.fromEntries(Array.from({length:6},(_,i)=>['p'+(i+1),'#'+(i+7)])),rotationNo:1,opponentRotationNo:1,liberoAuto:false});
    const skills=['S','R','E','A','B'];
    b.getCurrentSet(m).rallies.push(...Array.from({length:24},(_,r)=>({id:7000+r,winner:r%2?'ours':'opponent',rotationBefore:1,opponentRotationBefore:1,servingBefore:'opponent',scoreBefore:{us:(r-1)>>1<0?0:(r-1)>>1,opponent:r>>1},scoreAfter:{us:r>>1,opponent:(r+1)>>1},
-    actions:skills.map((skill,i)=>({id:80000+r*10+i,team:i%2?'opponent':'ours',playerId:9001+i,playerNumber:i+1,opponentNumber:String(i+7),skill,evaluation:'+',code:'*0'+(i+1)+'SH+',zone:'1',scoutMs:r*1000+i}))})));
+    actions:skills.map((skill,i)=>({id:80000+r*10+i,team:i%2?'opponent':'ours',playerId:9001+i,playerNumber:i+1,opponentNumber:String(i+7),skill,evaluation:'+',...(i%2?{playerLabel:'#'+(i+7),code:'R'+(i+7)+skill+'+'}:{code:'*0'+(i+1)+'SH+'}),zone:'1',scoutMs:r*1000+i}))})));
    window.MatchState?.sync?.('e2e-fixture');b.render();window.v11Navigate('scouting');return true;})()`);
   const closeSeason=async()=>{await settle();await evaluate(`document.querySelectorAll('dialog[open]').forEach(d=>d.close());true`);await settle();};
   await closeSeason();

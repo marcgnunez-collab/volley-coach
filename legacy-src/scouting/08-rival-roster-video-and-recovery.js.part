@@ -123,7 +123,7 @@ window.scoutV680CheckRecoveryOpportunity=async function(){
     if(dt<15000){notice.classList.add('hidden');return}
   }
   notice.classList.remove('hidden');
-  if(copy)copy.textContent=`${snap.match.opponent||'Rival'} · ${v680When(snap.savedAt)} · ${v680Counts(snap.match).rallies} rallies.`;
+  if(copy)copy.textContent=`${snap.match.opponent||'Rival'} · ${window.scoutV680When(snap.savedAt)} · ${window.scoutV680Counts(snap.match).rallies} rallies.`;
 };
 
 
