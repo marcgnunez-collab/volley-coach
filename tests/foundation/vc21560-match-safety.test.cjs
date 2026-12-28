@@ -45,6 +45,22 @@ test('una recarga normal, con el disco al día, no recupera nada',async()=>{
  b.api.markDirty('undo');await b.push();assert.deepEqual(points(db.row.state),[2]);
 });
 
+test('una respuesta perdida no repite en el rally nuevo las acciones del punto ya cerrado',()=>{
+ const {mergeStates}=require('../../236-vc2127-sync-merge.js');
+ const live=(n,id,actions=[],at=n)=>({...match(7,n,at),liveRally:{id,actions}}),acts=[{id:91,skill:'S'},{id:92,skill:'R'}];
+ const closed=live(3,300,[],9);closed.sets[0].rallies[2]={id:200,winner:'ours',actions:acts};
+ const base=club([live(2,200)]),typed=club([live(2,200,acts,8)]),next=club([closed]);
+ const merged=(l,r)=>team(mergeStates({local:base,remote:base},clone(l),clone(r)).state).scoutingMatches[0];
+ for(const [l,r] of [[next,typed],[typed,next]]){
+  const m=merged(l,r);assert.equal(m.sets[0].rallies.length,3);assert.deepEqual(m.liveRally,{id:300,actions:[]});
+ }
+ // Deshacer reabre el rally anterior; la nube aún tiene el nuevo, vacío.
+ const undone=club([live(1,2,[{id:2,skill:'A'}],9)]);
+ assert.deepEqual(merged(undone,base).liveRally,{id:2,actions:[{id:2,skill:'A'}]});
+ const edited=clone(base);team(edited).scoutingMatches[0].liveRally.startedAt=T(8);
+ assert.deepEqual(merged(undone,edited).liveRally,{id:2,actions:[{id:2,skill:'A'}]});
+});
+
 const recovery=()=>import('../../src/infrastructure/sync/match-recovery.mjs');
 const row=(m,at,teamId='infantil')=>({key:teamId+':'+m.id,teamId,matchId:m.id,savedAt:T(at),match:m});
 test('el diario del partido devuelve lo anotado después del último guardado en disco',async()=>{

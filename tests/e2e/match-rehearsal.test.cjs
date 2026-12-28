@@ -66,7 +66,9 @@ test('un partido entero sobrevive a cortes, recargas, apagones y relevo entre di
 
  let score=7,rallies='orooorooo';
  for(const mode of ['error','lost']){
-  cloud.mode('A',mode);await openMatch(a);await point(a,'ours');await a.ev('tick(1500)');cloud.mode('A','ok');
+  await openMatch(a);cloud.mode('A',mode);
+  // La jugada abierta llega a la nube antes de cerrar el punto, y la respuesta no vuelve.
+  await rally(a);await a.ev('tick(1200)');await a.ev(`v121AwardPoint('ours')`);await a.ev('tick(1500)');cloud.mode('A','ok');
   await everywhere('nube con fallo: '+mode,set(++score+'-2',rallies+='o'),90000);
  }
 

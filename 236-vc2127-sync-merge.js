@@ -176,6 +176,12 @@
   if(broken){
    const a=rallyWeight(l),b=rallyWeight(r),side=(a===b?ctx.local:a>b)?l:r;
    for(const k of PLAY){if(own(side,k))out[k]=side[k];else delete out[k];}
+  }else if(l.liveRally?.id!==r.liveRally?.id){
+   /* V21.56: son dos jugadas distintas y nunca se mezclan. Una ya cerrada no
+      sigue en curso; si ninguna lo está, vale la del lado que cambió de jugada. */
+   const open=m=>!list(out.sets).some(s=>list(s?.rallies).some(x=>x?.id===m.liveRally?.id));
+   const side=open(l)!==open(r)?(open(l)?l:r):l.liveRally?.id===bl.liveRally?.id?r:l;
+   if(side.liveRally===undefined)delete out.liveRally;else out.liveRally=side.liveRally;
   }
   ctx.clashes.push(...inner.clashes);
   return out;
