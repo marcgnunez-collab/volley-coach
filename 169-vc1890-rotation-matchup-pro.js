@@ -14,7 +14,6 @@
  const arr=x=>Array.isArray(x)?x:[];
  const txt=x=>String(x??'').trim();
  const esc=x=>txt(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const num=x=>Number.isFinite(Number(x))?Number(x):0;
  const pct=(a,b)=>b?Math.round((a/b)*1000)/10:null;
  const fmt=x=>x==null?'—':`${Number(x).toLocaleString('es-ES',{maximumFractionDigits:1})}%`;
  const rotation=x=>{const n=Number(x);return Number.isInteger(n)&&n>=1&&n<=6?n:0};

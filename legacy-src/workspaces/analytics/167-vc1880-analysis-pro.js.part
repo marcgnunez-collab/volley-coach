@@ -14,12 +14,10 @@
  const SKILLS={S:'Saque',R:'Recepción',E:'Colocación',A:'Ataque',B:'Bloqueo',D:'Defensa',F:'Freeball',C:'Cobertura'};
  const arr=x=>Array.isArray(x)?x:[];
  const str=x=>String(x??'').trim();
- const norm=x=>str(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es');
  const num=x=>Number.isFinite(Number(x))?Number(x):0;
  const esc=x=>str(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const pct=(a,b)=>b?Math.round((a/b)*1000)/10:null;
  const fmt=x=>x==null?'—':`${Number(x).toLocaleString('es-ES',{maximumFractionDigits:1})}%`;
- const signed=x=>num(x)>0?`+${num(x)}`:String(num(x));
  const zone=x=>{const m=str(x).toUpperCase().match(/^Z?([1-9])([A-D])?$/);return m?`Z${m[1]}${m[2]||''}`:''};
  const rowKey=r=>str(r?.key);
  const rallyKey=r=>`${r?.set??''}/${r?.id??r?.index??''}`;
@@ -52,7 +50,6 @@
  function evalStrip(stats){
   return `<div class="vc1880-evals">${EVALS.map(k=>`<div><b>${k}</b><strong>${stats.counts[k]||0}</strong><small>${LABELS[k]}</small></div>`).join('')}</div>`;
  }
- function empty(msg){return `<div class="vc1880-empty">${esc(msg)}</div>`}
  function table(tools,headers,rows){
   return tools.table?tools.table(headers,rows,'vc1880-table'): `<div class="vc1880-tablewrap"><table class="vc1880-table"><thead><tr>${headers.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows||`<tr><td colspan="${headers.length}">Sin datos para los filtros actuales.</td></tr>`}</tbody></table></div>`;
  }

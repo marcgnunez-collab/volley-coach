@@ -192,16 +192,6 @@ body.v11-shell.vc-design-v1 :is(
   font-weight: 750 !important;
   border-radius: var(--vc197-radius-sm) !important;
 }
-body.v11-shell.vc-design-v1 #scout-analysis .vc19310-nav button {
-  font-family: var(--vc197-font) !important;
-  font-size: 11.5px !important;
-  min-height: 53px !important;
-}
-body.v11-shell.vc-design-v1 #scout-analysis .vc19310-nav button[aria-selected="true"] {
-  border-bottom-color: var(--vc197-blue) !important;
-  background: #eaf3ff !important;
-  color: #124c86 !important;
-}
 /* Tables: readable, compact, consistent; preserve deliberate scrolling and
    Data Volley style dense matrices. Do not impose min-width or overflow on cells. */
 body.v11-shell.vc-design-v1 :is(

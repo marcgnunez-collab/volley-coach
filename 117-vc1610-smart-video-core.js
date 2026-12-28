@@ -21,12 +21,6 @@ let initial={};try{initial=JSON.parse(localStorage.getItem(settingsKey)||'{}')||
 const state={pre:clamp(finite(initial.pre)??8,0,30),post:clamp(finite(initial.post)??5,1,30),selected:'',lastSig:'',lastRows:[],eligible:new Set(),previewCount:0,playCount:0};
 const timeFmt=t=>{if(!Number.isFinite(Number(t)))return '—';t=Math.max(0,Number(t));return `${Math.floor(t/3600)?String(Math.floor(t/3600)).padStart(2,'0')+':':''}${String(Math.floor(t%3600/60)).padStart(2,'0')}:${String(Math.floor(t%60)).padStart(2,'0')}`};
 function actionRow(row){return row?.type==='action'&&row.a}
-function classify(row){
- if(row.type==='rally')return 'rally';
- if(row.skill==='S')return 'serve';if(row.skill==='R')return 'receive';
- if(row.skill==='A')return 'attack';if(row.skill==='B')return 'block';
- if(row.skill==='D')return 'defend';return 'other';
-}
 const panel=document.createElement('section');panel.id='vc1610-smart-panel';panel.setAttribute('aria-label','Smart Video · Accesos a jugadas');
 panel.innerHTML=`
  <div class="vc1610-head"><div><span class="vc1610-kicker">SMART VIDEO · V16.1.0</span><h3>Jugada directa</h3><p>Busca una acción y abre su tramo en el reproductor actual.</p></div><span class="vc1610-count" id="vc1610-count">—</span></div>

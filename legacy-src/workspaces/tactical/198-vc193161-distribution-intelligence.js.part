@@ -97,7 +97,6 @@
   return team==='ours'?`${a}–${b}`:`${b}–${a}`;}
  function options(values,current,label='Todos'){return `<option value="">${esc(label)}</option>`+values.map(x=>{const a=Array.isArray(x)?x:[x,x];return `<option value="${esc(a[0])}"${val(a[0])===val(current)?' selected':''}>${esc(a[1])}</option>`;}).join('');}
  function selectTag(name,key,values,f,label='Todos'){return `<label>${esc(name)}<select data-vc193161-filter="${esc(key)}">${options(values,f[key],label)}</select></label>`;}
- const phaseLabel=x=>x==='reception'?'Tras recepción':x==='transition'?'Transición tras defensa':'Fase no identificada';
  function dateShort(ms){if(ms==null)return '—';const sec=Math.floor(ms/1000);return `${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`;}
  function itemHTML(e){const score=readScore(e.scoreAfter,e.team),attack=e.attack;
   return `<button type="button" data-vc19310-rally="${esc(e.rallyKey)}" class="vc193161-hit" title="Seleccionar el rally original; pulsa Abrir vídeo si tiene grabación" aria-label="Set ${e.set} rally ${e.rallyIndex} ataque ${esc(e.attackEval||'sin valoración')}">

@@ -29,7 +29,6 @@
  const pct=(a,b)=>b?Math.round(a/b*1000)/10:null;
  const format=x=>x==null?'—':Number(x).toLocaleString('es-ES',{maximumFractionDigits:1})+' %';
  const rot=x=>Number(x)>=1&&Number(x)<=6?Number(x):null;
- const safeZone=x=>{const m=val(x).match(/^Z?([1-9])([ABCD])?$/i);return m?{zone:Number(m[1]),quad:m[2]?.toUpperCase()||null,code:'Z'+m[1]+(m[2]?.toUpperCase()||'')}:null;};
  const sel=(key,entries,current='')=>`<label class="vc-ds-field">${esc(key)}<select class="vc-ds-control" data-vc19310-filter="${esc(key)}">${entries.map(([id,label])=>`<option value="${esc(id)}"${String(id)===String(current)?' selected':''}>${esc(label)}</option>`).join('')}</select></label>`;
  const skillOptions=[['','Todos los fundamentos'],...Object.entries(SKILLS)];
  const ratings=[['','Cualquier valoración'],...['#','+','!','-','/','='].map(x=>[x,x])];

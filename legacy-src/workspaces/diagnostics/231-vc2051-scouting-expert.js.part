@@ -19,7 +19,6 @@
  const HEAD=/^([RA*]?)(\d{1,3})([SREABDFC])?(?:[HMQTUNO~])?([#+!\-/=])?(.*)$/;
  const IDS=['v800-code','v113-video-code'];
  const clean=x=>String(x??'').trim().toUpperCase().replace(/\s+/g,'');
- const escape=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const label=x=>String(x??'').slice(0,180);
  const byId=id=>root?.document?.getElementById(id)||null;
  const classification={typed:0,classic:0,differences:0,errors:0,nativeCalls:0};

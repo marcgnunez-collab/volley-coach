@@ -42,7 +42,7 @@ test('four unchanged video module bodies and the V21.18.34 Delay revision execut
    const marker=`/* VC20710_SOURCE_BEGIN:${name} */`,at=bundle.indexOf(marker);
    assert.ok(at>pos,'video module order maintained: '+name);
    pos=at;
-   assert.equal(sha(require('../../test-audit/fixtures/training-video-historic.cjs').restoreHistoricTrainingVideo(extract(bundle,name))),oldHashes[name],'module matches its pinned revision');
+   assert.equal(sha(require('../../test-audit/fixtures/training-video-historic.cjs').restoreHistoricTrainingVideo(require('../../test-audit/fixtures/vc21530-cleanup.cjs').restoreCleanup(name,extract(bundle,name)))),oldHashes[name],'module matches its pinned revision');
    if(name!==target)assert.equal(sha(read(name)),oldHashes[name],'retired source fixture matches the pinned revision');
   }
  }

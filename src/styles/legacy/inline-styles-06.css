@@ -15,7 +15,6 @@
 #scout-analysis .vc193161-scrollhits{max-height:340px;overflow-y:auto}
 #scout-analysis .vc193161-court-board{position:relative;max-height:360px;overflow:hidden}
 #scout-analysis .vc193161-zonegrid{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);min-height:190px}
-#scout-analysis .vc193161-arrows{display:none!important}
 #scout-analysis .vc193161-table{overflow:auto;max-width:100%}
 #scout-analysis .vc193161-table table{border-collapse:collapse;width:100%;font-size:11px}
 #scout-analysis .vc193161-table th,#scout-analysis .vc193161-table td{border-bottom:1px solid #e1e8f0;padding:7px}

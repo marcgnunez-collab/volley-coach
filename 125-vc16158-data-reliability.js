@@ -7,7 +7,6 @@
  const VERSION='16.1.5.8';
  const $=id=>document.getElementById(id);
  const arr=x=>Array.isArray(x)?x:[];
- const safe=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  const bridge=()=>window.VC_SCOUT_VIDEO_BRIDGE;
  const now=()=>new Date().toISOString();
  function auditMatch(m){

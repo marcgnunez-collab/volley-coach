@@ -7,7 +7,7 @@ const skills={S:1,R:1,A:1,B:1,E:1,D:1},positions=['p1','p2','p3','p4','p5','p6']
 const arr=x=>Array.isArray(x)?x:[],plain=x=>JSON.parse(JSON.stringify(x));
 function freeze(x){if(x&&typeof x==='object'){Object.values(x).forEach(freeze);Object.freeze(x);}return x;}
 function harness(source,window={}){
- const a=source.indexOf('function scoutPlayerKey('),b=source.indexOf('function scoutFmtMetric(',a),c=source.indexOf('function scoutSequenceRows('),d=source.indexOf('window.scoutRenderPerformanceAnalytics=',c);assert.ok(a>=0&&b>a&&c>b&&d>c);
+ const a=source.indexOf('function scoutPlayerKey('),b=source.indexOf('window.scoutOpenCodeReference=',a),c=source.indexOf('function scoutSequenceRows('),d=source.indexOf('window.scoutRenderPerformanceAnalytics=',c);assert.ok(a>=0&&b>a&&c>b&&d>c);
  return vm.runInNewContext(source.slice(a,b)+'\n'+source.slice(c,d)+'\n({scoutBuildPlayerStats,scoutSkillMetric,scoutSequenceRows,scoutSequenceSummary,scoutDistributionRows,scoutTacticalRotationProfiles})',{
   window,SCOUT_POS:positions,SCOUT_SKILLS:skills,scoutArr:arr,scoutPercent:(w,t)=>t?Math.round(w/t*100):null,
   scoutPlayer:id=>id===3?null:{number:id},scoutPlayerName:id=>`#${id} Jugadora`,scoutActionPlayerLabel:a=>a.team==='ours'?`#${a.playerId||0} Histórica`:String(a.playerLabel||'Rival'),

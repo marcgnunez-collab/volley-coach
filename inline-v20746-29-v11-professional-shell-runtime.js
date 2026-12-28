@@ -76,24 +76,6 @@ window.v11ToggleSidebar=function(force){
   const open=typeof force==='boolean'?force:!side.classList.contains('open');
   side.classList.toggle('open',open);overlay?.classList.toggle('open',open);
 };
-window.v11SetTeam=function(id){
-  if(!id||String(id)===String(equipoActivo)){v11RefreshShell();return true}
-  const buttons=['infantil','cadete'].map(x=>$('v11-team-'+x)).filter(Boolean);
-  buttons.forEach(b=>b.disabled=true);
-  try{
-    window.cambiarEquipo?.(id);
-    if(String(equipoActivo)!==String(id))throw new Error('El equipo activo no se ha actualizado.');
-    v11RefreshShell();
-    try{window.MatchState?.touch?.('team:changed',{teamId:id})}catch(_){}
-    return true;
-  }catch(err){
-    console.error('V15.2.1 team switch',id,err);
-    alert('No se ha podido cambiar de equipo. Tus datos no se han eliminado.');
-    return false;
-  }finally{
-    setTimeout(()=>{buttons.forEach(b=>b.disabled=false);v11RefreshShell()},80);
-  }
-};
 function cleanMirror(node){
   if(!node)return '';
   const text=String(node.innerText||node.textContent||'').replace(/\s+/g,' ').trim();

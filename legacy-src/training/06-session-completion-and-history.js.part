@@ -1,4 +1,5 @@
 
+
 function reiniciarSesionActual(){
   sesionActual=[];meta={fecha:fechaLocalISO(),equipo:EQUIPOS[equipoActivo].nombre,jugadores:'',duracionObjetivo:'',intensidad:'Media',objetivo:'',calentamiento:'',notas:'',seccionesEjercicios:{},notasBloques:{},playerIds:[],planificacionId:null};
   save();cargarMeta();renderizarSesion();filtrarEjercicios();renderPlanificacion();

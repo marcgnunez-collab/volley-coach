@@ -52,7 +52,6 @@ function cleanName(s){return String(s||'volley').normalize('NFD').replace(/[\u03
 function allMatches(){return arr(V()?.getMatches?.())}
 function currentMatch(){return active()}
 function exchangePayload(scope='season'){const ms=scope==='current'?(currentMatch()?[currentMatch()]:[]):allMatches();return{type:'volley-coach-exchange',schema:'vcx/1.0',appVersion:VERSION,exportedAt:new Date().toISOString(),scope,matchCount:ms.length,source:{app:'Volley Coach',statisticsEngine:window.VC_STATS_ENGINE?.version||null,matchState:window.MatchState?.schema||null},matches:(typeof structuredClone==='function'?structuredClone(ms):JSON.parse(JSON.stringify(ms)))}}
-function csvCell(v){return window.VC_EXCHANGE_SAFETY_1633?.csvCell(v)??String(v??'')}
 function actionsCSV(ms){
  const helper=window.VC_EXCHANGE_SAFETY_1633;
  if(!helper?.csvRows)throw Error('El exportador CSV seguro no está disponible.');

@@ -16,7 +16,7 @@ const read=name=>{
 };
 const html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..')),sw=read('service-worker.js');
 const styleFile='vc2075-video-styles-extracted.css';
-const styleSource=require('../../test-audit/fixtures/video-workspace-visual.cjs')(readSource(require('node:path').resolve(__dirname,'../..'),styleFile));
+const styleSource=require('../../test-audit/fixtures/video-workspace-visual.cjs')(require('../../test-audit/fixtures/vc21530-cleanup.cjs').restoreCleanup(styleFile,readSource(require('node:path').resolve(__dirname,'../..'),styleFile)));
 const specs=[
  {bundle:'vc2075-analysis-ui-unified.js',sources:[
   ['206-vc193195-professional-tactical-tables.js','03030767a1db0dfecf0a6c15ffc757b2dc04931ec097fb66494a7281bfee251e'],

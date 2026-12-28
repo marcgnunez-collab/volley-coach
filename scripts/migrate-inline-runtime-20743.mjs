@@ -13,6 +13,8 @@ import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {Script} from 'node:vm';
 import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+const {restoreCleanup}=createRequire(import.meta.url)('../test-audit/fixtures/vc21530-cleanup.cjs');
 const root=fileURLToPath(new URL('../',import.meta.url));
 const manifest=JSON.parse(readFileSync(join(root,'scripts/inline-runtime-manifest-20743.json'),'utf8'));
 const digest=s=>createHash('sha256').update(s).digest('hex');
@@ -44,6 +46,8 @@ export function verifyInlineRuntime(){
   // Check the actual active script syntax, then reverse exactly this one port
   // for the original extraction hashes; never refresh the historical digest.
   new Script(body,{filename:row.path});
+  // V21.53.0: put back only the overridden code that was removed, before the frozen hash.
+  body=restoreCleanup(row.path,body);
   if(row.id==='vc160652-theater-pro-runtime'){
    const guarded="if(!isTheater()){wasTheater=false;/* V21.27.0: quitar una clase ausente también avisa al observador y repetía este ciclo sin fin. */if(drawer.classList.contains('vc1652-court-hidden'))drawer.classList.remove('vc1652-court-hidden')}",historic="if(!isTheater()){wasTheater=false;drawer.classList.remove('vc1652-court-hidden')}";
    assert.equal(body.split(guarded).length,2,'Exactly one approved observer loop guard');

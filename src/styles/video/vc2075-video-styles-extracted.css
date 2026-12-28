@@ -73,12 +73,10 @@
 #scout-video-hub.vc181-ready .vc181-control-row button:disabled{opacity:.45!important;cursor:not-allowed!important}
 #scout-video-hub.vc181-ready .vc181-control-row label{display:flex;align-items:center;gap:6px;color:#466c88;font-size:10px;font-weight:800;margin:0}
 #scout-video-hub.vc181-ready .vc181-control-row select{width:auto!important;min-height:35px!important;font-size:11px!important;color:#1f4b6d!important;border:1px solid #cbdfea!important;border-radius:7px!important;padding:7px!important;background:#fff!important}
-#scout-video-hub.vc181-ready .vc181-spacer{flex:1}
 #scout-video-hub.vc181-ready .vc181-scrub{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;min-width:0}
 #scout-video-hub.vc181-ready .vc181-scrub span{font-size:11px;font-weight:800;color:#375e7e;font-variant-numeric:tabular-nums}
 #scout-video-hub.vc181-ready #vc181-seek{width:100%!important;min-width:0;accent-color:#176dcc;cursor:pointer;margin:0!important;touch-action:none}
 #scout-video-hub.vc181-ready #vc181-seek:disabled{opacity:.35;cursor:not-allowed}
-#scout-video-hub.vc181-ready .vc181-timeline-note{font-size:10px;color:#71879b}
 #scout-video-hub.vc181-ready .vc181-review-details{margin:10px 0 0;border-top:1px solid #e1eaf3;padding-top:9px}
 #scout-video-hub.vc181-ready .vc181-review-details>summary{font-size:11px;font-weight:800;color:#376d9c;cursor:pointer;padding:8px}
 #scout-video-hub.vc181-ready .vc181-extras{background:#fff;border:1px solid #dbe7f1;border-radius:12px;padding:11px;min-width:0}
@@ -102,7 +100,7 @@
 #scout-video-hub.vc181-ready #vc17100-library[hidden]{display:none!important}
 #scout-video-hub.vc181-ready .v780-timeline-panel{background:#fff}
 @media(max-width:1080px){#scout-video-hub.vc181-ready .v780-main,#scout-video-hub.vc181-ready[data-vc58-tab="player"] .v780-main,#scout-video-hub.vc181-ready[data-vc58-tab="analysis"] .v780-main,#scout-video-hub.vc181-ready.vc1642-ready[data-vc1642-mode="clips"] .v780-main{grid-template-columns:minmax(0,1fr)!important}#scout-video-hub.vc181-ready .v780-main>.v780-video-panel{grid-column:1!important;grid-row:1!important}#scout-video-hub.vc181-ready .v780-main>#vc181-side{grid-column:1!important;grid-row:2!important}#scout-video-hub.vc181-ready .vc181-original-side{grid-column:1!important;grid-row:3!important}}
-@media(max-width:620px){#scout-video-hub.vc181-ready .vc181-chrome{padding:10px;gap:10px;border-radius:13px}#scout-video-hub.vc181-ready .vc181-titlebar{gap:9px}#scout-video-hub.vc181-ready #vc181-title{font-size:19px!important}#scout-video-hub.vc181-ready .vc181-logo{width:38px;height:38px;font-size:15px}#scout-video-hub.vc181-ready .vc181-contexts{max-width:none}#scout-video-hub.vc181-ready .vc181-contexts button{min-height:42px!important;padding:8px 3px!important;font-size:11px!important}#scout-video-hub.vc181-ready .vc181-worktabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}#scout-video-hub.vc181-ready .vc181-worktabs button{padding:8px 3px!important;min-width:0!important;font-size:10px!important}#scout-video-hub.vc181-ready .vc181-source-left,#scout-video-hub.vc181-ready .vc181-source-right{flex:1 1 100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#scout-video-hub.vc181-ready .vc181-sourcebar button{min-width:0!important;padding:9px 4px!important}#scout-video-hub.vc181-ready .v780-main>.v780-video-panel,#scout-video-hub.vc181-ready .v780-main>#vc181-side{padding:9px!important}#scout-video-hub.vc181-ready .vc181-control-row button{flex:1 1 auto;min-width:0!important;padding:8px 6px!important}#scout-video-hub.vc181-ready .vc181-control-row label{flex:1 1 auto}#scout-video-hub.vc181-ready .vc181-spacer{display:none}#scout-video-hub.vc181-ready .vc181-transport{padding:8px}#scout-video-hub.vc181-ready .vc181-status-chip{font-size:9px}}
+@media(max-width:620px){#scout-video-hub.vc181-ready .vc181-chrome{padding:10px;gap:10px;border-radius:13px}#scout-video-hub.vc181-ready .vc181-titlebar{gap:9px}#scout-video-hub.vc181-ready #vc181-title{font-size:19px!important}#scout-video-hub.vc181-ready .vc181-logo{width:38px;height:38px;font-size:15px}#scout-video-hub.vc181-ready .vc181-contexts{max-width:none}#scout-video-hub.vc181-ready .vc181-contexts button{min-height:42px!important;padding:8px 3px!important;font-size:11px!important}#scout-video-hub.vc181-ready .vc181-worktabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}#scout-video-hub.vc181-ready .vc181-worktabs button{padding:8px 3px!important;min-width:0!important;font-size:10px!important}#scout-video-hub.vc181-ready .vc181-source-left,#scout-video-hub.vc181-ready .vc181-source-right{flex:1 1 100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#scout-video-hub.vc181-ready .vc181-sourcebar button{min-width:0!important;padding:9px 4px!important}#scout-video-hub.vc181-ready .v780-main>.v780-video-panel,#scout-video-hub.vc181-ready .v780-main>#vc181-side{padding:9px!important}#scout-video-hub.vc181-ready .vc181-control-row button{flex:1 1 auto;min-width:0!important;padding:8px 6px!important}#scout-video-hub.vc181-ready .vc181-control-row label{flex:1 1 auto}#scout-video-hub.vc181-ready .vc181-transport{padding:8px}#scout-video-hub.vc181-ready .vc181-status-chip{font-size:9px}}
 @media(prefers-reduced-motion:reduce){#scout-video-hub.vc181-ready button{transition:none!important}}
 
 /* Included: vc182-video-reliability.css */
@@ -145,7 +143,6 @@
 #scout-video-hub.vc183-ready .vc183-nav-caption{font-size:9px;font-weight:900;letter-spacing:.12em;color:#5b7f9d}
 #scout-video-hub.vc183-ready .vc183-navigation nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 #scout-video-hub.vc183-ready .vc183-navigation button{min-width:0!important;min-height:74px!important;display:flex!important;align-items:center!important;gap:12px!important;text-align:left!important;border:1px solid #d3e3ef!important;border-radius:12px!important;padding:12px 15px!important;background:#f7fafd!important;color:#244f72!important;box-shadow:none!important;cursor:pointer}
-#scout-video-hub.vc183-ready .vc183-navigation button[aria-current="page"]{background:linear-gradient(120deg,#0b3257,#145b91)!important;border-color:#145b91!important;color:#fff!important;box-shadow:0 7px 17px rgba(14,75,132,.18)!important}
 #scout-video-hub.vc183-ready .vc183-navigation .vc183-nav-icon{width:35px;height:35px;flex:none;display:grid;place-items:center;border:1px solid currentColor;border-radius:9px;font-size:18px;opacity:.78}
 #scout-video-hub.vc183-ready .vc183-navigation b{display:block;font-size:14px;line-height:1.25;font-weight:850}
 #scout-video-hub.vc183-ready .vc183-navigation small{display:block;font-size:10px;line-height:1.35;margin-top:4px;opacity:.75}
@@ -168,8 +165,6 @@
 /* LAYOUT: camera 70/30, review original tactical side; clip editor independent */
 #scout-video-hub.vc183-ready .v780-hub>.vc183-screen-heading{order:1}
 #scout-video-hub.vc183-ready .v780-hub>.vc183-clips-heading{order:2}
-#scout-video-hub.vc183-ready .v780-hub>.v780-main{order:3}
-#scout-video-hub.vc183-ready .v780-hub>.vc183-timeline{order:4}
 #scout-video-hub.vc183-ready .v780-hub>.v780-timeline-panel{order:5}
 #scout-video-hub.vc183-ready .v780-hub>#vc-clip33{order:6}
 #scout-video-hub.vc183-ready .v780-hub>#vc17110-panel{order:7}
@@ -180,9 +175,7 @@
 #scout-video-hub.vc183-ready .v780-main{display:grid!important;grid-template-columns:minmax(0,7fr) minmax(265px,3fr)!important;gap:14px!important;grid-template-areas:none!important;min-width:0!important}
 #scout-video-hub.vc183-ready .v780-main>.v780-video-panel{grid-column:1!important;grid-row:1!important;min-width:0!important;max-width:none!important;width:100%!important;display:block!important;background:#fff!important;padding:13px!important;border:1px solid #d2e1ef!important;border-radius:15px!important}
 #scout-video-hub.vc183-ready .v780-main>.v780-video-panel .v780-video-frame{width:100%!important;aspect-ratio:16/9!important;background:#081e32!important;border-radius:12px!important;overflow:hidden!important}
-#scout-video-hub.vc183-ready .v780-main>#vc181-side{display:none!important}
 #scout-video-hub.vc183-ready .v780-main>#vc183-capture-side{grid-column:2!important;grid-row:1!important;display:flex!important;flex-direction:column;gap:13px;border:1px solid #d1e1ef;background:#fff;border-radius:15px;padding:17px;min-width:0;box-shadow:0 3px 15px rgba(14,49,83,.05)}
-#scout-video-hub.vc183-ready .v780-main>.vc181-original-side{display:none!important}
 #scout-video-hub.vc183-ready .vc183-headline span{font-size:9px;color:#2f7cae;font-weight:900;letter-spacing:.12em}
 #scout-video-hub.vc183-ready .vc183-headline h3{font:850 21px/1.2 system-ui,sans-serif;color:#133e62!important;padding:0!important;margin:5px 0!important;border:0!important}
 #scout-video-hub.vc183-ready .vc183-headline p{font-size:11px;color:#68829a;line-height:1.55;margin:4px 0 0}
@@ -229,16 +222,10 @@
 #scout-video-hub.vc183-ready[data-vc183-screen="revision"] .v780-hub>.v780-timeline-panel{display:block!important}
 /* Clips screen hides the camera, independent nav and editor, keeps SAME preview player. */
 #scout-video-hub.vc183-ready .v780-hub>#vc183-clips-heading,#scout-video-hub.vc183-ready .v780-hub>#vc183-clips-guide{display:none!important}
-#scout-video-hub.vc183-ready[data-vc183-screen="clips"] .v780-hub>#vc183-clips-heading{display:flex!important}
-#scout-video-hub.vc183-ready[data-vc183-screen="clips"][data-vc183-training="true"] .v780-hub>#vc183-clips-guide{display:block!important}
 #scout-video-hub.vc183-ready[data-vc183-screen="clips"] .v780-hub>#vc183-screen-heading{display:none!important}
 #scout-video-hub.vc183-ready[data-vc183-screen="clips"] .v780-main{grid-template-columns:1fr!important}
-#scout-video-hub.vc183-ready[data-vc183-screen="clips"] .v780-main>.v780-video-panel{grid-column:1!important;grid-row:1!important;max-width:850px!important;justify-self:center}
-#scout-video-hub.vc183-ready[data-vc183-screen="clips"] .v780-main>#vc183-capture-side,#scout-video-hub.vc183-ready[data-vc183-screen="clips"] .v780-main>.vc181-original-side{display:none!important}
 #scout-video-hub.vc183-ready .v780-hub>#vc-clip33,#scout-video-hub.vc183-ready .v780-hub>#vc17110-panel{display:none!important}
 #scout-video-hub.vc183-ready[data-vc183-screen="clips"]:not([data-vc183-training="true"]) .v780-hub>#vc-clip33{display:grid!important;width:100%!important;margin:0!important;background:#fff!important;border:1px solid #d4e3f0!important;border-radius:14px!important}
-#scout-video-hub.vc183-ready[data-vc183-screen="clips"][data-vc183-training="true"] .v780-hub>#vc17110-panel{display:grid!important;width:100%!important;margin:0!important}
-#scout-video-hub.vc183-ready[data-vc183-screen="clips"][data-vc183-training="true"] .v780-hub>#vc-clip33{display:none!important}
 #scout-video-hub.vc183-ready[data-vc183-screen="clips"] .v780-hub>.v780-timeline-panel{display:none!important}
 #scout-video-hub.vc183-ready #vc183-clips-guide{border:1px solid #d2e4f3;border-radius:11px;background:#f0f7fd;padding:12px 14px;color:#2b5b7d}
 #scout-video-hub.vc183-ready #vc183-clips-guide strong{font-size:12px}
@@ -270,7 +257,7 @@
 #scout-video-hub.vc183-ready .vc183-timeline-help{font-size:10px;color:#71879a;margin:0}
 #scout-video-hub.vc183-ready .v780-hub>#vc181-technical,#scout-video-hub.vc183-ready .v780-hub>#vc181-filters{background:#fff}
 @media(max-width:1120px){#scout-video-hub.vc183-ready .v780-main,#scout-video-hub.vc183-ready[data-vc183-screen="revision"] .v780-main{grid-template-columns:1fr!important}#scout-video-hub.vc183-ready .v780-main>.v780-video-panel{grid-column:1!important;grid-row:1!important}#scout-video-hub.vc183-ready .v780-main>#vc183-capture-side,#scout-video-hub.vc183-ready[data-vc183-screen="revision"] .v780-main>.vc181-original-side{grid-column:1!important;grid-row:2!important}}
-@media(max-width:680px){#scout-video-hub.vc183-ready .vc181-chrome{padding:10px!important}#scout-video-hub.vc183-ready .vc183-navigation nav{gap:5px}#scout-video-hub.vc183-ready .vc183-navigation button{padding:9px 7px!important;min-height:75px!important;flex-direction:column!important;align-items:flex-start!important;gap:6px!important}#scout-video-hub.vc183-ready .vc183-navigation .vc183-nav-icon{width:26px;height:26px;font-size:14px}#scout-video-hub.vc183-ready .vc183-navigation b{font-size:11px}#scout-video-hub.vc183-ready .vc183-navigation small{font-size:9px}#scout-video-hub.vc183-ready .vc183-screen-heading,#scout-video-hub.vc183-ready .vc183-clips-heading{padding:12px}#scout-video-hub.vc183-ready .vc183-screen-heading h3,#scout-video-hub.vc183-ready .vc183-clips-heading h3{font-size:19px!important}#scout-video-hub.vc183-ready .v780-main>#vc183-capture-side{padding:12px}#scout-video-hub.vc183-ready .vc183-marker-list{grid-template-columns:1fr}#scout-video-hub.vc183-ready .vc183-capture-buttons{grid-template-columns:1fr}#scout-video-hub.vc183-ready .vc183-linked-switch b{font-size:14px}#scout-video-hub.vc183-ready #vc183-timeline{padding:10px}}
+@media(max-width:680px){#scout-video-hub.vc183-ready .vc181-chrome{padding:10px!important}#scout-video-hub.vc183-ready .vc183-navigation button{padding:9px 7px!important;min-height:75px!important;flex-direction:column!important;align-items:flex-start!important;gap:6px!important}#scout-video-hub.vc183-ready .vc183-navigation .vc183-nav-icon{width:26px;height:26px;font-size:14px}#scout-video-hub.vc183-ready .vc183-navigation b{font-size:11px}#scout-video-hub.vc183-ready .vc183-navigation small{font-size:9px}#scout-video-hub.vc183-ready .vc183-screen-heading,#scout-video-hub.vc183-ready .vc183-clips-heading{padding:12px}#scout-video-hub.vc183-ready .vc183-screen-heading h3,#scout-video-hub.vc183-ready .vc183-clips-heading h3{font-size:19px!important}#scout-video-hub.vc183-ready .v780-main>#vc183-capture-side{padding:12px}#scout-video-hub.vc183-ready .vc183-marker-list{grid-template-columns:1fr}#scout-video-hub.vc183-ready .vc183-capture-buttons{grid-template-columns:1fr}#scout-video-hub.vc183-ready .vc183-linked-switch b{font-size:14px}#scout-video-hub.vc183-ready #vc183-timeline{padding:10px}}
 @media(prefers-reduced-motion:reduce){#scout-video-hub.vc183-ready button{transition:none!important}}
 
 /* V18.4.0 · Four isolated video workspaces.  No new media elements.
@@ -278,8 +265,6 @@
    a LIVE stream, its Delay buffer or an in-progress recording. */
 #scout-video-hub.vc183-ready{--vc184-dark:#0b2d4e;--vc184-blue:#1374bd;--vc184-ice:#eff6fb;--vc184-border:#d7e4ee}
 #scout-video-hub.vc183-ready .vc183-navigation nav{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
-#scout-video-hub.vc183-ready .vc183-navigation button{min-height:72px!important;border-radius:11px!important}
-#scout-video-hub.vc183-ready .vc183-navigation button[aria-current="page"]{background:#103f69!important;color:#fff!important}
 #scout-video-hub.vc183-ready .vc183-screen-heading{border-radius:13px;padding:16px 20px;box-shadow:0 2px 9px rgba(11,45,78,.03)}
 #scout-video-hub.vc183-ready .vc183-screen-heading h3{font-size:21px!important}
 #scout-video-hub.vc183-ready .vc183-view-status{font-size:11px}
@@ -288,7 +273,6 @@
 /* Only camera has camera actions; only review has the time-linked rally timeline. */
 #scout-video-hub.vc183-ready[data-vc183-screen="camara"] .v780-video-panel [data-vc181-action="clip"]{display:none!important}
 #scout-video-hub.vc183-ready[data-vc183-screen="camara"] .vc181-scrub{display:none!important}
-#scout-video-hub.vc183-ready[data-vc183-screen="camara"] .vc181-timeline-note{display:none!important}
 #scout-video-hub.vc183-ready[data-vc183-screen="camara"] .vc183-clips-heading,
 #scout-video-hub.vc183-ready[data-vc183-screen="camara"] .vc183-library-heading{display:none!important}
 #scout-video-hub.vc183-ready[data-vc183-screen="revision"] .vc181-control-row [data-vc181-action="clip"]{display:inline-flex!important;align-items:center;justify-content:center}
@@ -299,7 +283,6 @@
    left preview and match-specific IN/OUT & playlist tools in the right column. */
 #scout-video-hub.vc183-ready[data-vc183-screen="clips"] .v780-hub{display:grid!important;grid-template-columns:minmax(0, 0.95fr) minmax(350px,1.05fr);gap:14px!important;align-items:start}
 #scout-video-hub.vc183-ready[data-vc183-screen="clips"] .v780-hub>*{min-width:0}
-#scout-video-hub.vc183-ready[data-vc183-screen="clips"] .v780-hub>#vc183-clips-heading{grid-column:1/-1;grid-row:1;display:flex!important}
 #scout-video-hub.vc183-ready[data-vc183-screen="clips"] .v780-hub>.v780-main{grid-column:1;grid-row:2;display:grid!important;grid-template-columns:minmax(0,1fr)!important;margin:0!important}
 #scout-video-hub.vc183-ready[data-vc183-screen="clips"] .v780-main>.v780-video-panel{grid-column:1!important;grid-row:1!important;max-width:none!important;justify-self:stretch!important}
 #scout-video-hub.vc183-ready[data-vc183-screen="clips"] .v780-hub>#vc-clip33{grid-column:2;grid-row:2;display:grid!important;align-self:stretch;width:100%!important;margin:0!important;min-width:0}
@@ -319,7 +302,6 @@
    continues while the coach edits training clips. */
 #scout-video-hub.vc183-ready[data-vc183-screen="clips"][data-vc183-training="true"][data-vc183-capturing="true"] .v780-hub>.v780-main{display:block!important;position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;overflow:hidden!important;pointer-events:none!important}
 /* Videoteca is independent: no player or editor competing for space. */
-#scout-video-hub.vc183-ready[data-vc183-screen="biblioteca"] .v780-hub{display:flex!important;flex-direction:column;gap:14px!important}
 #scout-video-hub.vc183-ready[data-vc183-screen="biblioteca"] .v780-hub>:where(:not(#vc183-library-heading):not(#vc17100-library)){display:none!important}
 #scout-video-hub.vc183-ready[data-vc183-screen="biblioteca"] .v780-hub>#vc183-library-heading{display:flex!important;order:1;background:#fff;border:1px solid var(--vc184-border);border-radius:14px;padding:19px 21px;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 #scout-video-hub.vc183-ready[data-vc183-screen="biblioteca"] .v780-hub>#vc17100-library:not([hidden]){display:grid!important;order:2;width:100%;min-height:230px;gap:13px!important;padding:18px!important;background:#fff!important;border:1px solid var(--vc184-border)!important;border-radius:14px}
@@ -334,11 +316,8 @@
 #scout-video-hub.vc183-ready #vc17100-library .vc17100-recording-actions{display:flex;gap:8px;flex-wrap:wrap}
 /* A one-pixel offscreen host retains the video element while a LIVE/REC capture
    is active and the user is browsing previously saved recordings. */
-#scout-video-hub.vc183-ready[data-vc183-screen="biblioteca"][data-vc183-capturing="true"] .v780-hub>.v780-main{display:block!important;position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important}
 @media(max-width:1120px){
  #scout-video-hub.vc183-ready[data-vc183-screen="clips"] .v780-hub{grid-template-columns:minmax(0,1fr)!important}
- #scout-video-hub.vc183-ready[data-vc183-screen="clips"] .v780-hub>.v780-main{grid-column:1;grid-row:2}
- #scout-video-hub.vc183-ready[data-vc183-screen="clips"] .v780-hub>#vc-clip33{grid-column:1;grid-row:3}
 }
 @media(max-width:680px){
  #scout-video-hub.vc183-ready .vc183-navigation nav{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}

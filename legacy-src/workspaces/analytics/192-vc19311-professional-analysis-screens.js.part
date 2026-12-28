@@ -21,7 +21,6 @@
  const pct=(n,d)=>d?Math.round(n/d*1000)/10:null;
  const num=x=>Number.isFinite(x)?x.toLocaleString('es-ES',{maximumFractionDigits:1}):'—';
  const percentage=x=>x==null?'—':num(x)+' %';
- const known=(x)=>x!==null&&x!==undefined&&val(x)!=='';
  const zoneOf=(c,kind,skill)=>{
   const f=c?.fields||{};
   if(kind==='origin')return f.startZone||(skill==='R'?f.contactZone:null);

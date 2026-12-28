@@ -6,7 +6,6 @@
 if(window.VC_CSV_SCOUT_RECOVERY_1528)return;
 const val=(v)=>String(v??'').trim();
 const noAccent=(v)=>val(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[\s-]+/g,'_');
-const arr=v=>Array.isArray(v)?v:[];
 function csvRows(text,delimiter){
  const out=[];let row=[],field='',quoted=false;
  text=String(text||'').replace(/^\uFEFF/,'');

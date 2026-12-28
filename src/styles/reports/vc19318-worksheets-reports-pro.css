@@ -64,5 +64,4 @@
 @media(max-width:430px){#scout-analysis.vc19310-active .vc19318-filtergrid,#scout-analysis.vc19310-active .vc19318-report-metrics{grid-template-columns:1fr}}
 
 /* Seven existing Analysis workspaces: keep the final Worksheets tab on the same row. */
-#scout-analysis.vc19310-active .vc19310-nav{grid-template-columns:repeat(7,minmax(0,1fr))!important}
-@media(max-width:1090px){#scout-analysis.vc19310-active .vc19310-nav{display:flex!important;overflow-x:auto;scrollbar-width:thin}#scout-analysis.vc19310-active .vc19310-nav [data-vc19310-space]{flex:0 0 165px;min-width:165px}}
+@media(max-width:1090px){}

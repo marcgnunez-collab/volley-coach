@@ -21,15 +21,6 @@ window.scoutRenderAnalysis=function(){
 };
 
 /* ---------- CSV exports: tactical fields ---------- */
-const v830ExportCSVBase=window.scoutExportCSV;
-window.scoutExportCSV=function(id){
-  const m=scoutExportMatch(id);if(!m)return v830ExportCSVBase(id);
-  const rows=scoutExportRows(m);
-  const headers=['fecha','equipo','rival','competicion','set','rally','marcador_antes','marcador_despues','saque_antes','rotacion_nuestra','rotacion_rival','secuencia','equipo_accion','jugador','fundamento','valoracion','zona_origen','zona_destino','tipo_saque','tipo_saque_recibido','fase','combinacion','direccion_ataque','tempo_ataque','bloqueadores','codigo','tiempo_scout'];
-  const data=rows.map(a=>[m.date,EQUIPOS[equipoActivo].nombre,m.opponent,m.competition,a.set,a.rallyIndex,a.scoreBefore,a.scoreAfter,a.servingBefore==='ours'?'Nuestro':'Rival',a.rotation,a.opponentRotation,a.actionIndex,a.team==='ours'?'Nuestro':'Rival',scoutActionPlayerLabel(a),SCOUT_SKILLS[a.skill]||a.skill,a.evaluation,a.startZone,a.endZone,V620_SERVE_LABELS[a.serveType]||a.serveType||'',V830_SERVE[a.receivedServeType]||a.receivedServeType||'',V620_PHASE_LABELS[a.phase]||a.phase||'',V620_COMBO_LABELS[a.setTarget||a.attackCombo]||a.setTarget||a.attackCombo||'',V830_ATTACK_DIR[a.attackDirection]||a.attackDirection||'',a.attackTempo||'',a.blockers??'',a.code,scoutFormatTime(a.scoutMs)]);
-  const csv='\uFEFF'+[headers,...data].map(r=>r.map(scoutCSVCell).join(';')).join('\r\n');
-  scoutDownloadBlob(csv,'text/csv;charset=utf-8',`${scoutSafeFilename(m.date+'_'+m.opponent)}_acciones.csv`);
-};
 
 /* Initial UI */
 scoutUpdateAdvancedFields();

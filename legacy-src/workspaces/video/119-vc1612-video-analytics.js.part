@@ -17,7 +17,6 @@ const hasTime=(a,m)=>{
 };
 const state={selected:[],matchId:'',filters:null,plays:0,loads:0,previewCount:0,openCount:0,signature:''};
 const skillNames={S:'Saque',R:'Recepción',A:'Ataque',B:'Bloqueo',D:'Defensa',E:'Colocación',F:'Freeball',C:'Cobertura'};
-const canUse=()=>!!$('scout-analysis')&&!!$('scout-video-hub')&&!!report()&&!!videoBridge();
 function match(){
  const id=clean($('scout-analysis-match')?.value);
  const ms=arr(report()?.getMatches?.());
@@ -76,11 +75,6 @@ function preview(){if(!$('vc1612-preview'))return [];const m=match();if(!m){$('v
  }
  if(sel.length>12){const more=document.createElement('p');more.className='vc1612-more';more.textContent=`Mostrando 12 de ${sel.length} jugadas. El resto estará disponible en Análisis de vídeo.`;list.append(more)}
  return sel;
-}
-function applyPreset(which){
- const presets={receiveBad:['R','negative'],attackWins:['A','#'],attackErrors:['A','attackerror'],serves:['S','#'],blocks:['B','#'],all:['','']};
- const pair=presets[which];if(!pair)return;
- $('vc1612-skill').value=pair[0];$('vc1612-rating').value=pair[1];preview();
 }
 function selectVideoMatch(id){
  const sel=$('v780-match');if(!sel)return false;

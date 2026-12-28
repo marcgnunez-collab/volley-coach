@@ -97,12 +97,7 @@ function cerrarRosterEjercicio(){$('exercise-roster-modal')?.classList.remove('o
 function marcarRosterEjercicio(all){document.querySelectorAll('#exercise-roster-list input[type=checkbox]').forEach(x=>x.checked=!!all)}
 function heredarRosterEjercicio(){const id=Number($('exercise-roster-id').value);if(!id)return;delete exerciseRosterMap()[String(id)];save();cerrarRosterEjercicio();renderizarSesion();if($('save-indicator'))$('save-indicator').textContent='✓ El ejercicio usa toda la plantilla de la sesión'}
 function guardarRosterEjercicio(){const id=Number($('exercise-roster-id').value);if(!id)return;exerciseRosterMap()[String(id)]=[...document.querySelectorAll('#exercise-roster-list input:checked')].map(x=>Number(x.value));save();cerrarRosterEjercicio();renderizarSesion();if($('save-indicator'))$('save-indicator').textContent='✓ Jugadores del ejercicio guardados'}
-function depurarRosterEjercicios(){const allowed=new Set((meta.playerIds||[]).map(Number)),map=exerciseRosterMap();Object.keys(map).forEach(k=>{map[k]=(Array.isArray(map[k])?map[k]:[]).map(Number).filter(id=>allowed.has(id))})}
 
-const _guardarRosterSesionV510=guardarRosterSesion;
-guardarRosterSesion=function(){_guardarRosterSesionV510();depurarRosterEjercicios();save();renderizarSesion()};
-const _seleccionarRosterSesionV510=seleccionarRosterSesion;
-seleccionarRosterSesion=function(all){_seleccionarRosterSesionV510(all);depurarRosterEjercicios();save();renderizarSesion()};
 
 const _snapshotEjercicioV510=snapshotEjercicioCompleto;
 snapshotEjercicioCompleto=function(e){const snap=_snapshotEjercicioV510(e);if(!snap)return snap;if(Array.isArray(e?.playerIds)){snap.playerIds=clonar(e.playerIds);return snap}const map=exerciseRosterMap(),key=String(e?.id);if(Object.prototype.hasOwnProperty.call(map,key))snap.playerIds=clonar(map[key]);return snap};

@@ -10,7 +10,7 @@ const root=require('node:path').resolve(__dirname,'../..');
 const read=name=>require('../../test-audit/canonical-analysis-fixture.cjs').readRuntimeSource(root,name);
 const {designStyle,retiredPresentation}=require('../../test-audit/fixtures/dv229-historical.cjs');
 // Reconstruct only explicitly approved historical presentation removals.
-const historicalBundle=(name,active)=>name==='vc2071-professional-workspaces-unified.css'?designStyle(active):retiredPresentation(name,active);
+const historicalBundle=(name,active)=>name==='vc2071-professional-workspaces-unified.css'?designStyle(active):retiredPresentation(name,require('../../test-audit/fixtures/vc21530-cleanup.cjs').restoreCleanup(require('../../scripts/publication-policy.mjs').STYLE_SOURCES[name],active));
 const groups=[
  ['vc2071-video-editor-unified.css',[
   ['vc19314-integrated-video.css','b61342e643a2dbdb1a297661eb870e28331d6291b8f558bc26370dc4e759c2b1'],

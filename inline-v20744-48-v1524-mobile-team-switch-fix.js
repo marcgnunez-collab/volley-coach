@@ -100,20 +100,6 @@
   };
 
   window.cambiarEquipo=function(id){return window.v1524SwitchTeam(id)};
-  window.v11SetTeam=function(id){
-    id=String(id||'');
-    const buttons=['infantil','cadete'].map(x=>$id('v11-team-'+x)).filter(Boolean);
-    buttons.forEach(b=>b.disabled=true);
-    const ok=window.v1524SwitchTeam(id);
-    buttons.forEach(b=>{b.disabled=false;b.classList.toggle('active',String(id)===String(equipoActivo))});
-    safe(window.v11RefreshShell);
-    if(!ok){
-      console.error('V15.2.4 no pudo cambiar de equipo',id);
-      const indicator=$id('save-indicator');
-      if(indicator)indicator.textContent='⚠ No se pudo cambiar de equipo · los datos siguen guardados';
-    }
-    return ok;
-  };
 
   ['infantil','cadete'].forEach(id=>{
     const b=$id('v11-team-'+id);

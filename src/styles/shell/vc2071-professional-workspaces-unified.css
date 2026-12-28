@@ -395,9 +395,6 @@ body.v11-shell.vc-design-v1 .vc-ds-table thead th{background:var(--vc-ui-surface
 body.v11-shell.vc-design-v1 .vc-ds-table tbody tr:hover{background:var(--vc-ui-blue-soft)}
 /* Reusable surfaces, numeric values and density; future modules adopt these classes explicitly. */
 body.v11-shell.vc-design-v1 .vc-ds-panel {background:var(--vc-ui-surface);border:1px solid var(--vc-ui-line);border-radius:var(--vc-ui-radius);padding:var(--vc-ui-space-4);min-width:0}
-body.v11-shell.vc-design-v1 .vc-ds-number {font-variant-numeric:tabular-nums}
-body.v11-shell.vc-design-v1 .vc-ds-code {font-family:var(--vc-ui-mono)!important;font-variant-numeric:tabular-nums}
-body.v11-shell.vc-design-v1 .vc-ds-muted {color:var(--vc-ui-muted);font-size:var(--vc-ui-text-sm)}
 @media(max-width:650px){
  body.v11-shell.vc-design-v1 .vc-ds-page-head {padding:var(--vc-ui-space-3)}
  body.v11-shell.vc-design-v1 .vc-ds-page-title h2 {font-size:19px!important}
@@ -454,9 +451,6 @@ body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193194-selection-d
 }
 body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active #vc19310-body{
   padding:14px!important;max-width:100%;min-width:0;
-}
-body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active #vc19310-body .vc19310-panel{
-  padding:14px!important;border-radius:10px!important;box-shadow:0 3px 12px rgba(20,57,92,.045)!important;
 }
 body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc19310-scroll{max-height:480px;border-radius:7px!important}
 body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc19310-scroll table{font-size:12px!important}
@@ -564,7 +558,6 @@ body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc193194-eval-row b{
 #scout-analysis.vc19310-active .vc193195-quads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;min-width:0}
 #scout-analysis.vc19310-active .vc193195-quad{padding:2px 4px!important;min-height:23px!important;font-size:9px!important;display:flex;justify-content:space-between;gap:3px;align-items:center;border-radius:3px!important;background:#fffdf9!important}
 #scout-analysis.vc19310-active .vc193195-quad b,#scout-analysis.vc19310-active .vc193195-quad small{font-size:9px!important}
-#scout-analysis.vc19310-active .vc193195-zone-eff{text-align:center;font-size:9px;color:#4b6680;font-weight:800;white-space:nowrap}
 #scout-analysis.vc19310-active .vc193195-micro{font-size:10px;color:#667f97;margin:8px 0 0;line-height:1.5}
 #scout-analysis.vc19310-active .vc193195-table-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:9px}
 #scout-analysis.vc19310-active .vc193195-table-tabs button{padding:7px 10px!important;min-height:32px!important}
@@ -1005,7 +998,6 @@ body.v11-shell.vc-design-v1.vc2171-unified.vc222-native.vc212-studio.vc20241-wor
 #scout-analysis.vc19310-active .vc193195-direction-legend{display:flex;flex-wrap:wrap;gap:12px;padding:8px 10px;background:#fff;border:1px solid #dce5ee;border-radius:6px}
 #scout-analysis.vc19310-active .vc193195-direction-legend span{display:inline-flex;gap:5px;align-items:center;font-size:11px}
 #scout-analysis.vc19310-active .vc193195-direction-legend i{width:16px;height:4px;display:inline-block}
-#scout-analysis.vc19310-active .vc193195-direction-summary{font-size:10px;font-variant-numeric:tabular-nums;color:#435870;line-height:1.5}
 /* V21.12.1 · Technical Directions Chart presentation; same tactical owner. */
 #scout-analysis.vc19310-active .vc193195-dir-workspace{gap:6px;color:#242b33;--vct-line:#c8cdd2;font-family:Arial,system-ui,sans-serif}
 #scout-analysis.vc19310-active .vc193195-dir-workspace .vc193195-heading{background:#263443;color:#fff;border-radius:2px;padding:7px 10px;box-shadow:none}
@@ -1013,7 +1005,6 @@ body.v11-shell.vc-design-v1.vc2171-unified.vc222-native.vc212-studio.vc20241-wor
 #scout-analysis.vc19310-active .vc193195-dir-workspace .vc193195-heading h3{font-size:15px}
 #scout-analysis.vc19310-active .vc193195-dir-workspace .vc193195-controls{gap:5px;padding:6px;border-radius:2px;background:#f1f2f3;grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr))}
 #scout-analysis.vc19310-active .vc193195-dir-workspace .vc193195-controls select{height:27px!important;border-radius:2px!important;padding:2px 4px!important;font-size:11px}
-#scout-analysis.vc19310-active .vc193195-dir-workspace .vc193195-controls select[multiple]{height:60px!important}
 #scout-analysis.vc19310-active .vc193195-dir-workspace button{border-radius:2px!important;min-height:26px!important;padding:3px 6px!important}
 #scout-analysis.vc19310-active .vc193195-dir-workspace .vc193195-table-actions{gap:4px;padding:4px;background:#e4e6e8;border:1px solid #c8cdd2;border-radius:2px}
 #scout-analysis.vc19310-active .vc193195-dir-settings:not([hidden]){display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#f4f4f4;border:1px solid #c8cdd2;padding:7px}
@@ -1114,7 +1105,6 @@ body.v11-shell.vc-design-v1.vc2171-unified.vc222-native.vc212-studio.vc20241-wor
 #scout-analysis.vc19310-active .vc193195-zone-workspace .vc193195-targets{grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:1px solid #c8d3df;margin:5px}
 #scout-analysis.vc19310-active .vc193195-zone-workspace .vc193195-target-cell{border:1px solid #c8d3df!important;min-height:64px!important;display:grid;gap:2px;overflow-wrap:anywhere}
 #scout-analysis.vc19310-active .vc193195-zone-layout.is-rotation .vc193195-zone-main>span{font-size:9px}
-#scout-analysis.vc19310-active .vc193195-zone-layout.is-rotation .vc193195-zone-values b{font-size:9px}
 #scout-analysis.vc19310-active .vc193195-zone-layout.is-rotation .vc193195-zone-summary :is(th,td){font-size:8px}
 @media(max-width:1250px){#scout-analysis.vc19310-active .vc193195-zone-layout.is-rotation{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:700px){#scout-analysis.vc19310-active .vc193195-zone-workbench{grid-template-columns:minmax(0,1fr)}#scout-analysis.vc19310-active .vc193195-zone-layout.is-rotation{grid-template-columns:repeat(2,minmax(0,1fr))}}

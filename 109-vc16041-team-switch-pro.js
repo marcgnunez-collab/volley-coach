@@ -8,7 +8,6 @@
 if(window.VC_TEAM_SWITCH_PRO)return;
 const VERSION='16.3.2';
 const byId=id=>document.getElementById(id);
-const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let busy=false,menuOpen=false,changed=0,lastDurationMs=0,lastError='',renderCount=0,saveCount=0;
 let skippedCloudSwitches=0;
 let lastSaveMs=0,lastRestoreMs=0,lastRenderMs=0,studioSwitches=0;

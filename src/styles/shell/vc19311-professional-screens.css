@@ -45,8 +45,6 @@
 #scout-analysis.vc19310-active .vc19311-direction-bar{display:flex;gap:8px;justify-content:space-between;color:#1e4b70;font-size:11px;margin-top:11px;font-weight:850}
 #scout-analysis.vc19310-active .vc19311-direction-bar span{color:#6e879e;font-weight:600;font-size:10px}
 #scout-analysis.vc19310-active .vc19311-direction-board{position:relative;background:#f8dfbe;border:1px solid #d9b289;border-radius:4px;height:135px;margin-top:6px;overflow:hidden}
-#scout-analysis.vc19310-active .vc19311-direction-board .vc19311-direction-overlay{opacity:.95;position:absolute;inset:0;width:100%;height:100%}
-#scout-analysis.vc19310-active .vc19311-direction-board small{position:absolute;bottom:3px;right:3px;background:#ffffffe6;border-radius:3px;font-size:9px;color:#51718c;padding:3px 5px}
 #scout-analysis.vc19310-active .vc19311-selected td{background:#e5f2ff!important}
 #scout-analysis.vc19310-active .vc19311-ws-toolbar{grid-template-columns:minmax(150px,1fr) minmax(150px,1fr) minmax(260px,2fr) auto}
 #scout-analysis.vc19310-active .vc19311-ws-presets{background:#fff;border:1px solid #d3e1ee;border-radius:5px;padding:8px;display:flex;align-items:end;flex-wrap:wrap;gap:7px;margin-bottom:9px}

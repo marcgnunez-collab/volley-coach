@@ -23,7 +23,9 @@ test('V20.7.7 removes only eight noncaptured replaced view/export functions from
  assert.ok(749211-Buffer.byteLength(core)>=19000);
  for(const name of new Set(removed)){
   assert.equal(core.split(marker(name)).length-1,removed.filter(n=>n===name).length,name);
-  assert.ok(core.includes(name+'='),'active implementation retained: '+name);
+  // V21.53.0: the CSV export overridden by the data integrity module left the core.
+  const owner=name==='window.scoutExportCSV'?read('inline-v20746-28-v961-data-integrity-runtime.js'):core;
+  assert.ok(owner.includes(name+'='),'active implementation retained: '+name);
  }
  assert.equal(core.split('V20.7.7 · Unreferenced overwritten view/export implementation retired').length-1,8);
 });
@@ -32,13 +34,15 @@ test('the legacy PDF implementation captured by V7.5.7 is preserved',()=>{
  assert.ok(core.includes('const scoutV757LegacyPDF=window.scoutExportPDF'));
  assert.ok(core.includes('function v757OfficialHTML(m)'));
  assert.ok(core.includes('function v757ProPages(m)'));
- assert.equal(core.split('window.scoutExportPDF=').length-1,2,'captured and final PDF exports remain');
+ // V21.53.0: the final export is the native PDF module; the core keeps only the captured one.
+ assert.equal(core.split('window.scoutExportPDF=').length-1,1,'captured PDF export remains');
+ assert.ok(read('030-v752-native-pdf-fix.js').includes('window.scoutExportPDF='),'final PDF export remains');
 });
 
 test('native point, undo, lineup and live-action ownership stays in Scouting',()=>{
  for(const [name,count] of [
-  ['window.scoutAwardPoint=',9],['window.scoutUndoRally=',6],
-  ['window.scoutSaveLineup=',8],['window.scoutAddManualAction=',7],
+  ['window.scoutAwardPoint=',8],['window.scoutUndoRally=',5],
+  ['window.scoutSaveLineup=',7],['window.scoutAddManualAction=',5],
   ['window.scoutCreateMatch=',3]
  ])assert.equal((core+read('vc2095-scout-workspace.js')).split(name).length-1,count,name);
  assert.ok(core.includes('const V902_JOURNAL_DB='));

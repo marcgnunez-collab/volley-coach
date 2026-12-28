@@ -87,12 +87,6 @@ function mergeScoutings956(local,remote,tombstones=[]){
   (Array.isArray(local)?local:[]).forEach(m=>add(m,'local'));
   return [...map.values()].sort((a,b)=>scoutStamp956(b)-scoutStamp956(a));
 }
-function scoutSyncSignature956(list){
-  return (Array.isArray(list)?list:[]).map(m=>{
-    const c=scoutCounts956(m);
-    return [Number(m?.id)||0,scoutStamp956(m),c.sets,c.rallies,c.actions,m?.status||''];
-  }).sort((a,b)=>a[0]-b[0]);
-}
 function teamStamp(t){
   if(!t)return 0;
   return Math.max(tsv(t.trainingUpdatedAt),tsv(t.meta?.updatedAt),...((t.planificacion||[]).map(recordStamp)),...((t.historial||[]).map(recordStamp)));
@@ -251,12 +245,6 @@ if(typeof uploadBase==='function'&&!uploadBase.__v953){
   wrapped.__v953=true;window.subirNube=wrapped;
 }
 
-/* Manual download now means merge, not destructive replacement. */
-window.v953SyncNow=async function(){
-  const engine=window.VC_V962_CLOUD_EFFICIENT;
-  if(typeof engine?.sync!=='function')return false;
-  return engine.sync({reason:'v953-manual',manual:true,allowWrite:true});
-};
 
 /* V9.6.2: database polling is centralized in the Cloud Efficient engine.
    Keep the legacy function as a harmless compatibility no-op. */

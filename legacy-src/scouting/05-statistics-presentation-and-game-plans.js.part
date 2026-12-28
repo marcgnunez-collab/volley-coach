@@ -1,4 +1,5 @@
 
+
 /* VC20718_CORE_WRAP_BEGIN:scoutV630ActionMetricRows */
 function scoutV630ActionMetricRows(m,team,key,metric){return window.VC_SCOUT_PRESENTATION_20718.functions.scoutV630ActionMetricRows(m,team,key,metric,{scoutPlayerKey,scoutV630FilteredActions,scoutV630MetricActions});}
 /* VC20718_CORE_WRAP_END:scoutV630ActionMetricRows */
