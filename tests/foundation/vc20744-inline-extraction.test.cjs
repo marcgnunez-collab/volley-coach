@@ -25,7 +25,7 @@ test('nine classic inline scripts move out without losing a single source byte o
   assert.ok(sw.includes(`'./${row.path}'`),row.path);
   // V21.27.1: descuenta solo el cambio aprobado del diagnóstico de nube.
   const delta=require('../../test-audit/fixtures/vc21271-update-notice.json').filter(x=>x.id===row.id).reduce((n,x)=>n+Buffer.byteLength(x.active)-Buffer.byteLength(x.original),0);
-  assert.equal(fs.statSync(path.join(root,row.path)).size-delta,row.bytes,row.path);
+  assert.equal(Buffer.byteLength(require('../../test-audit/fixtures/vc21530-cleanup.cjs').restoreCleanup(row.path,read(row.path)))-delta,row.bytes,row.path);
  }
 });
 test('manifest version, package versions and PWA release stay aligned',()=>{

@@ -126,28 +126,9 @@ window.scoutV680CheckRecoveryOpportunity=async function(){
   if(copy)copy.textContent=`${snap.match.opponent||'Rival'} · ${v680When(snap.savedAt)} · ${v680Counts(snap.match).rallies} rallies.`;
 };
 
-const v6102OpenSavedBase=window.scoutOpenSaved;
-window.scoutOpenSaved=function(id){
-  const active=scoutActive();
-  if(active&&active.status!=='finished'&&Number(active.id)!==Number(id)){
-    alert(`Tienes un scouting abierto contra ${active.opponent||'el rival actual'}. Guárdalo o finalízalo antes de abrir otro.`);
-    showView('scout-workspace-v900',botonVista('scout-workspace-v900'));
-    return;
-  }
-  const m=scoutSession.scoutingMatches.find(x=>Number(x.id)===Number(id));
-  if(!m)return;
-  if(m.status!=='finished'){m.reopenedAt=scoutNow();m.status='live';m.endedAt=null}
-  return v6102OpenSavedBase(id);
-};
 
 
 /* ===== V6.10.5 · BUTTON AUDIT FIX ===== */
-window.scoutV6103HasPendingSession=function(){
-  const id=Number(scoutSession.scoutingActiveId)||0;
-  if(!id)return false;
-  const m=scoutSession.scoutingMatches.find(x=>Number(x.id)===id)||null;
-  return !!(m&&m.status!=='finished');
-};
 function scoutV6103StayLive(message){
   if(message)alert(message);
   if(document.body.classList.contains('scout-v690-compact')===false&&typeof window.scoutV690ToggleCompact==='function'){}
@@ -412,13 +393,6 @@ window.scoutCreateMatch=function(){
   return out;
 };
 
-const v6106OpenSavedBase=window.scoutOpenSaved;
-window.scoutOpenSaved=function(id){
-  const out=v6106OpenSavedBase(id);
-  const m=scoutActive();
-  if(m)scoutV6106Pin(m.id);
-  return out;
-};
 
 const v6106SaveExitBase=window.scoutV6102SaveAndExit;
 window.scoutV6102SaveAndExit=async function(){

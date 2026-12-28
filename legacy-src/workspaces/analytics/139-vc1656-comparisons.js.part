@@ -86,7 +86,6 @@
   return csv([['Fecha','Rival','Scouting ID','Rallies válidos','K1 %','K1 n','K2 %','K2 n','Ataque EFF %','Ataques n','Recepción positiva %','Recepciones n'],...e.map(x=>[x.date,x.opponent,x.id,x.own.rallies,metrics(x.own).k1??'',x.own.k1n,metrics(x.own).k2??'',x.own.k2n,metrics(x.own).attackEff??'',x.own.attackN,metrics(x.own).reception??'',x.own.recN])]);
  }
  function selector(id,list,selected){return `<select id="${id}" aria-label="${id}">${list.map(v=>`<option value="${esc(v.key)}" ${v.key===selected?'selected':''}>${esc(v.label)}</option>`).join('')}</select>`}
- const cell=(w,total)=>`${fmt(ratio(w,total))}<small>${n(w)}/${n(total)}</small>`;
  const rateCell=(rate,attempts)=>`${fmt(rate)}<small>n = ${attempts}</small>`;
  const diff=(a,b)=>a===null||b===null?'—':`${a-b>0?'+':''}${value(Math.round((a-b)*10)/10,' pp')}`;
  function renderMatches(entries,state){

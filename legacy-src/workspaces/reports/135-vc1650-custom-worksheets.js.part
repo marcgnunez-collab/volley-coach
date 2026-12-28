@@ -15,7 +15,6 @@ const text=v=>String(v??'').trim();
 const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const percentage=(n,d)=>d>0?Math.round(n/d*1000)/10:null;
 const fmt=v=>v===null||v===undefined?'—':Number(v).toLocaleString('es-ES',{maximumFractionDigits:1})+' %';
-const identity=s=>Object.prototype.hasOwnProperty.call(s,'x')?s.x:s;
 function sanitize(source){
  const x=source&&typeof source==='object'?source:{};
  const skill=SKILLS[x.skill]?x.skill:DEFAULT.skill;

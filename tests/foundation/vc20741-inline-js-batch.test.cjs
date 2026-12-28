@@ -31,7 +31,7 @@ test('the seven source bodies preserve bytes and execution order',()=>{
   const finish=`\n/* VC20741_SOURCE_END:${sourceBlock.id} */`;
   const a=script.indexOf(start),b=script.indexOf(finish,a+start.length);
   assert.ok(a>last&&b>a,sourceBlock.id+' exists in order');
-  const body=script.slice(a+start.length,b);
+  const body=require('../../test-audit/fixtures/vc21530-cleanup.cjs').restoreCleanup('v5117-postmatch-script.part',script.slice(a+start.length,b));
   assert.equal(sha(body),sourceBlock.sha256,sourceBlock.id+' identical source');
   assert.equal(Buffer.byteLength(body),sourceBlock.bytes);
   new vm.Script(body,{filename:sourceBlock.id+'.js'});

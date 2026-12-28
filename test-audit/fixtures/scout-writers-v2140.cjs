@@ -4,6 +4,7 @@
 const assert=require('node:assert/strict');
 const root=require('node:path').resolve(__dirname,'../..');
 function restoreNativeWriters(source){
+ source=require('./vc21530-cleanup.cjs').restoreCleanup('021-core-scouting-v150-monolithic.js',source);
  const {restoreDeferredScoutDialogs}=require('./deferred-dialog-historic.cjs');
  if(!source.includes('/* VC2141_WRITER_'))return restoreDeferredScoutDialogs(source);
  const {readWriterRoutes}=require('../../scripts/render-scout-writers.mjs');

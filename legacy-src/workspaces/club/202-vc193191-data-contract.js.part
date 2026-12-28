@@ -14,7 +14,6 @@
  const string=o=>String(o??'').trim();
  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
  const stableId=o=>{const id=o?.id??o?.uuid??null;return id!==null&&string(id)!==''?string(id):null;};
- const counts=(v)=>({items:list(v).length});
  function indexRecords(items,teamId,kind,issues){
   const seen=new Set();
   return list(items).map((item,index)=>{

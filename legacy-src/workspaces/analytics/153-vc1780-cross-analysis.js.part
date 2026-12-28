@@ -14,7 +14,6 @@
  const TYPES=[['setters','Colocador → atacante'],['receives','Recepción → ataque'],['rotations','Rotaciones y ataque'],['routes','Rutas de ataque'],['players','Individual G-P']];
  const arr=x=>Array.isArray(x)?x:[];
  const str=x=>String(x??'').trim();
- const num=x=>Number.isFinite(+x)?+x:0;
  const esc=x=>str(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const zone=x=>{const v=str(x).toUpperCase().match(/^Z?([1-9])([A-D])?$/);return v?`${v[1]}${v[2]||''}`:'';};
  const pct=(n,d)=>d?`${(100*n/d).toLocaleString('es-ES',{maximumFractionDigits:1})}%`:'—';

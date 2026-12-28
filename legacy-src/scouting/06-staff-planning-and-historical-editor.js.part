@@ -293,24 +293,9 @@ window.scoutV680OpenRallyEditor=function(setNo,rallyId){
   document.getElementById('scout-v680-rally-subtitle').textContent=`R${r.rotationBefore} · ${r.winner==='ours'?'Punto nuestro':'Punto rival'} · marcador y rotaciones bloqueados`;
   scoutV680RenderRallyEditor();
 };
-window.scoutV680RenderRallyEditor=function(){const c=v680EditContext,body=document.getElementById('scout-v680-rally-body'),footer=document.getElementById('scout-v680-rally-footer');if(!body||c?.mode!=='rally')return;body.innerHTML=`<div class="scout-v680-edit-list">${c.actions.map((a,i)=>`<div class="scout-v680-edit-action"><span>${i+1}</span><input id="scout-v680-edit-code-${i}" value="${v680Esc(a.code||scoutBuildCode(a))}" spellcheck="false"><button class="danger" onclick="scoutV680RemoveEditAction(${i})">Eliminar</button></div>`).join('')||'<div class="match-empty">Este rally no tiene acciones.</div>'}</div><div class="scout-v680-add-code"><input id="scout-v680-new-code" placeholder="Añadir código al rally · ej. 12A#.4>5" spellcheck="false"><button class="ghost" onclick="scoutV680AddEditAction()">Añadir</button></div><div class="scout-v680-warning">Edición protegida: solo cambian las acciones. Si el punto fue asignado al equipo incorrecto, utiliza “Deshacer último rally” cuando sea el rally más reciente.</div>`;if(footer)footer.innerHTML=`<div><button class="ghost" onclick="scoutV680OpenSetEditor(${c.setNo})">← Volver al set</button></div><div><button class="ghost" onclick="scoutV680CloseRallyEditor()">Cancelar</button><button class="primary" onclick="scoutV680SaveRallyEdit()">Guardar corrección</button></div>`};
 window.scoutV680RemoveEditAction=function(i){
   const c=v680EditContext;if(c?.mode!=='rally')return;
   if(v20577UpdateDraft(c,{type:'remove',index:Number(i)}))scoutV680RenderRallyEditor();
-};
-window.scoutV680AddEditAction=function(){
-  const c=v680EditContext;if(c?.mode!=='rally'||!v20577EditorGuard(c))return;
-  const input=document.getElementById('scout-v680-new-code'),raw=input?.value||'';
-  const parsed=v680ParseCode(raw,c.v20577Scope.match,null);
-  if(parsed.error){alert(parsed.error);return;}
-  if(!v20577EditorGuard(c))return;
-  parsed.action.id=Date.now()+Math.floor(Math.random()*1000);
-  parsed.action.createdAt=scoutNow();
-  parsed.action.scoutMs=Number(c.v20577Scope.rally?.scoutEndMs)||0;
-  if(v20577UpdateDraft(c,{type:'insert',index:c.actions.length,action:parsed.action})){
-    scoutV680RenderRallyEditor();
-    setTimeout(()=>document.getElementById('scout-v680-new-code')?.focus(),0);
-  }
 };
 window.scoutV680SaveRallyEdit=function(){/* VC2141_WRITER:editRally */};
 window.scoutV680CloseRallyEditor=function(){document.getElementById('scout-v680-rally-modal')?.classList.remove('open');v680EditContext=null};
@@ -318,7 +303,6 @@ window.scoutV680CloseRallyEditor=function(){document.getElementById('scout-v680-
 const v680RenderRalliesBase=window.scoutRenderRallies;window.scoutRenderRallies=function(m){const s=scoutSet(m),box=document.getElementById('scout-rally-list');if(!box)return v680RenderRalliesBase(m);const rallies=scoutArr(s?.rallies).slice().reverse();box.innerHTML=rallies.length?rallies.map(r=>`<div class="scout-rally-item"><div class="scout-rally-score">${r.scoreAfter.us}–${r.scoreAfter.opponent}</div><div class="scout-rally-copy"><strong>R${r.rotationBefore} · ${r.actions.length} acciones${r.editCount?' · editado':''}</strong><small>${r.servingBefore==='ours'?'Saque nuestro':'Saque rival'}${r.actions.length?' · '+r.actions.map(a=>v680Esc(a.code)).join('  '):''}</small></div><span class="scout-rally-winner ${r.winner==='ours'?'ours':''}">${r.winner==='ours'?'Punto nuestro':'Punto rival'}</span><button class="ghost scout-v680-rally-edit" onclick="scoutV680OpenRallyEditor(${s.number},${r.id})">Editar</button></div>`).join(''):'<div class="scout-action-empty">Aún no hay rallies cerrados en este set.</div>';if(document.getElementById('scout-rally-count'))document.getElementById('scout-rally-count').textContent=`${rallies.length} rallies`};
 const v680RenderSetsBase=window.scoutRenderSets;window.scoutRenderSets=function(m){const box=document.getElementById('scout-set-list');if(!box)return v680RenderSetsBase(m);box.innerHTML=scoutArr(m.sets).map(s=>`<div class="scout-set-row"><strong>Set ${s.number}</strong><span>${s.finished?(s.winner==='ours'?'Ganado':s.winner==='opponent'?'Perdido':'Cerrado'):'En juego'} · ${s.rallies.length} rallies</span><b>${s.scoreUs}–${s.scoreOpponent}</b><button class="ghost scout-v680-set-edit" onclick="scoutV680OpenSetEditor(${s.number})">Editar rallies</button></div>`).join('')};
 const v680RenderBase=window.scoutRender;window.scoutRender=function(){const out=v680RenderBase();scoutV680UpdateStatus();return out};
-window.scoutV680CheckRecoveryOpportunity=async function(){const notice=document.getElementById('scout-v680-recovery-notice'),copy=document.getElementById('scout-v680-recovery-notice-copy'),snap=await v680DBGet(v680Key('current')),m=scoutActive();if(!notice)return;if(!snap?.match||snap.match.status==='finished'){notice.classList.add('hidden');return}const snapT=Date.parse(snap.savedAt||0)||0,curT=Date.parse(m?.updatedAt||0)||0,needs=!m||Number(m.id)!==Number(snap.match.id)||snapT>curT+2000;if(needs){notice.classList.remove('hidden');if(copy)copy.textContent=`${snap.match.opponent||'Rival'} · ${window.scoutV680When(snap.savedAt)} · ${window.scoutV680Counts(snap.match).rallies} rallies.`}else notice.classList.add('hidden')};
 
 // V6.10.5 · Puente seguro para capas posteriores de Session Control.
 // Estos helpers viven dentro del motor de scouting; se exportan explícitamente

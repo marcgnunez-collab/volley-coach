@@ -139,9 +139,9 @@ test('invalid code halts preparation on first rejection without committing',asyn
 const editorStart=source.indexOf('/* V20.5.77 · Historical editor owns');
 const editorEnd=source.indexOf('function v680Esc(',editorStart);
 const openStart=source.indexOf('window.scoutV680OpenRallyEditor=function');
-const openEnd=source.indexOf('window.scoutV680RenderRallyEditor=function',openStart);
+const openEnd=source.indexOf('window.scoutV680RemoveEditAction=function',openStart);
 const removeStart=source.indexOf('window.scoutV680RemoveEditAction=function',openEnd);
-const removeEnd=source.indexOf('window.scoutV680AddEditAction=function',removeStart);
+const removeEnd=source.indexOf('window.scoutV680SaveRallyEdit=function',removeStart);
 const saveStart=source.indexOf('window.scoutV680SaveRallyEdit=function');
 const saveEnd=source.indexOf('window.scoutV680CloseRallyEditor=function',saveStart);
 const v840Start=source.indexOf('function v840EditorRally(){');

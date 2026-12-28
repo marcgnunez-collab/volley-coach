@@ -47,7 +47,7 @@ test('all 35 canonical stylesheets retain their historical cascade and stable pu
  assert.deepEqual(links,["inline-styles-01.css", "vc2011-durable-sync-journal.css", "inline-styles-02.css", "vc17-workspace.css", "inline-styles-03.css", "vc2075-video-styles-extracted.css", "inline-styles-04.css", "vc19311-professional-screens.css", "inline-styles-05.css", "vc19312-video-scoreboard.css", "vc193131-scout-scoreboard-pro.css", "vc2071-video-editor-unified.css", "vc19316-smart-scouting.css", "inline-styles-06.css", "vc193161-distribution-intelligence.css", "vc19317-video-montage-pro.css", "vc19318-worksheets-reports-pro.css", "vc19319-bench-client-pro.css", "vc2074-club-workspace-unified.css", "vc2071-professional-workspaces-unified.css", "vc2071-global-reliability-unified.css", "vc2001-sync-reliability.css", "vc2071-device-match-unified.css", "vc2021-scouting-speed-pro.css", "vc2022-match-intelligence.css", "vc2023-professional-scouting-workspace.css", "vc20241-data-volley-layout-refinement.css", "vc2025-rally-review-pro.css", "vc2040-training-pro-workflow.css", "vc2041-2043-tactical-intelligence.css", "vc2050-release-health.css", "vc2051-scouting-expert.css", "vc2052-architecture-foundation.css", "vc2053-modular-core.css", "vc2055-domain.css"],'original stylesheet cascade order');
  for(const [name,source] of Object.entries(STYLE_SOURCES)){
   assert.equal(fs.existsSync(path.join(root,name)),false,name);
-  let original=read(source);
+  let original=Buffer.from(require('../../test-audit/fixtures/vc21530-cleanup.cjs').restoreCleanup(source,read(source).toString('utf8')));
   if(['vc17-workspace.css','inline-styles-03.css','inline-styles-04.css','vc2071-global-reliability-unified.css'].includes(name))original=Buffer.from(require('../../test-audit/fixtures/dv229-historical.cjs').retiredPresentation(name,original.toString('utf8')));
   if(name==='inline-styles-05.css')original=Buffer.from(require('../../test-audit/fixtures/dv229-historical.cjs').activeSearchStyle(original.toString('utf8')));
   if(name==='vc2071-professional-workspaces-unified.css')original=Buffer.from(require('../../test-audit/fixtures/dv229-historical.cjs').designStyle(original.toString('utf8')));
@@ -83,16 +83,19 @@ test('root cleanup does not hide stylesheet bytes or omit initial assets',async(
  const {measure}=await import('../../scripts/architecture-budget.mjs'),metrics=measure(root);
  assert.equal(metrics.rootCssBytes,0);
  assert.equal(metrics.totalStylesheetBytes,Object.values(STYLE_SOURCES).reduce((n,f)=>n+read(f).length,0));
- const elite=read(STYLE_SOURCES['vc20241-data-volley-layout-refinement.css']).toString('utf8');
+ // V21.53.0: rules without a class in the app, or fully overridden later, were removed.
+ const before=file=>Buffer.from(require('../../test-audit/fixtures/vc21530-cleanup.cjs').restoreCleanup(file,read(file).toString('utf8')));
+ const removed=Object.values(STYLE_SOURCES).reduce((n,f)=>n+before(f).length-read(f).length,0);assert.ok(removed>50000);
+ const elite=before(STYLE_SOURCES['vc20241-data-volley-layout-refinement.css']).toString('utf8');
  const added=Buffer.byteLength(elite.slice(elite.indexOf('/* VC210_ELITE_PREVIEW_BEGIN')));
- const setup=read(STYLE_SOURCES['vc2023-professional-scouting-workspace.css']);
+ const setup=before(STYLE_SOURCES['vc2023-professional-scouting-workspace.css']);
  const setupAt=setup.indexOf(Buffer.from('\n/* VC216_MATCH_SETUP_BEGIN */'));assert.ok(setupAt>0);
- const design=read(STYLE_SOURCES['vc2071-professional-workspaces-unified.css']);
+ const design=before(STYLE_SOURCES['vc2071-professional-workspaces-unified.css']);
  const delta=design.length-Buffer.byteLength(require('../../test-audit/fixtures/dv229-historical.cjs').designStyle(design.toString('utf8')));
- const retiredDelta=['vc17-workspace.css','inline-styles-03.css','inline-styles-04.css','vc2071-global-reliability-unified.css'].reduce((sum,name)=>{const actual=read(STYLE_SOURCES[name]);return sum+actual.length-Buffer.byteLength(require('../../test-audit/fixtures/dv229-historical.cjs').retiredPresentation(name,actual.toString('utf8')));},0);
- const video=read(STYLE_SOURCES['vc2075-video-styles-extracted.css']);
+ const retiredDelta=['vc17-workspace.css','inline-styles-03.css','inline-styles-04.css','vc2071-global-reliability-unified.css'].reduce((sum,name)=>{const actual=before(STYLE_SOURCES[name]);return sum+actual.length-Buffer.byteLength(require('../../test-audit/fixtures/dv229-historical.cjs').retiredPresentation(name,actual.toString('utf8')));},0);
+ const video=before(STYLE_SOURCES['vc2075-video-styles-extracted.css']);
  const videoDelta=video.length-Buffer.byteLength(require('../../test-audit/fixtures/video-workspace-visual.cjs')(video.toString('utf8')));
- const search=read(STYLE_SOURCES['inline-styles-05.css']);
+ const search=before(STYLE_SOURCES['inline-styles-05.css']);
  const searchDelta=search.length-Buffer.byteLength(require('../../test-audit/fixtures/dv229-historical.cjs').activeSearchStyle(search.toString('utf8')));
- assert.equal(metrics.totalStylesheetBytes,1335059+added+setup.length-setupAt+2489+delta+retiredDelta+videoDelta+searchDelta+1436+548);
+ assert.equal(metrics.totalStylesheetBytes+removed,1335059+added+setup.length-setupAt+2489+delta+retiredDelta+videoDelta+searchDelta+1436+548);
 });

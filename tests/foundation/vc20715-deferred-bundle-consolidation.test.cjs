@@ -59,7 +59,7 @@ test('all 11 deferred scripts preserve approved bytes and relative order',()=>{
    }else if(name==='160-vc1810-video-studio-layout.js'){
     assert.equal(sha(code),'baebfb6652dc3f622204ec3256f2a0fcb3b30cdb30ba7f70b20ad20b03957003','approved V21.21.1 timeline capture recovery SHA-256');
     assert.equal(sha(require('../../test-audit/fixtures/dv229-historical.cjs').workspace(name,code)),hash,'original canonical-compatibility SHA-256: '+name);
-   }else assert.equal(sha(code),hash,'approved canonical-compatibility SHA-256: '+name);
+   }else assert.equal(sha(require('../../test-audit/fixtures/vc21530-cleanup.cjs').restoreCleanup(name,code)),hash,'approved canonical-compatibility SHA-256: '+name);
    if(name!==target)assert.equal(sha(read(name)),hash,'canonical component checksum: '+name);
    const ast=ts.createSourceFile(name,code,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS);
    assert.equal(ast.parseDiagnostics.length,0,'valid syntax: '+name);

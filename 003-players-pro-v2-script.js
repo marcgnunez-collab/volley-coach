@@ -103,15 +103,6 @@ function ppGoalProgress(p,g){
   if(!Number.isFinite(start)||!Number.isFinite(target)||target===start||!Number.isFinite(current))return Number(g.progress)||0;
   return Math.max(0,Math.min(100,((current-start)/(target-start))*100));
 }
-function ppSessionsForPlayer(p){return (historial||[]).filter(h=>Array.isArray(h.playerIds)&&h.playerIds.map(Number).includes(Number(p.id)))}
-function ppWorkload(p,days=30){
-  const cutoff=days?new Date(Date.now()-days*86400000):null,c={};let total=0,sessions=0;
-  ppSessionsForPlayer(p).forEach(h=>{
-    const d=h.fecha?new Date(h.fecha+'T12:00:00'):null;if(cutoff&&d&&d<cutoff)return;sessions++;
-    (h.ejercicios||[]).forEach(e=>{const fs=normalizarFundamentos(e),m=Number(e.tiempo)||0;if(!fs.length)return;fs.forEach(f=>c[f]=(c[f]||0)+m/fs.length);total+=m});
-  });
-  return {byFoundation:c,total,sessions};
-}
 function ppInsights(p){
   const out=[],last=ppLatest(p),prev=ppPrev(p),score=ppOverall(last),trend=ppTrend(p),load=ppWorkload(p,30),goal=ppActiveGoal(p);
   if(!last)out.push({type:'warn',text:'Falta la evaluación inicial. Sin ella no se puede medir evolución.'});
@@ -277,15 +268,12 @@ function exportarInformeEquipoJugadores(){
   jugadoresEquipo.forEach(p=>{if(y>275){doc.addPage();y=20}const sc=ppOverall(ppLatest(p)),tr=ppTrend(p),g=ppActiveGoal(p);doc.setFont('helvetica','bold');doc.text(`${p.number!==''&&p.number!=null?'#'+p.number+' · ':''}${p.name}`,18,y);doc.setFont('helvetica','normal');doc.text(`${ppPositionText(p,' / ')} · ${p.status||'Disponible'} · nivel ${sc?.toFixed(1)||'—'} · ${tr.symbol} ${tr.text}${g?' · '+g.title:''}`,18,y+6);y+=15});doc.save(`Plantilla_${team.replace(/[^\w]+/g,'_')}.pdf`);
 }
 
-function rosterSeleccionados(){return [...document.querySelectorAll('#session-roster-grid input[type=checkbox]:checked')].map(x=>Number(x.value))}
 function renderSessionRoster(){
   const grid=$('session-roster-grid'),sum=$('session-roster-summary');if(!grid||!sum)return;const selected=new Set((meta.playerIds||[]).map(Number)),available=jugadoresEquipo.filter(p=>p.status!=='Baja');
   if(!available.length){grid.innerHTML='<div class="session-roster-empty">Añade jugadores en la pestaña Jugadores para registrar participación individual.</div>';sum.textContent='Plantilla de la sesión · sin plantilla';return}
   grid.innerHTML=available.map(p=>`<label class="session-roster-item"><input type="checkbox" value="${p.id}" ${selected.has(Number(p.id))?'checked':''} onchange="guardarRosterSesion()"><span>${p.number!==''&&p.number!=null?`#${ppSafe(p.number)} · `:''}${ppSafe(p.name)} <small>· ${ppSafe(ppPositionText(p,' / '))}</small></span></label>`).join('');
   const n=available.filter(p=>selected.has(Number(p.id))).length;sum.textContent=`Plantilla de la sesión · ${n}/${available.length} seleccionados`;
 }
-function seleccionarRosterSesion(all){const ids=all?jugadoresEquipo.filter(p=>p.status==='Disponible'||p.status==='Recuperación').map(p=>p.id):[];meta.playerIds=ids;meta.jugadores=ids.length?String(ids.length):meta.jugadores;const inp=$('sesion-jugadores');if(inp&&ids.length)inp.value=ids.length;save();renderSessionRoster()}
-function guardarRosterSesion(){meta.playerIds=rosterSeleccionados();if(meta.playerIds.length){meta.jugadores=String(meta.playerIds.length);const inp=$('sesion-jugadores');if(inp)inp.value=meta.playerIds.length}save();renderSessionRoster()}
 
 function renderDashboardPlayers(){
   const state=$('dash-player-state'),alerts=$('dash-player-alerts');if(!state||!alerts)return;const all=jugadoresEquipo||[],available=all.filter(p=>p.status==='Disponible').length,recovery=all.filter(p=>p.status==='Recuperación').length,inj=all.filter(p=>p.status==='Lesionado').length,pending=all.filter(p=>!ppLatest(p)||ppDays(ppLatest(p).date)>30);

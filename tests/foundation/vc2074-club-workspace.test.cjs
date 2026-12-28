@@ -38,7 +38,7 @@ function verifySources(bundle,entries){
  for(const [name,hash] of entries){
   const at=bundle.indexOf(`/* VC2074_SOURCE_BEGIN:${name} */`);
   assert.ok(at>previous,`${name} maintains original order`);previous=at;
-  const source=extract(bundle,name);
+  const source=require('../../test-audit/fixtures/vc21530-cleanup.cjs').restoreCleanup(name,extract(bundle,name));
   assert.equal(crypto.createHash('sha256').update(source).digest('hex'),hash);
   assert.equal(source,read(name),'the original file remains byte-identical for rollback');
   oldGzip+=zlib.gzipSync(source).length;

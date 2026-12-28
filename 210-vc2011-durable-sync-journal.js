@@ -161,7 +161,6 @@
   const doc=win.document,journal=win.VC_SYNC_2011_JOURNAL;if(!doc||!journal)return;
   const $=id=>doc.getElementById(id);
   let last='';
-  const text=(tag,value)=>{const el=doc.createElement(tag);el.textContent=value;return el;};
   function account(){return win.VC_V962_CLOUD_EFFICIENT?.getAccountId?.()||'';}
   function ensure(){
    const panel=$('vc200-sync-reliability');if(!panel)return null;

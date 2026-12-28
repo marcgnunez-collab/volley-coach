@@ -8,7 +8,6 @@ const hub=$('scout-video-hub');
 const videoPanel=hub?.querySelector('.v780-video-panel');
 const existing=hub?.querySelector('.v780-sync-actions');
 if(!hub||!videoPanel||!existing)return;
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=t=>{t=Number(t);if(!Number.isFinite(t))return '—';const s=Math.max(0,t);return `${Math.floor(s/3600)?String(Math.floor(s/3600)).padStart(2,'0')+':':''}${String(Math.floor(s%3600/60)).padStart(2,'0')}:${String(Math.floor(s%60)).padStart(2,'0')}.${String(Math.floor(s%1*10))}`};
 const videoInfo=()=>{try{return window.v780Diagnostics?.({includeRows:false})||{}}catch(_){return {}}};
 const rows=()=>{try{return window.VC_VIDEO_REVIEW_API?.timeline?.()||[]}catch(_){return []}};

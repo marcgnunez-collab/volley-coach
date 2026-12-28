@@ -347,5 +347,6 @@
  "vc21500-cloud-changes.test.cjs",
  "vc21500-cloud-changes-devices.test.cjs",
  "vc21510-dv4-scouting.test.cjs",
- "vc21520-scouting-live-checks.test.cjs"
+ "vc21520-scouting-live-checks.test.cjs",
+ "vc21530-cleanup.test.cjs"
 ]

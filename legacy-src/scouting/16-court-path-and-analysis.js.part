@@ -60,24 +60,6 @@ scoutV6100LiveIssues=function(m=scoutActive()){
   if(a.filter(x=>x.skill==='S').length>1)issues.push('Hay más de un saque en el mismo rally.');return[...new Set(issues)];
 };
 
-window.scoutExportCSV=function(id){
-  const m=scoutExportMatch(id);if(!m){alert('No hay scouting seleccionado.');return}
-  const rows=scoutExportRows(m);
-  const headers=['fecha','equipo','rival','competicion','set','rally','marcador_antes','marcador_despues','saque_antes','rotacion_nuestra','rotacion_rival','secuencia','equipo_accion','jugador','fundamento','valoracion',
-    'contact_zone_vc','zona_origen_vc','zona_destino_vc','location_mode','dv_start_zone','dv_end_zone','dv_end_subzone','dv_end_cone',
-    'start_x','start_y','end_x','end_y','contact_x','contact_y','tipo_saque','tipo_saque_recibido','fase_vc','dv_phase','dv_point_phase','dv_attack_phase',
-    'destino_combinacion_vc','attack_code_dv','set_code_dv','tempo_dv','set_type_dv','skill_subtype_dv','special_code_dv','custom_code_dv','direccion_ataque_vc','bloqueadores','atacante_objetivo_vc','codigo','tiempo_scout','video_time'];
-  const data=rows.map(a=>{
-    const tempo=a.skill==='A'?a.attackTempo:(a.skill==='E'?a.setTempo:'');
-    return [m.date,EQUIPOS[equipoActivo].nombre,m.opponent,m.competition,a.set,a.rallyIndex,a.scoreBefore,a.scoreAfter,a.servingBefore==='ours'?'Nuestro':'Rival',a.rotation,a.opponentRotation,a.actionIndex,
-      a.team==='ours'?'Nuestro':'Rival',scoutActionPlayerLabel(a),SCOUT_SKILLS[a.skill]||a.skill,a.evaluation,a.contactZone||'',a.startZone||'',a.endZone||'',a.locationMode||'zones',
-      a.dvStartZone||'',a.dvEndZone||'',a.dvEndSubzone||'',a.dvEndCone??'',a.startCoordinate?.x??'',a.startCoordinate?.y??'',a.endCoordinate?.x??'',a.endCoordinate?.y??'',a.contactCoordinate?.x??'',a.contactCoordinate?.y??'',
-      V620_SERVE_LABELS[a.serveType]||a.serveType||'',V830_SERVE?.[a.receivedServeType]||a.receivedServeType||'',V620_PHASE_LABELS[a.phase]||a.phase||'',a.dvPhase||'',a.dvPointPhase||'',a.dvAttackPhase||'',
-      V620_COMBO_LABELS[a.setTarget||a.attackCombo]||a.setTarget||a.attackCombo||'',a.attackCode||'',a.setterCall||'',tempo||'',a.dvSetType||'',a.skillSubtype||'',a.specialCode||'',a.customCode||'',
-      V830_ATTACK_DIR?.[a.attackDirection]||a.attackDirection||'',a.blockers??'',a.blockTargetNumber||'',a.code,scoutFormatTime(a.scoutMs),a.videoTime==null?'':Number(a.videoTime)];
-  });
-  const csv='\uFEFF'+[headers,...data].map(r=>r.map(scoutCSVCell).join(';')).join('\r\n');scoutDownloadBlob(csv,'text/csv;charset=utf-8',`${scoutSafeFilename(m.date+'_'+m.opponent)}_acciones_datavolley_v880.csv`);
-};
 
 window.VC_DATAVOLLEY_COURT={version:V880_VERSION,zones:[...V880_ZONE_ORDER],subzones:['A','B','C','D'],
   subzoneOrientation:{A:'rear-right',B:'front-right',C:'front-left',D:'rear-left'},xyToZone:v880XYToZone,xyToSubzone:v880XYToSubzone,xyToToken:v880XYToToken,zoneCenter:v880ZoneCenter,

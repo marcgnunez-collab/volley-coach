@@ -390,21 +390,10 @@ function drillAttrs(keys,title){
  return `data-vc1622-drill="${id}"`;
 }
 const zoneOrder=[4,3,2,7,8,9,5,6,1];
-const zoneIndex=z=>zoneOrder.indexOf(Number(z));
-function zonePoint(z,x,y,w=255,h=240){const i=zoneIndex(z);return i<0?null:{x:x+(i%3+.5)*w/3,y:y+(Math.floor(i/3)+.5)*h/3};}
 const parsedZone=v=>{const m=String(v??'').trim().toUpperCase().match(/^Z?([1-9])([A-D])?$/);return m?m[1]:null};
 const attackKind=a=>a.ev==='#'?'kill':a.ev==='='||a.ev==='/'?'error':'continuation';
 function mapAttackFilter(rows){return rows.filter(a=>(!state.attackPlayer||a.player===state.attackPlayer)&&(!state.attackResult||attackKind(a)===state.attackResult));}
 const diagramColor=(s)=>s.n===0?'#7890a3':(s.k-s.e-s.b)>0?'#1d8576':(s.k-s.e-s.b)<0?'#c66b55':'#6283ab';
-function diagramCourt(x,y,w,h,label,counts){
- const max=Math.max(1,...zoneOrder.map(z=>(counts.get(String(z))||[]).length));
- return `<text x="${x}" y="${y-16}" class="vc1622-label">${html(label)}</text>`+zoneOrder.map((z,i)=>{
-  const col=i%3,row=Math.floor(i/3),xx=x+col*w/3,yy=y+row*h/3,items=counts.get(String(z))||[];
-  const strength=items.length/max;
-  const fill=`rgba(41,123,173,${(0.04+strength*.23).toFixed(3)})`;
-  return `<rect x="${xx.toFixed(1)}" y="${yy.toFixed(1)}" width="${(w/3).toFixed(1)}" height="${(h/3).toFixed(1)}" rx="3" fill="${fill}" stroke="#abc5d7" stroke-width="1"/><text x="${(xx+w/6).toFixed(1)}" y="${(yy+h/6-5).toFixed(1)}" text-anchor="middle" class="vc1622-court-number">Z${z}</text><text x="${(xx+w/6).toFixed(1)}" y="${(yy+h/6+15).toFixed(1)}" text-anchor="middle" class="vc1622-court-count">${items.length}</text>`;
- }).join('');
-}
 function groupZone(items,field){const m=new Map();for(const row of items){const z=parsedZone(field(row));if(!z)continue;if(!m.has(z))m.set(z,[]);m.get(z).push(row)}return m;}
 // V16.2.8 · A true face-to-face court: net-centered mirrored team orientations.
 // Coordinates are centers of coded 3x3 subzones, not measured impact points.

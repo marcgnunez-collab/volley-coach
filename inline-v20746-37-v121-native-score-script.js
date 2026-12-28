@@ -3,7 +3,6 @@
 'use strict';
 const VERSION='12.1.0';
 const $=id=>document.getElementById(id), arr=v=>Array.isArray(v)?v:[];
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function active(){try{return window.VC_SCOUT_VIDEO_BRIDGE?.getActive?.()||window.VC_SCOUT_CORE?.getActive?.()||null}catch(_){return null}}
 function setOf(m=active()){try{return window.VC_SCOUT_CORE?.getSet?.(m)||(m?.sets||[]).find(s=>Number(s.number)===Number(m.currentSet))||null}catch(_){return null}}
 function teamName(){try{return window.VC_SCOUT_VIDEO_BRIDGE?.teamName?.()||'Nuestro equipo'}catch(_){return'Nuestro equipo'}}

@@ -324,7 +324,6 @@ function render(){
   renderBookmarks(m);renderLinkedRows(m);
 }
 
-function csvSafe(v){const s=String(v??'');return /[",\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s}
 function slug(v){return String(v||'rally').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9_-]+/g,'_').replace(/^_+|_+$/g,'').slice(0,70)||'rally'}
 function captureMime(){
   if(typeof MediaRecorder==='undefined')return '';

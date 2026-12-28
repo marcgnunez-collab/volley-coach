@@ -1,6 +1,8 @@
 
 
 
+
+
 const _fillFormV58=fillForm;
 fillForm=function(e){_fillFormV58(e);const d=document.querySelector('.library-create-panel');if(d)d.setAttribute('open','');if($('form-title'))$('form-title').textContent='Editar ejercicio'};
 const _cancelarEdicionV58=cancelarEdicion;
@@ -13,8 +15,6 @@ guardarPlan=function(){_guardarPlanV58();document.querySelector('.planning-quick
 
 /* VC20101_TRAINING_MENU_BEGIN */
 const vcTrainingMenu20101=window.VC_TRAINING_MENU_INSTALL_20101(window);
-function posicionarMenuEjercicio(details){return vcTrainingMenu20101.position(details)}
-function recolocarMenusEjercicio(){return vcTrainingMenu20101.reposition()}
 /* VC20101_TRAINING_MENU_END */
 
 if(!localStorage.getItem(CLOUD_URL_KEY))localStorage.setItem(CLOUD_URL_KEY,DEFAULT_CLOUD_URL);

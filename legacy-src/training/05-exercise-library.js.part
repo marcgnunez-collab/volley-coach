@@ -46,7 +46,6 @@ function usoEjercicioGlobal(id,nombre){
   return out;
 }
 function toggleExerciseStats(id){const panel=$('stats-ex-'+id);if(!panel)return;const info=$('detalles-'+id);if(info)info.classList.remove('open');panel.classList.toggle('open')}
-function renderConteoBiblioteca(){const box=$('conteo-biblioteca');if(!box)return;const grupos=['Recepción','Ataque','Colocación','Bloqueo','Defensa','Reconstrucción','Juegos','Saque','Control'];const datos=[['Total',baseDeDatos.length],...grupos.map(g=>[g,baseDeDatos.filter(e=>normalizarFundamentos(e).includes(g)).length])];box.innerHTML=datos.map(([g,n])=>`<div class="metric"><span class="small">${g}</span><b>${n}</b></div>`).join('')}
 function filtrarEjercicios(){renderConteoBiblioteca();actualizarEtiquetaFundamentosFiltro();let q=$('buscar').value.trim().toLowerCase(),escuela=$('escuela').value,funs=getFundamentosFiltro(),nivel=$('nivel').value,tipo=$('tipo').value,fav=$('favoritos').value;const hayCriterio=!!(q||escuela||funs.length||nivel||tipo||fav||seccionDestinoSesion);if(!hayCriterio){$('contenedor-principal').innerHTML='<div class="empty">Selecciona un filtro o escribe el nombre de un ejercicio.</div>';return}
  // The typed filter is the primary read-only calculator. The original predicate
  // remains available for classic/offline builds or any typed execution error.
@@ -64,38 +63,3 @@ function filtrarEjercicios(){renderConteoBiblioteca();actualizarEtiquetaFundamen
  }
  if(!d)d=baseDeDatos.filter(e=>{const fs=normalizarFundamentos(e);return (!seccionDestinoSesion||q||coincideFiltroSeccionDestino(e))&&(!escuela||escuela==='Todas'||e.escuela===escuela)&&(!funs.length||funs.every(f=>fs.includes(f)))&&(!nivel||nivel==='Todos'||(e.nivel||'Intermedio')===nivel)&&(!tipo||tipo==='Todos'||(e.tipo||'')===tipo)&&(!fav||fav==='Todos'||e.favorito)&&(!q||[e.nombre,e.descripcion,e.objetivo,fs.join(' '),e.material,e.tipo||''].join(' ').toLowerCase().includes(q)) });
  renderizar(d)}
-function renderizar(datos){
-  $('contenedor-principal').innerHTML=datos.filter(e=>!e.vc187SessionCopy).map(e=>{
-    const uso=usoEjercicioGlobal(e.id,e.nombre);
-    const enSesion=sesionActual.includes(e.id);const seccionActualEj=enSesion?seccionEjercicioSesion(e.id,e):null;const moverA=seccionDestinoSesion&&enSesion&&seccionActualEj!==seccionDestinoSesion;
-    const chips=(team)=>uso[team].slice().sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))).map(u=>`<span class="usage-chip">${esc(u.fecha)}${u.objetivo?' · '+esc(u.objetivo):''}</span>`).join('')||'<span class="small">Sin usos</span>';
-    return `<div class="exercise-row">
-      <div class="exercise-row-main"><div class="exercise-row-content"><div class="exercise-name-wrap"><button class="fav-quick ${e.favorito?'is-fav':''}" onclick="toggleFav(${e.id})" title="${e.favorito?'Quitar de favoritos':'Añadir a favoritos'}" aria-label="Favorito">${e.favorito?'★':'☆'}</button><div class="exercise-row-name">${esc(e.nombre)}</div></div>
-        <div class="exercise-row-summary">
-          <div class="exercise-row-summary-line"><b>Descripción:</b> ${e.descripcion?esc(e.descripcion):'<span class="empty-value">Sin descripción</span>'}</div>
-          <div class="exercise-row-summary-line"><b>Función:</b> ${e.objetivo?esc(e.objetivo):'<span class="empty-value">Sin función definida</span>'}</div>
-        </div></div>
-        <div class="exercise-icon-actions">
-          <button class="icon-action" onclick="toggleExerciseStats(${e.id})" title="Estadísticas y uso" aria-label="Estadísticas">📊</button>
-          <button class="icon-action" onclick="toggleInfo(${e.id})" title="Información del ejercicio" aria-label="Información">ℹ️</button>
-          <button class="icon-action ${enSesion?'active-session':''}" onclick="añadirASesion(${e.id})" title="${moverA?'Mover a '+esc(SECCIONES_ENTRENO[seccionDestinoSesion].titulo):(enSesion?'Quitar del entrenamiento de '+esc(EQUIPOS[equipoActivo].corto):'Añadir al entrenamiento de '+esc(EQUIPOS[equipoActivo].corto))}" aria-label="Añadir, mover o quitar del entrenamiento">${moverA?'↪️':(enSesion?'✓':'➕')}</button>
-        </div>
-      </div>
-      <div id="stats-ex-${e.id}" class="exercise-inline-panel">
-        <div class="exercise-stat-grid">
-          <div class="exercise-stat-mini"><span class="small">Usos totales</span><b>${uso.totalUsos}</b></div>
-          <div class="exercise-stat-mini"><span class="small">Minutos totales</span><b>${uso.totalMinutos}</b></div>
-          <div class="exercise-stat-mini"><span class="small">Infantil masc.</span><b>${uso.infantil.length}</b></div>
-          <div class="exercise-stat-mini"><span class="small">Cadete masc.</span><b>${uso.cadete.length}</b></div>
-        </div>
-        <p><b>Infantil Masculino</b></p><div class="exercise-use-list">${chips('infantil')}</div>
-        <p style="margin-top:10px"><b>Cadete Masculino</b></p><div class="exercise-use-list">${chips('cadete')}</div>
-      </div>
-      <div id="detalles-${e.id}" class="exercise-inline-panel">
-        <div class="tags" style="margin-bottom:9px">${normalizarFundamentos(e).map(f=>`<span class="tag">${esc(f)}</span>`).join('')}${e.tipo?`<span class="tag">${esc(e.tipo)}</span>`:''}<span class="tag">⏱️ ${e.tiempo||0} min</span><span class="tag">${esc(e.nivel||'Intermedio')}</span><span class="tag">${esc(e.intensidad||'Media')}</span></div>
-        <p><b>Función:</b> ${esc(e.objetivo||'-')}</p><p>${esc(e.descripcion)}</p><p><b>Fase:</b> ${esc(e.fase||'Parte principal')} · <b>Material:</b> ${esc(e.material||'-')} · <b>Jugadores:</b> ${esc(e.jugadores||'-')}</p><p><b>Variantes:</b> ${esc(e.variantes||'-')}</p><p><b>Errores/correcciones:</b> ${esc(e.errores||'-')}</p>${e.video?`<p><a href="${esc(e.video)}" target="_blank" rel="noopener">🎥 Ver vídeo</a></p>`:''}
-        <div class="actions"><button class="ghost" onclick="toggleFav(${e.id})">${e.favorito?'★ Quitar favorito':'☆ Favorito'}</button><button class="ghost" onclick='fillForm(${JSON.stringify(e).replace(/'/g,"&#39;")})'>✏️ Editar</button><button class="ghost" onclick="duplicarEjercicio(${e.id})">📋 Duplicar</button><button class="danger" onclick="eliminarEjercicio(${e.id})">🗑️ Borrar</button></div>
-      </div>
-    </div>`;
-  }).join('')||'<div class="empty">No hay ejercicios con estos filtros.</div>'
-}

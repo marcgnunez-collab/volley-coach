@@ -195,7 +195,7 @@ test('V20.5.45 keeps native video, score, source identification and journal writ
  const prefix='/* VC20710_SOURCE_BEGIN:028-v740-live-scout-video-module.js */\n';
  const suffix='\n/* VC20710_SOURCE_END:028-v740-live-scout-video-module.js */';
  const start=combinedVideo.indexOf(prefix),end=combinedVideo.indexOf(suffix,start+prefix.length);
- const nativeVideo=start>=0&&end>start?combinedVideo.slice(start+prefix.length,end):combinedVideo;
+ const nativeVideo=require('../../test-audit/fixtures/vc21530-cleanup.cjs').restoreCleanup('028-v740-live-scout-video-module.js',start>=0&&end>start?combinedVideo.slice(start+prefix.length,end):combinedVideo);
  const videoWithoutRead=nativeVideo
   .replace(/function lastClosedRally\(m=active\(\)\)\{[\s\S]*?(?=function lastAction\(m=active\(\)\)\{)/,'');
  assert.equal(crypto.createHash('sha256').update(videoWithoutRead.trimEnd()).digest('hex'),

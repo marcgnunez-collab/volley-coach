@@ -212,7 +212,6 @@
     </aside></div><div class="vc186-notes"><label>Notas generales del entrenador<textarea id="vc186-notes" rows="3" placeholder="Observaciones para toda la sesión">${escape(snap.meta.notas||'')}</textarea></label></div>`;
     return true;
    }
-   function editorVideoSource(){const input=doc.querySelector('#vc186-editor-body [data-field="video"]');return safeVideoUrl(input?.value)||null}
    function setVideoPreview(show){
     const modal=$('vc186-video-modal'),body=$('vc186-video-modal-body');if(!modal||!body)return false;
     if(!show){ui.videoPreview=false;modal.hidden=true;body.replaceChildren();return true}

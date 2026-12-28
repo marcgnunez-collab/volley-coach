@@ -5,7 +5,6 @@ const VERSION='15.5.0', $=id=>document.getElementById(id), B=()=>window.VC_SCOUT
 const arr=x=>Array.isArray(x)?x:[];
 const pct=(w,n)=>n?`${Math.round(100*w/n)}%`:'—';
 const number=x=>Number.isFinite(Number(x))?Number(x):0;
-const escapeText=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let lastSelector='',lastSignature='',lastTeam='',viewReady=false;
 function analyse(m){
   const sets=arr(m?.sets),cur=sets.find(s=>number(s.number)===number(m?.currentSet))||sets.at(-1)||null;

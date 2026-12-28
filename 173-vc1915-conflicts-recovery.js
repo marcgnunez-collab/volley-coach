@@ -707,40 +707,6 @@
          if(!latest?.state)throw Error('No es posible descargar la versión actual de la nube. La operación se ha detenido.');
          await safety.backupRemoteState(latest.state,latest.stamp);
        }
-       async function confirmChosenRecord({team,type,id,expectedSemantic}){
-         const cloud=win.VC_V962_CLOUD_EFFICIENT;
-         if(typeof cloud?.sync!=='function'||typeof cloud.verifyRecord!=='function')
-           throw Error('Falta la verificación de lectura de nube V20.2.5.3. Recarga la versión completa de la aplicación.');
-         const key=conflictKey(team,type,id);
-         // Once CAS has acknowledged the choice, the old decision is removed.
-         // Never start a new write with that obsolete choice if either side
-         // has since diverged. A read-back can finish it without another write.
-         if(!getChoices()[key]){
-           const previous=await cloud.verifyRecord({team,type,id,expectedSemantic});
-           if(previous.confirmed){finishConfirmedResolution({key,expectedSemantic});return true;}
-           if(!previous.localMatches||!previous.remoteMatches)
-             throw Error('Una versión cambió después de guardar la elección. Se requiere una nueva comparación antes de escribir de nuevo.');
-         }
-         let lastProof=null;
-         // A local migration may schedule one more protected save while the
-         // first CAS write is in flight. Bounded follow-ups are allowed; a
-         // missing ACK, altered choice or remote mismatch never counts as OK.
-         for(let attempt=0;attempt<3;attempt++){
-           await cloud.sync({reason:'v1919-resolve',allowWrite:true,bypassBackoff:true});
-           const diagnostics=cloud.diagnostics?.()||{};
-           if(diagnostics.lastSyncError)throw Error(String(diagnostics.lastSyncError));
-           lastProof=await cloud.verifyRecord({team,type,id,expectedSemantic});
-           if(lastProof.confirmed){
-             finishConfirmedResolution({key,expectedSemantic});
-             return true;
-           }
-           if(!lastProof.localMatches||!lastProof.remoteMatches)
-             throw Error('La versión elegida no coincide con ambos dispositivos. No se hará otra escritura sin revisar los datos.');
-           if(!lastProof.dirty)break;
-         }
-         const status=lastProof?.dirty?'Todavía quedan cambios locales pendientes.':'Los registros no coinciden con la versión elegida.';
-         throw Error(status+' La elección está guardada y las copias siguen protegidas; usa «Reintentar confirmación» después de revisar el estado.');
-       }
        async function confirmDecisionBatch(){
          const progress=decisionProgress(context.lastConflicts,context.lastDeletionConflicts,getChoices());
          if(progress.unresolved)throw Error(`Quedan ${progress.unresolved} registros sin elegir. Las decisiones ya tomadas están guardadas; elige los restantes antes de subir nada.`);

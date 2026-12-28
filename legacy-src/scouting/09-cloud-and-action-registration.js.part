@@ -375,12 +375,6 @@ window.scoutAddCode=function(){
 // Rally editor uses exactly the same grammar as the live console.
 window.v680ParseCode=function(raw,m,oldAction=null){return scoutV6108ParseRaw(raw,m,oldAction)};
 
-// Manual form: in R/D, one selected zone becomes the contact zone.
-window.scoutAddManualAction=function(){
-  const team=$('scout-action-team')?.value||'ours',pv=$('scout-action-player')?.value||'',skill=$('scout-action-skill')?.value||'S',combo=$('scout-action-combo')?.value||'';
-  const zones=scoutV6108NormalizeZoneInput(skill,$('scout-action-start')?.value||'',$('scout-action-end')?.value||'');
-  scoutPushAction({team,playerId:team==='ours'?Number(pv)||null:null,playerLabel:team==='opponent'?pv:'',skill,evaluation:$('scout-action-eval')?.value||'!',...zones,serveType:$('scout-action-serve-type')?.value||'',phase:$('scout-action-phase')?.value||'',setTarget:skill==='E'?combo:'',attackCombo:skill==='A'?combo:'',attackTempo:skill==='A'?($('scout-action-tempo')?.value||''):'',blockers:skill==='A'?($('scout-action-blockers')?.value||''):''});
-};
 
 window.scoutUpdateAdvancedCodePreview=function(){
   const skill=$('scout-action-skill')?.value||'S',ev=$('scout-action-eval')?.value||'!',start=$('scout-action-start')?.value||'',end=$('scout-action-end')?.value||'',serve=$('scout-action-serve-type')?.value||'',phase=$('scout-action-phase')?.value||'',combo=$('scout-action-combo')?.value||'',blockers=$('scout-action-blockers')?.value??'';

@@ -77,7 +77,7 @@ renderPlanificacion=function(){
   }
   renderAvisoPlanHoy();
 };
-const _guardarPartidoV5112=guardarPartido;guardarPartido=function(){const r=_guardarPartidoV5112();renderPlanificacion();return r};
+
 const _eliminarPartidoActualV5112=eliminarPartidoActual;eliminarPartidoActual=function(){const r=_eliminarPartidoActualV5112();renderPlanificacion();return r};
 quickPlanificar=function(){toggleQuickActions(false);showView('planificacion',botonVista('planificacion'));setTimeout(()=>abrirCreadorPlanificacion('','training'),30)};
 setTimeout(()=>{if($('plan-equipo'))$('plan-equipo').value=EQUIPOS[equipoActivo].nombre;actualizarFormularioPlanificacionTipo()},0);

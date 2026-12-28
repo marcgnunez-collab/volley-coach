@@ -39,7 +39,7 @@ test('all seven original classic report scripts retain their exact bytes and run
   const start=bundle.indexOf(`/* VC20711_SOURCE_BEGIN:${name} */`);
   assert.ok(start>previous,'original report module order: '+name);
   previous=start;
-  assert.equal(sha(extract(name)),hash,'original content preserved: '+name);
+  assert.equal(sha(require('../../test-audit/fixtures/vc21530-cleanup.cjs').restoreCleanup(name,extract(name))),hash,'original content preserved: '+name);
   new vm.Script(extract(name),{filename:name+'.js'});
  }
  new vm.Script(bundle,{filename:'030-v752-native-pdf-fix.js'});

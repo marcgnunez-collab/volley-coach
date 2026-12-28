@@ -19,7 +19,6 @@ function renderSwitcher(){ensureSwitcher();const q=String($('v122-switch-search'
 window.v122OpenMatchSwitcher=function(){ensureSwitcher();renderSwitcher();$('v122-switcher')?.classList.add('open');setTimeout(()=>$('v122-switch-search')?.focus(),20)};
 window.v122CloseMatchSwitcher=function(){$('v122-switcher')?.classList.remove('open')};
 window.v122ToggleFinished=function(){includeFinished=!includeFinished;const b=$('v122-finished-toggle');if(b)b.textContent=`Finalizados: ${includeFinished?'sí':'no'}`;renderSwitcher()};
-window.v122SwitchMatch=async function(id){id=Number(id)||0;if(!id)return;try{try{window.scoutSave?.(false)}catch(_){ }await Promise.resolve(window.v119SwitchMatch?.(id));window.v122CloseMatchSwitcher();renderAll();setTimeout(()=>window.v900Open?.(),30)}catch(e){console.error('V12.2 switch',e);alert('No se ha podido cambiar de scouting. El partido actual no se ha eliminado.')}};
 function updateActiveDetail(){const m=active(),el=$('v122-active-match-detail');if(!el)return;if(!m){el.textContent='Sin scouting activo';return}const s=setOf(m),sets=scoreSets(m);el.textContent=`${humanDate(m.date)} · ${m.status==='finished'?'Finalizado':'En directo'} · S${Number(m.currentSet)||1} ${Number(s?.scoreUs)||0}–${Number(s?.scoreOpponent)||0} · sets ${sets.us}–${sets.op} · ${actionCount(m)} acciones`}
 function renderAll(){renderModebar();updateActiveDetail();if($('v122-switcher')?.classList.contains('open'))renderSwitcher()}
 

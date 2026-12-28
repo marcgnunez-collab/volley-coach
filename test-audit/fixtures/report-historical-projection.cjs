@@ -1,6 +1,7 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const assert=require('node:assert/strict');
+const {restoreCleanup}=require('./vc21530-cleanup.cjs');
 const original=fs.readFileSync(path.join(__dirname,'v20751-report-layout-reference.mjs'),'utf8');
 // Only the approved V21.17.5 report workspace is removed when reconstructing old snapshots.
 // The V21.17.4 digest was independently reproduced by reversing the V21.17.5 patch.
@@ -15,6 +16,7 @@ function stripPrintWorkspace(pdf){
  return pdf.slice(0,a)+pdf.slice(b);
 }
 function historicalReportProjection(pdf){
+ pdf=restoreCleanup('011-v5115-pdf-rosters-script.js',pdf);
  pdf=require('./tactical-historical-projection.cjs').historicalTacticalProjection(stripPrintWorkspace(pdf));
  const start='/* VC2078_SCOUT_REPORT_LAYOUT_BEGIN: exact V7.5.7 HTML bodies, read-only. */';
  const end='/* VC2078_SCOUT_REPORT_LAYOUT_END */';
@@ -37,6 +39,7 @@ function restoreReportBrandTexts(text,strict=false){
 // Exact approved report-only replacement, for the later tactical migration digest.
 // Both the active and archived blocks are authenticated; all other bytes are tested unchanged.
 function restoreProfessionalReportBlock(pdf){
+ pdf=restoreCleanup('011-v5115-pdf-rosters-script.js',pdf);
  pdf=stripPrintWorkspace(pdf);
  const start='/* VC2078_SCOUT_REPORT_LAYOUT_BEGIN:',end='/* VC2078_SCOUT_REPORT_LAYOUT_END */';
  const a=pdf.indexOf(start),b=pdf.indexOf(end,a)+end.length;

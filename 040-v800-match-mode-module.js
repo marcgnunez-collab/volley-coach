@@ -418,10 +418,6 @@ function refreshMediaStatus(){
     vc193131RenderVideoOverlay();
   }
 }
-function formatMediaTime(sec){
-  sec=Math.max(0,Number(sec)||0);const h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),s=Math.floor(sec%60);
-  return h?`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`:`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
-}
 function stampLatestAction(){
   if(!mediaIsReview()||!mediaLoaded())return;
   const m=match(),s=setOf(m),a=arr(m?.liveRally?.actions).slice(-1)[0];
@@ -814,17 +810,6 @@ window.v800Open=function(){
       }
     }
   },1000)
-};
-window.v800SelectMatch=function(id){
-  if(!id)return;
-  const m=activateMatch(id,false);
-  if(m){media.matchId=null;restoreMatchMedia();render();setSourceUi()}
-};
-window.v800ResumeSelected=function(){
-  const id=Number($('v800-match-select')?.value)||Number(openMatches()[0]?.id)||0;
-  if(!id){alert('No hay ningún scouting guardado en curso.');return}
-  const m=activateMatch(id,true);
-  if(m){media.matchId=null;restoreMatchMedia();render();setSourceUi()}
 };
 window.v800AddCode=function(){
   const value=String($('v800-code')?.value||'').trim().toUpperCase().replace(/\s+/g,'');if(!value)return;

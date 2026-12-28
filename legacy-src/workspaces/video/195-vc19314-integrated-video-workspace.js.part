@@ -12,7 +12,6 @@
  const text=x=>String(x??'').trim();
  const esc=x=>text(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const pct=(a,b)=>b?`${(100*a/b).toFixed(1).replace('.',',')} %`:'—';
- const number=x=>Number.isFinite(Number(x))?Number(x):0;
  const API={};
  function model(ctx,projection){
   const rallies=arr(projection?.base?.rallies),contacts=arr(projection?.base?.contacts).filter(c=>!ctx?.team||c.team===ctx.team);

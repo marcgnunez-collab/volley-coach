@@ -47,7 +47,8 @@ test('V20.7.8 preserves the original PDF roster script and both report generator
  const end='/* VC2078_SCOUT_REPORT_LAYOUT_END */\n';
  const index=pdf.indexOf(end);
  assert.ok(index>0);
- const historical=pdf.slice(index+end.length+1);
+ const restored=require('../../test-audit/fixtures/vc21530-cleanup.cjs').restoreCleanup('011-v5115-pdf-rosters-script.js',pdf);
+ const historical=restored.slice(restored.indexOf(end)+end.length+1);
  assert.equal(Buffer.byteLength(historical),23184);
  assert.equal(sha(historical),'15f59045b26c39e78446acf1863c115aef4a68a2554baaecfee7a63a45fde2fe');
  original('v757OfficialHTML');original('v757ProPages');

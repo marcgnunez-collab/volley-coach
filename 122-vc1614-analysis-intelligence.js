@@ -15,7 +15,6 @@ const pct=(n,d)=>d?Math.round(n*1000/d)/10:null;
 const fmt=v=>v==null?'—':`${Number(v).toLocaleString('es-ES',{maximumFractionDigits:1})}%`;
 const signed=n=>n>0?`+${n}`:String(n);
 const zone=v=>{const m=txt(v).toUpperCase().match(/^Z?([1-9])([A-D])?$/);return m?m[1]:''};
-const zoneFull=v=>{const m=txt(v).toUpperCase().match(/^Z?([1-9])([A-D])?$/);return m?`${m[1]}${m[2]||''}`:''};
 const has=v=>v!==null&&v!==undefined&&txt(v)!=='';
 const team=v=>v==='opponent'?'opponent':'ours';
 function actionVideo(a,m){

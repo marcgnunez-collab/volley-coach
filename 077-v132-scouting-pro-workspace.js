@@ -12,7 +12,6 @@ function State(){return window.MatchState||window.VC_MATCH_STATE}
 function match(){return State()?.getActive?.()||window.VC_SCOUT_VIDEO_BRIDGE?.getActive?.()||null}
 function setOf(m=match()){return State()?.getSet?.(m)||window.VC_SCOUT_VIDEO_BRIDGE?.getCurrentSet?.(m)||null}
 function players(){try{return window.VC_SCOUT_VIDEO_BRIDGE?.getPlayers?.()||[]}catch(_){return[]}}
-function teamName(){try{return window.VC_SCOUT_VIDEO_BRIDGE?.teamName?.()||'Nuestro equipo'}catch(_){return'Nuestro equipo'}}
 function playerLabel(a){try{return window.VC_SCOUT_VIDEO_BRIDGE?.playerLabel?.(a)||String(a?.playerLabel||a?.playerNameSnapshot||a?.playerNumberSnapshot||'Jugador')}catch(_){return String(a?.playerLabel||'Jugador')}}
 function fmtVideo(sec){const n=Number(sec);if(!Number.isFinite(n)||n<0)return'—';const h=Math.floor(n/3600),m=Math.floor(n%3600/60),s=Math.floor(n%60);return h?`${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`:`${m}:${String(s).padStart(2,'0')}`}
 /* V20.5.45 · V13.2's exact timestamp priorities remain the native reference.

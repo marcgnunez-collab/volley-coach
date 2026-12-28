@@ -18,9 +18,7 @@
  const num=x=>Number.isFinite(Number(x))?Number(x):0;
  const pct=(a,b)=>b?Math.round((a/b)*1000)/10:null;
  const fmt=x=>x==null?'—':`${Number(x).toLocaleString('es-ES',{maximumFractionDigits:1})}%`;
- const zone=x=>{const m=txt(x).toUpperCase().match(/^Z?([1-9])([A-D])?$/);return m?`Z${m[1]}${m[2]||''}`:''};
  const median=values=>{const a=values.filter(Number.isFinite).slice().sort((x,y)=>x-y);if(!a.length)return null;const m=Math.floor(a.length/2);return a.length%2?a[m]:(a[m-1]+a[m])/2};
- const mean=values=>values.length?values.reduce((a,b)=>a+b,0)/values.length:null;
  const fmtSec=x=>x==null?'—':`${x.toLocaleString('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1})} s`;
  const keyOfRally=r=>`${r?.set??''}/${r?.id??r?.index??''}`;
  const group=(rows,fn)=>{const m=new Map();for(const x of arr(rows)){const k=txt(fn(x))||'Sin registrar';if(!m.has(k))m.set(k,[]);m.get(k).push(x)}return [...m].map(([name,items])=>({name,items})).sort((a,b)=>b.items.length-a.items.length||a.name.localeCompare(b.name,'es'))};

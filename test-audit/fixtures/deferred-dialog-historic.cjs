@@ -2,6 +2,7 @@
 // digests remain frozen; no scoring, training, sync or persistence edits allowed.
 const assert=require('node:assert/strict');
 function restoreDeferredScoutDialogs(source){
+ source=require('./vc21530-cleanup.cjs').restoreCleanup('021-core-scouting-v150-monolithic.js',source);
  // V21.30.0: the regulation-driven set target and match completion (DV4 p. 30)
  // are reversed by exact approved text before any frozen historical digest.
  for(const row of require('./vc21300-regulation-history.json'))if(source.includes(row.active)){
@@ -46,6 +47,7 @@ function restoreDeferredScoutDialogs(source){
  return source;
 }
 function restoreDeferredTrainingDialogs(source){
+ source=require('./vc21530-cleanup.cjs').restoreCleanup('002-core-training-v150-monolithic.js',source);
  // V21.21.18: reverse the exact approved training draft/plan changes only.
  // Other byte changes remain visible to the original SHA-256 guards.
  if(source.includes('VC2149_MARK'))for(const row of require('./vc21490-local-storage.json')){

@@ -336,10 +336,6 @@ if(typeof window.scoutRender==='function'){
   const base=window.scoutRender;
   window.scoutRender=function(...args){const out=base.apply(this,args);if($('scout-workspace-v900')?.classList.contains('active'))try{render()}catch(err){console.warn('V9 workspace render',err)}return out};
 }
-if(typeof window.scoutOpenSaved==='function'){
-  const base=window.scoutOpenSaved;
-  window.scoutOpenSaved=function(id){const out=base.apply(this,arguments);setTimeout(()=>{try{showView('scout-workspace-v900',botonVista('scout-workspace-v900'))}catch(_){}},0);return out};
-}
 if(typeof window.scoutCreateMatch==='function'){
   const base=window.scoutCreateMatch;
   window.scoutCreateMatch=function(...args){const out=base.apply(this,args);setTimeout(()=>{if(active())try{showView('scout-workspace-v900',botonVista('scout-workspace-v900'))}catch(_){}},0);return out};
