@@ -69,7 +69,8 @@ export function mountTechnicalVideoLayout({root,studio,panel}){
   if(!pending&&owned&&!videos().includes(current)&&staleAttempt!==current){staleAttempt=current;pending=true;button.disabled=true;Promise.resolve().then(()=>doc.pictureInPictureElement===current&&doc.exitPictureInPicture()).catch(()=>{status.textContent='Cierra la ventana flotante anterior antes de cambiar de vídeo.';}).finally(()=>{pending=false;refresh();});}
  }
  button.addEventListener('click',async()=>{if(pending)return;pending=true;refresh();try{const current=doc.pictureInPictureElement;if(current&&panel.contains(current)){await doc.exitPictureInPicture();status.textContent='Ventana flotante cerrada.';}else{const video=candidate();if(!doc.pictureInPictureEnabled||current||!video){status.textContent='Abre un único vídeo compatible y vuelve a intentarlo.';return;}await video.requestPictureInPicture();if(doc.pictureInPictureElement===video&&!videos().includes(video)){await doc.exitPictureInPicture();status.textContent='La fuente cambió durante la apertura.';}else status.textContent='Vídeo flotante abierto. Puedes moverlo a otra pantalla si tu sistema lo permite.';}}catch(_){status.textContent='El navegador no ha permitido abrir o cerrar la ventana flotante.';}finally{pending=false;refresh();}});
- panel.prepend(bar);
+ // The picture goes first; how it is laid out comes after the player.
+ const player=panel.querySelector('.vc181-transport');if(player)player.after(bar);else panel.prepend(bar);
  // Reuse the existing PiP button in the main transport, first as in DV4.
  const row=panel.querySelector('.vc181-control-row');if(row)row.prepend(button);
  for(const event of ['loadeddata','emptied','enterpictureinpicture','leavepictureinpicture'])panel.addEventListener(event,refresh,true);

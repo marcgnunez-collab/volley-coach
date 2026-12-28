@@ -178,7 +178,7 @@
       style.textContent=`#vc191-data-panel{background:#fff;color:#193a53;border:1px solid #cddfeb;border-radius:13px;padding:16px;margin:16px 0;font:13px/1.5 system-ui,sans-serif}#vc191-data-panel h3{font-size:17px;margin:0 0 4px;color:#183b58}#vc191-data-panel p{margin:7px 0;color:#637f93}#vc191-data-panel .vc191-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}#vc191-data-panel button{padding:9px 13px!important;border:1px solid #acc8de!important;border-radius:8px!important;font:700 12px system-ui!important;color:#1a557c!important;background:#ecf5fb!important;min-height:36px!important}#vc191-data-panel pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;font:12px/1.6 ui-monospace,monospace;background:#f4f8fb;color:#294d63;padding:12px;border-radius:9px}#vc191-data-panel .vc191-alert{color:#91452e;background:#fff3e9;border-radius:8px;padding:9px}`;
       doc.head.appendChild(style);
       const section = make('section');section.id='vc191-data-panel';
-      section.append(make('h3','V19.1 · Fiabilidad y recuperación'),
+      section.append(make('h3','Fiabilidad y recuperación'),
         make('p','Auditoría local no destructiva. Una subida confirmada no demuestra recepción en otro dispositivo.'));
       const actions = make('div',null,'vc191-actions');
       const review = make('button','Comprobar integridad'), backup = make('button','Crear copia protegida'),
@@ -194,7 +194,7 @@
         status.textContent=d.localError||'Revisión finalizada. Para recuperar información se necesita una copia externa o el historial de copias protegidas.';
       });
       backup.addEventListener('click',async()=>{backup.disabled=true;
-        try {if(!win.VC_V179_SYNC_SAFETY?.manualBackup)throw Error('Protección V17.9 no disponible.');
+        try {if(!win.VC_V179_SYNC_SAFETY?.manualBackup)throw Error('Protección de datos no disponible.');
           await win.VC_V179_SYNC_SAFETY.manualBackup();status.textContent='Copia conservada en este navegador. Descarga también una copia JSON externa.';
         } catch(e) {status.textContent='No se pudo crear la copia: '+String(e.message||e)}
         finally {backup.disabled=false;}

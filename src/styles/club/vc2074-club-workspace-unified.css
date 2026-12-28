@@ -91,8 +91,7 @@
 #jugadores .vc193192-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#f7fafd;border:1px solid #dbe6ef;border-radius:8px;padding:10px 14px}
 #jugadores .vc193192-foot span{font-size:11px;color:#607d96}
 #jugadores .vc193192-empty{padding:15px;background:#fff9e8;color:#79521d;border:1px solid #eddcbc;border-radius:8px}
-#jugadores[data-vc193192-mode=overview]>.players-pro-shell,#jugadores[data-vc193192-mode=seasons]>.players-pro-shell{display:none!important}
-#jugadores[data-vc193192-mode=roster]>.players-pro-shell{display:block!important;margin-top:15px}
+#jugadores>.players-pro-shell{display:block!important;margin-top:15px}
 @media(max-width:1050px){#jugadores .vc193192-columns{grid-template-columns:1fr}#jugadores .vc193192-team-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){#jugadores .vc193192-heading{flex-direction:column;align-items:flex-start;padding:17px}#jugadores .vc193192-heading h2{font-size:21px!important}#jugadores .vc193192-heading-actions{display:flex;align-items:center;flex-wrap:wrap}#jugadores .vc193192-overviewstats{grid-template-columns:repeat(2,minmax(0,1fr))}#jugadores .vc193192-bottomgrid{grid-template-columns:1fr}#jugadores .vc193192-team-cards{grid-template-columns:1fr}#jugadores .vc193192-statgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){#jugadores .vc193192-detail-heading{align-items:flex-start;flex-direction:column}#jugadores .vc193192-compact-list>div{grid-template-columns:30px minmax(0,1fr)}#jugadores .vc193192-compact-list small{grid-column:2}}

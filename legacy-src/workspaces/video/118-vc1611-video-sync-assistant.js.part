@@ -25,7 +25,7 @@ const opener=document.createElement('button');opener.id='vc1611-open';opener.typ
 existing.prepend(opener);
 const wizard=document.createElement('section');wizard.id='vc1611-wizard';wizard.hidden=true;wizard.setAttribute('aria-label','Asistente para sincronizar vídeo y scouting');
 wizard.innerHTML=`
- <header class="vc1611-head"><div><span>VIDEO REVIEW · SINCRONIZACIÓN</span><h3>Ajustar vídeo con las jugadas</h3><p>Una referencia común para todas las acciones con tiempo de scouting.</p></div><button type="button" id="vc1611-close" aria-label="Cerrar asistente">✕</button></header>
+ <header class="vc1611-head"><div><span>SINCRONIZACIÓN</span><h3>Ajustar vídeo con las jugadas</h3><p>Una referencia común para todas las acciones con tiempo de scouting.</p></div><button type="button" id="vc1611-close" aria-label="Cerrar asistente">✕</button></header>
  <div class="vc1611-steps" aria-label="Progreso del asistente"><span data-step="1">1. Jugada</span><span data-step="2">2. Momento</span><span data-step="3">3. Comprobar</span></div>
  <div class="vc1611-body">
   <div data-vc1611-page="1"><p class="vc1611-info">1. Selecciona el partido y carga el vídeo desde <b>Reproductor</b>. En esta pantalla elige una acción que puedas reconocer fácilmente, por ejemplo el primer saque.</p>

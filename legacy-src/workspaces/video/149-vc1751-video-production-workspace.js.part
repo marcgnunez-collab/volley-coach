@@ -51,7 +51,7 @@ function mount(root){
  const command=$('vc1642-command');if(!command||command.parentElement!==grid)return false;
  const desk=doc.createElement('section');desk.id='vc1751-desk';desk.className='vc1751-desk';desk.setAttribute('aria-label','Centro de producción de vídeo');
  desk.innerHTML=`
-  <div class="vc1751-heading"><div><span class="vc1751-kicker">VIDEO STUDIO · V${VERSION}</span><h3>Centro de producción</h3><p>Un partido, una fuente y un reproductor. Revisa el estado antes de grabar o crear clips.</p></div>
+  <div class="vc1751-heading"><div><span class="vc1751-kicker">VIDEO STUDIO</span><h3>Centro de producción</h3><p>Un partido, una fuente y un reproductor. Revisa el estado antes de grabar o crear clips.</p></div>
    <button type="button" data-vc1751="library" id="vc1751-library-open" aria-expanded="false">Biblioteca de grabaciones</button></div>
   <div class="vc1751-readiness" role="status" aria-live="polite">
     <div><small>Partido de referencia</small><strong id="vc1751-match">Sin seleccionar</strong><span id="vc1751-match-note">Elige un scouting en el selector existente</span></div>

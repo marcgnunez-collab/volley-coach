@@ -166,7 +166,7 @@ function saveClips(){if(!validSelection())return 0;
 // tray that receives a selection (openKeys) is mounted here.
 function mount(){if(!$('scout-video-hub')||$('vc1612-video-selection'))return !!$('vc1612-video-selection');
  const video=$('scout-video-hub');const tray=document.createElement('section');tray.id='vc1612-video-selection';tray.hidden=true;
- tray.innerHTML=`<div class="vc1612-head"><div><span>SELECCIÓN DESDE ANÁLISIS PRO</span><h3>Jugadas para revisar</h3><p id="vc1612-video-context">—</p></div><span id="vc1612-video-count" class="vc1612-total">—</span></div><div class="vc1612-video-actions"><button type="button" id="vc1612-play-all" class="vc1612-primary">▶ Reproducir selección</button><button type="button" id="vc1612-save-clips">＋ Guardar clips</button><button type="button" id="vc1612-back">Volver a Análisis</button></div><p id="vc1612-video-status" role="status"></p><div id="vc1612-video-list" class="vc1612-video-list"></div>`;
+ tray.innerHTML=`<div class="vc1612-head"><div><span>SELECCIÓN DESDE ANÁLISIS</span><h3>Jugadas para revisar</h3><p id="vc1612-video-context">—</p></div><span id="vc1612-video-count" class="vc1612-total">—</span></div><div class="vc1612-video-actions"><button type="button" id="vc1612-play-all" class="vc1612-primary">▶ Reproducir selección</button><button type="button" id="vc1612-save-clips">＋ Guardar clips</button><button type="button" id="vc1612-back">Volver a Análisis</button></div><p id="vc1612-video-status" role="status"></p><div id="vc1612-video-list" class="vc1612-video-list"></div>`;
  const anchor=video.querySelector('#vc1610-smart-panel')||video.querySelector('.v780-timeline-panel');
  if(anchor)anchor.after(tray);else video.append(tray);
  $('vc1612-play-all').addEventListener('click',playlist);

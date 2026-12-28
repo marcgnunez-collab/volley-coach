@@ -102,7 +102,7 @@
   return {target,sourceRallies:closed.length,filtered,contextual,attacks,contextualAttacks,allStats,win,losses,winPct:pct(win,filtered.length),missingOwn,missingRival,matrix,rotationRows,pairGroups,attackerGroups,best,worst};
  }
  function panel(title,copy,body,tag=''){
-  return `<section class="vc1890-panel"><header><div><span>ROTATION MATCHUP PRO</span><h3>${esc(title)}</h3><p>${esc(copy)}</p></div>${tag?`<b>${esc(tag)}</b>`:''}</header>${body}</section>`;
+  return `<section class="vc1890-panel"><header><div><span>CRUCE DE ROTACIONES</span><h3>${esc(title)}</h3><p>${esc(copy)}</p></div>${tag?`<b>${esc(tag)}</b>`:''}</header>${body}</section>`;
  }
  function kpi(label,value,detail){return `<article class="vc1890-kpi"><span>${esc(label)}</span><strong>${esc(value)}</strong><small>${esc(detail)}</small></article>`}
  function sample(n){return n>0&&n<5?'<em class="vc1890-sample">Muestra pequeña · N &lt; 5</em>':''}
@@ -135,7 +135,7 @@
   const bestWorst=`<div class="vc1890-insight-grid"><div><span>Mejor cruce (N ≥ 5)</span><strong>${best}</strong></div><div><span>Cruce más difícil (N ≥ 5)</span><strong>${worst}</strong></div></div>`;
   const coverage=`<p class="vc1890-method">Contexto completo: ${d.contextual.length}/${d.filtered.length} rallies (${fmt(pct(d.contextual.length,d.filtered.length))}) con ambas rotaciones identificadas. ${d.missingOwn} sin rotación propia y ${d.missingRival} sin rotación rival. Se excluyen de la matriz y del análisis de atacantes por cruce, pero no del resultado global.</p>`;
   const method=`<p class="vc1890-method">Método: K1 = el equipo analizado recibe el saque; K2 = el equipo analizado saca. Si no se identifica el saque, solo se conserva una fase explícita codificada. G–P cuenta rallies cerrados. Kill = ataques # / ataques registrados. EFF = (# − = − /) / total de ataques. No se atribuye el resultado del rally a un atacante individual. Las acciones sin valoración permanecen en el denominador de intentos. N &lt; 5 se interpreta como muestra pequeña.</p>`;
-  return `<div class="vc1890-root"><section class="vc1890-hero"><div><span>VOLLEY COACH · ANALYSIS PRO · V18.9.0</span><h3>Cruces de rotaciones y rendimiento ofensivo</h3><p>Relaciona la rotación propia con la rotación rival, separa K1/K2 y muestra qué atacantes aparecen y cómo resuelven en cada cruce.</p></div><b>${d.filtered.length} rallies</b></section>${filters}
+  return `<div class="vc1890-root"><section class="vc1890-hero"><div><span>ANÁLISIS</span><h3>Cruces de rotaciones y rendimiento ofensivo</h3><p>Relaciona la rotación propia con la rotación rival, separa K1/K2 y muestra qué atacantes aparecen y cómo resuelven en cada cruce.</p></div><b>${d.filtered.length} rallies</b></section>${filters}
    <div class="vc1890-kpis">${kpi('Rallies analizados',d.filtered.length,`${d.win} ganados · ${d.losses} perdidos`)}${kpi('Conversión de rallies',fmt(d.winPct),`${d.win}/${d.filtered.length} · G–P`)}${kpi('Ataques registrados',d.allStats.n,`${d.contextualAttacks.length} con cruce completo`)}${kpi('EFF de ataque',fmt(d.allStats.eff),`${d.allStats.k} puntos · ${d.allStats.e} errores · ${d.allStats.b} bloqueados`)}</div>
    ${noData}
    ${panel('Matriz de cruces · rotación propia × rival','Cada celda muestra rallies ganados–perdidos y conversión. Selecciona «Ver jugadas» para abrir las acciones que forman el cruce.',''+matrix,'6 × 6')}

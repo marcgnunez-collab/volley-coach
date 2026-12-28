@@ -13,7 +13,7 @@
   if($('vc2030-sync-evidence'))return $('vc2030-sync-evidence');
   const el=doc.createElement('section');el.id='vc2030-sync-evidence';
   el.setAttribute('aria-label','Confirmaciones entre dispositivos');
-  el.innerHTML=`<div class="vc2030-header"><span>V20.3.0 · SINCRONIZACIÓN VERIFICABLE</span><strong>Quién ha confirmado cada paso</strong></div>
+  el.innerHTML=`<div class="vc2030-header"><span>SINCRONIZACIÓN</span><strong>Quién ha confirmado cada paso</strong></div>
   <div class="vc2030-grid"><div><small>Guardado en Supabase</small><b id="vc2030-saved">—</b></div>
   <div><small>Otros dispositivos en línea</small><b id="vc2030-peers">—</b></div>
   <div><small>Recepción por otro dispositivo</small><b id="vc2030-received">—</b></div></div>

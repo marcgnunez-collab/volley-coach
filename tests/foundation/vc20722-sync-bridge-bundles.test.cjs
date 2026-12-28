@@ -46,7 +46,7 @@ test('eight sync bridge scripts retain historical SHA-256, canonical current byt
    const current=fs.readFileSync(path.join(root,'legacy-src/workspaces/sync',file+'.part'),'utf8');
    assert.equal(hash(require('../../test-audit/fixtures/vc21530-cleanup.cjs').restoreCleanup(file,current)),'fd758bf3205357605f3ecc7d14bc06a27fc599700535b9506e4e400b09a269ba');
    assert.equal(extract(file),current,'current navigation guard is shipped byte-for-byte');
-  }else assert.equal(extract(file),source,file+' byte-for-byte inside unified bundle');
+  }else assert.equal(require('../../test-audit/fixtures/vc21530-cleanup.cjs').restoreCleanup(file,extract(file)),source,file+' byte-for-byte inside unified bundle');
   assert.doesNotMatch(source,/document\.currentScript/,file+' no dependent script identity');
   new vm.Script(source,{filename:file});
  }

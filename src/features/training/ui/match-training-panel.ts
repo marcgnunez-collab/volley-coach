@@ -1,4 +1,4 @@
-/* V21.56.0 — «Según el partido» in the training calendar: what failed in a match and
+/* V21.57.0 — «Según el partido» in the training calendar: what failed in a match and
  * exercises of the library to work on it. Reads the scouting; writes only the chosen
  * training, through the save() of the training core. */
 import {normalizeAnalysisMatch} from '../../analytics/analysis-normalizer';

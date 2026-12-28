@@ -84,7 +84,7 @@
    const shell=doc.createElement('section');shell.id='vc186-planner';shell.className='vc186-planner';
    shell.innerHTML=`
     <header class="vc186-header">
-     <div class="vc186-title"><span class="vc186-kicker">ENTRENAMIENTOS / PLANIFICACIÓN PROFESIONAL · V19.0</span><h2>Planificar entrenamiento</h2><p>Diseña, organiza y prepara tus sesiones. Reutiliza tus ejercicios y acompáñalos con vídeos explicativos.</p></div>
+     <div class="vc186-title"><span class="vc186-kicker">PLANIFICACIÓN</span><h2>Planificar entrenamiento</h2><p>Diseña, organiza y prepara tus sesiones. Reutiliza tus ejercicios y acompáñalos con vídeos explicativos.</p></div>
      <div class="vc186-actions"><button type="button" data-act="library">Biblioteca de ejercicios</button><button type="button" data-act="templates">Usar plantilla</button><button type="button" data-act="save-template">Guardar plantilla</button><button type="button" class="vc186-primary" data-act="new">＋ Nueva sesión</button></div>
     </header>
     <div class="vc186-layout">

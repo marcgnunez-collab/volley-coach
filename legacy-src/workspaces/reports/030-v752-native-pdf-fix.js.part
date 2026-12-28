@@ -154,7 +154,7 @@ class NativePDF{
 function header(pdf,title,subtitle,pageNo,total){
   const p=pdf.page,W=p.w,M=28;
   pdf.rect(M,24,W-M*2,46,{fill:'#102b43',stroke:'#102b43'});
-  pdf.text('VOLLEY COACH · PROFESSIONAL REPORTS · V7.5.2',M+12,35,{size:7,font:'F2',color:'#B9CBD8'});
+  pdf.text('VOLLEY COACH · INFORMES',M+12,35,{size:7,font:'F2',color:'#B9CBD8'});
   pdf.text(title,M+12,48,{size:17,font:'F2',color:'#FFFFFF'});
   pdf.text(subtitle,M+12,62,{size:7.5,color:'#D6E1E8'});
   pdf.text(`${pageNo}/${total}`,W-M-12,48,{size:8,font:'F2',color:'#FFFFFF',align:'right'});
@@ -162,7 +162,7 @@ function header(pdf,title,subtitle,pageNo,total){
 function footer(pdf,text=''){
   const p=pdf.page,M=28,y=p.h-24;
   pdf.line(M,y,p.w-M,y,{color:'#D5DEE4',width:.5});
-  pdf.text(text||'Volley Coach V7.5.2',M,y+7,{size:6.5,color:'#72818D'});
+  pdf.text(text||'Volley Coach',M,y+7,{size:6.5,color:'#72818D'});
   pdf.text('Datos calculados solo a partir de acciones registradas.',p.w-M,y+7,{size:6.5,color:'#72818D',align:'right'});
 }
 function card(pdf,x,y,w,h,label,value,note=''){
@@ -288,7 +288,7 @@ function drawOfficial(pdf,m){
   ];
   table(pdf,M,y,W,['Indicador',teamName(),m.opponent||'Rival'],phaseRows,[190,175,175],{headH:11,rowH:8,size:5.1,boldFirst:true});
   pdf.text('FP = fase punto · G-P = ganados - perdidos · Pos% = recepción +/# · Exc% = recepción # · Pts% = ataques # / total',M,pdf.page.h-25,{size:5.2,color:'#555555'});
-  pdf.text('Volley Coach V7.5.2 · Hoja estadística',M,pdf.page.h-15,{size:5,color:'#777777'});
+  pdf.text('Volley Coach · Hoja estadística',M,pdf.page.h-15,{size:5,color:'#777777'});
 }
 
 /* ---------- PROFESSIONAL ANALYSIS ---------- */
@@ -420,7 +420,7 @@ window.scoutV752ExportOfficialPDF=function(id){
   const m=selectedMatch(id);
   if(!m){alert('No hay scouting seleccionado para exportar.');return false}
   if(!B()){alert('El núcleo de scouting no está disponible para el PDF. Recarga la aplicación con Ctrl+F5.');return false}
-  if(!R()){alert('El módulo estadístico V7.5 no está disponible. Recarga la aplicación con Ctrl+F5.');return false}
+  if(!R()){alert('El módulo estadístico no está disponible. Recarga la aplicación con Ctrl+F5.');return false}
   notify(true,'Generando PDF hoja oficial…');
   try{
     const pdf=new NativePDF();drawOfficial(pdf,m);
@@ -433,7 +433,7 @@ window.scoutV752ExportAnalysisPDF=function(id){
   const m=selectedMatch(id);
   if(!m){alert('No hay scouting seleccionado para exportar.');return false}
   if(!B()){alert('El núcleo de scouting no está disponible para el PDF. Recarga la aplicación con Ctrl+F5.');return false}
-  if(!R()){alert('El módulo estadístico V7.5 no está disponible. Recarga la aplicación con Ctrl+F5.');return false}
+  if(!R()){alert('El módulo estadístico no está disponible. Recarga la aplicación con Ctrl+F5.');return false}
   notify(true,'Generando PDF análisis Pro…');
   try{
     const pdf=new NativePDF(),total=5;

@@ -1,4 +1,4 @@
-/* V21.56.0 — From the match to the training. Pure: no DOM, storage or network.
+/* V21.57.0 — From the match to the training. Pure: no DOM, storage or network.
  * Measures what failed in the closed rallies of one match and ranks the exercises
  * of the coach's own library for each failure. */
 export type FocusSkill='R'|'S'|'A'|'B'|'D'|'E'|'K1';

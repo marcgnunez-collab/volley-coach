@@ -66,7 +66,7 @@ function setReviewStreamFrom(sourceEl,mode){
 function refreshReviewStream(){
   updateReviewLiveState();if(!['live','delay'].includes(reviewSource))return;
   const d=delayDiag(),empty=$('v780-video-empty'),target=$('v117-review-stream'),badge=$('v117-review-stream-badge');
-  if(!d.running){if(target)target.classList.add('hidden');if(badge)badge.classList.add('hidden');if(empty){empty.classList.remove('hidden');empty.innerHTML=reviewSource==='live'?'<b>Cámara LIVE detenida</b><span>Selecciona una fuente y pulsa «Iniciar LIVE» encima del reproductor.</span>':'<b>Live Delay no está iniciado</b><span>Pulsa «Configurar / iniciar» para conectar cámara local o móvil.</span>'}return}
+  if(!d.running){if(target)target.classList.add('hidden');if(badge)badge.classList.add('hidden');if(empty){empty.classList.remove('hidden');empty.innerHTML=reviewSource==='live'?'<b>Cámara LIVE detenida</b><span>Elige la cámara y pulsa «Iniciar Live + Delay».</span>':'<b>Live Delay no está iniciado</b><span>Pulsa «Configurar / iniciar» para conectar cámara local o móvil.</span>'}return}
   const sourceEl=$(reviewSource==='delay'?'live-delay-delayed':'live-delay-live');
   const ok=setReviewStreamFrom(sourceEl,reviewSource);
   if(ok){target?.classList.remove('hidden');badge?.classList.remove('hidden');if(badge){badge.textContent=reviewSource==='delay'?`DELAY −${Math.round(Number(d.delaySeconds)||0)} s`:'LIVE';badge.classList.toggle('delay',reviewSource==='delay')}empty?.classList.add('hidden')}

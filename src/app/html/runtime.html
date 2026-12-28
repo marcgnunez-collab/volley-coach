@@ -1,7 +1,7 @@
 <!-- V20.7.6 · Seven immutable exercise catalogs load in the same synchronous slot before the native core. -->
 <script id="vc2076-training-catalog-data" src="./vc2076-training-catalog-data.js?v=20.7.6" data-vc-module="true"></script>
 <script id="vc20101-training-menu" src="./vc20101-training-menu.js?v=20.10.3" data-vc-module="true"></script>
-<script id="core-training-v150-monolithic" src="./002-core-training-v150-monolithic.js?v=20.7.6&amp;rev=21.56.0" data-vc-module="true"></script>
+<script id="core-training-v150-monolithic" src="./002-core-training-v150-monolithic.js?v=20.7.6&amp;rev=21.57.0" data-vc-module="true"></script>
 
 
 <script id="players-pro-v2-script" src="./003-players-pro-v2-script.js?v=16.0.2.1" data-vc-module="true"></script>
@@ -39,7 +39,7 @@
 
 <script id="vc59-pwa-update-guard" src="./inline-v20746-08-vc59-pwa-update-guard.js?v=20.7.46"></script>
 \n<script id="planning-match-v5112-script" src="./inline-v20746-09-planning-match-v5112-script.js?v=20.7.46"></script>\n
-<script id="v5115-pdf-rosters-script" src="./011-v5115-pdf-rosters-script.js?v=16.0.2.1&amp;rev=21.56.0" data-vc-module="true"></script>
+<script id="v5115-pdf-rosters-script" src="./011-v5115-pdf-rosters-script.js?v=16.0.2.1&amp;rev=21.57.0" data-vc-module="true"></script>
 
 
 <script id="v5116-pdf-summary-patch" src="./012-v5116-pdf-summary-patch.js?v=19.1.0" data-vc-module="true"></script>
@@ -133,7 +133,7 @@
 
 <div id="scout-player-detail-modal" class="pro-modal" onclick="if(event.target===this)scoutClosePlayerAnalysis()">
   <div class="pro-modal-card scout-player-detail-card">
-    <div class="pro-modal-head"><div><span class="pro-kicker">PLAYER SCOUT</span><h2 id="scout-player-detail-title">Jugador</h2><p id="scout-player-detail-subtitle">Acciones y rendimiento individual</p></div><button class="modal-close" onclick="scoutClosePlayerAnalysis()">×</button></div>
+    <div class="pro-modal-head"><div><span class="pro-kicker">JUGADOR</span><h2 id="scout-player-detail-title">Jugador</h2><p id="scout-player-detail-subtitle">Acciones y rendimiento individual</p></div><button class="modal-close" onclick="scoutClosePlayerAnalysis()">×</button></div>
     <div id="scout-player-detail-kpis" class="scout-player-detail-top"></div>
     <div id="scout-player-detail-skills" class="scout-player-skill-grid"></div>
     <div class="scout-action-detail-toolbar"><select id="scout-player-detail-skill" onchange="scoutRenderPlayerDetailActions()"><option value="">Todos los fundamentos</option><option value="S">Saque</option><option value="R">Recepción</option><option value="E">Colocación</option><option value="A">Ataque</option><option value="B">Bloqueo</option><option value="D">Defensa</option><option value="F">Freeball</option><option value="C">Cobertura</option></select><select id="scout-player-detail-eval" onchange="scoutRenderPlayerDetailActions()"><option value="">Todas las valoraciones</option><option>#</option><option>+</option><option>!</option><option>-</option><option>/</option><option>=</option></select><button class="ghost" onclick="scoutExportPlayerCSV()">CSV del jugador</button></div>
@@ -150,7 +150,7 @@
 <div id="scout-export-status" class="scout-export-status hidden">Preparando archivo…</div>
 
 <script id="vc2095-scout-workspace" src="./vc2095-scout-workspace.js?v=20.9.5" data-vc-module="true"></script>
-<script id="core-scouting-v150-monolithic" src="./021-core-scouting-v150-monolithic.js?v=20.7.0&amp;rev=21.56.0" data-vc-module="true"></script>
+<script id="core-scouting-v150-monolithic" src="./021-core-scouting-v150-monolithic.js?v=20.7.0&amp;rev=21.57.0" data-vc-module="true"></script>
 
 
 
@@ -262,7 +262,7 @@
   <div class="v841-cheat-card">
     <div class="v841-cheat-head">
       <div>
-        <span class="pro-kicker">V21.2.9 · DATA VOLLEY SCOUTING LANGUAGE</span>
+        <span class="pro-kicker">CÓDIGOS DE SCOUTING</span>
         <h2 id="v841-cheat-title">Código completo de scouting</h2>
         <p>Busca por fundamento, símbolo o ejemplo. Puedes copiar cualquier código directamente al cuadro de Modo Partido.</p>
       </div>
@@ -319,7 +319,7 @@
 <div id="v850-lineup-modal" class="v850-modal hidden" role="dialog" aria-modal="true">
   <div class="v850-modal-card v850-lineup-modal-card">
     <div class="v850-modal-head">
-      <div><span class="pro-kicker">V8.5 · LINEUP CONTROL</span><h2>Control avanzado de alineación</h2><p>Comprueba seis rotacionales, líbero, colocador, banquillo y cambios registrados.</p></div>
+      <div><span class="pro-kicker">ALINEACIÓN</span><h2>Control avanzado de alineación</h2><p>Comprueba seis rotacionales, líbero, colocador, banquillo y cambios registrados.</p></div>
       <button class="ghost" onclick="v851CloseLineupControl()">Cerrar ×</button>
     </div>
     <div id="v850-lineup-modal-body" class="v850-modal-body"></div>
@@ -333,7 +333,7 @@
 <div id="v850-note-modal" class="v850-modal hidden" role="dialog" aria-modal="true">
   <div class="v850-modal-card v850-note-modal-card">
     <div class="v850-modal-head">
-      <div><span class="pro-kicker">V8.5 · VIDEO NOTE</span><h2>Nota ligada al vídeo</h2><p id="v850-note-time-copy">Se guardará el momento actual del scouting.</p></div>
+      <div><span class="pro-kicker">NOTA DE VÍDEO</span><h2>Nota ligada al vídeo</h2><p id="v850-note-time-copy">Se guardará el momento actual del scouting.</p></div>
       <button class="ghost" onclick="v851CloseVideoNote()">Cerrar ×</button>
     </div>
     <div class="v850-note-form">
@@ -394,7 +394,7 @@
   <div class="v901-card">
     <div class="v901-head">
       <div>
-        <span class="pro-kicker">V12.1 · RALLY REVIEW</span>
+        <span class="pro-kicker">REVISIÓN DEL RALLY</span>
         <h2>Editar rallies y códigos</h2>
         <p id="v901-editor-subtitle">Revisa y corrige las acciones reales del partido sin alterar accidentalmente el marcador ni las rotaciones.</p>
       </div>
@@ -619,7 +619,7 @@
 
 <div id="v119-new-match-modal" class="v119-modal" onclick="if(event.target===this)v119CloseNewMatch()">
   <div class="v119-modal-card">
-    <div class="v119-modal-head"><div><span class="pro-kicker">SCOUTING PRO · V12.3</span><h2>Nuevo scouting</h2><p>Crea el partido directamente en la interfaz profesional.</p></div><button class="ghost" onclick="v119CloseNewMatch()">Cerrar ×</button></div>
+    <div class="v119-modal-head"><div><span class="pro-kicker">SCOUTING</span><h2>Nuevo scouting</h2><p>Crea el partido directamente en la interfaz profesional.</p></div><button class="ghost" onclick="v119CloseNewMatch()">Cerrar ×</button></div>
     <div class="v119-modal-body">
       <div class="v119-form-grid">
         <label><span>Fecha</span><input id="v119-new-date" type="date"></label>
@@ -636,7 +636,7 @@
 
 <div id="v119-lineup-modal" class="v119-modal" onclick="if(event.target===this)v119CloseLineup()">
   <div class="v119-modal-card">
-    <div class="v119-modal-head"><div><span class="pro-kicker">ALINEACIÓN · SCOUTING PRO</span><h2>Seis en pista y rotaciones</h2><p>La alineación se guarda directamente en el partido activo.</p></div><button class="ghost" onclick="v119CloseLineup()">Cerrar ×</button></div>
+    <div class="v119-modal-head"><div><span class="pro-kicker">ALINEACIÓN</span><h2>Seis en pista y rotaciones</h2><p>La alineación se guarda directamente en el partido activo.</p></div><button class="ghost" onclick="v119CloseLineup()">Cerrar ×</button></div>
     <div class="v119-modal-body">
       <div id="v119-lineup-info" class="v119-info-strip"></div>
       <div class="v119-lineup-grid">
@@ -758,7 +758,7 @@
 <div id="v121-new-set-modal" class="v121-modal" onclick="if(event.target===this)v121CloseNewSet()">
   <div class="v121-modal-card">
     <div class="v121-modal-head">
-      <div><span class="pro-kicker">SCOUTING PRO · NUEVO SET</span><h2 id="v121-new-set-title">Preparar siguiente set</h2><p>El siguiente parcial se crea directamente en el estado profesional del partido.</p></div>
+      <div><span class="pro-kicker">NUEVO SET</span><h2 id="v121-new-set-title">Preparar siguiente set</h2><p>El siguiente parcial se crea directamente en el estado profesional del partido.</p></div>
       <button onclick="v121CloseNewSet()">Cerrar ×</button>
     </div>
     <div class="v121-body">
@@ -805,7 +805,7 @@
 
 <div id="v132-action-edit-modal" class="v132-edit-modal" aria-hidden="true">
   <div class="v132-edit-card" role="dialog" aria-modal="true" aria-labelledby="v132-edit-title">
-    <div class="v132-edit-head"><div><span>SCOUTING PRO · EDICIÓN DIRECTA</span><h3 id="v132-edit-title">Editar acción</h3></div><button type="button" class="ghost" onclick="v132CloseActionEditor()">Cerrar</button></div>
+    <div class="v132-edit-head"><div><span>EDICIÓN DIRECTA</span><h3 id="v132-edit-title">Editar acción</h3></div><button type="button" class="ghost" onclick="v132CloseActionEditor()">Cerrar</button></div>
     <div class="v132-edit-body"><div id="v132-edit-grid" class="v132-edit-grid"></div><div id="v132-edit-meta" class="v132-edit-meta"></div></div>
     <div class="v132-edit-footer"><div><button type="button" class="danger" onclick="v132DeleteEditedAction()">Eliminar acción</button></div><div><button type="button" class="ghost" onclick="v132CloseActionEditor()">Cancelar</button><button type="button" class="primary" onclick="v132SaveActionEdit()">Guardar cambios</button></div></div>
   </div>
@@ -828,7 +828,7 @@
 
 <div id="v136-team-modal" class="v136-modal" onclick="if(event.target===this)v136CloseTeamProfile()">
   <div class="v136-modal-card">
-    <div class="v136-modal-head"><div><span class="pro-kicker">TEAM MANAGEMENT · V13.6</span><h2 id="v136-team-modal-title">Perfil competitivo del equipo</h2><p>Plantilla, roles y alineaciones habituales reutilizables en cada scouting.</p></div><button class="ghost" onclick="v136CloseTeamProfile()">Cerrar ×</button></div>
+    <div class="v136-modal-head"><div><span class="pro-kicker">EQUIPO</span><h2 id="v136-team-modal-title">Perfil competitivo del equipo</h2><p>Plantilla, roles y alineaciones habituales reutilizables en cada scouting.</p></div><button class="ghost" onclick="v136CloseTeamProfile()">Cerrar ×</button></div>
     <div class="v136-modal-body">
       <div class="v136-profile-grid">
         <section class="v136-panel"><div class="v136-panel-head"><span>CONFIGURACIÓN</span><b>Identidad competitiva</b></div><div class="v136-panel-body">
@@ -1013,7 +1013,7 @@
 <!-- V19.3.10: Six professional analysis workspaces, original application data and tools -->
 <link rel="stylesheet" href="./vc19311-professional-screens.css?v=19.3.11">
 <link rel="stylesheet" href="./inline-styles-05.css?v=20.7.37">
-<link rel="stylesheet" href="./vc19312-video-scoreboard.css?v=19.3.12"><script id="vc19312-video-scoreboard" src="./193-vc19312-video-scoreboard.js?v=19.3.14&amp;rev=21.56.0" defer data-vc-module="true"></script>
+<link rel="stylesheet" href="./vc19312-video-scoreboard.css?v=19.3.12"><script id="vc19312-video-scoreboard" src="./193-vc19312-video-scoreboard.js?v=19.3.14&amp;rev=21.57.0" defer data-vc-module="true"></script>
 <link rel="stylesheet" href="./vc193131-scout-scoreboard-pro.css?v=19.3.13.1">
 <link rel="stylesheet" href="./vc2071-video-editor-unified.css?v=20.7.1">
 <link rel="stylesheet" href="./vc19316-smart-scouting.css?v=19.3.16">

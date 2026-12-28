@@ -59,7 +59,7 @@ const style=el('style');style.textContent=`
 .vc-perf-root .vc-perf-foot{text-align:right!important;margin-top:6px!important}
 @media(max-width:600px){.vc-perf-root{right:5px!important;bottom:5px!important;width:min(340px,calc(100vw - 10px))!important}.vc-perf-root .vc-perf-panel{max-height:60vh!important}}
 `;
-const title=el('div','vc-perf-title','Diagnóstico V16.0.2.2');
+const title=el('div','vc-perf-title','Diagnóstico');
 const desc=el('p','vc-perf-small','Medición local y voluntaria. No modifica estadísticas ni sincronización. No incluye nombres de jugadoras ni datos del partido.');
 const status=el('div','vc-perf-stats','Sin medición.');
 const actions=el('div','vc-perf-actions');
@@ -177,7 +177,7 @@ function showRows(){const data=report();status.textContent=[`Estado: ${s.running
 }
 function refresh(){if(!panel.hidden)showRows()}
 function download(){const r=report(),blob=new Blob([JSON.stringify(r,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='volley-rendimiento-v16.0.2.2.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-async function copy(){const r=report(),f=r.functions.slice(0,7),msg=[`Volley Coach V16.0.2.2 | Diagnóstico ${Math.round(r.durationMs/1000)} s`,`Bloqueos: ${r.slowTasks.count} (máx ${r.slowTasks.maxMs} ms)`,`Respuesta p95: ${r.interaction.p95Ms??'no medida'} ms`,...f.map(x=>`${x.name}: ${x.calls} llamadas, ${x.selfMs} ms propios, máx ${x.maxMs} ms`) ].join('\n');
+async function copy(){const r=report(),f=r.functions.slice(0,7),msg=[`Volley Coach | Diagnóstico ${Math.round(r.durationMs/1000)} s`,`Bloqueos: ${r.slowTasks.count} (máx ${r.slowTasks.maxMs} ms)`,`Respuesta p95: ${r.interaction.p95Ms??'no medida'} ms`,...f.map(x=>`${x.name}: ${x.calls} llamadas, ${x.selfMs} ms propios, máx ${x.maxMs} ms`) ].join('\n');
  try{await navigator.clipboard.writeText(msg);foot.textContent='Resumen copiado. Puedes pegarlo aquí en el chat.'}catch(_){foot.textContent='No se ha podido copiar; utiliza Descargar JSON.'}
 }
 const startBtn=mkBtn('Iniciar',start);mkBtn('Detener',stop);mkBtn('Reiniciar',reset);mkBtn('Copiar resumen',copy);mkBtn('Descargar JSON',download);

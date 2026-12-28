@@ -165,7 +165,7 @@
   function ensure(){
    const panel=$('vc200-sync-reliability');if(!panel)return null;
    let wrap=$('vc2011-journal-panel');if(wrap)return wrap;
-   wrap=doc.createElement('section');wrap.id='vc2011-journal-panel';wrap.className='vc2011-journal-panel';wrap.innerHTML='<div class="vc2011-head"><strong>Diario durable de sincronización</strong><span>V20.1.1 · IndexedDB local</span></div><p id="vc2011-journal-status" role="status">Comprobando copias pendientes…</p><div class="vc2011-actions"><button type="button" id="vc2011-refresh">Revisar diario</button><button type="button" id="vc2011-download">Descargar última copia pendiente</button></div><p class="vc2011-hint">Las copias no se aplican automáticamente ni se comparten con otros dispositivos. Solo una confirmación CAS permite retirar lotes pendientes. Guarda el JSON fuera del navegador.</p>';
+   wrap=doc.createElement('section');wrap.id='vc2011-journal-panel';wrap.className='vc2011-journal-panel';wrap.innerHTML='<div class="vc2011-head"><strong>Diario durable de sincronización</strong><span>Guardado en este dispositivo</span></div><p id="vc2011-journal-status" role="status">Comprobando copias pendientes…</p><div class="vc2011-actions"><button type="button" id="vc2011-refresh">Revisar diario</button><button type="button" id="vc2011-download">Descargar última copia pendiente</button></div><p class="vc2011-hint">Las copias no se aplican automáticamente ni se comparten con otros dispositivos. Solo una confirmación CAS permite retirar lotes pendientes. Guarda el JSON fuera del navegador.</p>';
    panel.append(wrap);
    $('vc2011-refresh').addEventListener('click',()=>void render());
    $('vc2011-download').addEventListener('click',async()=>{

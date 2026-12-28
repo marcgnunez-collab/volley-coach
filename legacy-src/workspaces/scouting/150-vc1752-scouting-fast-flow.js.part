@@ -58,7 +58,7 @@
    let strip=$('vc1752-strip'),created=false;
    if(!strip){created=true;
     strip=doc.createElement('section');strip.id='vc1752-strip';strip.className='vc1752-strip';strip.setAttribute('aria-label','Codificación rápida');
-    strip.innerHTML=`<div class="vc1752-heading"><b>SCOUTING RÁPIDO · V${VERSION}</b><small>Dos casillas: origen y destino · sin guardar automáticamente</small></div>
+    strip.innerHTML=`<div class="vc1752-heading"><b>SCOUTING RÁPIDO</b><small>Dos casillas: origen y destino · sin guardar automáticamente</small></div>
      <div class="vc1752-actions"><button type="button" id="vc1752-guide" aria-pressed="true">AUTO · 1/2 ORIGEN</button><button type="button" id="vc1752-dest">Solo destino</button><button type="button" id="vc1752-focus">Foco código</button><button type="button" id="vc1752-undo" disabled>Deshacer código</button></div>
      <div id="vc1752-route" class="vc1752-route" role="status">Automático · 1.ª casilla: origen · 2.ª casilla: destino</div>
      <div class="vc1752-bottom"><span>Repetir zona:</span><div id="vc1752-recent" aria-label="Últimas cuatro zonas"></div></div>

@@ -53,7 +53,7 @@
   if(!live||!nav||!code)return false;
   if(!$('vc1640-commandbar')){
    const host=document.createElement('section');host.id='vc1640-commandbar';host.setAttribute('aria-label','Centro de control Scouting Pro 3.0');
-   host.innerHTML=`<div class="vc1640-heading"><strong>SCOUTING PRO 3.0</strong><span>Una sola sesión de partido · vídeo, código, zonas y rotaciones</span><small>V16.4.0</small></div><div class="vc1640-commandrow"><div class="vc1640-tabs" role="group" aria-label="Vistas de trabajo">
+   host.innerHTML=`<div class="vc1640-heading"><strong>SCOUTING</strong><span>Una sola sesión de partido · vídeo, código, zonas y rotaciones</span></div><div class="vc1640-commandrow"><div class="vc1640-tabs" role="group" aria-label="Vistas de trabajo">
       <button type="button" data-vc1640-mode="video">▶ Partido Pro</button>
       <button type="button" data-vc1640-mode="directo">⌨ Sin vídeo</button>
       <button type="button" data-vc1640-mode="revisar">≡ Revisar rallies</button>

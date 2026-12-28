@@ -101,7 +101,7 @@ const _eliminarJugadorV511=eliminarJugador;
 eliminarJugador=function(id){_eliminarJugadorV511(id);if(ppPlayer(id))return;partidosEquipo.forEach(m=>m.playerIds=(m.playerIds||[]).map(Number).filter(x=>x!==Number(id)));guardarPartidos()};
 
 /* Global quick actions */
-function toggleQuickActions(force=null){const m=$('quick-actions-menu');if(!m)return;const open=force===null?m.classList.contains('hidden'):!force;m.classList.toggle('hidden',open)}
+function toggleQuickActions(force=null){const m=$('quick-actions-menu');if(!m)return;const hide=force===null?!m.classList.contains('hidden'):!force;m.classList.toggle('hidden',hide)}
 function quickNuevaSesion(){toggleQuickActions(false);showView('entrenamiento',botonVista('entrenamiento'));if(typeof nuevaSesionVacia==='function')nuevaSesionVacia()}
 function quickPartido(){toggleQuickActions(false);showView('competicion',botonVista('competicion'));abrirPartidoModal()}
 function quickJugador(){toggleQuickActions(false);showPlayersView(botonVista('jugadores'));setTimeout(()=>abrirNuevoJugador(),20)}

@@ -74,7 +74,7 @@
  function validNumber(x){return x!==''&&x!=null&&Number.isInteger(Number(x))&&Number(x)>0}
  function markup(){
   return `<section id="vc2020-matchbar" class="vc2020-matchbar" aria-label="Centro de trabajo del partido">
-   <div class="vc2020-heading"><div class="vc2020-identity"><span class="vc2020-mark" aria-hidden="true">VC</span><div><small>MATCH WORKSPACE · V20.2</small><strong id="vc2020-title">Partido en curso</strong><span id="vc2020-match-state">Conectado al scouting original</span></div></div><div class="vc2020-facts" aria-label="Contexto del partido">
+   <div class="vc2020-heading"><div class="vc2020-identity"><span class="vc2020-mark" aria-hidden="true">VC</span><div><small>PARTIDO</small><strong id="vc2020-title">Partido en curso</strong><span id="vc2020-match-state">Conectado al scouting original</span></div></div><div class="vc2020-facts" aria-label="Contexto del partido">
     <div><small>SET</small><strong id="vc2020-set">—</strong></div><div><small>ROTACIÓN</small><strong id="vc2020-rotation">—</strong></div><div><small>RALLIES DEL SET</small><strong id="vc2020-rallies">—</strong></div><div><small>ACCIONES ACTUALES</small><strong id="vc2020-actions">—</strong></div>
    </div></div>
    <nav class="vc2020-modes" aria-label="Fases de trabajo del partido">${MODES.map((m,i)=>`<button type="button" data-vc2020-mode="${m.id}" aria-pressed="false" title="${m.hint}"><span class="vc2020-stage">0${i+1}</span><span>${m.title}</span></button>`).join('')}</nav>

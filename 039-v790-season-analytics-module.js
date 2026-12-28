@@ -306,7 +306,7 @@ async function buildBackup(){
       scoutingIndexedDB:'Copias independientes de scoutings',
       recoveryIndexedDB:'Snapshots de recuperación de partido',
       recordingMetadata:'Metadatos de Recording Studio, sin archivos de vídeo ni chunks',
-      scoutingVault:'Historial versionado de la Caja fuerte de scoutings V8.9.3'
+      scoutingVault:'Historial versionado de la Caja fuerte de scoutings'
     },
     localStorage:storage,
     indexedDB:{
@@ -334,7 +334,7 @@ window.v790ExportBackup=async function(){
 window.v790InspectBackup=function(){
   document.getElementById('v790-backup-modal')?.remove();
   const modal=document.createElement('div');modal.id='v790-backup-modal';modal.className='v790-backup-modal';
-  modal.innerHTML=`<div class="v790-backup-card"><span class="pro-kicker">COPIA DE SEGURIDAD</span><h3>Qué incluye</h3><p>La copia está diseñada para reconstruir los datos de Volley Coach sin guardar credenciales de nube ni tokens de sesión.</p><ul><li>Equipos, jugadores, biblioteca, planificación, historial y entrenamientos.</li><li>Partidos, scoutings, rallies, acciones, estadísticas, clips y enlaces/referencias de vídeo.</li><li>Preferencias propias de Volley Coach.</li><li>Snapshots de recuperación, copia independiente de scouting y Caja fuerte versionada V8.9.3.</li><li>Metadatos de Recording Studio.</li></ul><p><b>No incluye los archivos de vídeo ni los chunks de grabaciones.</b> Esos archivos deben conservarse aparte porque pueden ocupar varios GB.</p><div class="actions"><button class="ghost" id="v790-backup-close">Cerrar</button><button class="primary" id="v790-backup-now">Exportar copia</button></div></div>`;
+  modal.innerHTML=`<div class="v790-backup-card"><span class="pro-kicker">COPIA DE SEGURIDAD</span><h3>Qué incluye</h3><p>La copia está diseñada para reconstruir los datos de Volley Coach sin guardar credenciales de nube ni tokens de sesión.</p><ul><li>Equipos, jugadores, biblioteca, planificación, historial y entrenamientos.</li><li>Partidos, scoutings, rallies, acciones, estadísticas, clips y enlaces/referencias de vídeo.</li><li>Preferencias propias de Volley Coach.</li><li>Snapshots de recuperación, copia independiente de scouting y Caja fuerte versionada.</li><li>Metadatos de Recording Studio.</li></ul><p><b>No incluye los archivos de vídeo ni los chunks de grabaciones.</b> Esos archivos deben conservarse aparte porque pueden ocupar varios GB.</p><div class="actions"><button class="ghost" id="v790-backup-close">Cerrar</button><button class="primary" id="v790-backup-now">Exportar copia</button></div></div>`;
   document.body.appendChild(modal);modal.onclick=e=>{if(e.target===modal)modal.remove()};$('v790-backup-close').onclick=()=>modal.remove();$('v790-backup-now').onclick=()=>{modal.remove();v790ExportBackup()};
 };
 function validateBackup(x){

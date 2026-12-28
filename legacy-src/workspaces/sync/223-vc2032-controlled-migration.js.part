@@ -28,7 +28,7 @@
     .select('owner_id,team_key,entity_type,entity_id,revision,document,deleted,updated_at')
     .eq('owner_id',owner).eq('team_key',team).eq('entity_type','training_plan')
     .order('entity_id',{ascending:true}).range(offset,offset+PAGE-1);
-   if(error)throw Error('No se pueden leer las entidades (¿está instalado el SQL V20.3.1?): '+error.message);
+   if(error)throw Error('No se pueden leer las entidades (¿está instalado el SQL del piloto?): '+error.message);
    if(!Array.isArray(data))throw Error('Respuesta de entidad incompleta.');
    if(account()!==owner)throw Error('La cuenta cambió durante la descarga.');
    if(rows.length+data.length>MAX)throw Error('Se supera el límite de lectura segura. No se migrará ningún registro.');
@@ -109,8 +109,8 @@
   if(fresh.blocked||!fresh.readyIds.length){message('Ya no hay registros aptos. Sin cambios.','warning');return}
   const selected=fresh.readyIds.slice(0,LIMIT);
   const team=activeTeam();
-  if(!confirm(`Preparar hasta ${selected.length} COPIAS LOCALES para el piloto V20.3.2? Se guardarán en IndexedDB, sin enviar ni sobrescribir datos. El envío posterior requiere confirmación individual.`))return;
-  const svc=pilot();if(typeof svc?.stageRecord!=='function')throw Error('El piloto V20.3.1 no está disponible.');
+  if(!confirm(`Preparar hasta ${selected.length} COPIAS LOCALES para el piloto? Se guardarán en IndexedDB, sin enviar ni sobrescribir datos. El envío posterior requiere confirmación individual.`))return;
+  const svc=pilot();if(typeof svc?.stageRecord!=='function')throw Error('El piloto no está disponible.');
   const capability=await svc.capabilities();if(!capability.ready)throw Error('El SQL piloto no está disponible. No se ha preparado nada.');
   let prepared=0;const errors=[];
   for(const id of selected){
@@ -119,7 +119,7 @@
    try{await svc.stageRecord({team,id});prepared++}
    catch(err){errors.push(`${id}: ${String(err?.message||err)}`);break}
   }
-  message(`${prepared} copias preparadas en el diario local; 0 enviadas automáticamente. ${errors.length?errors[0]:'Usa la sección V20.3.1 para confirmar cada envío.'}`,
+  message(`${prepared} copias preparadas en el diario local; 0 enviadas automáticamente. ${errors.length?errors[0]:'Usa la sección del piloto para confirmar cada envío.'}`,
    errors.length?'warning':'ok');
   return {prepared,errors};
  }
@@ -153,7 +153,7 @@
   const base=$('vc16040-sync-modal')?.querySelector('.vc16040-card');if(!base)return false;
   if($('vc2032-panel'))return true;
   const section=doc.createElement('section');section.id='vc2032-panel';
-  section.innerHTML=`<div class="vc2032-head"><small>V20.3.2 · MIGRACIÓN CONTROLADA</small><strong>Comparar las 3 copias de tus entrenamientos</strong></div>
+  section.innerHTML=`<div class="vc2032-head"><small>MIGRACIÓN CONTROLADA</small><strong>Comparar las 3 copias de tus entrenamientos</strong></div>
   <p>La nube actual sigue siendo la fuente principal. La nueva tabla solo almacena copias independientes confirmadas; no sustituye todavía la edición simultánea de la aplicación.</p>
   <label for="vc2032-team">Equipo</label><select id="vc2032-team"><option value="">Selecciona un equipo…</option></select>
   <div class="vc2032-buttons"><button id="vc2032-preview" type="button">Comparar dispositivo, nube y entidades</button><button id="vc2032-refresh" type="button">Consultar entidades en nube</button></div>

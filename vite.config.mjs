@@ -79,8 +79,13 @@ function preserveLegacyRuntime(){
    const generated=Object.values(bundle).filter(asset=>asset.fileName.startsWith('assets/')&&
     /\.(?:js|css)$/.test(asset.fileName)).map(asset=>'./'+asset.fileName);
    for(const name of deferred.assets.keys())generated.push('./'+name);
-   const precache=[...new Set(generated)].sort();
+   // V21.56: también todo lo que pide la propia página. Tras actualizar sin volver
+   // a cargar con red, faltaban archivos y la app no abría sin Internet.
+   const page=deferred.html.replace(/<!--[\s\S]*?-->/g,'');
+   for(const [,name] of page.matchAll(/<(?:script|link|img)\b[^>]*?\b(?:src|href)="\.\/([^"?#]+)/g))
+    if(!excludedFromPublication(name,retired)&&!/\.[cm]?ts$/.test(name))generated.push('./'+name);
    const original=await readFile(path.join(ROOT,'service-worker.js'),'utf8');
+   const precache=[...new Set(generated)].filter(name=>!original.includes(`'${name}'`)).sort();
    const marker='/* VC2054_VITE_PRECACHE_INSERTION */';
    if(!original.includes(marker))throw new Error('Missing Vite precache marker in service-worker.js');
    // Only the Vite SW drops the four duplicate precache paths; the source SW

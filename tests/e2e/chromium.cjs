@@ -10,18 +10,22 @@ function browserExecutable(){return [process.env.VC_CHROMIUM,'/usr/bin/google-ch
 async function serve(root){
  root=fs.realpathSync(root);
  const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp','.jpg':'image/jpeg','.woff2':'font/woff2'};
+ let down=false;
  const server=http.createServer((req,res)=>{
+  if(down){req.socket.destroy();return;}
   try{let name=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname);if(name==='/')name='/index.html';const file=path.resolve(root,'.'+name);
    if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end('Not found');return;}
    res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store'});fs.createReadStream(file).pipe(res);
   }catch{res.writeHead(400);res.end('Bad request');}
  });
  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
- return {url:`http://127.0.0.1:${server.address().port}/`,close:()=>{server.closeAllConnections();server.close();}};
+ return {url:`http://127.0.0.1:${server.address().port}/`,offline:v=>{down=v;if(v)server.closeAllConnections();},close:()=>{server.closeAllConnections();server.close();}};
 }
-async function launch(){
+// `profile`: carpeta propia que sobrevive a close(), para reabrir el mismo dispositivo.
+// `stubs`: {dirección externa: código} que se sirve desde la prueba en lugar de Internet.
+async function launch({profile:kept='',stubs={}}={}){
  const executable=browserExecutable();if(!executable)throw Error('Real Chromium required for published application E2E');
- const profile=fs.mkdtempSync(path.join(os.tmpdir(),'vc-e2e-'));
+ const profile=kept||fs.mkdtempSync(path.join(os.tmpdir(),'vc-e2e-'));
  const child=spawn(executable,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--disable-background-networking','--disable-extensions','--no-first-run','--no-default-browser-check','--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost','--remote-debugging-pipe','--user-data-dir='+profile,'about:blank'],{detached:true,stdio:['ignore','ignore','pipe','pipe','pipe']});
  let seq=0,buffer='',stderr='',closed=false;const pending=new Map(),events=[];
  child.stderr.on('data',d=>{stderr=(stderr+String(d)).slice(-6000);});
@@ -32,7 +36,7 @@ async function launch(){
   const id=++seq;return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{pending.delete(id);reject(Error('CDP timeout: '+method+' '+stderr));},30000);pending.set(id,{resolve,reject,timer});child.stdio[3].write(JSON.stringify({id,method,params,...(sessionId?{sessionId}:{})})+'\0');});
  }
  child.stdio[4].setEncoding('utf8');child.stdio[4].on('data',chunk=>{buffer+=chunk;let end;while((end=buffer.indexOf('\0'))!==-1){const raw=buffer.slice(0,end);buffer=buffer.slice(end+1);if(!raw)continue;const msg=JSON.parse(raw);if(msg.id){const p=pending.get(msg.id);if(!p)continue;pending.delete(msg.id);clearTimeout(p.timer);if(msg.error)p.reject(Error(msg.error.message));else p.resolve(msg.result);}else{events.push(msg);if(msg.method==='Page.javascriptDialogOpening')void send('Page.handleJavaScriptDialog',{accept:msg.params.type==='confirm'},msg.sessionId).catch(()=>{});}}});
- function close(){try{if(child.pid)process.kill(-child.pid,'SIGKILL');}catch{if(!closed)child.kill('SIGKILL');}fail(Error('Browser closed'));try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100});}catch{}}
+ function close(){try{if(child.pid)process.kill(-child.pid,'SIGKILL');}catch{if(!closed)child.kill('SIGKILL');}fail(Error('Browser closed'));if(!kept)try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100});}catch{}}
  try{
   // Use the browser's own startup page: avoid allocating a second renderer on busy CI.
   const {targetInfos}=await send('Target.getTargets');
@@ -43,7 +47,7 @@ async function launch(){
   // Refuse every external request, including cloud, CDN and remote media. The
   // local match scenario must never talk to a live account or Supabase.
   await command('Fetch.enable',{patterns:[{urlPattern:'*',requestStage:'Request'}]});
-  const externalHandler=msg=>{if(msg.method!=='Fetch.requestPaused')return;const p=msg.params;let local=false;try{const u=new URL(p.request.url);local=(u.protocol==='http:'&&u.hostname==='127.0.0.1')||['data:','blob:','about:'].includes(u.protocol);}catch{}void send(local?'Fetch.continueRequest':'Fetch.failRequest',local?{requestId:p.requestId}:{requestId:p.requestId,errorReason:'BlockedByClient'},msg.sessionId).catch(()=>{});};
+  const externalHandler=msg=>{if(msg.method!=='Fetch.requestPaused')return;const p=msg.params;let local=false;const stub=Object.keys(stubs).find(u=>p.request.url.startsWith(u));if(stub){void send('Fetch.fulfillRequest',{requestId:p.requestId,responseCode:200,responseHeaders:[{name:'Content-Type',value:'text/javascript; charset=utf-8'}],body:Buffer.from(stubs[stub]).toString('base64')},msg.sessionId).catch(()=>{});return;}try{const u=new URL(p.request.url);local=(u.protocol==='http:'&&u.hostname==='127.0.0.1')||['data:','blob:','about:'].includes(u.protocol);}catch{}void send(local?'Fetch.continueRequest':'Fetch.failRequest',local?{requestId:p.requestId}:{requestId:p.requestId,errorReason:'BlockedByClient'},msg.sessionId).catch(()=>{});};
   // Dispatch request events immediately, in addition to recording diagnostics.
   const push=events.push.bind(events);events.push=(msg)=>{externalHandler(msg);return push(msg);};
   async function evaluate(expression){const r=await command('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;}

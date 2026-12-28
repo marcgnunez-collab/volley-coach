@@ -25,7 +25,7 @@ export function mountPlayerBoxscore(win:BoxscoreWindow):Readonly<PlayerBoxscoreA
   const el=doc.createElement(tag);el.className=klass;el.textContent=value;return el;
  };
  const header=node('div','vc20511-head');
- const heading=node('div');heading.append(node('small','','BOXSCORE PROFESIONAL · V20.5.11'),node('h3','','Jugadores y rotaciones'));
+ const heading=node('div');heading.append(node('small','','ESTADÍSTICAS'),node('h3','','Jugadores y rotaciones'));
  header.append(heading,node('span','vc20511-chip','Solo acciones confirmadas'));
  const controls=node('div','vc20511-controls');
  const selector=(label:string,choices:readonly [string,string][],name:string)=>{
