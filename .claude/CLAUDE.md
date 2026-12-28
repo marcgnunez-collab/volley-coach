@@ -9,6 +9,9 @@ Marc quiere que se usen las skills de `.claude/skills/` cuando la tarea las nece
 | `test-driven-development` | Al añadir una función o corregir un fallo: primero la prueba. |
 | `verification-before-completion` | Antes de decir que algo funciona, hacer commit o abrir un PR. |
 | `ui-ux-pro-max` | Al crear o cambiar pantallas, botones, colores, tablas o gráficos. |
+| `click-path-audit` | Cuando un botón no hace nada o acaba mal sin dar error, si `systematic-debugging` no encuentra la causa. |
+| `browser-qa` | Antes de abrir un PR que cambia pantallas. |
+| `security-checklist` | Al tocar inicio de sesión, nube, SQL de Supabase, importación de archivos, HTML hecho con datos o dependencias. |
 
 Para una pregunta o un cambio de texto no hace falta ninguna.
 
