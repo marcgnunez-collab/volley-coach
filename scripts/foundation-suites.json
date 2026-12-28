@@ -337,5 +337,6 @@
  "vc21520-scouting-live-checks.test.cjs",
  "vc21530-cleanup.test.cjs",
  "vc21540-single-entry.test.cjs",
- "vc21550-simple-screens.test.cjs"
+ "vc21550-simple-screens.test.cjs",
+ "vc21560-match-safety.test.cjs"
 ]

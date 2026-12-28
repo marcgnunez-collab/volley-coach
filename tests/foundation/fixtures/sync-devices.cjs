@@ -29,15 +29,16 @@ function cloud({rpc=null}={}){
  }};
  return db;
 }
-function device(db,{data,local=new Map(),copies=[],drafts=new Map(),saved=new Map(),changes=null}={}){
- const d={data:clone(data),copies,drafts,saved,announced:[]};let id=0,clock=100;
+/* `crash`: el disco se quedó en {state,seq} y la versión común guardada es más nueva. */
+function device(db,{data,crash=null,local=new Map(),copies=[],drafts=new Map(),saved=new Map(),changes=null}={}){
+ const d={data:clone(data),copies,drafts,saved,announced:[],seq:crash?.seq||1};let id=0,clock=100;
  const ls={getItem:k=>local.has(k)?local.get(k):null,setItem:(k,v)=>local.set(k,String(v)),removeItem:k=>local.delete(k)};
  d.journal=Journal.createJournal({now:()=>++clock,makeId:()=>String(++id),store:{list:async()=>[...drafts.values()],put:async x=>{drafts.set(x.id,clone(x));},removeMany:async ids=>ids.forEach(x=>drafts.delete(x))}});
- const base=d.base=Merge.createBaseStore({tab:'x',read:async a=>structuredClone(saved.get(a)),write:async e=>{saved.set(e.account,structuredClone(e));},setTimer:()=>1,clearTimer(){}});
+ const base=d.base=Merge.createBaseStore({tab:'x',diskAtOpen:crash?.seq||0,diskNow:()=>d.seq,read:async a=>structuredClone(saved.get(a)),write:async e=>{saved.set(e.account,structuredClone(e));},setTimer:()=>1,clearTimer(){}});
  const doc={visibilityState:'visible',addEventListener(){},querySelector:()=>null,getElementById:()=>null};
  const win=d.win={document:doc,dispatchEvent(){},VC_SYNC_200_POLICY:policy,VC_SYNC_2011_JOURNAL:d.journal,
   VC_SYNC_MERGE:{mergeStates:Merge.mergeStates,commonLocal:Merge.commonLocal,sameContent:Merge.sameContent,keepDeviceView:Merge.keepDeviceView,base},
-  VC_V179_SYNC_SAFETY:{backupConflict:async x=>{copies.push(clone(x));}},...(changes?{VC_CLOUD_CHANGES:changes}:{}),
+  VC_V179_SYNC_SAFETY:{backupConflict:async x=>{copies.push(clone(x));},takeBootState:()=>{const x=crash;crash=null;return x&&JSON.stringify(x.state);}},vc1531ReadState:JSON.parse,...(changes?{VC_CLOUD_CHANGES:changes}:{}),
   VC_DEVICE_SYNC:{notifyWorkspaceChanged:x=>d.announced.push(x.stamp)},aplicarEstadoCloud:s=>{d.data=clone(s);}};
  vm.runInNewContext(casSource(),{window:win,document:doc,console:{warn(){}},navigator:{onLine:true},Date,CustomEvent:class{},localStorage:ls,
   sessionStorage:{getItem:()=>null,setItem(){}},cloudClient:db.client,cloudUser:{id:'club'},cloudApplying:false,estadoLocal:()=>({...clone(d.data),updatedAt:new Date().toISOString()}),setCloudUI(){},alert(){},

@@ -21,6 +21,10 @@ export interface ScoutJournalWrite{
  readonly captureAnchor?:()=>ScoutJournalAnchor;
 }
 
+/* V21.56 · Matches whose base this connection has already written. Their next action
+ * needs no reads, so it reaches the disk even while the page is busy drawing. */
+const bases=new WeakMap<object,Map<string,string>>();
+
 /** Resolves ONLY on transaction completion, never on an individual request's success. */
 export function writeScoutJournalTransaction(input:ScoutJournalWrite):Promise<true>{
  if(!input||!input.db||typeof input.db.transaction!=='function'||
@@ -38,7 +42,11 @@ export function writeScoutJournalTransaction(input:ScoutJournalWrite):Promise<tr
   try{tx=input.db.transaction([input.fullStore,input.liveStore],'readwrite')}
   catch(error){reject(error);return}
   let finished=false;
+  const known=bases.get(input.db)??new Map<string,string>();bases.set(input.db,known);
+  const savedAt=String(input.payload.savedAt);
+  const handOver=(at:string)=>{known.set(input.key,at);tx.commit?.()};
   const rejectOnce=(error:unknown)=>{
+   known.delete(input.key);
    if(finished)return;
    finished=true;reject(error||new Error('Transacción IndexedDB cancelada'));
   };
@@ -55,6 +63,13 @@ export function writeScoutJournalTransaction(input:ScoutJournalWrite):Promise<tr
    if(input.mode==='checkpoint'){
     full.put(input.payload);
     live.delete(input.key);
+    handOver(savedAt);
+    return;
+   }
+   const base=known.get(input.key);
+   if(base!==undefined&&Date.parse(base)<=Date.parse(savedAt)){
+    live.put(input.payload);
+    handOver(savedAt);
     return;
    }
    const read=full.get(input.key);
@@ -69,6 +84,7 @@ export function writeScoutJournalTransaction(input:ScoutJournalWrite):Promise<tr
        liveRally:anchor.liveRally,currentSet:anchor.currentSet,status:anchor.status};
       full.put({...current,reason:'initial-action-anchor',match:anchor.match});
       live.put(current);
+      handOver(anchor.savedAt);
       return;
      }
      // A delayed action must never overwrite a newer complete checkpoint.
@@ -79,7 +95,7 @@ export function writeScoutJournalTransaction(input:ScoutJournalWrite):Promise<tr
       try{
        const previous=prior.result as {savedAt?:unknown}|undefined;
        if(!previous||Date.parse(String(previous.savedAt||0))<=
-        Date.parse(String(input.payload.savedAt)))live.put(input.payload);
+        Date.parse(String(input.payload.savedAt))){live.put(input.payload);handOver(savedAt)}
       }catch(error){abort(error)}
      };
      prior.onerror=()=>abort(prior.error||new Error('No se pudo leer el rally pendiente'));

@@ -11,6 +11,12 @@ import {createTrajectoryPanel} from './trajectory-panel.mjs';
 import {createSeasonWindow} from './season-matches.mjs';
 /** Single native scouting surface. Presentation only: keep video, input, court,
  * history and all existing registration/save handlers mounted and unchanged. */
+/** False when a mutation rewrote the same text or the same attribute value. */
+export function realChange(record){
+ if(record.type==='attributes')return record.target.getAttribute(record.attributeName)!==record.oldValue;
+ const added=[...record.addedNodes],removed=[...record.removedNodes],text=list=>list.map(n=>n.textContent).join('');
+ return [...added,...removed].some(n=>n.nodeType===1)||text(added)!==text(removed);
+}
 export function studioLayout(value){return ['dv4','complete','video','court','codes'].includes(value)?value:'dv4';}
 /** A court click is a request to prepare a native change, never a write. */
 export function courtChangeKind(before,now,side,pos,canOpenChange){
@@ -395,8 +401,9 @@ export function installUnifiedStudio(win){
  d.addEventListener('fullscreenchange',()=>{if(!d.fullscreenElement)fullRequested=false;sync();});
  // Native mode/active state changes are owned by the original runtime. Do not
  // rebuild the player or steal focus from the live code input.
- const observer=new win.MutationObserver(()=>{if(scheduled)return;scheduled=true;win.requestAnimationFrame(()=>{scheduled=false;if(!active()&&fullRequested&&d.fullscreenElement){fullRequested=false;void d.exitFullscreen().catch(()=>{});}if(active()&&d.body.classList.contains('vc20241-right-hidden'))win.VC_DV_LAYOUT_20241?.setRight?.('full');sync();});});
- observer.observe(view,{attributes:true,attributeFilter:['class']});observer.observe(drawer,{attributes:true,attributeFilter:['class','data-studio-native'],childList:true,subtree:false});
+ // sync() writes inside the observed area: only a real difference may schedule it again.
+ const observer=new win.MutationObserver(records=>{if(scheduled||!records.some(realChange))return;scheduled=true;win.requestAnimationFrame(()=>{scheduled=false;if(!active()&&fullRequested&&d.fullscreenElement){fullRequested=false;void d.exitFullscreen().catch(()=>{});}if(active()&&d.body.classList.contains('vc20241-right-hidden'))win.VC_DV_LAYOUT_20241?.setRight?.('full');sync();});});
+ observer.observe(view,{attributes:true,attributeOldValue:true,attributeFilter:['class']});observer.observe(drawer,{attributes:true,attributeOldValue:true,attributeFilter:['class','data-studio-native'],childList:true,subtree:false});
  observer.observe($('v800-live')||view,{childList:true,subtree:true});
  if(active()&&d.body.classList.contains('vc20241-right-hidden'))win.VC_DV_LAYOUT_20241?.setRight?.('full');
  if(win.ResizeObserver){const ro=new win.ResizeObserver(fit);ro.observe(bar);}

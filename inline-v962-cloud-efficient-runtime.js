@@ -209,23 +209,26 @@ function withoutSpace(fn){const space=window.VC_LOCAL_SPACE;return space?.tolera
    que se editó solo está en el diario. Se recupera antes de hablar con la nube. */
 let draftCheckedFor='';
 async function recoverDraft(merger,journal,account){
-  if(draftCheckedFor===account||typeof journal.takePrevious!=='function')return;
-  const entries=await journal.takePrevious(account);assertAccount(account);
+  if(draftCheckedFor===account)return;
+  const entries=typeof journal.takePrevious==='function'?await journal.takePrevious(account):[];assertAccount(account);
+  const base=await merger.base.load(account);assertAccount(account);
   draftCheckedFor=account;
-  const raw=entries.length?window.VC_V179_SYNC_SAFETY?.takeBootState?.():null;
-  if(!raw)return;
-  const saved=window.vc1531ReadState(raw),savedAt=Date.parse(saved?.bibliotecaUpdatedAt||''),teams=s=>({equiposData:s?.equiposData});
+  // V21.56: tras un apagón el disco puede ser anterior a la última versión común.
+  const newer=merger.base.takeNewer?.(account)||null;
+  const raw=entries.length||newer?window.VC_V179_SYNC_SAFETY?.takeBootState?.():null;
+  const saved=raw?window.vc1531ReadState(raw):null,savedAt=newer?newer.at:Date.parse(saved?.bibliotecaUpdatedAt||''),teams=s=>({equiposData:s?.equiposData});
   if(!savedAt)return;
-  const drafts=entries.filter(x=>x.createdAt>savedAt).map(x=>JSON.parse(x.stateJson)).filter(x=>!merger.sameContent(teams(x),teams(saved)));
-  if(!drafts.length)return;
+  const drafts=entries.filter(x=>x.createdAt>savedAt).map(x=>JSON.parse(x.stateJson)).filter(x=>!merger.sameContent(teams(x),teams(newer?newer.state:saved)));
+  if(!drafts.length&&!newer)return;
   // Antes de tocar nada quedan en «Copias protegidas»: lo editado sigue siendo recuperable.
   const before=localState();
   for(const draft of drafts)await window.VC_V179_SYNC_SAFETY.backupConflict({localState:draft,remoteState:before});
-  const base=await merger.base.load(account);assertAccount(account);
+  assertAccount(account);
   const wasReceiving=window.VC_SYNC_RECEIVING_CLOUD===true;
   window.VC_SYNC_RECEIVING_CLOUD=true;
   try{
-    const state=drafts.reduce((current,draft)=>merger.mergeStates(base,draft,current).state,localState());
+    const now=localState(),start=newer?merger.mergeStates(saved&&{local:saved,remote:saved},now,newer.state).state:now;
+    const state=drafts.reduce((current,draft)=>merger.mergeStates(base,draft,current).state,start);
     withoutSpace(()=>window.aplicarEstadoCloud(state));
   }finally{window.VC_SYNC_RECEIVING_CLOUD=wasReceiving;}
   if(!dirty)dirtySince=Date.now();setDirty(true);
@@ -357,6 +360,8 @@ async function sync({reason='auto',manual=false,allowWrite=true,pullOnly=false,b
         dirtySince=Date.now();setDirty(true);
       }
       let remoteApplied=false,mustWrite=false,wasConflict=false,confirmed=false;
+      try{await window.VC_MATCH_RECOVERY?.done;}catch(err){console.warn('V21.56 diario del partido',err);}
+      assertAccount(expectedUserId);
       if(merger)try{await recoverDraft(merger,journal,expectedUserId);}catch(err){assertAccount(expectedUserId);console.warn('V21.27.2 borradores del diario',err);}
       if(merger)({remoteApplied,confirmed}=await automaticCycle({merger,journal,account:expectedUserId,reason,manual,allowWrite,pullOnly,announcedStamp}));
       else for(let attempt=0;attempt<MAX_CONFLICT_RETRIES;attempt++){

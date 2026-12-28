@@ -91,19 +91,21 @@ export function createStudioDvrDeck(win,drawer){
   }
   return out;
  }
+ // refresh() runs four times a second: writing an equal value would restyle the whole studio.
+ const put=(el,key,value)=>{if(el[key]!==value)el[key]=value;},attr=(el,name,value)=>{if(el.getAttribute(name)!==value)el.setAttribute(name,value);};
  function refresh(){
-  markLive.setAttribute('aria-pressed',String(target==='live'));markDelay.setAttribute('aria-pressed',String(target==='delay'));
+  attr(markLive,'aria-pressed',String(target==='live'));attr(markDelay,'aria-pressed',String(target==='delay'));
   if(!enabled)return;
   const g=diag(),t=timeline(),running=!!g?.running,available=running&&t.available;
-  for(const b of deck.querySelectorAll('button,select,input'))if(b!==smartSelect)b.disabled=!running;
-  deck.toggleAttribute('data-running',running);hint.hidden=running;
+  for(const b of deck.querySelectorAll('button,select,input'))if(b!==smartSelect)put(b,'disabled',!running);
+  deck.toggleAttribute('data-running',running);put(hint,'hidden',running);
   const lag=Number(g?.actualDelay),max=Number(g?.maxBufferSeconds)||45;
-  buffer.textContent=`${fmtSeconds(g?.buffered||0)} / ${Math.round(max)}s · ${g?.actualCameraSettings?.frameRate?Math.round(g.actualCameraSettings.frameRate)+' FPS':'— FPS'}`;buffer.title='Búfer DVR';
-  markDelay.textContent='Delay ('+(running&&Number.isFinite(lag)?'-'+lag.toFixed(1):'-0.0')+'s)';
-  slider.max=String(Math.max(2,Math.round(max)));if(!sliding){slider.value=String(Math.max(1,Number(g?.delaySeconds)||1));offsetLabel.textContent=fmtSeconds(running&&Number.isFinite(lag)?lag:0);}
+  put(buffer,'textContent',`${fmtSeconds(g?.buffered||0)} / ${Math.round(max)}s · ${g?.actualCameraSettings?.frameRate?Math.round(g.actualCameraSettings.frameRate)+' FPS':'— FPS'}`);put(buffer,'title','Búfer DVR');
+  put(markDelay,'textContent','Delay ('+(running&&Number.isFinite(lag)?'-'+lag.toFixed(1):'-0.0')+'s)');
+  put(slider,'max',String(Math.max(2,Math.round(max))));if(!sliding){put(slider,'value',String(Math.max(1,Number(g?.delaySeconds)||1)));put(offsetLabel,'textContent',fmtSeconds(running&&Number.isFinite(lag)?lag:0));}
   const span=available?Math.max(.001,t.end-t.start):0;
-  fill.style.width=(available?100:0)+'%';head.style.left=(available?((t.current-t.start)/span)*100:100)+'%';
-  {const paused=available&&t.playing===false;play.textContent=paused?'▶':'⏸';play.title=paused?'Reproducir':'Pausar';play.setAttribute('aria-label',play.title);}
+  put(fill.style,'width',(available?100:0)+'%');put(head.style,'left',(available?((t.current-t.start)/span)*100:100)+'%');
+  {const paused=available&&t.playing===false;put(play,'textContent',paused?'▶':'⏸');put(play,'title',paused?'Reproducir':'Pausar');attr(play,'aria-label',play.title);}
   const rate=String(t.speed||1);if([...speed.options].some(o=>o.value===rate))speed.value=rate;
   let rec=null;try{rec=win.vcRecordingDiagnostics?.();}catch{}
   const list=available&&rec?.active?codeMarkers(Number(rec.elapsedMs||0)/1000,span):[];
