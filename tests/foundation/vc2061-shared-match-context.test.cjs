@@ -175,7 +175,6 @@ test('V20.6.1 shell, build, service worker and scripts register the shared scope
  const packageFile=JSON.parse(read('package.json')),html=read('index.html');
  assert.equal(packageFile.version,require('../../scripts/retained-legacy-assets.json').updatedIn);
  assert.ok(require('../../scripts/foundation-suites.json').includes('vc2061-shared-match-context.test.cjs'));
- assert.ok(html.includes('V20.6.1 · ESTADO COMPARTIDO'));
  assert.ok(html.includes('vc2055-domain-core.mjs?v=20.7.0'));
  assert.ok(html.includes('028-v740-live-scout-video-module.js?v=20.7.0'));
  assert.ok(read('service-worker.js').includes('shared-match-context-20.6.1'));

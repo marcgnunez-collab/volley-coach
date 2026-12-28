@@ -44,11 +44,6 @@
           "after": "\n\n"
         },
         {
-          "file": "match/165-vc1851-match-center-pro.js.part",
-          "name": "165-vc1851-match-center-pro.js",
-          "after": "\n\n"
-        },
-        {
           "file": "training/166-vc1860-training-planner.js.part",
           "name": "166-vc1860-training-planner.js",
           "after": "\n"
@@ -275,11 +270,6 @@
         {
           "file": "app/143-vc1700-professional-workspace.js.part",
           "name": "143-vc1700-professional-workspace.js",
-          "after": "\n\n;\n"
-        },
-        {
-          "file": "diagnostics/144-vc1703-functional-audit.js.part",
-          "name": "144-vc1703-functional-audit.js",
           "after": "\n\n;\n"
         },
         {
@@ -597,19 +587,9 @@
       "header": "/* Volley Coach V20.7.3 \u00b7 Three consecutive diagnostics/preflight UI modules, original source order. */\n",
       "parts": [
         {
-          "file": "diagnostics/230-vc2050-release-health.js.part",
-          "name": "230-vc2050-release-health.js",
-          "after": "\n// Node-only compatibility: expose the already bundled read-only diagnostics API.\nif(typeof module==='object'&&module.exports)module.__vc20728ReleaseHealth=module.exports;\n;\n"
-        },
-        {
           "file": "diagnostics/231-vc2051-scouting-expert.js.part",
           "name": "231-vc2051-scouting-expert.js",
-          "after": "\nif(typeof module==='object'&&module.exports)module.__vc20728ScoutingExpert=module.exports;\n;\n"
-        },
-        {
-          "file": "diagnostics/232-vc2052-architecture-foundation.js.part",
-          "name": "232-vc2052-architecture-foundation.js",
-          "after": "\nif(typeof module==='object'&&module.exports){\n if(module.__vc20728ReleaseHealth)Object.defineProperty(module.exports,'VC_RELEASE_HEALTH_2050',{\n  value:module.__vc20728ReleaseHealth,enumerable:false\n });\n if(module.__vc20728ScoutingExpert)Object.defineProperty(module.exports,'VC_SCOUT_EXPERT_2051',{\n  value:module.__vc20728ScoutingExpert,enumerable:false\n });\n}\n;\n"
+          "after": "\n;\n"
         }
       ]
     },

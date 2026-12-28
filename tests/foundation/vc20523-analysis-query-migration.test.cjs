@@ -140,43 +140,6 @@ test('legacy tactical analysis delegates to the TypeScript engine but works with
  assert.equal(panel.dataset.vc20523QueryEngine,'classic');
 });
 
-test('Gestión has a manually refreshed performance panel with no timers, identifiers or native subscriptions',async()=>{
- const {installAnalysisQueryBridge,mountAnalysisQueryPerformance}=await compiled();
- class Element extends EventTarget{
-  constructor(tag,doc){super();this.tagName=tag;this.doc=doc;this.children=[];this.parentNode=null;
-   this.className='';this.textContent='';this.dataset={};this.type='';}
-  set id(value){this._id=value;this.doc.nodes.set(value,this)}
-  get id(){return this._id||''}
-  append(...children){for(const child of children){child.parentNode=this;this.children.push(child)}}
-  insertAdjacentElement(_where,child){const group=this.parentNode;
-   group.children.splice(group.children.indexOf(this)+1,0,child);child.parentNode=group;}
-  remove(){if(!this.parentNode)return;const group=this.parentNode;
-   group.children=group.children.filter(c=>c!==this);this.parentNode=null;}
- }
- class Document extends EventTarget{
-  constructor(){super();this.nodes=new Map()}
-  createElement(tag){return new Element(tag,this)}
-  getElementById(id){return this.nodes.get(id)||null}
- }
- const doc=new Document(),host=doc.createElement('section'),anchor=doc.createElement('section'),
-  performance=doc.createElement('section'),grid=doc.createElement('div');
- host.id='v11-management';anchor.id='vc2059-observable';performance.id='vc60-diagnostics';
- grid.id='vc60-stat-grid';performance.append(grid);host.append(anchor,performance);
- let tick=0;
- const win={document:doc,performance:{now:()=>++tick*2}};
- const query=installAnalysisQueryBridge(win),panel=mountAnalysisQueryPerformance(win);
- assert.ok(panel);assert.equal(panel.readOnly,true);
- assert.strictEqual(mountAnalysisQueryPerformance(win),panel);
- assert.equal(performance.children[1].id,'vc20523-query-metrics');
- assert.equal(performance.children[1].children[3].children[0].children[1].textContent,'0');
- query.query(legacyData.normalize(nativeFixture()),{team:'ours'});
- panel.refresh();
- assert.equal(performance.children[1].children[3].children[0].children[1].textContent,'1');
- assert.equal(performance.children[1].children[3].children[1].children[1].textContent,'2.00 ms');
- assert.ok(!JSON.stringify(performance.children[1].textContent).includes('PRIVATE-MATCH'));
- panel.dispose();assert.equal(performance.children.length,1);assert.equal(host.children.length,2);
- assert.ok(mountAnalysisQueryPerformance(win));
-});
 
 test('V20.5.23 publishes a typed query, stable legacy adapter and no new scoring writer',()=>{
  const pkg=JSON.parse(read('package.json')),html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..')),sw=read('service-worker.js'),
@@ -186,7 +149,6 @@ test('V20.5.23 publishes a typed query, stable legacy adapter and no new scoring
  assert.ok(html.includes('vc2055-domain.css?v=20.7.0'));
  assert.ok(sw.includes('analysis-query-migration-20.5.23'));
  assert.ok(entry.includes('installAnalysisQueryBridge(window)'));
- assert.ok(entry.includes('mountAnalysisQueryPerformance(window)'));
  assert.ok(legacy.includes('VC_ANALYSIS_QUERY_20523'));
  assert.ok(!legacy.includes('VC_SCOUT_QUERY_20523'));
  assert.ok(require('../../scripts/foundation-suites.json').includes('vc20523-analysis-query-migration.test.cjs'));

@@ -91,78 +91,17 @@ test('manual refresh handles selection, missing data and observer exceptions wit
  assert.equal(h.listeners.size,0);
 });
 
-test('Gestión mounts one observable panel and keeps the existing match UI unchanged',async()=>{
- const {mountObservablePanel}=await compiled();
- class Element extends EventTarget{
-  constructor(tag,doc){super();this.tagName=tag;this.doc=doc;this.children=[];this.parentNode=null;this.className='';this.textContent='';this.dataset={};this.attrs={};}
-  set id(value){this._id=value;this.doc.nodes.set(value,this)}
-  get id(){return this._id||''}
-  get classList(){return {contains:name=>this.className.split(/\s+/).includes(name)}}
-  setAttribute(name,value){this.attrs[name]=value}
-  append(...items){for(const item of items){item.parentNode=this;this.children.push(item)}}
-  insertAdjacentElement(where,item){assert.equal(where,'afterend');const p=this.parentNode;p.children.splice(p.children.indexOf(this)+1,0,item);item.parentNode=p}
-  remove(){if(!this.parentNode)return;const p=this.parentNode;p.children.splice(p.children.indexOf(this),1);this.parentNode=null}
- }
- class Document extends EventTarget{
-  constructor(){super();this.nodes=new Map()}
-  createElement(tag){return new Element(tag,this)}
-  getElementById(id){return this.nodes.get(id)||null}
- }
- const doc=new Document(),host=doc.createElement('section');host.id='v11-management';host.className='view active';
- const anchor=doc.createElement('div');anchor.id='vc2058-grammar';host.append(anchor);
- const m=frame(),h=makeHarness(m),win={...h.win,document:doc};
- const api=mountObservablePanel(win);
+test('the store is installed once, without any panel, and can be disposed',async()=>{
+ const {installObservableMatch}=await compiled();
+ const m=frame(),h=makeHarness(m),api=installObservableMatch(h.win);
  assert.equal(api.version,'20.5.9');assert.equal(api.readOnly,true);
- assert.strictEqual(mountObservablePanel(win),api);
- assert.equal(host.children[1].id,'vc2059-observable');
- assert.equal(api.getSnapshot().score.us,0);
- m.sets[1].scoreUs=2;for(const fn of h.listeners)fn();await Promise.resolve();await Promise.resolve();
+ assert.strictEqual(installObservableMatch(h.win),api);
+ assert.equal(h.listeners.size,1);
+ m.sets[1].scoreUs=2;h.emit();await Promise.resolve();
  assert.equal(api.getSnapshot().score.us,2);
- assert.equal(host.children[1].children.find(e=>e.className==='vc2059-status').textContent,'Partido activo · set 2');
- api.dispose();assert.equal(host.children.length,1);assert.equal(win.VC_STATE_2059,undefined);assert.equal(h.listeners.size,0);
+ api.dispose();assert.equal(h.win.VC_STATE_2059,undefined);assert.equal(h.listeners.size,0);
 });
 
-test('existing diagnostics reuse the hub; a past correction marks the committed audit stale',async()=>{
- const {mountDomainDiagnostic,mountCommittedPanel,createObservableMatchStore}=await compiled();
- class Element extends EventTarget{
-  constructor(tag,doc){super();this.tagName=tag;this.doc=doc;this.children=[];this.parentNode=null;this.className='';this.textContent='';this.dataset={};this.disabled=false;}
-  set id(value){this._id=value;this.doc.nodes.set(value,this)}
-  get id(){return this._id||''}
-  get classList(){return {contains:name=>this.className.split(/\s+/).includes(name)}}
-  append(...items){for(const item of items){item.parentNode=this;this.children.push(item)}}
-  setAttribute(){}
-  insertAdjacentElement(where,item){const p=this.parentNode;p.children.splice(p.children.indexOf(this)+1,0,item);item.parentNode=p}
-  replaceChildren(...items){this.children=[];this.append(...items)}
-  remove(){if(!this.parentNode)return;const p=this.parentNode;p.children.splice(p.children.indexOf(this),1);this.parentNode=null}
- }
- class Document extends EventTarget{
-  constructor(){super();this.nodes=new Map();this.body=this.createElement('body')}
-  createElement(tag){return new Element(tag,this)}
-  getElementById(id){return this.nodes.get(id)||null}
- }
- const doc=new Document(),host=doc.createElement('section');host.id='v11-management';host.className='view active';
- const anchor=doc.createElement('section');anchor.id='vc2053-modular-core';host.append(anchor);
- const m=frame(),callbacks=new Set();let nativeSubscriptions=0;
- const source={getActive:()=>m,getSet:match=>match.sets[1],subscribe:fn=>{
-  callbacks.add(fn);nativeSubscriptions++;return()=>callbacks.delete(fn);
- }};
- const win={document:doc,MatchState:source,setTimeout:()=>{}};
- const observable=createObservableMatchStore(win);win.VC_STATE_2059=observable;
- const domain=mountDomainDiagnostic(win),committed=mountCommittedPanel(win);
- assert.equal(nativeSubscriptions,1,'only the hub subscribes to the native state');
- assert.equal(callbacks.size,1);
- assert.equal(observable.diagnostics().subscribers,5,'four selected domains plus one audit invalidation');
- committed.runAudit();
- const panel=doc.getElementById('vc2057-committed');
- m.sets[0].rallies[0].corrected=true;
- for(const callback of callbacks)callback();
- doc.dispatchEvent(new Event('vc:matchstatechange'));
- await Promise.resolve();
- assert.equal(panel.dataset.state,'stale','historical action edits invalidate the on-demand audit');
- committed.dispose();domain.dispose();
- assert.equal(observable.diagnostics().subscribers,0);
- observable.dispose();assert.equal(callbacks.size,0);
-});
 
 test('V20.5.9 is versioned, included in Vite/PWA and has no second writer',async()=>{
  const html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..'));
@@ -174,8 +113,6 @@ test('V20.5.9 is versioned, included in Vite/PWA and has no second writer',async
  assert.ok(html.includes('vc2055-domain-core.mjs?v=20.7.0'));
  assert.ok(html.includes('vc2055-domain.css?v=20.7.0'));
  assert.ok(sw.includes('observable-state-20.5.9'));
- assert.ok(css.includes('.vc2059-observable'));
- assert.ok(entry.includes('mountObservablePanel(window)'));
  assert.ok(require('../../scripts/foundation-suites.json').includes('vc2059-observable-state.test.cjs'));
  for(const file of ['src/state/match-observable.ts','src/state/runtime.ts']){
   const source=fs.readFileSync(path.join(root,file),'utf8');

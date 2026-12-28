@@ -59,12 +59,12 @@ test('V20.7.4 preserves all four original JavaScript sources, IIFEs and compress
 });
 
 test('V20.7.4 preserves the two original CSS texts and their cascade order',()=>{
- verifySources(css,styles);
+ verifySources(require('../../test-audit/fixtures/vc21530-cleanup.cjs').restoreCleanup(styleName,css),styles);
  for(const name of styles.map(([name])=>name))assert.ok(!/@import\s+|@charset\s+/i.test(read(name)),name);
 });
 
 test('V20.7.4 browser globals and handlers match the four separate scripts',()=>{
- const bundled=runBrowser(js);
+ const bundled=runBrowser(require('../../test-audit/fixtures/vc21530-cleanup.cjs').restoreCleanup(scriptName,js));
  const separated=runBrowser(scripts.map(([name])=>read(name)).join('\n;\n'));
  const globals=['VC193191_DATA_CONTRACT','VC193191_WORKSPACE','VC193192_DOMAINS','VC193192_CLUB_DESK'];
  assert.deepEqual(bundled.events,separated.events,'same DOM registration and order');

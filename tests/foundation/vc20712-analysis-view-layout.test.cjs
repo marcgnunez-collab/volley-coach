@@ -136,7 +136,6 @@ test('all native writers, saved actions, video and network boundaries remain in 
 
 test('service worker updates caches and 41 candidate files are still deferred',async()=>{
  assert.match(sw,/analysis-view-layout-20\.7\.12/);
- assert.match(html,/V20\.7\.12 · VISTAS DE ANÁLISIS MODULARES/);
  const {auditRuntimeAssets}=await import('../../scripts/audit-runtime-assets.mjs');
  const audit=auditRuntimeAssets(require('node:path').resolve(__dirname,'../..'));
  assert.deepEqual(audit.errors,[]);

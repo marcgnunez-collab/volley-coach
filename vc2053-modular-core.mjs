@@ -24,33 +24,6 @@ export function mountModularCore(win){
   if(text!=null)node.textContent=text;
   return node;
  };
- const management=doc.getElementById('v11-management');
- let panel=doc.getElementById('vc2053-modular-core');
- if(management&&!panel){
-  panel=make('section','vc2053-core');panel.id='vc2053-modular-core';
-  const top=make('div','vc2053-core-heading');
-  const title=make('div');title.append(make('small','','ARQUITECTURA · V20.5.3'),make('h3','','Núcleo modular ES6'));
-  const tag=make('span','vc2053-readonly','Solo lectura');
-  top.append(title,tag);
-  const description=make('p','','El primer módulo ES6 ya lee el mismo partido que el scouting. No guarda, cambia puntuaciones ni sincroniza datos.');
-  const status=make('p','vc2053-status');status.id='vc2053-core-status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
-  const counters=make('div','vc2053-counters');
-  for(const [key,label] of [['sets','Sets registrados'],['rallies','Rallies cerrados'],['actions','Acciones cerradas'],['verified','Trazas verificadas'],['unknown','Trazas sin datos']]){
-   const item=make('div');item.append(make('small','',label));
-   const value=make('strong','', '—');value.dataset.vc2053Value=key;item.append(value);counters.append(item);
-  }
-  const foot=make('p','vc2053-foot','Los contadores proceden del partido existente. Una traza sin datos no se supone válida; esta pantalla no comprueba la recepción en otros dispositivos.');
-  const button=make('button','vc2053-refresh','Comprobar conexión del módulo');button.type='button';
-  button.addEventListener('click',()=>{
-   reader.refresh();render(reader.getSnapshot());
-   button.textContent=reader.getSnapshot().state==='available'?'Lectura del partido actualizada':'Módulo operativo · sin partido';
-  });
-  panel.append(top,description,status,counters,button,foot);
-  const anchor=doc.getElementById('vc2052-foundation');
-  if(anchor?.parentNode===management)anchor.insertAdjacentElement('afterend',panel);
-  else management.insertAdjacentElement('afterbegin',panel);
- }
-
  const createLiveIndicator=()=>{
   let element=doc.getElementById('vc2053-match-indicator');
   if(element)return element;
@@ -62,18 +35,8 @@ export function mountModularCore(win){
   secondary.append(element);
   return element;
  };
- const setText=(key,value)=>{
-  const node=panel?.querySelector?.(`[data-vc2053-value="${key}"]`);
-  if(node&&node.textContent!==value)node.textContent=value;
- };
  const render=projection=>{
   const view=formatProjection(projection);
-  if(panel){
-   const status=doc.getElementById('vc2053-core-status');
-   if(status)status.textContent=view.caption;
-   panel.dataset.state=view.state;
-   for(const key of ['sets','rallies','actions','verified','unknown'])setText(key,view[key]);
-  }
   const live=createLiveIndicator();
   if(live){
    live.dataset.state=view.state;

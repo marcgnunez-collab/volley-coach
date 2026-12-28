@@ -26,7 +26,6 @@ const groups={
   "166-vc1860-training-planner.js": [
     "163-vc1845-video-polish.js",
     "164-vc1850-home-dashboard.js",
-    "165-vc1851-match-center-pro.js",
     "166-vc1860-training-planner.js"
   ],
   "193-vc19312-video-scoreboard.js": [
@@ -49,7 +48,6 @@ const hashes={
   "153-vc1780-cross-analysis.js": "a21f153c1ad5fb93cd455aee5d38e4d63c722547200b33f369fa55dd6eb7484c",
   "163-vc1845-video-polish.js": "41bcf5fd164ca37db29fbf2fb004bc79e93934a0ffdffacdd94a4b1f9aad6058",
   "164-vc1850-home-dashboard.js": "65cb6f4037cc00a6f540ff4c37de7c360761a13c727d1512b310cc4701fe98bc",
-  "165-vc1851-match-center-pro.js": "ca6dddf35b5ee433597abd6746f50a9b825921ef240e20dfaf1b60711e6c1248",
   "166-vc1860-training-planner.js": "22a2529d640587b2517b4eb6789b38edf7de7f8b90e49e7e9ed7544cd9bd0026",
   "184-vc1933-analysis-engine.js": "de18de445cd2367eb9e388c227c700b498e0cb975c4f75be5a75554089daa08a",
   "185-vc1934-setter-attack-intelligence.js": "00e856c59cdc9273316d18f03e82034f63ec478447f48fc161e200780a893e11",
@@ -73,8 +71,8 @@ function segment(bundle,name){
  assert.ok(first>=0&&last>first,'missing source segment: '+name);
  return bundle.slice(first+begin.length,last);
 }
-test('18 original independent scripts preserve exact bytes, checksums and deferred order',()=>{
- assert.equal(originalNames.length,18);
+test('17 original independent scripts preserve exact bytes, checksums and deferred order',()=>{
+ assert.equal(originalNames.length,17);
  for(const [target,names] of Object.entries(groups)){
   const bundle=read(target);
   new vm.Script(bundle,{filename:target});
@@ -94,7 +92,7 @@ test('18 original independent scripts preserve exact bytes, checksums and deferr
   }
  }
 });
-test('HTML has only three deferred bundles in their former positions, 15 fewer requests',()=>{
+test('HTML has only three deferred bundles in their former positions, 14 fewer requests',()=>{
  const external=[...html.matchAll(/<script\b[^>]*\bsrc="\.\/([^"]+)"[^>]*><\/script>/g)];
  let last=-1;
  for(const target of targets){
@@ -108,16 +106,16 @@ test('HTML has only three deferred bundles in their former positions, 15 fewer r
   const at=html.indexOf(found[0][0]);assert.ok(at>last,'bundle order '+target);last=at;
  }
  for(const candidate of retired)assert.ok(!external.some(m=>m[1].split('?')[0]===candidate),'old script not active: '+candidate);
- assert.equal(retired.length,15);
+ assert.equal(retired.length,14);
 });
-test('deferring only three bundles saves at least 12KB of script gzip payload',()=>{
+test('deferring only three bundles saves at least 11KB of script gzip payload',()=>{
  let before=0,after=0;
  for(const [target,names] of Object.entries(groups)){
   const bundle=read(target);
   before+=names.reduce((sum,name)=>sum+gzipSync(Buffer.from(segment(bundle,name))).length,0);
   after+=gzipSync(Buffer.from(bundle)).length;
  }
- assert.ok(before-after>12000,'gzip saved: '+(before-after)+' bytes');
+ assert.ok(before-after>11000,'gzip saved: '+(before-after)+' bytes');
 });
 test('service worker and retirement inventory exclusively use the three active bundles',async()=>{
  const shell=sw.slice(sw.indexOf('const SHELL='),sw.indexOf(';',sw.indexOf('const SHELL=')))+
@@ -132,7 +130,8 @@ test('service worker and retirement inventory exclusively use the three active b
  const manifest=JSON.parse(read('scripts/retained-legacy-assets.json'));
  assert.equal(manifest.updatedIn,require('../../package.json').version);
  assert.equal(manifest.policy,'KEEP_UNTIL_MIGRATION_FINISHED');
- assert.deepEqual(manifest.groups.find(g=>g.identifiedIn==='20.7.17')?.files,retired);
+ // V21.54.0 withdrew 165 (old match centre) from the bundle; it stays listed as retired.
+ assert.deepEqual(manifest.groups.find(g=>g.identifiedIn==='20.7.17')?.files.filter(name=>name!=='165-vc1851-match-center-pro.js'),retired);
 });
 test('point, undo, local journal, native cloud writers and PDF bridge remain unchanged',()=>{
  const core=read('021-core-scouting-v150-monolithic.js');

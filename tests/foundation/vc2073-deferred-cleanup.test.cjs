@@ -6,15 +6,13 @@ const path=require('node:path');
 const os=require('node:os');
 const vm=require('node:vm');
 const crypto=require('node:crypto');
-const zlib=require('node:zlib');
 const {readSource}=require('../../test-audit/canonical-analysis-fixture.cjs');
 const read=file=>readSource(require('node:path').resolve(__dirname,'../..'),file);
 const manifest=JSON.parse(read('scripts/retained-legacy-assets.json'));
 const names=manifest.groups.flatMap(group=>group.files);
+// V21.54.0 retired 230 and 232 (technical panels); 231 stays.
 const originals=[
- ['230-vc2050-release-health.js','67d575e9d58333a0b216dc0652d10edb6337fb72c1d315bbcde042ab1b81a8e0'],
- ['231-vc2051-scouting-expert.js','6dbdcfd99d5708d303eed9ba21681024cf5f584d400e9033ab6f23f56ea02b01'],
- ['232-vc2052-architecture-foundation.js','95716315ea56eed715df1ea5e40849f986e43ff48fae5ec3e1933e1bbbcb8661']
+ ['231-vc2051-scouting-expert.js','6dbdcfd99d5708d303eed9ba21681024cf5f584d400e9033ab6f23f56ea02b01']
 ];
 const bundleName='vc2073-diagnostics-unified.js';
 const bundled=read(bundleName);
@@ -30,16 +28,14 @@ function evaluate(code){
 }
 
 test('V20.7.3 preserves the original diagnostics, preflight and performance JavaScript',()=>{
- let last=-1,before=0;
+ let last=-1;
  for(const [name,expected] of originals){
   const pos=bundled.indexOf(`/* VC2073_SOURCE_BEGIN:${name} */`);
   assert.ok(pos>last,`${name} execution order`);last=pos;
   const source=require("../../test-audit/fixtures/dv229-historical.cjs").workspace(name,original(name));
   assert.equal(crypto.createHash('sha256').update(source).digest('hex'),expected);
   assert.equal(source,read(name),'historical source is byte-identical whether present or reconstructed');
-  before+=zlib.gzipSync(source).length;
  }
- assert.ok(zlib.gzipSync(bundled).length<before,'one response compresses better than three');
  new vm.Script(bundled);
 });
 

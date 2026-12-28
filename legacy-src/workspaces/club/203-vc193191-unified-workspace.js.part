@@ -12,9 +12,6 @@
  const ROUTES=Object.freeze([
   ['Club y equipos','jugadores'],['Entrenamientos','planificacion'],['Partidos','scout-dashboard'],
   ['Análisis','scout-analysis'],['Video Studio','scout-video-hub'],['Configuración','v11-management']]);
- const MATCH_ROUTES=Object.freeze([
-  ['Preparación','scout-plan'],['Scouting','scout-match-mode'],['Vídeo','scout-video-hub'],
-  ['Análisis','scout-analysis'],['Banquillo','vc155-bench'],['Informes','v11-reports']]);
  function route(root,view){
   if(!root?.document?.getElementById(view)?.classList?.contains('view'))return false;
   if(root?.VC19_UNIFIED_WORKFLOW?.route)return root.VC19_UNIFIED_WORKFLOW.route(view)===true;
@@ -28,7 +25,7 @@
  }
  function mount(root){
   const doc=root.document;if(!doc)return false;
-  let home=doc.getElementById('vc193191-home'),match=doc.getElementById('vc193191-match'),audit=doc.getElementById('vc193191-audit');
+  let home=doc.getElementById('vc193191-home'),audit=doc.getElementById('vc193191-audit');
   function section(id,cls,html){const el=doc.createElement('section');el.id=id;el.className=cls;el.innerHTML=html;return el;}
   function ensure(){
    if(!home){const dash=doc.getElementById('dashboard');if(dash){
@@ -39,15 +36,11 @@
     home=section('vc193191-home','vc193191-home',overview);
     if(original)original.insertAdjacentElement('afterend',home);else dash.insertBefore(home,dash.firstChild);
    }}
-   if(!match){const host=doc.getElementById('scout-match-mode');if(host){
-    match=section('vc193191-match','vc193191-match',`<div class="vc193191-match-title"><strong>Match Workspace</strong><span>Un partido · Scouting · Vídeo · Estadísticas</span></div><nav aria-label="Herramientas del partido">${MATCH_ROUTES.map(([label,view])=>`<button type="button" data-vc193191-route="${view}" ${view==='scout-match-mode'?'aria-current="page"':''}>${label}</button>`).join('')}</nav>`);
-    host.insertBefore(match,host.firstChild);
-   }}
    if(!audit){const host=doc.getElementById('v11-management');if(host){
     audit=section('vc193191-audit','vc193191-audit',`<div class="vc193191-audit-title"><div><small>CONTROL DE CALIDAD · SOLO LECTURA</small><h3>Arquitectura y seguridad de datos</h3><p>Comprobación de equipos, jugadores, scoutings y contactos originales. No ejecuta migraciones ni sincronizaciones.</p></div></div><div class="vc193191-audit-actions"><button type="button" data-vc193191-action="inspect">Revisar datos</button><button type="button" data-vc193191-action="backup">Exportar copia JSON</button><label class="vc193191-file">Validar copia (sin importar)<input id="vc193191-file" type="file" accept=".json,application/json"></label></div><div class="vc193191-audit-output" id="vc193191-report" role="status" aria-live="polite">No se ha realizado ninguna comprobación.</div><p class="vc193191-note">La exportación utiliza el formato original de respaldo. La validación no restaura ni modifica ningún registro. Para una actualización de versión, guarda una copia externa antes de desplegar.</p>`);
     const first=host.querySelector('.v11-page-head');if(first)first.insertAdjacentElement('afterend',audit);else host.insertBefore(audit,host.firstChild);
    }}
-   return !!(home&&match&&audit);
+   return !!(home&&audit);
   }
   function message(msg){const e=doc.getElementById('vc193191-report');if(e)e.textContent=msg;}
   function describe(p){return `${p.total.teams} equipos · ${p.total.players} jugadores · ${p.total.matches} scoutings · ${p.total.rallies} rallies · ${p.total.contacts} contactos.\n`+
@@ -93,8 +86,8 @@
   });
   doc.addEventListener('change',e=>{if(e.target?.id==='vc193191-file')void validateFile(e.target.files?.[0]);});
   if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',ensure,{once:true});else ensure();
-  root.VC193191_WORKSPACE={VERSION,ROUTES,MATCH_ROUTES,route:view=>route(root,view),inspect:()=>readProjection(root),ensure};
+  root.VC193191_WORKSPACE={VERSION,ROUTES,route:view=>route(root,view),inspect:()=>readProjection(root),ensure};
   return true;
  }
- return {VERSION,ROUTES,MATCH_ROUTES,route,readProjection,mount};
+ return {VERSION,ROUTES,route,readProjection,mount};
 });

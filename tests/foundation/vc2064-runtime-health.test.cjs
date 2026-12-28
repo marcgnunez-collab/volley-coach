@@ -187,33 +187,8 @@ function panelFixture(){
   id==='vc2064-status'?output:null};
  return {win,listeners,button,output};
 }
-test('Gestion check button is on-demand, idempotent and displays real device status',async()=>{
- const mod=await compiled(),{win,listeners,output}=panelFixture();
- const api=mod.mountRuntimeHealthPanel(win);
- assert.equal(api.VERSION,'20.6.4');assert.equal(listeners.length,1);
- assert.equal(listeners[0].event,'click');
- assert.equal(mod.mountRuntimeHealthPanel(win),api);assert.equal(listeners.length,1);
- assert.equal(output.textContent,'','The check must not run before a click');
- listeners[0].cb();
- assert.ok(output.textContent.includes('Arranque: Listo'));
- assert.ok(output.textContent.includes('Scouting: Partido activo'));
- assert.ok(output.textContent.includes('Nube: Conectada a Realtime'));
- assert.ok(output.textContent.includes('Otros dispositivos: 1'));
- assert.equal(output.dataset.state,'ready');
-});
 
-test('Gestion shows disconnected state explicitly, without showing stale presence',async()=>{
- const mod=await compiled(),{win,listeners,output}=panelFixture();
- win.VC_DEVICE_SYNC.diagnostics=()=>({cloudConnected:false,realtimeState:'CLOSED'});
- mod.mountRuntimeHealthPanel(win);listeners[0].cb();
- assert.ok(output.textContent.includes('Nube: Desconectada'));
- assert.ok(output.textContent.includes('Otros dispositivos: —'));
-});
 
-test('missing Gestion elements produce no listener or source mutation',async()=>{
- const mod=await compiled(),{win}=panelFixture();win.document.getElementById=()=>null;
- assert.equal(mod.mountRuntimeHealthPanel(win),null);
-});
 
 test('all report parts are immutable and the check cannot write match state',async()=>{
  const mod=await compiled(),{win,m}=fixture();
@@ -227,12 +202,9 @@ test('V20.6.4 application shell, Vite exports and safe read-only policy are wire
  const pkg=JSON.parse(read('package.json')),html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..'));
  assert.equal(pkg.version,require('../../scripts/retained-legacy-assets.json').updatedIn);
  assert.ok(require('../../scripts/foundation-suites.json').includes('vc2064-runtime-health.test.cjs'));
- assert.ok(html.includes('V20.6.4 · ESTABILIDAD Y DIAGNÓSTICO'));
- assert.ok(html.includes('id="vc2064-check"'));
  assert.ok(html.includes('vc2055-domain-core.mjs?v=20.7.0'));
  assert.ok(read('service-worker.js').includes('runtime-health-20.6.4'));
  assert.ok(read('src/vc2055-entry.ts').includes('installRuntimeHealthBridge(window)'));
- assert.ok(read('src/vc2055-entry.ts').includes('mountRuntimeHealthPanel(window)'));
  assert.ok(read('dist-domain/vc2055-domain-core.mjs').includes('VC_RUNTIME_HEALTH_2064'));
  const source=read('src/diagnostics/runtime-health.ts')+read('src/diagnostics/runtime-health-runtime.ts');
  for(const forbidden of ['scoutSave(', 'scoutAwardPoint(', 'scoutPushAction(',

@@ -176,13 +176,7 @@ body.v11-shell.vc-design-v1 #vc1710-workspace .vc1710-subnav button[aria-current
 body.v11-shell.vc-design-v1 #vc186-planner .vc2040-top{padding:14px 18px!important;border-bottom:1px solid var(--vc-ui-line)!important}
 body.v11-shell.vc-design-v1 #vc186-planner .vc2040-tabs button{background:var(--vc-ui-surface)!important;border-color:var(--vc-ui-line)!important;color:var(--vc-ui-ink)!important}
 body.v11-shell.vc-design-v1 #vc186-planner .vc2040-tabs button[aria-selected="true"]{background:var(--vc-ui-blue-soft)!important;border-color:var(--vc-ui-blue)!important;color:var(--vc-ui-blue)!important}
-body.v11-shell.vc-design-v1 #vc1851-center .vc1851-hero{min-height:0!important;padding:18px!important;border:1px solid var(--vc-ui-line)!important;border-radius:var(--vc-ui-radius)!important}
-/* VC2149 retired selector 14 */body.v11-shell.vc-design-v1 #vc1851-center .vc1851-hero::before{display:none!important}
-body.v11-shell.vc-design-v1 #vc1851-center .vc1851-hero-content{width:100%!important}
-body.v11-shell.vc-design-v1 #vc1851-center .vc1851-hero-tag{background:var(--vc-ui-blue-soft)!important;color:var(--vc-ui-blue)!important}
-body.v11-shell.vc-design-v1 #vc1851-center .vc1851-hero-actions .vc1851-primary,
-body.v11-shell.vc-design-v1 #vc1851-center .vc1851-head-actions .vc1851-primary{background:var(--vc-ui-blue)!important;border-color:var(--vc-ui-blue)!important;color:white!important}
-body.v11-shell.vc-design-v1 #vc1851-center .vc1851-hero-outline{background:var(--vc-ui-surface)!important;border-color:var(--vc-ui-line-strong)!important;color:var(--vc-ui-ink)!important}
+/* VC2149 retired selector 14 */
 body.v11-shell.vc-design-v1 #scout-video-hub.vc183-ready .vc183-navigation button[aria-current="page"]{background:var(--vc-ui-blue)!important;border-color:var(--vc-ui-blue)!important;box-shadow:none!important;color:white!important}
 @media(max-width:600px){body.v11-shell.vc-design-v1 #vc17-dashboard .vc17-hero{grid-template-columns:minmax(0,1fr)!important}body.v11-shell.vc-design-v1 #vc17-dashboard .vc17-hero-art{display:none!important}}
 
@@ -911,9 +905,6 @@ body.v11-shell.vc-design-v1 #jugadores #vc193192-club{gap:12px!important}
 body.v11-shell.vc-design-v1 #jugadores .vc193192-overviewstats>div{padding:12px 14px!important}
 body.v11-shell.vc-design-v1 #jugadores .vc193192-team-card{border-color:var(--vc-ui-line)!important;background:var(--vc-ui-surface-subtle)!important}
 body.v11-shell.vc-design-v1 #jugadores .vc193192-team-card.is-active{background:var(--vc-ui-blue-soft)!important;border-color:var(--vc-ui-blue)!important;box-shadow:inset 3px 0 var(--vc-ui-blue)!important}
-body.v11-shell.vc-design-v1 #vc1851-center .vc1851-head{min-height:0!important;gap:12px!important}
-body.v11-shell.vc-design-v1 #vc1851-center .vc1851-head h2{font-size:24px!important;color:var(--vc-ui-ink)!important;font-weight:700!important}
-body.v11-shell.vc-design-v1 #vc1851-center :is(.vc1851-kpis article,.vc1851-side-card){border-color:var(--vc-ui-line)!important;border-radius:var(--vc-ui-radius)!important;box-shadow:none!important}
 /* Analysis: preserve the filters, selected contact and video command; reduce visual hierarchy. */
 body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc157-toolbar{padding:8px 12px!important;box-shadow:none!important}
 body.v11-shell.vc-design-v1 #scout-analysis.vc19310-active .vc157-toolbar::before{content:none}

@@ -257,7 +257,6 @@ test('V20.7.0 release scripts audit assets and GitHub CI watches future regressi
  assert.ok(pkg.scripts.prebuild.includes('audit:assets'));
  assert.ok(action.includes('"scripts/**"')&&action.includes('"tests/**"'));
  assert.ok(sw.includes('asset-architecture-20.7.0'));
- assert.ok(html.includes('V20.7.0 · LIMPIEZA DE ARQUITECTURA'));
  for(const file of ['service-worker.js','vc2055-domain-core.mjs','216-vc20241-data-volley-layout-refinement.js'])
   assert.ok(fs.existsSync(path.join(root,file)));
 });

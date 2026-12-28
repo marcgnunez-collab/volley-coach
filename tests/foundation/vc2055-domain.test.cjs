@@ -20,7 +20,7 @@ function nativeFunction(name,nextMarker){
 
 test('TypeScript domain compiles to stable ES module and Vite uses it in the production bundle',async()=>{
  const mod=await domain();
- for(const name of ['inspectCodeShape','verifyRallyScore','nextRotation','projectPoint','inspectSubstitution','sideOutBreakPoint','attackEfficiency','inspectMatchDomain'])
+ for(const name of ['inspectCodeShape','verifyRallyScore','nextRotation','projectPoint','inspectSubstitution','sideOutBreakPoint','attackEfficiency'])
   assert.equal(typeof mod[name],'function',name);
  assert.ok(sourceHTML.includes('./vc2055-domain-core.mjs?v=20.7.0'));
  assert.ok(sourceHTML.includes('./vc2055-domain.css?v=20.7.0'));
@@ -119,54 +119,7 @@ test('substitution check detects local conflicts but never claims official eligi
  assert.equal(inspectSubstitution({...base,lineup:null}).state,'unknown');
 });
 
-test('read-only overview uses exact match facts and never changes the input',async()=>{
- const {inspectMatchDomain}=await domain();
- const match={status:'live',rotationNo:1,opponentRotationNo:5,sets:[{rallies:[
-  {winner:'ours',servingBefore:'opponent',scoreBefore:{us:0,opponent:0},scoreAfter:{us:1,opponent:0},actions:[{team:'ours',skill:'A',evaluation:'#'}]},
-  {winner:'opponent',servingBefore:'ours',actions:[{team:'ours',skill:'A',evaluation:'='}]}
- ]}]};
- const original=JSON.stringify(match),result=inspectMatchDomain(match);
- assert.equal(result.score.verified,1);assert.equal(result.score.unknown,1);
- assert.equal(result.sideOutPct,100);assert.equal(result.breakPointPct,0);
- assert.equal(result.attackEfficiencyPct,0);assert.equal(result.rotation,'R1 · Rival R5');
- assert.equal(JSON.stringify(match),original);
- assert.equal(inspectMatchDomain(null).matchAvailable,false);
-});
 
-test('diagnostic mounts in Gestión, reads canonical data and disposes event listeners',async()=>{
- const {mountDomainDiagnostic}=await domain();
- class Element extends EventTarget{
-  constructor(tag,document){super();this.tagName=tag;this.document=document;this.children=[];this.parentNode=null;this.className='';this.textContent='';this.dataset={};this.attributes={};}
-  set id(value){this._id=value;this.document.items.set(value,this)}
-  get id(){return this._id||''}
-  get classList(){return {contains:name=>this.className.split(/\s+/).includes(name)}}
-  append(...elements){for(const element of elements){element.parentNode=this;this.children.push(element)}}
-  setAttribute(key,value){this.attributes[key]=value}
-  insertAdjacentElement(position,element){assert.equal(position,'afterend');const parent=this.parentNode;const i=parent.children.indexOf(this);parent.children.splice(i+1,0,element);element.parentNode=parent;}
-  remove(){if(!this.parentNode)return;const i=this.parentNode.children.indexOf(this);this.parentNode.children.splice(i,1);this.parentNode=null;}
- }
- class Document extends EventTarget{
-  constructor(){super();this.items=new Map()}
-  createElement(tag){return new Element(tag,this)}
-  getElementById(id){return this.items.get(id)||null}
- }
- const doc=new Document(),host=doc.createElement('section');host.id='v11-management';host.className='view active';
- const prev=doc.createElement('section');prev.id='vc2053-modular-core';host.append(prev);
- const match={rotationNo:3,opponentRotationNo:2,sets:[{rallies:[{winner:'ours',servingBefore:'opponent',scoreBefore:{us:0,opponent:0},scoreAfter:{us:1,opponent:0}}]}]};
- const observers=new Set(),win={document:doc,MatchState:{getActive:()=>match,subscribe:fn=>{observers.add(fn);return()=>observers.delete(fn)}}};
- const api=mountDomainDiagnostic(win);
- assert.strictEqual(mountDomainDiagnostic(win),api);
- assert.equal(api.readOnly,true);
- assert.equal(api.inspectCurrent().score.verified,1);
- assert.equal(host.children[1].id,'vc2055-domain');
- assert.equal(observers.size,1);
- doc.dispatchEvent(new Event('vc:matchstatechange'));
- await Promise.resolve();
- api.dispose();
- assert.equal(observers.size,0);
- assert.equal(host.children.length,1);
- assert.equal(win.VC_DOMAIN_2055,undefined);
-});
 
 test('TypeScript source and generated domain module contain no second writer or storage path',()=>{
  const manifest=require('../../scripts/feature-source-migration.json');

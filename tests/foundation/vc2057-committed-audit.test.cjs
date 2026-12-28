@@ -96,60 +96,6 @@ test('limits protect against pathological data while marking the report incomple
  assert.equal(actionReport.counters.actions,60000);
 });
 
-test('Gestión mounts only a manual audit; change events invalidate instead of scanning live',async()=>{
- const {mountCommittedPanel}=await compiled();
- class Element extends EventTarget{
-  constructor(tag,document){super();this.tagName=tag;this.document=document;this.children=[];this.parentNode=null;this.className='';this.textContent='';this.dataset={};this.attributes={};this.disabled=false;}
-  set id(value){this._id=value;this.document.items.set(value,this)}
-  get id(){return this._id||''}
-  get classList(){return {contains:name=>this.className.split(/\s+/).includes(name)}}
-  append(...children){for(const child of children){this.children.push(child);child.parentNode=this}}
-  setAttribute(k,v){this.attributes[k]=v}
-  insertAdjacentElement(position,element){const parent=position==='afterbegin'?this:this.parentNode;const index=position==='afterbegin'?0:parent.children.indexOf(this)+1;parent.children.splice(index,0,element);element.parentNode=parent}
-  replaceChildren(...children){for(const child of this.children)child.parentNode=null;this.children=[];this.append(...children)}
-  remove(){if(!this.parentNode)return;this.parentNode.children.splice(this.parentNode.children.indexOf(this),1);this.parentNode=null}
- }
- class Document extends EventTarget{
-  constructor(){super();this.items=new Map();this.body=this.createElement('body')}
-  createElement(tag){return new Element(tag,this)}
-  getElementById(id){return this.items.get(id)||null}
- }
- const doc=new Document(),host=doc.createElement('main');host.id='v11-management';host.className='view active';
- const previous=doc.createElement('section');previous.id='vc2056-shadow';host.append(previous);
- const callbacks=new Set(),timers=[],match=sample();
- let readCount=0;
- const state={getActive:()=>{readCount++;return match},subscribe:fn=>{callbacks.add(fn);return()=>callbacks.delete(fn)}};
- const win={document:doc,MatchState:state,setTimeout:fn=>{timers.push(fn);return timers.length}};
- const api=mountCommittedPanel(win);
- assert.strictEqual(mountCommittedPanel(win),api);
- assert.equal(api.readOnly,true);
- assert.equal(host.children[1].id,'vc2057-committed');
- assert.equal(readCount,0,'mount and subscriptions must not scan the match');
- assert.equal(callbacks.size,1);
- for(const fn of callbacks)fn();
- doc.dispatchEvent(new Event('vc:matchstatechange'));
- assert.equal(readCount,0,'live notifications only invalidate');
- const checked=api.runAudit();
- assert.equal(checked.counters.actions,3);
- assert.equal(readCount,1);
- assert.equal(api.getReport(),checked);
- for(const fn of callbacks)fn();
- assert.equal(readCount,1);
- assert.equal(host.children[1].dataset.state,'stale');
- const buttons=host.children[1].children.find(child=>child.className==='vc2057-actions').children;
- assert.equal(buttons[1].disabled,true,'stale report cannot be exported');
- buttons[0].dispatchEvent(new Event('click'));
- assert.equal(timers.length,1);
- timers.shift()();
- assert.equal(api.getReport().counters.actions,3);
- assert.equal(buttons[1].disabled,false);
- api.dispose();
- assert.equal(callbacks.size,0);
- assert.equal(win.VC_COMMITTED_2057,undefined);
- assert.equal(host.children.length,1);
- doc.dispatchEvent(new Event('vc:matchstatechange'));
- assert.equal(readCount,2);
-});
 
 test('release sources use one TS bundle, preserve native writers and carry a new cache revision',async()=>{
  const html=require('../../scripts/html-source.mjs').readIndexHtml(require('node:path').resolve(__dirname,'../..'));
@@ -160,12 +106,10 @@ test('release sources use one TS bundle, preserve native writers and carry a new
  assert.ok(require('../../scripts/foundation-suites.json').includes('vc2057-committed-audit.test.cjs'));
  assert.ok(html.includes('vc2055-domain-core.mjs?v=20.7.0'));
  assert.ok(html.includes('vc2055-domain.css?v=20.7.0'));
- assert.ok(css.includes('.vc2057-committed'));
  assert.ok(sw.includes('committed-audit-20.5.7'));
- const {auditCommittedMatch,mountCommittedPanel}=await compiled();
+ const {auditCommittedMatch}=await compiled();
  assert.equal(typeof auditCommittedMatch,'function');
- assert.equal(typeof mountCommittedPanel,'function');
- for(const name of ['src/domain/committed-audit.ts','src/diagnostics/domain-committed-runtime.ts']){
+ for(const name of ['src/domain/committed-audit.ts']){
   const source=fs.readFileSync(path.join(root,name),'utf8');
   for(const forbidden of ['scoutSave(', 'scoutPushAction(', 'localStorage', 'indexedDB', 'supabase', 'cloudClient.', 'v121AwardPoint=', 'window.MatchState='])
    assert.equal(source.includes(forbidden),false,`${name}: ${forbidden}`);
